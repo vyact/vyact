@@ -3,6 +3,8 @@ import {isGlobalIndicator, supportsStockFinancials} from '../../utils/stockSymbo
 import {captureMarketSummary} from './marketSummarySnapshot';
 import {captureFinancialStatement} from './financialStatementSnapshot';
 import GlobalMarketIndicators from './GlobalMarketIndicators';
+import GlobalMarketRiskBadge from './GlobalMarketRiskBadge';
+import useGlobalMarketIndicators from './useGlobalMarketIndicators';
 import PinnedIndexBar from './PinnedIndexBar';
 import StockExternalLinks from './StockExternalLinks';
 import {withMarketIndices} from './stockDirectory';
@@ -76,6 +78,7 @@ export default function StockAnalysis({onClose}: {onClose: () => void}) {
 }
 
 function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApiSaved: () => void}) {
+    const {quotes: globalQuotes, failed: globalQuotesFailed} = useGlobalMarketIndicators();
     const {t, i18n} = useTranslation('main');
     const tr = (key: string, options?: Record<string, unknown>) => t(`stockAnalysis.${key}`, options);
     const [sidebarWidth, setSidebarWidth] = useState(readSidebarWidth);
@@ -408,7 +411,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     {apiSettingsOpen && <StockApiSettings market={market} onClose={() => setApiSettingsOpen(false)} onSaved={onApiSaved}/>}
     <WorkspaceLayout sidebarWidth={sidebarWidth} sidebarToggle={sidebarToggle} sidebarCollapsed={sidebarCollapsed} sidebarOverlay={sidebarHover} onSidebarMouseEnter={onSidebarHoverEnter} onSidebarMouseLeave={onSidebarHoverLeave} className="stock-analysis" label={tr('title')} header={header} sidebar={sidebar}>
         <div className="stock-analysis-inner has-discussion"><main ref={marketContent} className={`stock-analysis-content${active && detailTab === 'news' ? ' stock-analysis-content-news' : ''}`}>
-            <GlobalMarketIndicators hidden={!!active} onOpen={openSymbol}/>
+            <GlobalMarketIndicators hidden={!!active} onOpen={openSymbol} quotes={globalQuotes} failed={globalQuotesFailed}/>
             {!active && (showEmptyGroups
                 ? <div className="stock-watchlist-empty"><strong>{tr('groups.empty')}</strong><p>{tr('groups.emptyHint')}</p>
                     <button type="button" className="modal-action-cancel" onClick={() => setEditingGroup(marketGroups.length === 1 ? marketGroups[0] : 'new')}>{tr(marketGroups.length === 1 ? 'groups.edit' : 'groups.create')}</button></div>
@@ -416,6 +419,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
             {active && <div className="stock-analysis-heading">
                 <div className="stock-analysis-chart-title"><button type="button" className="stock-analysis-back" aria-label={tr('sectorMap')} aria-keyshortcuts="Meta+ArrowLeft Control+ArrowLeft" onClick={returnToOverview}><ArrowLeft size={16} aria-hidden="true"/></button>
                     <p className="stock-symbol-label">{active.symbol}</p><h1>{active.name}</h1>
+                    <GlobalMarketRiskBadge quote={globalQuotes.find(quote => quote.symbol === active.symbol)}/>
                     <StockExternalLinks market={market} symbol={active.symbol}/></div>
                 <div className="stock-analysis-header-actions">
                 <div className="stock-analysis-comparison-action" hidden={detailTab !== 'chart'} ref={setComparisonTarget}/>

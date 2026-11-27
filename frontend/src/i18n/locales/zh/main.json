@@ -1859,6 +1859,8 @@
       "globalEquity": "全球股票ETF",
       "highYield": "美国高收益债券ETF",
       "copper": "铜期货",
+      "riskOn": "风险偏好",
+      "riskOff": "避险",
       "title": "全球市场指标",
       "period": "20个交易日 · 日线",
       "oil": "WTI原油期货",

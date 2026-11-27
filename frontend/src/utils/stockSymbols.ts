@@ -27,7 +27,7 @@ export function stockWatchlistKey(market: string, symbol: string): string {
     return `${market}:${market === 'KR' ? stockSymbolCode(symbol) : symbol}`;
 }
 
-export const GLOBAL_INDICATOR_SYMBOLS = ['ACWI', '^VIX', 'BTC-USD', 'DX-Y.NYB', '^TNX', 'HYG', 'CL=F', 'HG=F', 'GC=F'] as const;
+export const GLOBAL_INDICATOR_SYMBOLS = ['ACWI', '^VIX', 'HYG', 'BTC-USD', 'DX-Y.NYB', '^TNX', 'CL=F', 'HG=F', 'GC=F'] as const;
 export function isGlobalIndicator(symbol: string): boolean {
     return GLOBAL_INDICATOR_SYMBOLS.some(item => item === symbol);
 }

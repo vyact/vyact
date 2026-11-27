@@ -42,6 +42,7 @@
 .stock-analysis-heading {flex-wrap: wrap;}
 .stock-analysis-heading h1 {margin: 0 0 2px; font-size: 1.125rem; line-height: 1.3; overflow-wrap: anywhere;}
 .stock-analysis-heading p {font-size: .78rem;}
+.stock-analysis-chart-title > .stock-global-signal {padding: 4px 8px; border-radius: 999px; font-weight: 500; letter-spacing: .02em;}
 .stock-analysis-heading button {display: inline-flex; align-items: center; gap: 6px;}
 .stock-price-chart {
     display: flex; flex-direction: column; gap: 6px; flex: 1; min-height: 380px;
@@ -128,7 +129,7 @@
 .stock-analysis-chart-title {display: flex; align-items: center; gap: 8px; min-width: 0;}
 .stock-analysis-chart-title h1 {margin: 0;}
 .stock-analysis-chart-title > p {margin: 0;}
-.stock-analysis-chart-title > .stock-symbol-label {font-size: 10px;}
+.stock-analysis-chart-title > :is(.stock-symbol-label, .stock-global-signal) {font-size: 10px;}
 
 
 .stock-analysis-chart-stage {position: relative; isolation: isolate; display: flex; flex-direction: column; flex: 1; min-height: 380px; min-width: 0;}

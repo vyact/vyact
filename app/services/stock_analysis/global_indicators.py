@@ -9,10 +9,10 @@ from services.stock_analysis.market_sessions import CASH_CALENDAR, active_sessio
 GLOBAL_INDICATOR_CALENDARS = {
     'ACWI': CASH_CALENDAR,
     '^VIX': 'VIX',
+    'HYG': CASH_CALENDAR,
     BITCOIN_USD_SYMBOL: None,
     'DX-Y.NYB': 'ICEUS',
     '^TNX': 'Bond_Markets_US',
-    'HYG': CASH_CALENDAR,
     'CL=F': 'CMEGlobex_CL',
     'HG=F': 'CMEGlobex_GC',
     'GC=F': 'CMEGlobex_GC',

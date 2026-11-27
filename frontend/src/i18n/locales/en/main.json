@@ -1860,6 +1860,8 @@
       "globalEquity": "Global Equity ETF",
       "highYield": "US High Yield ETF",
       "copper": "Copper Futures",
+      "riskOn": "Risk-on",
+      "riskOff": "Risk-off",
       "title": "Global markets",
       "period": "20 trading days · Daily",
       "oil": "WTI futures",
