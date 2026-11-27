@@ -117,6 +117,18 @@ def _us_map(client: httpx.Client) -> dict:
             'session': 'premarket' if window else 'regular', 'quoteTime': quote_time}
 
 
+def _quote_change_percent(change, price, previous_close) -> float | None:
+    if not isinstance(change, (int, float)) or isinstance(change, bool) or not math.isfinite(change):
+        return None
+    # Yahoo can report zero even when both prices describe a nonzero move.
+    if change == 0 and all(
+        isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value) and value > 0
+        for value in (price, previous_close)
+    ) and price != previous_close:
+        return (price - previous_close) / previous_close * 100
+    return change
+
+
 def _premarket_quote(quote: dict, window: tuple[float, float], now: float, regular_price: float | None) -> dict | None:
     stamp, price = quote.get('preMarketTime'), quote.get('preMarketPrice')
     if not all(isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
@@ -130,9 +142,7 @@ def _premarket_quote(quote: dict, window: tuple[float, float], now: float, regul
         return None
     if quote.get('regularMarketPrice') != regular_price:
         return None
-    change = quote.get('preMarketChangePercent')
-    if not isinstance(change, (int, float)) or isinstance(change, bool) or not math.isfinite(change):
-        change = None
+    change = _quote_change_percent(quote.get('preMarketChangePercent'), price, regular_price)
     return {'price': price, 'change': change,
             'quoteTime': datetime.fromtimestamp(stamp, timezone.utc).isoformat()}
 
@@ -157,10 +167,11 @@ def _us_quotes(symbols: list[str], *, details: dict | None = None) -> dict[str, 
                 details[quote['symbol']] = quote
             timestamp = quote.get("regularMarketTime")
             price = quote.get("regularMarketPrice")
-            change = quote.get("regularMarketChangePercent")
-            if not timestamp or not isinstance(price, (int, float)) or not isinstance(change, (int, float)):
+            change = _quote_change_percent(quote.get("regularMarketChangePercent"), price,
+                                           quote.get("regularMarketPreviousClose"))
+            if not timestamp or not isinstance(price, (int, float)) or change is None:
                 continue
-            if not math.isfinite(price) or price <= 0 or not math.isfinite(change):
+            if not math.isfinite(price) or price <= 0:
                 continue
             exchange_zone = timezone(timedelta(milliseconds=quote.get("gmtOffSetMilliseconds") or 0))
             day = datetime.fromtimestamp(timestamp, tz=exchange_zone).date().isoformat()

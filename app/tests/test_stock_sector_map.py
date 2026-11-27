@@ -106,11 +106,15 @@ class StockSectorMapTests(unittest.TestCase):
         self.assertEqual(result['change'], -5.38)
         self.assertEqual(result['price'], 179.38)
         self.assertIsNone(sector_map._premarket_quote(raw, window, 1600, 178.67)['change'])
-        for value, expected in ((0, 0), (True, None), (float('nan'), None), ('1.2', None)):
+        for value, expected in ((True, None), (float('nan'), None), ('1.2', None)):
             with self.subTest(change=value):
                 result = sector_map._premarket_quote({**raw, 'preMarketChangePercent': value}, window, 1600, 178.67)
                 self.assertEqual(result['change'], expected)
                 self.assertEqual(result['price'], 179.38)
+        zero = {**raw, 'preMarketChangePercent': 0}
+        self.assertAlmostEqual(sector_map._premarket_quote(zero, window, 1600, 178.67)['change'],
+                               (179.38 - 178.67) / 178.67 * 100)
+        self.assertEqual(sector_map._premarket_quote({**zero, 'preMarketPrice': 178.67}, window, 1600, 178.67)['change'], 0)
         for invalid in ({'preMarketTime': 999}, {'preMarketTime': 2000}, {'preMarketTime': 1700},
                         {'preMarketPrice': float('nan')}, {'preMarketPrice': 0}, {'preMarketTime': True},
                         {'regularMarketPrice': 170}, {'regularMarketTime': 1100}):
@@ -155,6 +159,21 @@ class StockSectorMapTests(unittest.TestCase):
         regular = sector_map._us_quotes(['NVDA'], details=details)
         self.assertEqual(details['NVDA']['preMarketPrice'], 179.38)
         self.assertEqual(regular['NVDA'][1], 178.67)
+        data.return_value.get_raw_json.assert_called_once()
+
+    @patch.object(sector_map, 'YfData')
+    def test_batch_quote_repairs_only_inconsistent_regular_zero(self, data):
+        base = {'regularMarketTime': 1794258000, 'regularMarketPrice': 105,
+                'regularMarketChangePercent': 0, 'marketCap': 1000000}
+        data.return_value.get_raw_json.return_value = {'quoteResponse': {'result': [
+            {**base, 'symbol': 'MU', 'regularMarketPreviousClose': 100},
+            {**base, 'symbol': 'AMD', 'regularMarketPreviousClose': 105},
+            {**base, 'symbol': 'NVDA'},
+        ]}}
+        quotes = sector_map._us_quotes(['MU', 'AMD', 'NVDA'])
+        self.assertAlmostEqual(quotes['MU'][2], 5)
+        self.assertEqual(quotes['AMD'][2], 0)
+        self.assertEqual(quotes['NVDA'][2], 0)
         data.return_value.get_raw_json.assert_called_once()
 
     def test_unlimited_sectors_retain_smaller_industries_and_market_cap_totals(self):
