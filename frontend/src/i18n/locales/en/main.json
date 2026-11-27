@@ -1862,6 +1862,7 @@
       "copper": "Copper Futures",
       "riskOn": "Risk-on",
       "riskOff": "Risk-off",
+      "riskNeutral": "Neutral",
       "title": "Global markets",
       "period": "20 trading days · Daily",
       "oil": "WTI futures",

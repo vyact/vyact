@@ -1871,6 +1871,7 @@
       "copper": "구리 선물",
       "riskOn": "위험선호",
       "riskOff": "위험회피",
+      "riskNeutral": "중립",
       "title": "글로벌 시장 지표",
       "period": "20거래일 · 일별",
       "oil": "WTI 원유 선물",

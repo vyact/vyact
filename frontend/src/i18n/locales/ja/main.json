@@ -1861,6 +1861,7 @@
       "copper": "銅先物",
       "riskOn": "リスクオン",
       "riskOff": "リスクオフ",
+      "riskNeutral": "中立",
       "title": "グローバル市場指標",
       "period": "20取引日 · 日次",
       "oil": "WTI原油先物",
