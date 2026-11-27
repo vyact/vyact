@@ -1,8 +1,25 @@
 import {chatSnapshotPng, MAX_CHAT_IMAGE_DIMENSION} from './chartSnapshot';
 
 const CARD_SELECTOR = '.stock-global-card, .stock-market-index-card';
+const CARD_ICON_SELECTOR = '.stock-global-label > svg, .stock-market-index-cash > svg';
+const CARD_LABEL_SELECTOR = '.stock-global-signal, .stock-market-index-cash';
 const PANEL_PADDING = 8;
 const PANEL_GAP = 8;
+
+async function drawCardIcon(context: CanvasRenderingContext2D, icon: SVGSVGElement, offsetX: number, offsetY: number, scale: number) {
+    const {left, top, width, height} = icon.getBoundingClientRect();
+    if (!width || !height) return;
+
+    const copy = icon.cloneNode(true) as SVGSVGElement;
+    copy.style.color = getComputedStyle(icon).color;
+    copy.setAttribute('width', String(Math.ceil(width * scale)));
+    copy.setAttribute('height', String(Math.ceil(height * scale)));
+    const markup = new XMLSerializer().serializeToString(copy);
+    const image = new Image();
+    image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(markup)}`;
+    await image.decode();
+    context.drawImage(image, left + offsetX, top + offsetY, width, height);
+}
 
 function drawCard(context: CanvasRenderingContext2D, card: HTMLElement) {
     const bounds = card.getBoundingClientRect();
@@ -19,6 +36,26 @@ function drawCard(context: CanvasRenderingContext2D, card: HTMLElement) {
     context.strokeStyle = style.borderColor;
     context.stroke();
     context.clip();
+
+    for (const label of card.querySelectorAll<HTMLElement>(CARD_LABEL_SELECTOR)) {
+        const rect = label.getBoundingClientRect();
+        if (!rect.width || !rect.height) continue;
+        const labelStyle = getComputedStyle(label);
+        const border = parseFloat(labelStyle.borderTopWidth) || 0;
+        const inset = border / 2;
+        context.beginPath();
+        context.roundRect(rect.left - bounds.left + inset, rect.top - bounds.top + inset,
+            rect.width - border, rect.height - border, parseFloat(labelStyle.borderRadius) || 0);
+        context.fillStyle = labelStyle.backgroundColor;
+        context.fill();
+        if (border > 0) {
+            context.save();
+            context.lineWidth = border;
+            context.strokeStyle = labelStyle.borderTopColor;
+            context.stroke();
+            context.restore();
+        }
+    }
 
     const textNodes = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
     const range = document.createRange();
@@ -86,13 +123,22 @@ export async function captureMarketSummary(content: HTMLElement): Promise<Blob |
     context.scale(canvas.width / width, canvas.height / height);
     context.fillStyle = getComputedStyle(content).getPropertyValue('--bg').trim();
     context.fillRect(0, 0, width, height);
+    const iconDraws: Promise<void>[] = [];
     let top = PANEL_PADDING;
     for (const {bounds, cards} of sections) {
+        const offsetX = PANEL_PADDING - bounds.left;
+        const offsetY = top - bounds.top;
         context.save();
-        context.translate(PANEL_PADDING - bounds.left, top - bounds.top);
-        for (const card of cards) drawCard(context, card);
+        context.translate(offsetX, offsetY);
+        for (const card of cards) {
+            drawCard(context, card);
+            for (const icon of card.querySelectorAll<SVGSVGElement>(CARD_ICON_SELECTOR)) {
+                iconDraws.push(drawCardIcon(context, icon, offsetX, offsetY, scale));
+            }
+        }
         context.restore();
         top += bounds.height + PANEL_GAP;
     }
+    await Promise.allSettled(iconDraws);
     return chatSnapshotPng(canvas);
 }
