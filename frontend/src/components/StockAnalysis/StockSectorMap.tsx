@@ -19,7 +19,7 @@ import {DEFAULT_REFRESH_SECONDS} from './chartRefreshPreference';
 import type {StockGroup} from './useStockGroups';
 import useStockGroupQuotes from './useStockGroupQuotes';
 import {buildGroupSectors, groupMapSymbols} from './groupMapData';
-import {buildSectorMapTree, UNCLASSIFIED_INDUSTRY, SECTOR_HEADER_HEIGHT, INDUSTRY_HEADER_HEIGHT, mapHeaderHeight, type MapNode} from './sectorMapLayout';
+import {buildSectorMapTree, stockIndustry, UNCLASSIFIED_INDUSTRY, SECTOR_HEADER_HEIGHT, INDUSTRY_HEADER_HEIGHT, mapHeaderHeight, weightSectorMapTree, type MapNode} from './sectorMapLayout';
 import {formatPremarketQuoteDate} from './premarketDisplay';
 import useSectorPreviewPosition, {PREVIEW_POINTER_GAP} from './useSectorPreviewPosition';
 import {SECTOR_MAP_STOCK_LIMIT, sortPreviewStocks} from './sectorPreviewSort';
@@ -112,7 +112,8 @@ export default function StockSectorMap({market, onOpen, directory = [], stockGro
         ? nextRegularOpen - US_PREMARKET_LEAD_SECONDS : undefined, market);
     const openingRefreshVersion = regularOpeningRefresh + premarketOpeningRefresh;
     const [refreshSeconds, setRefreshSeconds] = useState<number>(DEFAULT_REFRESH_SECONDS);
-    const [selectedSector, setSelectedSector] = useState<MarketSector>();
+    const [selectedScope, setSelectedScope] = useState<string>();
+    const [selectedIndustry, setSelectedIndustry] = useState<string>();
     const {sortByChange, trackSortModifier} = usePreviewSortModifier();
     const [preview, setPreview] = useState<{sectorName: string; industryName?: string; remainder?: boolean; symbol?: string}>();
     const [size, setSize] = useState({width: 0, height: 0});
@@ -135,7 +136,8 @@ export default function StockSectorMap({market, onOpen, directory = [], stockGro
         const cached = stockSnapshotCache.readMap(market, i18n.resolvedLanguage);
         setSnapshot(cached);
         setDailyLayout(cached);
-        setSelectedSector(undefined);
+        setSelectedScope(undefined);
+        setSelectedIndustry(undefined);
         setFailed(false);
     }, [market, attempt, i18n.resolvedLanguage]);
 
@@ -163,6 +165,14 @@ export default function StockSectorMap({market, onOpen, directory = [], stockGro
     useEffect(() => {
         onSectorsChange?.(localizedSectors ?? []);
     }, [localizedSectors, stockGroups, onSectorsChange]);
+    const selectedSectorName = stockGroups ? stockGroups.find(group => group.id === selectedScope)?.name : selectedScope;
+    const selectedSector = localizedSectors?.find(sector => sector.name === selectedSectorName);
+    const zoomToSector = (sector: MarketSector, industry?: string) => {
+        clearTimeout(previewTimer.current);
+        setPreview(undefined);
+        setSelectedScope(stockGroups ? stockGroups.find(group => group.name === sector.name)?.id : sector.name);
+        setSelectedIndustry(industry);
+    };
     const sectorName = (name: string) => stockGroups ? name : t(`stockAnalysis.sectorNames.${name}`, {defaultValue: name, ...(market === 'US' ? {lng: 'en'} : {})});
     const dailySymbols = useMemo(() => {
         if (!dailyLayout?.layoutVersion) return '';
@@ -184,7 +194,6 @@ export default function StockSectorMap({market, onOpen, directory = [], stockGro
                 stockSnapshotCache.writeMap(market, result, i18n.resolvedLanguage);
                 setSnapshot(result);
                 setDailyLayout(current => result.layoutVersion && current?.layoutVersion === result.layoutVersion ? current : result);
-                setSelectedSector(current => current ? result.sectors.find(sector => sector.name === current.name) : undefined);
                 setFailed(false);
             }
         }).catch(() => {
@@ -199,13 +208,22 @@ export default function StockSectorMap({market, onOpen, directory = [], stockGro
         };
     }, [market, attempt, refreshSeconds, openingRefreshVersion, i18n.resolvedLanguage, i18n.language, dailySymbols, stockGroups]);
 
+    const industrySector = useMemo(() => {
+        if (!selectedSector || !selectedIndustry) return;
+        const sector = localizedSectors?.find(item => item.name === selectedSector.name);
+        const stocks = sector?.stocks.filter(stock => stockIndustry(stock) === selectedIndustry);
+        if (sector && stocks?.length) return {...sector, stocks};
+    }, [localizedSectors, selectedSector, selectedIndustry]);
+
     const layout = useMemo(() => {
         if (!localizedSectors || width <= 0 || height <= 0) return;
-        const root = hierarchy<MapNode>(buildSectorMapTree(localizedSectors, selectedSector, market === 'US' && !stockGroups, undefined, !stockGroups))
-            .sum(node => node.weight ?? 0).sort((a, b) => (b.value ?? 0) - (a.value ?? 0));
+        const tree = industrySector
+            ? buildSectorMapTree([industrySector], industrySector, false)
+            : buildSectorMapTree(localizedSectors, selectedSector, market === 'US' && !stockGroups, undefined, !stockGroups);
+        const root = weightSectorMapTree(tree, !!selectedSector);
         return treemap<MapNode>().size([width, height]).round(true).paddingInner(2)
             .paddingTop(mapHeaderHeight)(root);
-    }, [localizedSectors, selectedSector, width, height, market, stockGroups]);
+    }, [localizedSectors, selectedSector, industrySector, width, height, market, stockGroups]);
 
     const visibleTiles = useMemo(() => layout?.leaves().filter(node =>
         (node.data.stock || node.data.sector) && node.x1 > node.x0 && node.y1 > node.y0) ?? [], [layout]);
@@ -292,11 +310,14 @@ export default function StockSectorMap({market, onOpen, directory = [], stockGro
     } : previewSector && preview?.industryName && industryAnchor?.data.industry ? {...previewSector,
         name: industryName(preview.industryName),
         stocks: industryAnchor.data.industry.stocks,
-    } : previewSector;
+    } : previewSector && industrySector && selectedIndustry ? {...industrySector, name: industryName(selectedIndustry)} : previewSector;
     const premarket = market === 'US' && (stockGroups ? groupQuoteState.quotes.some(quote => quote.session === 'premarket') : snapshot?.session === 'premarket');
     const quoteTime = stockGroups ? groupQuoteState.quotes.map(quote => quote.quoteTime ?? '').sort().slice(-1)[0] : snapshot?.quoteTime;
     const marketTitle = t({KR: 'stockAnalysis.mapKorea', US: 'stockAnalysis.mapUs', JP: 'stockAnalysis.mapJapan', TW: 'stockAnalysis.mapTaiwan', HK: 'stockAnalysis.mapHongKong', CN: 'stockAnalysis.mapChina'}[market]);
-    const title = selectedSector ? sectorName(selectedSector.name) : stockGroups ? t('stockAnalysis.groups.all') : marketTitle;
+    const overviewTitle = stockGroups ? t('stockAnalysis.groups.all') : marketTitle;
+    const selectionTitle = industrySector && selectedIndustry ? industryName(selectedIndustry)
+        : selectedSector ? sectorName(selectedSector.name) : undefined;
+    const title = selectionTitle ?? overviewTitle;
     const dateFormat = new Intl.DateTimeFormat(i18n.resolvedLanguage, {dateStyle: 'medium', timeZone: 'UTC'});
     const formatDay = (day: string) => dateFormat.format(new Date(day));
 
@@ -324,10 +345,7 @@ export default function StockSectorMap({market, onOpen, directory = [], stockGro
             setLocatedStock(current => ({symbol, version: (current?.version ?? 0) + 1}));
         }}/>}
         <header className="stock-sector-map-heading">
-            {selectedSector && <button type="button" className="modal-action-cancel" onClick={() => setSelectedSector(undefined)}>
-                <ArrowLeft size={14} aria-hidden="true"/>{t(stockGroups ? 'stockAnalysis.groups.tab' : 'stockAnalysis.sectorMap')}
-            </button>}
-            <h1>{title}</h1>
+            <h1>{overviewTitle}</h1>
             <div className="stock-sector-map-session">
                 <MarketOpenCountdown opening={nextRegularOpen} includePremarket={market === 'US'}/>
                 {market === 'US' && <NewYorkClock/>}
@@ -344,6 +362,21 @@ export default function StockSectorMap({market, onOpen, directory = [], stockGro
         </header>
         <MarketIndexSummary key={market} refreshVersion={openingRefreshVersion} market={market} refreshSeconds={refreshSeconds} onOpen={onOpen} onOpeningChange={setNextRegularOpen}/>
         {stockGroups && !groupQuoteState.loading && missingGroupQuotes.length > 0 && <p className="stock-analysis-caption" role="status">{t('stockAnalysis.groups.missingCaps', {count: missingGroupQuotes.length})}</p>}
+        <div className="stock-sector-map-frame">
+        {selectedSector && <header className="stock-sector-map-selection">
+            <h2>
+                <button type="button" className="stock-sector-map-back" data-tooltip-disabled=""
+                    aria-label={stockGroups ? overviewTitle : t('stockAnalysis.sectorMap')} onClick={() => {
+                        clearTimeout(previewTimer.current);
+                        setPreview(undefined);
+                        setSelectedScope(undefined);
+                        setSelectedIndustry(undefined);
+                    }}>
+                    <ArrowLeft size={14} aria-hidden="true"/>
+                    <span>{selectionTitle}</span>
+                </button>
+            </h2>
+        </header>}
         <div className="stock-sector-map-surface" ref={surface} tabIndex={-1} {...pointerPosition} onMouseMove={event => {pointerPosition.onMouseMove(event); trackSortModifier(event);}} onMouseLeave={() => {clearTimeout(previewTimer.current); setPreview(undefined);}}
              onKeyDown={event => {if (event.key === 'Escape' && preview) {event.stopPropagation(); setPreview(undefined);}}}
              aria-busy={stockGroups ? groupQuoteState.loading : !snapshot && !failed}>
@@ -365,7 +398,7 @@ export default function StockSectorMap({market, onOpen, directory = [], stockGro
                             onMouseEnter={() => showPreview(sector, undefined, undefined, node.data.remainder)}
                             onFocus={() => showPreview(sector, undefined, undefined, node.data.remainder)}
                             onBlur={() => {clearTimeout(previewTimer.current); setPreview(undefined);}}
-                            onClick={() => {clearTimeout(previewTimer.current); setPreview(undefined); if (!stockGroups) setSelectedSector(sector);}}>{sectorName(sector.name)}</button>;
+                            onClick={() => zoomToSector(sector)}>{sectorName(sector.name)}</button>;
             })}
             {layout?.descendants().filter(node => node.data.industry).map(node => {
                 const industry = node.data.industry!;
@@ -376,7 +409,7 @@ export default function StockSectorMap({market, onOpen, directory = [], stockGro
                     onMouseEnter={() => showPreview(industry.sector, undefined, industry.name)}
                     onFocus={() => showPreview(industry.sector, undefined, industry.name)}
                     onBlur={() => {clearTimeout(previewTimer.current); setPreview(undefined);}}
-                    onClick={() => {clearTimeout(previewTimer.current); setPreview(undefined); setSelectedSector(industry.sector);}}>
+                    onClick={() => zoomToSector(industry.sector, industry.name)}>
                     {industryName(industry.name)}
                 </button>;
             })}
@@ -404,7 +437,14 @@ export default function StockSectorMap({market, onOpen, directory = [], stockGro
                             onMouseMove={isLocatedTile ? showTilePreviewOnHover : undefined}
                             onFocus={() => {if (previewSector) showPreview(previewSector, stock, industry?.name, sectorGroup?.remainder);}}
                             onBlur={() => {clearTimeout(previewTimer.current); setPreview(undefined);}}
-                            onClick={() => {clearTimeout(previewTimer.current); setPreview(undefined); if (stock) onOpen(stock); else if (sector && !stockGroups) setSelectedSector(sector);}}>
+                            onClick={() => {
+                                if (sector) zoomToSector(sector);
+                                else if (stock) {
+                                    clearTimeout(previewTimer.current);
+                                    setPreview(undefined);
+                                    onOpen(stock);
+                                }
+                            }}>
                         {tileWidth >= minimumLabelWidth && tileHeight >= 17 && <strong>{label}</strong>}
                         {tileWidth >= 47 && tileHeight >= 34 && <span>{detail}</span>}
                     </button>;
@@ -415,8 +455,9 @@ export default function StockSectorMap({market, onOpen, directory = [], stockGro
                 onAnimationEnd={() => setLocatedStock(undefined)}/>}
             {!locatedTile && previewContent && preview && <aside ref={previewPanel} className="stock-sector-map-preview-panel" style={{left: `var(--stock-preview-left, ${previewLeft}px)`, width: previewWidth}}
                 aria-label={previewContent.name}>
-                <SectorPreview sortByChange={sortByChange} premarket={premarket} customName={!!stockGroups || !!preview.industryName || !!preview.remainder} sector={previewContent} focused={previewStock} market={market} day={historyDay}/>
+                <SectorPreview sortByChange={sortByChange} premarket={premarket} customName={!!stockGroups || !!industrySector || !!preview.industryName || !!preview.remainder} sector={previewContent} focused={previewStock} market={market} day={historyDay}/>
             </aside>}
+        </div>
         </div>
     </section>;
 }

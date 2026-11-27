@@ -19,17 +19,31 @@ export function captureSectorMap(surface: HTMLDivElement): HTMLCanvasElement | n
     const bounds = tiles?.getBoundingClientRect();
     if (!tiles || !bounds?.width || !bounds.height || !tiles.childElementCount) return null;
 
-    const scale = Math.min(window.devicePixelRatio || 1, MAX_CHAT_IMAGE_DIMENSION / Math.max(bounds.width, bounds.height));
+    const header = surface.previousElementSibling;
+    const title = header?.matches('.stock-sector-map-selection') ? header.querySelector<HTMLElement>('h2') : null;
+    const headerHeight = title && header ? header.getBoundingClientRect().height : 0;
+    const height = bounds.height + headerHeight;
+    const scale = Math.min(window.devicePixelRatio || 1, MAX_CHAT_IMAGE_DIMENSION / Math.max(bounds.width, height));
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(bounds.width * scale));
-    canvas.height = Math.max(1, Math.round(bounds.height * scale));
+    canvas.height = Math.max(1, Math.round(height * scale));
     const context = canvas.getContext('2d');
     if (!context) return null;
 
-    context.scale(canvas.width / bounds.width, canvas.height / bounds.height);
+    context.scale(canvas.width / bounds.width, canvas.height / height);
+    context.textBaseline = 'middle';
+    if (title && header && headerHeight) {
+        const style = getComputedStyle(header);
+        context.fillStyle = style.backgroundColor;
+        context.fillRect(0, 0, bounds.width, headerHeight);
+        const backButton = title.querySelector('button');
+        const padding = backButton ? parseFloat(getComputedStyle(backButton).paddingLeft) || 0 : 0;
+        context.textAlign = 'left';
+        drawLabel(context, title, padding, headerHeight / 2, bounds.width - padding * 2);
+    }
+    context.translate(0, headerHeight);
     context.fillStyle = getComputedStyle(surface).backgroundColor;
     context.fillRect(0, 0, bounds.width, bounds.height);
-    context.textBaseline = 'middle';
     // Headers are stacked above tiles in the live map.
     for (const selector of ['.stock-sector-map-tile', '.stock-sector-map-group, .stock-sector-map-industry']) {
         for (const tile of tiles.querySelectorAll<HTMLElement>(selector)) {

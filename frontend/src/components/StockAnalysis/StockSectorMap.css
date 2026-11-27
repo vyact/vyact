@@ -6,18 +6,35 @@
 .stock-sector-map-heading {display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; padding-block: 4px 8px;}
 .stock-sector-map-heading h1 {margin: 0; font-size: 1.125rem;}
 .stock-sector-map-heading span {font-size: .78rem; color: var(--text-muted);}
-.stock-sector-map-heading > button {display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px;}
+.stock-sector-map-selection {flex-shrink: 0; min-width: 0;}
+.stock-sector-map-selection h2 {margin: 0; font: inherit;}
+.stock-sector-map-back {
+    display: flex; align-items: center; gap: 10px; width: 100%;
+    padding: 1px 4px; border: 0; font: inherit; text-align: start;
+    color: inherit; background: transparent; cursor: pointer;
+}
+.stock-sector-map-back svg {flex-shrink: 0; color: var(--text-secondary);}
+.stock-sector-map-back span {min-width: 0; overflow: hidden; text-overflow: ellipsis;}
+.stock-sector-map-back:hover {background: color-mix(in srgb, var(--text) 8%, transparent);}
+.stock-sector-map-back:hover svg {color: var(--text);}
+.stock-sector-map-back:focus-visible {outline: 2px solid var(--accent); outline-offset: -2px;}
+.stock-sector-map-frame {
+    display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden;
+    outline: 1px solid var(--border); border-radius: 7px;
+}
 .stock-sector-map-surface {
     position: relative; isolation: isolate; flex: 1; min-height: 0; overflow: hidden;
-    background: var(--bg-secondary); outline: 1px solid var(--border); border-radius: 7px;
+    background: var(--bg-secondary);
 }
 .stock-sector-map-surface > p, .stock-sector-map-error {margin: 0; padding: 16px;}
 .stock-sector-map-error {display: grid; justify-items: start; gap: 8px;}
 .stock-sector-map-tile, .stock-sector-map-group {position: absolute; box-sizing: border-box; overflow: hidden;}
-.stock-sector-map-group {
+.stock-sector-map-group, .stock-sector-map-selection {
     padding: 1px 4px; background: var(--surface2); color: var(--text);
-    z-index: 1; font-size: 11px; font-weight: 650; line-height: 22px; white-space: nowrap; text-overflow: ellipsis;
+    font-size: 11px; font-weight: 650; line-height: 22px; white-space: nowrap;
 }
+.stock-sector-map-group {z-index: 1; text-overflow: ellipsis;}
+.stock-sector-map-selection {padding: 0;}
 .stock-sector-map-tile {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
     border: 0; border-radius: 2px; color: #fff; padding: 1px clamp(2px, .5em, 12px); line-height: 1.15;

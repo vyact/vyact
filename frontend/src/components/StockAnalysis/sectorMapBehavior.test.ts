@@ -1,7 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {hierarchy, treemap} from 'd3-hierarchy';
 import type {MarketSector, SectorStock} from '../../services/stockAnalysis';
-import {buildSectorMapTree, type MapNode, mapHeaderHeight} from './sectorMapLayout';
+import {buildSectorMapTree, type MapNode, mapHeaderHeight, weightSectorMapTree} from './sectorMapLayout';
 import {SECTOR_MAP_STOCK_LIMIT, previewSortModifier, sortPreviewStocks} from './sectorPreviewSort';
 import {sectorPreviewLeft, sectorPreviewTop} from './useSectorPreviewPosition';
 
@@ -13,6 +13,20 @@ const sector: MarketSector = {name: 'Technology', weight: 100, change: 1, stocks
 ]};
 
 describe('market-cap and screen-area grouping', () => {
+    it('gives a tiny stock room for its label in the zoomed treemap', () => {
+        const smallStock = sector.stocks[3];
+        const group = {...sector, stocks: [...sector.stocks.slice(0, 3), {...smallStock, weight: 0.01}]};
+        const tree = buildSectorMapTree([group], group, false);
+        const overall = weightSectorMapTree(tree, false);
+        expect(overall.leaves().find(node => node.data.stock?.symbol === smallStock.symbol)?.value).toBe(0.01);
+
+        const zoomed = treemap<MapNode>().size([800, 400]).round(true).paddingInner(2)(weightSectorMapTree(tree, true));
+        const tile = zoomed.leaves().find(node => node.data.stock?.symbol === smallStock.symbol)!;
+        expect(tile.x1 - tile.x0).toBeGreaterThan(46);
+        expect(tile.y1 - tile.y0).toBeGreaterThan(33);
+        expect(zoomed.leaves()[0].data.stock?.symbol).toBe('NVDA');
+    });
+
     it('keeps large industries separate and retains every stock in a sector remainder', () => {
         const root = hierarchy(buildSectorMapTree([sector], undefined, true)).sum(node => node.weight ?? 0);
         expect(root.value).toBe(100);

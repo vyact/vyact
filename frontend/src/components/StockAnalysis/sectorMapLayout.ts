@@ -1,4 +1,4 @@
-import type {HierarchyRectangularNode} from 'd3-hierarchy';
+import {hierarchy, type HierarchyRectangularNode} from 'd3-hierarchy';
 import type {MarketSector, SectorStock} from '../../services/stockAnalysis';
 import {SECTOR_MAP_STOCK_LIMIT, sortPreviewStocks} from './sectorPreviewSort';
 
@@ -8,6 +8,7 @@ export const MIN_INDUSTRY_AREA = 16000;
 export const SECTOR_HEADER_HEIGHT = 24;
 export const INDUSTRY_HEADER_HEIGHT = 24;
 const DEFAULT_VIEWPORT = {width: 1600, height: 900};
+const ZOOM_EQUAL_WEIGHT_SHARE = 0.35;
 export interface IndustryGroup {name: string; sector: MarketSector; stocks: SectorStock[]}
 export interface MapNode {
     sector?: MarketSector;
@@ -75,4 +76,14 @@ export function mapHeaderHeight(node: HierarchyRectangularNode<MapNode>): number
     if (node.data.sector) return node.y1 - node.y0 >= 34 ? SECTOR_HEADER_HEIGHT : 0;
     if (node.data.industry) return node.x1 - node.x0 >= 28 && node.y1 - node.y0 >= INDUSTRY_HEADER_HEIGHT + 8 ? INDUSTRY_HEADER_HEIGHT : 0;
     return 0;
+}
+
+export function weightSectorMapTree(tree: MapNode, zoomed: boolean) {
+    const root = hierarchy(tree).sum(node => node.weight ?? 0);
+    if (zoomed) {
+        const stockCount = root.leaves().filter(node => node.data.stock).length;
+        const equalWeight = stockCount ? (root.value ?? 0) * ZOOM_EQUAL_WEIGHT_SHARE / stockCount : 0;
+        root.sum(node => node.stock ? (node.weight ?? 0) * (1 - ZOOM_EQUAL_WEIGHT_SHARE) + equalWeight : 0);
+    }
+    return root.sort((a, b) => (b.value ?? 0) - (a.value ?? 0));
 }
