@@ -62,8 +62,9 @@ export default function GlobalMarketIndicators({hidden = false, onOpen}: {hidden
             return <button type="button" className="stock-global-card" data-indicator={key} key={symbol} onClick={() => onOpen({symbol, name: tr(key)})}>
                 <div className="stock-global-label"><Icon size={14} aria-hidden="true"/><span className="stock-global-name">{tr(key)}</span><span>{tr(key === 'oil' || key === 'gold' || key === 'bitcoin' ? 'usd' : 'points')}</span></div>
                 <div className="stock-global-value"><strong>{quote?.price != null ? `${format(quote.price)}${isYield ? '%' : ''}` : '—'}</strong>
-                    <span className="stock-global-change" data-direction={direction}>{change != null ? `${change > 0 ? '+' : ''}${format(change)}${isYield ? ' bp' : '%'}` : '—'}</span></div>
-                <StockSparkline closes={quote?.closes} change={change}/>
+                    <span className="stock-global-change" data-direction={direction}>{change != null ? `${change > 0 ? '+' : ''}${format(change)}${isYield ? ' bp' : '%'}` : '—'}</span>
+                    <StockSparkline closes={quote?.closes} change={change}/>
+                </div>
             </button>;
         })}</div>
         {failed && <p className="stock-global-error" role="status">{tr('error')}</p>}
