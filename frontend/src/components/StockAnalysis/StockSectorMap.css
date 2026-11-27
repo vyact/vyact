@@ -168,6 +168,7 @@ button.stock-market-index:focus-visible {outline: 2px solid var(--accent); outli
     background: color-mix(in srgb, var(--info) 28%, var(--bg-secondary));
 }
 .stock-market-index-cash:focus-visible {outline: 2px solid var(--info); outline-offset: 2px;}
+.stock-market-index-cash svg {flex-shrink: 0;}
 
 .stock-sector-preview-session {display: inline-flex; align-items: center; align-self: flex-start; padding: 3px 7px; border: 1px solid color-mix(in srgb, var(--info) 25%, var(--border)); border-radius: 5px; background: color-mix(in srgb, var(--info) 8%, var(--surface2)); color: var(--info); font-size: 11px; font-weight: 500; line-height: 1.4;}
 
@@ -183,6 +184,7 @@ button.stock-market-index:focus-visible {outline: 2px solid var(--accent); outli
 .stock-sector-preview-selected-quote[data-premarket] {grid-template-columns: minmax(0, 1fr) var(--stock-preview-chart-width) auto;}
 .stock-sector-preview-session-quotes {display: grid; grid-template-columns: repeat(3, max-content); align-items: baseline; justify-content: end; gap: 2px 8px; text-align: end; line-height: 1.35;}
 .stock-sector-preview-session-quotes small {color: var(--muted); font-size: 10px;}
+.stock-sector-preview-session-quotes small:nth-child(n + 4) {color: var(--text-secondary);}
 .stock-sector-preview-session-quotes small:nth-child(3n + 1) {text-align: start;}
 
 .stock-sector-map-location-marker {

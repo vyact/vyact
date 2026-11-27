@@ -1,4 +1,5 @@
 import {useEffect} from 'react';
+import {ArrowUpRight} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import {type StockSymbol, type StockMarket} from '../../services/stockAnalysis';
 import useMarketIndexQuotes from './useMarketIndexQuotes';
@@ -46,6 +47,7 @@ export default function MarketIndexSummary({market, refreshSeconds, onOpen, onOp
                     aria-label={t('stockAnalysis.openIndexChart', {name: t(`stockAnalysis.${key}`)})}
                     onClick={() => onOpen({symbol, name: t(`stockAnalysis.${key}`)})}>
                     {t(`stockAnalysis.${CASH_INDEX_CHART_LABELS[symbol]}`)}
+                    <ArrowUpRight size={10} aria-hidden="true"/>
                 </button>}
             </div>;
         })}
