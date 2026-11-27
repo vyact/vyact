@@ -11,9 +11,9 @@
 .stock-global-value {display: flex; flex-wrap: nowrap; align-items: baseline; gap: 2px 6px; margin: 3px 0 0; line-height: 1.2; font-variant-numeric: tabular-nums;}
 .stock-global-value strong {font-size: 17px; letter-spacing: -.6px; font-weight: 650; color: var(--text);}
 .stock-global-change {font-size: 11px; color: var(--text-muted);}
-.stock-global-change[data-direction="up"] {color: var(--map-preview-up, #ef6b64);}
-.stock-global-change[data-direction="down"] {color: var(--map-preview-down, #5797ee);}
-.stock-global-card .stock-sparkline {flex: 0 0 55px; width: 55px; height: 21px; align-self: end; margin-inline-start: auto; color: var(--indicator-accent); opacity: .85;}
+.stock-global-change[data-direction="up"] {color: var(--stock-market-up);}
+.stock-global-change[data-direction="down"] {color: var(--stock-market-down);}
+.stock-global-card .stock-sparkline {flex: 0 0 55px; width: 55px; height: 21px; align-self: end; margin-inline-start: auto; opacity: .85;}
 .stock-global-footer {display: flex; justify-content: space-between; gap: 6px; margin-top: 10px; font-size: 9px; color: var(--text-muted);}
 .stock-global-error {font-size: 11px; color: var(--text-muted);}
 

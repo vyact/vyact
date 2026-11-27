@@ -6,11 +6,8 @@
 .stock-pinned-index-open > strong, .stock-pinned-index-open > small {font-size: 11px; white-space: nowrap;}
 .stock-pinned-index .stock-pinned-index-remove {position: absolute; inset-inline-end: 6px; top: 2px; bottom: auto; width: 12px; height: 12px; min-height: 12px;}
 .stock-pinned-index .stock-pinned-index-remove svg {width: 8px; height: 8px; stroke-width: 1.8;}
-.stock-pinned-index:is([data-market="US"], [data-market="HK"])[data-direction="up"] small,
-.stock-pinned-index:not([data-market="US"]):not([data-market="HK"])[data-direction="down"] small {color: #30ad69;}
-.stock-pinned-index:is([data-market="US"], [data-market="HK"])[data-direction="down"] small,
-.stock-pinned-index:not([data-market="US"]):not([data-market="HK"])[data-direction="up"] small {color: #e64c52;}
-.stock-pinned-index[data-market="KR"][data-direction="down"] small {color: #2878da;}
+.stock-pinned-index[data-direction="up"] small {color: var(--stock-market-up);}
+.stock-pinned-index[data-direction="down"] small {color: var(--stock-market-down);}
 .stock-pinned-index[data-drop="before"] {border-color: var(--info); box-shadow: inset 0 0 0 1px var(--info);}
 .stock-pinned-indices-track {display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: thin;}
 .stock-pinned-indices-hint {position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 2; max-width: calc(100% - 16px); box-sizing: border-box; padding: 4px 10px; border-radius: 5px; background: var(--surface); font-size: 11px; color: var(--info); text-align: center; pointer-events: none;}

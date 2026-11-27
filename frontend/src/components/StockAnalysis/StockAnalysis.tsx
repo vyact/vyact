@@ -49,6 +49,7 @@ import {readChartRefreshSeconds, saveChartRefreshSeconds} from './chartRefreshPr
 import './StockGroups.css';
 import useStockWatchlist from './useStockWatchlist';
 import '../common/SettingsIconButton/SettingsIconButton.css';
+import './StockMarketColors.css';
 import './StockAnalysis.css';
 import './StockWatchlist.css';
 
@@ -277,7 +278,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     const header = <>
 
         <div className="stock-analysis-title"><span className="workspace-brand-icon"><ChartLine size={18} aria-hidden="true"/></span><strong>{tr('title')}</strong></div>
-        <PinnedIndexBar onOpen={(targetMarket, item) => {changeMarket(targetMarket); openSymbol(item);}}/>
+        <PinnedIndexBar market={market} onOpen={(targetMarket, item) => {changeMarket(targetMarket); openSymbol(item);}}/>
         <div className="stock-analysis-header-actions">
             <StockFinancialCollection market={market} directory={symbols}/>
             <WorkspaceExitButton className="stock-analysis-exit" onClick={onClose}/>
@@ -411,7 +412,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     {apiSettingsOpen && <StockApiSettings market={market} onClose={() => setApiSettingsOpen(false)} onSaved={onApiSaved}/>}
     <WorkspaceLayout sidebarWidth={sidebarWidth} sidebarToggle={sidebarToggle} sidebarCollapsed={sidebarCollapsed} sidebarOverlay={sidebarHover} onSidebarMouseEnter={onSidebarHoverEnter} onSidebarMouseLeave={onSidebarHoverLeave} className="stock-analysis" label={tr('title')} header={header} sidebar={sidebar}>
         <div className="stock-analysis-inner has-discussion"><main ref={marketContent} className={`stock-analysis-content${active && detailTab === 'news' ? ' stock-analysis-content-news' : ''}`}>
-            <GlobalMarketIndicators hidden={!!active} onOpen={openSymbol} quotes={globalQuotes} failed={globalQuotesFailed}/>
+            <GlobalMarketIndicators market={market} hidden={!!active} onOpen={openSymbol} quotes={globalQuotes} failed={globalQuotesFailed}/>
             {!active && (showEmptyGroups
                 ? <div className="stock-watchlist-empty"><strong>{tr('groups.empty')}</strong><p>{tr('groups.emptyHint')}</p>
                     <button type="button" className="modal-action-cancel" onClick={() => setEditingGroup(marketGroups.length === 1 ? marketGroups[0] : 'new')}>{tr(marketGroups.length === 1 ? 'groups.edit' : 'groups.create')}</button></div>

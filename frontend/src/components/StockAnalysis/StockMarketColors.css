@@ -1,0 +1,24 @@
+.stock-market-colors {
+    --stock-market-red: #ff818a;
+    --stock-market-green: #65d694;
+    --stock-market-up: var(--stock-market-red);
+    --stock-market-down: var(--stock-market-green);
+    --stock-map-up: #ab2537;
+    --stock-map-down: #15683e;
+}
+
+.stock-market-colors[data-market="KR"] {
+    --stock-market-down: #74b3ff;
+    --stock-map-up: #a9182b;
+    --stock-map-down: #093778;
+}
+
+.stock-market-colors:is([data-market="US"], [data-market="HK"]) {
+    --stock-market-up: var(--stock-market-green);
+    --stock-market-down: var(--stock-market-red);
+    --stock-map-up: #15683e;
+    --stock-map-down: #ab2537;
+}
+
+.stock-market-colors .stock-sparkline[data-direction="up"] {color: var(--stock-market-up);}
+.stock-market-colors .stock-sparkline[data-direction="down"] {color: var(--stock-market-down);}

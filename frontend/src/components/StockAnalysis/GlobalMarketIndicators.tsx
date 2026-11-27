@@ -1,6 +1,6 @@
 import {Activity, Bitcoin, DollarSign, Droplets, Gem, Globe, Landmark, Pickaxe, Receipt} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
-import type {StockSymbol, MarketIndex} from '../../services/stockAnalysis';
+import type {StockMarket, StockSymbol, MarketIndex} from '../../services/stockAnalysis';
 import {GLOBAL_INDICATOR_KEYS, GLOBAL_INDICATOR_SYMBOLS} from '../../utils/stockSymbols';
 import GlobalMarketRiskBadge from './GlobalMarketRiskBadge';
 import StockSparkline from './StockSparkline';
@@ -18,11 +18,11 @@ const INDICATOR_ICONS = {
     bitcoin: Bitcoin,
 };
 
-export default function GlobalMarketIndicators({hidden = false, onOpen, quotes, failed}: {hidden?: boolean; onOpen: (stock: StockSymbol) => void; quotes: MarketIndex[]; failed: boolean}) {
+export default function GlobalMarketIndicators({market, hidden = false, onOpen, quotes, failed}: {market: StockMarket; hidden?: boolean; onOpen: (stock: StockSymbol) => void; quotes: MarketIndex[]; failed: boolean}) {
     const {t, i18n} = useTranslation('main');
     const tr = (key: string) => t(`stockAnalysis.globalIndicators.${key}`);
     const format = (value: number) => value.toLocaleString(i18n.resolvedLanguage, {minimumFractionDigits: 2, maximumFractionDigits: 2});
-    return <section className="stock-global" hidden={hidden} aria-label={tr('title')}>
+    return <section className="stock-global stock-market-colors" data-market={market} hidden={hidden} aria-label={tr('title')}>
         <div className="stock-global-grid">{GLOBAL_INDICATOR_SYMBOLS.map(symbol => {
             const key = GLOBAL_INDICATOR_KEYS[symbol];
             const Icon = INDICATOR_ICONS[key];

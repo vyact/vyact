@@ -15,7 +15,7 @@ export default function MarketIndexSummary({market, refreshSeconds, onOpen, onOp
     useEffect(() => {onOpeningChange?.(nextOpening);}, [nextOpening, onOpeningChange]);
     const price = new Intl.NumberFormat(i18n.resolvedLanguage, {minimumFractionDigits: 2, maximumFractionDigits: 2});
     const signed = new Intl.NumberFormat(i18n.resolvedLanguage, {minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero'});
-    return <div className="stock-market-indices" data-market={market} aria-label={t('stockAnalysis.marketIndices')}>
+    return <div className="stock-market-indices stock-market-colors" data-market={market} aria-label={t('stockAnalysis.marketIndices')}>
         {labels.map(({symbol, key}) => {
             const index = indices.find(item => (item.indexSymbol ?? item.symbol) === symbol);
             const displaySymbol = index?.symbol ?? symbol;

@@ -12,7 +12,7 @@ import {MARKET_INDEX_LABELS, INDEX_FUTURE_LABELS} from './marketIndexLabels';
 import {MAX_PINNED_INDICES, INDEX_DRAG_TYPE, parseIndexDrag, pinnedIndexId, appendPinnedIndex, reorderPinnedIndex} from './pinnedIndexPreferences';
 import './PinnedMarketIndices.css';
 
-export default function PinnedIndexBar({onOpen}: {onOpen: (market: StockMarket, item: StockSymbol) => void}) {
+export default function PinnedIndexBar({market, onOpen}: {market: StockMarket; onOpen: (market: StockMarket, item: StockSymbol) => void}) {
     const {t, i18n} = useTranslation('main');
     const {items, setItems, failed, retry} = usePinnedIndexPreferences();
     const [draggingPinned, setDraggingPinned] = useState(false);
@@ -99,7 +99,7 @@ export default function PinnedIndexBar({onOpen}: {onOpen: (market: StockMarket, 
     const price = new Intl.NumberFormat(i18n.resolvedLanguage, {minimumFractionDigits: 2, maximumFractionDigits: 2});
     const percent = new Intl.NumberFormat(i18n.resolvedLanguage, {style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero'});
     const atLimit = items.length >= MAX_PINNED_INDICES && !items.some(item => pinnedIndexId(item) === draggedId);
-    return <div ref={surface} className="stock-pinned-indices" data-drag-active={dragging && !draggingPinned} data-drag-over={overHeader && !draggingPinned} aria-label={t('stockAnalysis.pinnedIndices.label')}>
+    return <div ref={surface} className="stock-pinned-indices stock-market-colors" data-market={market} data-drag-active={dragging && !draggingPinned} data-drag-over={overHeader && !draggingPinned} aria-label={t('stockAnalysis.pinnedIndices.label')}>
         <div className="stock-pinned-indices-track">
         {failed && <button type="button" className="stock-pinned-indices-retry" onClick={retry}>{t('stockAnalysis.pinnedIndices.syncFailed')}</button>}
         {items.map(item => {

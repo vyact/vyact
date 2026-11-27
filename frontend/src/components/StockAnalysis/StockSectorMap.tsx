@@ -315,7 +315,7 @@ export default function StockSectorMap({market, onOpen, directory = [], stockGro
         return () => onCaptureChange(null);
     }, [canCapture, onCaptureChange]);
 
-    return <section className="stock-sector-map" data-market={market} aria-label={title}>
+    return <section className="stock-sector-map stock-market-colors" data-market={market} aria-label={title}>
         {mapSearchOpen && <StockMapSearchDialog stocks={searchableStocks} onClose={closeMapSearch} onSelect={symbol => {
             clearTimeout(previewTimer.current);
             setPreview(undefined);
