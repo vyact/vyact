@@ -1866,6 +1866,9 @@
     "globalIndicators": {
       "treasury": "미국채 10년 금리",
       "bitcoin": "비트코인",
+      "globalEquity": "글로벌 주식 ETF",
+      "highYield": "미국 하이일드 채권 ETF",
+      "copper": "구리 선물",
       "title": "글로벌 시장 지표",
       "period": "20거래일 · 일별",
       "oil": "WTI 원유 선물",

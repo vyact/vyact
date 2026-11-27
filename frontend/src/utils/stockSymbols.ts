@@ -27,7 +27,7 @@ export function stockWatchlistKey(market: string, symbol: string): string {
     return `${market}:${market === 'KR' ? stockSymbolCode(symbol) : symbol}`;
 }
 
-export const GLOBAL_INDICATOR_SYMBOLS = ['^VIX', 'DX-Y.NYB', '^TNX', 'CL=F', 'GC=F', 'BTC-USD'] as const;
+export const GLOBAL_INDICATOR_SYMBOLS = ['ACWI', '^VIX', 'BTC-USD', 'DX-Y.NYB', '^TNX', 'HYG', 'CL=F', 'HG=F', 'GC=F'] as const;
 export function isGlobalIndicator(symbol: string): boolean {
     return GLOBAL_INDICATOR_SYMBOLS.some(item => item === symbol);
 }
@@ -37,5 +37,7 @@ export function supportsStockFinancials(symbol: string): boolean {
 }
 
 export const GLOBAL_INDICATOR_KEYS = {
-    '^VIX': 'vix', 'CL=F': 'oil', 'GC=F': 'gold', 'DX-Y.NYB': 'dollar', '^TNX': 'treasury', 'BTC-USD': 'bitcoin',
+    ACWI: 'globalEquity', '^VIX': 'vix', 'BTC-USD': 'bitcoin',
+    'DX-Y.NYB': 'dollar', '^TNX': 'treasury', HYG: 'highYield',
+    'CL=F': 'oil', 'HG=F': 'copper', 'GC=F': 'gold',
 } as const satisfies Record<typeof GLOBAL_INDICATOR_SYMBOLS[number], string>;

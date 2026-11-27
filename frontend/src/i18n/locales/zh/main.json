@@ -1856,6 +1856,9 @@
     "globalIndicators": {
       "treasury": "美国10年期国债收益率",
       "bitcoin": "比特币",
+      "globalEquity": "全球股票ETF",
+      "highYield": "美国高收益债券ETF",
+      "copper": "铜期货",
       "title": "全球市场指标",
       "period": "20个交易日 · 日线",
       "oil": "WTI原油期货",

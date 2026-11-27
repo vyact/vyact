@@ -1856,6 +1856,9 @@
     "globalIndicators": {
       "treasury": "米国10年債利回り",
       "bitcoin": "ビットコイン",
+      "globalEquity": "全世界株式ETF",
+      "highYield": "米国ハイイールド債ETF",
+      "copper": "銅先物",
       "title": "グローバル市場指標",
       "period": "20取引日 · 日次",
       "oil": "WTI原油先物",

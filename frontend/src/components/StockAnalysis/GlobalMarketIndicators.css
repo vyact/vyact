@@ -28,6 +28,9 @@
 .stock-global-label svg {flex-shrink: 0;}
 .stock-global-value strong, .stock-global-change {flex-shrink: 0; white-space: nowrap;}
 .stock-global-card[data-indicator="bitcoin"] {--indicator-accent: #f7931a;}
+.stock-global-card[data-indicator="globalEquity"] {--indicator-accent: #7fae78;}
+.stock-global-card[data-indicator="highYield"] {--indicator-accent: #d487ae;}
+.stock-global-card[data-indicator="copper"] {--indicator-accent: #bd896d;}
 
 @container (max-width: 1100px) {
     .stock-global-grid {grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr)); gap: 8px;}

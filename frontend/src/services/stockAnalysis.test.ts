@@ -1,5 +1,6 @@
 import {afterEach, describe, expect, it, vi} from 'vitest';
 import {stockAnalysis} from './stockAnalysis';
+import {GLOBAL_INDICATOR_SYMBOLS} from '../utils/stockSymbols';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -24,7 +25,7 @@ describe('chart price freshness', () => {
 
 
 describe('global indicator prices', () => {
-    it.each(['^VIX', 'CL=F', 'GC=F', 'DX-Y.NYB', '^TNX', 'BTC-USD'])('uses the Yahoo-only route for %s', async symbol => {
+    it.each(GLOBAL_INDICATOR_SYMBOLS)('uses the Yahoo-only route for %s', async symbol => {
         const fetch = vi.fn(async () => new Response('[]', {status: 200}));
         vi.stubGlobal('fetch', fetch);
         const signal = new AbortController().signal;

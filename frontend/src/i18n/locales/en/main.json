@@ -1857,6 +1857,9 @@
     "globalIndicators": {
       "treasury": "US 10Y yield",
       "bitcoin": "Bitcoin",
+      "globalEquity": "Global Equity ETF",
+      "highYield": "US High Yield ETF",
+      "copper": "Copper Futures",
       "title": "Global markets",
       "period": "20 trading days · Daily",
       "oil": "WTI futures",

@@ -1856,6 +1856,9 @@
     "globalIndicators": {
       "treasury": "Lợi suất Mỹ 10 năm",
       "bitcoin": "Bitcoin",
+      "globalEquity": "ETF cổ phiếu toàn cầu",
+      "highYield": "ETF trái phiếu lợi suất cao Mỹ",
+      "copper": "Hợp đồng tương lai đồng",
       "title": "Thị trường toàn cầu",
       "period": "20 phiên · Hàng ngày",
       "oil": "Dầu WTI kỳ hạn",

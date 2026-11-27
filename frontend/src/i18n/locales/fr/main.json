@@ -1858,6 +1858,9 @@
     "globalIndicators": {
       "treasury": "Taux américain à 10 ans",
       "bitcoin": "Bitcoin",
+      "globalEquity": "ETF actions mondiales",
+      "highYield": "ETF obligataire américain à haut rendement",
+      "copper": "Contrats à terme sur le cuivre",
       "title": "Marchés mondiaux",
       "period": "20 séances · Quotidien",
       "oil": "Contrats WTI",

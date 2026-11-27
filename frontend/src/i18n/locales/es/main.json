@@ -1857,6 +1857,9 @@
     "globalIndicators": {
       "treasury": "Rendimiento EE. UU. 10 años",
       "bitcoin": "Bitcoin",
+      "globalEquity": "ETF de renta variable global",
+      "highYield": "ETF de alto rendimiento de EE. UU.",
+      "copper": "Futuros del cobre",
       "title": "Mercados globales",
       "period": "20 sesiones · Diario",
       "oil": "Futuros WTI",

@@ -1,5 +1,5 @@
 import {useEffect, useState} from 'react';
-import {Activity, Bitcoin, Droplets, Gem, DollarSign, Landmark} from 'lucide-react';
+import {Activity, Bitcoin, DollarSign, Droplets, Gem, Globe, Landmark, Pickaxe, Receipt} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import {stockAnalysis, type StockSymbol, type MarketIndex} from '../../services/stockAnalysis';
 import {GLOBAL_INDICATOR_KEYS, GLOBAL_INDICATOR_SYMBOLS} from '../../utils/stockSymbols';
@@ -8,10 +8,13 @@ import './GlobalMarketIndicators.css';
 
 const REFRESH_MS = 60_000;
 const INDICATOR_ICONS = {
+    globalEquity: Globe,
     vix: Activity,
     dollar: DollarSign,
     treasury: Landmark,
+    highYield: Receipt,
     oil: Droplets,
+    copper: Pickaxe,
     gold: Gem,
     bitcoin: Bitcoin,
 };
@@ -60,7 +63,7 @@ export default function GlobalMarketIndicators({hidden = false, onOpen}: {hidden
             const change = isYield ? (quote?.change != null ? quote.change * 100 : null) : quote?.changePercent;
             const direction = change == null || change === 0 ? 'flat' : change > 0 ? 'up' : 'down';
             return <button type="button" className="stock-global-card" data-indicator={key} key={symbol} onClick={() => onOpen({symbol, name: tr(key)})}>
-                <div className="stock-global-label"><Icon size={14} aria-hidden="true"/><span className="stock-global-name">{tr(key)}</span><span>{tr(key === 'oil' || key === 'gold' || key === 'bitcoin' ? 'usd' : 'points')}</span></div>
+                <div className="stock-global-label"><Icon size={14} aria-hidden="true"/><span className="stock-global-name">{tr(key)}</span><span>{tr(key === 'vix' || key === 'dollar' || key === 'treasury' ? 'points' : 'usd')}</span></div>
                 <div className="stock-global-value"><strong>{quote?.price != null ? `${format(quote.price)}${isYield ? '%' : ''}` : '—'}</strong>
                     <span className="stock-global-change" data-direction={direction}>{change != null ? `${change > 0 ? '+' : ''}${format(change)}${isYield ? ' bp' : '%'}` : '—'}</span>
                     <StockSparkline closes={quote?.closes} change={change}/>
