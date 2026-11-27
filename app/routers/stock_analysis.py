@@ -1,11 +1,12 @@
 import asyncio
 import json
+import re
 from datetime import date, datetime, timezone
 from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi.responses import StreamingResponse
-from fastapi import APIRouter, HTTPException, Path, Response
+from fastapi import APIRouter, HTTPException, Path, Query, Response
 from elasticsearch import NotFoundError
 from pydantic import BaseModel, StringConstraints, Field, model_validator
 from yfinance.exceptions import YFPricesMissingError, YFRateLimitError, YFTzMissingError
@@ -34,7 +35,7 @@ from services.stock_analysis.financial_collection import (FinancialCollectionSet
 from services.stock_analysis.news import fetch_news
 from services.stock_analysis.url_context import build_url_chat_context
 from services.stock_analysis.prices import fetch_prices, fetch_sparkline
-from services.stock_analysis.sector_map import get_sector_map, get_stock_quotes
+from services.stock_analysis.sector_map import get_sector_map, get_stock_quotes, get_visible_sector_map
 from services.stock_analysis.symbols import is_market_index, memo_symbol_aliases, normalize_market_indices, normalize_stock, normalize_sector_map, public_symbol
 
 router = APIRouter(prefix="/stock-analysis")
@@ -149,12 +150,17 @@ async def market_indices(response: Response, market: Market = "US"):
 
 
 @router.get("/sector-map/{market}")
-async def sector_map(market: Market, language: str = "en"):
+async def sector_map(market: Market, language: str = "en", symbols: Annotated[str | None, Query(max_length=8000)] = None):
     custom = await custom_data(market, 'sectorMap', language=language)
     if custom is not None:
         return custom
+    selected = symbols.split(',') if symbols else []
+    if any(not re.fullmatch(STOCK_SYMBOL_PATTERN, symbol) for symbol in selected):
+        raise HTTPException(422, "invalid_stock_symbols")
     try:
-        return normalize_sector_map(await asyncio.to_thread(get_sector_map, market, language))
+        snapshot = (await asyncio.to_thread(get_sector_map, market, language) if symbols is None else
+                    await asyncio.to_thread(get_visible_sector_map, market, language, selected))
+        return normalize_sector_map(snapshot)
     except Exception as exc:
         logger.warning("Sector map unavailable for %s: %s", market, exc)
         raise HTTPException(502, "sector_map_unavailable") from exc

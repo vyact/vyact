@@ -1,13 +1,20 @@
+import json
+import logging
 import math
+import os
+import tempfile
 from datetime import datetime, timedelta, timezone
 from concurrent.futures import ThreadPoolExecutor
 from functools import lru_cache
+from threading import Lock
 from time import time
+from zoneinfo import ZoneInfo
 
 import httpx
 from yfinance.data import YfData
 
-from services.stock_analysis.symbols import yahoo_symbol, symbol_market
+from config import INSTALL_DIR
+from services.stock_analysis.symbols import public_symbol, yahoo_symbol, symbol_market
 from services.stock_analysis.catalog import Market
 from services.stock_analysis.market_group_cache import get_us_market_groups, freeze_us_layout_weights
 from services.stock_analysis.market_sessions import us_premarket_window
@@ -16,6 +23,10 @@ from services.stock_analysis.regional_yahoo import get_korea_sector_members, kor
 YAHOO_QUOTE_URL = "https://query1.finance.yahoo.com/v7/finance/quote"
 QUOTE_BATCH_SIZE = 100
 CACHE_SECONDS = 10
+LAYOUT_RESET_HOUR_KST = 7
+LAYOUT_TIMEZONE = ZoneInfo("Asia/Seoul")
+_layout_lock = Lock()
+_logger = logging.getLogger(__name__)
 SECTOR_STOCK_LIMIT = 15
 CHART_WORKERS = 8
 YAHOO_CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/"
@@ -214,3 +225,84 @@ def _load_stock_quotes(symbols: tuple[str, ...], cache_window: int) -> list[dict
 
 def get_stock_quotes(symbols: list[str]) -> list[dict]:
     return _load_stock_quotes(tuple(sorted(set(symbols))), int(time() // CACHE_SECONDS))
+
+
+@lru_cache(maxsize=12)
+def _daily_layout(market: Market, day: str) -> dict:
+    path = INSTALL_DIR / 'cache' / f'stock-analysis-layout-{market}.json'
+    try:
+        saved = json.loads(path.read_text(encoding='utf-8'))
+        if saved.get('layoutVersion') == day and saved.get('sectors'):
+            return saved
+    except (OSError, ValueError, AttributeError):
+        pass
+    snapshot = _load_map(market, int(time() // CACHE_SECONDS), 'en')
+    layout = {
+        'layoutVersion': day, 'date': snapshot['date'], 'quoteDate': snapshot['quoteDate'],
+        'sectors': [
+            {**sector, 'change': None, 'stocks': [
+                {key: value for key, value in stock.items() if key in ('symbol', 'name', 'industry', 'weight')}
+                for stock in sector['stocks']
+            ]} for sector in snapshot['sectors']
+        ],
+    }
+    temporary_path = None
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=path.parent, delete=False) as temporary:
+            temporary_path = temporary.name
+            json.dump(layout, temporary, ensure_ascii=False)
+        os.replace(temporary_path, path)
+    except OSError:
+        _logger.warning('Unable to persist daily sector map layout for %s', market)
+    finally:
+        if temporary_path and os.path.exists(temporary_path):
+            os.unlink(temporary_path)
+    return layout
+
+
+@lru_cache(maxsize=128)
+def _visible_sector_map(market: Market, language: str, symbols: tuple[str, ...], day: str, cache_window: int) -> dict:
+    with _layout_lock:
+        layout = _daily_layout(market, day)
+    names = (
+        korea_display_names(language) if market == 'KR' and language == 'ko' else
+        japan_display_names(language) if market == 'JP' and language == 'ja' else
+        regional_display_names(market, language) if market in ('TW', 'HK', 'CN') and language == 'zh' else {}
+    )
+    requested = set(symbols)
+    groups = {sector['name']: sector['stocks'] for sector in layout['sectors']}
+    providers = {
+        stock['symbol'] for stocks in groups.values() for stock in stocks
+        if public_symbol(stock['symbol']) in requested
+    }
+    quotes = {quote['symbol']: quote for quote in get_stock_quotes(list(providers))} if providers else {}
+    quote_date = max((quote['date'] for quote in quotes.values()), default=layout['quoteDate'])
+    now = time()
+    premarket = market == 'US' and bool(us_premarket_window(now))
+    live_groups = {}
+    for name, stocks in groups.items():
+        entries = []
+        for stock in stocks:
+            quote = quotes.get(stock['symbol'])
+            entry = {**stock, 'name': names.get(stock['symbol'], stock['name']), 'price': None, 'change': None}
+            if quote and quote['date'] == quote_date and (quote.get('session') == 'premarket') == premarket:
+                entry.update({field: quote[field] for field in ('price', 'change', 'regularPrice', 'regularChange', 'quoteTime') if field in quote})
+            entries.append(entry)
+        live_groups[name] = entries
+    sectors = _sectors(live_groups, limit=None)
+    counts = {sector['name']: sector.get('stockCount') for sector in layout['sectors']}
+    for sector in sectors:
+        if counts[sector['name']] is not None:
+            sector['stockCount'] = counts[sector['name']]
+    quote_time = max((stock.get('quoteTime') or '' for stocks in live_groups.values() for stock in stocks), default='')
+    return {**layout, 'sectors': sectors, 'quoteDate': quote_date, 'quoteTime': quote_time or None,
+            'session': 'premarket' if premarket else 'regular'}
+
+
+def get_visible_sector_map(market: Market, language: str, symbols: list[str]) -> dict:
+    now = time()
+    day = (datetime.fromtimestamp(now, LAYOUT_TIMEZONE) - timedelta(hours=LAYOUT_RESET_HOUR_KST)).date().isoformat()
+    language = language.lower().split('-')[0]
+    return _visible_sector_map(market, language if language in ('ko', 'ja', 'zh') else 'en',
+                               tuple(sorted(set(symbols))), day, int(now // CACHE_SECONDS))

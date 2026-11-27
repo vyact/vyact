@@ -103,6 +103,7 @@ export function SectorPreview({sector, focused, market, day, premarket = false, 
 export default function StockSectorMap({market, onOpen, directory = [], stockGroups, onSectorsChange, onCaptureChange, onAttachMarketSummary}: {onAttachMarketSummary?: MarketSummaryAttachmentAction | null; onCaptureChange?: (capture: (() => HTMLCanvasElement | null) | null) => void; onSectorsChange?: (sectors: MarketSector[]) => void;market: StockMarket; onOpen: (item: StockSymbol) => void; directory?: StockSymbol[]; stockGroups?: StockGroup[]}) {
     const {t, i18n} = useTranslation('main');
     const [snapshot, setSnapshot] = useState<MarketSectorMap | undefined>(() => stockSnapshotCache.readMap(market, i18n.resolvedLanguage));
+    const [dailyLayout, setDailyLayout] = useState(snapshot);
     const [failed, setFailed] = useState(false);
     const [attempt, setAttempt] = useState(0);
     const [nextRegularOpen, setNextRegularOpen] = useState<number>();
@@ -133,35 +134,11 @@ export default function StockSectorMap({market, onOpen, directory = [], stockGro
         setPreview(undefined);
         const cached = stockSnapshotCache.readMap(market, i18n.resolvedLanguage);
         setSnapshot(cached);
+        setDailyLayout(cached);
         setSelectedSector(undefined);
         setFailed(false);
     }, [market, attempt, i18n.resolvedLanguage]);
 
-    useEffect(() => {
-        const controller = new AbortController();
-        let refreshing = false;
-        const refresh = (initial = false) => {
-            if (!initial && isMarketWeekend(market)) return;
-            if (refreshing) return;
-            refreshing = true;
-            return stockAnalysis.sectorMap(market, controller.signal, i18n.resolvedLanguage ?? i18n.language).then(result => {
-            if (!controller.signal.aborted) {
-                stockSnapshotCache.writeMap(market, result, i18n.resolvedLanguage);
-                setSnapshot(result);
-                setSelectedSector(current => current ? result.sectors.find(sector => sector.name === current.name) : undefined);
-                setFailed(false);
-            }
-        }).catch(() => {
-            if (!controller.signal.aborted) setFailed(true);
-        }).finally(() => { refreshing = false; });
-        };
-        void refresh(true);
-        const interval = window.setInterval(() => {void refresh();}, refreshSeconds * 1000);
-        return () => {
-            controller.abort();
-            window.clearInterval(interval);
-        };
-    }, [market, attempt, refreshSeconds, openingRefreshVersion, i18n.resolvedLanguage, i18n.language]);
 
     useEffect(() => {
         const node = surface.current;
@@ -187,9 +164,44 @@ export default function StockSectorMap({market, onOpen, directory = [], stockGro
         onSectorsChange?.(localizedSectors ?? []);
     }, [localizedSectors, stockGroups, onSectorsChange]);
     const sectorName = (name: string) => stockGroups ? name : t(`stockAnalysis.sectorNames.${name}`, {defaultValue: name, ...(market === 'US' ? {lng: 'en'} : {})});
+    const dailySymbols = useMemo(() => {
+        if (!dailyLayout?.layoutVersion) return '';
+        const tree = buildSectorMapTree(dailyLayout.sectors, undefined, market === 'US');
+        return hierarchy(tree).leaves().flatMap(node => node.data.stock ? [node.data.stock.symbol] : [])
+            .sort().join(',');
+    }, [dailyLayout, market]);
+
+    useEffect(() => {
+        if (stockGroups) return;
+        const controller = new AbortController();
+        let refreshing = false;
+        const refresh = (initial = false) => {
+            if (!initial && isMarketWeekend(market)) return;
+            if (refreshing) return;
+            refreshing = true;
+            return stockAnalysis.sectorMap(market, controller.signal, i18n.resolvedLanguage ?? i18n.language, dailySymbols).then(result => {
+            if (!controller.signal.aborted) {
+                stockSnapshotCache.writeMap(market, result, i18n.resolvedLanguage);
+                setSnapshot(result);
+                setDailyLayout(current => result.layoutVersion && current?.layoutVersion === result.layoutVersion ? current : result);
+                setSelectedSector(current => current ? result.sectors.find(sector => sector.name === current.name) : undefined);
+                setFailed(false);
+            }
+        }).catch(() => {
+            if (!controller.signal.aborted) setFailed(true);
+        }).finally(() => { refreshing = false; });
+        };
+        void refresh(true);
+        const interval = window.setInterval(() => {void refresh();}, refreshSeconds * 1000);
+        return () => {
+            controller.abort();
+            window.clearInterval(interval);
+        };
+    }, [market, attempt, refreshSeconds, openingRefreshVersion, i18n.resolvedLanguage, i18n.language, dailySymbols, stockGroups]);
+
     const layout = useMemo(() => {
         if (!localizedSectors || width <= 0 || height <= 0) return;
-        const root = hierarchy<MapNode>(buildSectorMapTree(localizedSectors, selectedSector, market === 'US' && !stockGroups, {width, height}))
+        const root = hierarchy<MapNode>(buildSectorMapTree(localizedSectors, selectedSector, market === 'US' && !stockGroups, undefined, !stockGroups))
             .sum(node => node.weight ?? 0).sort((a, b) => (b.value ?? 0) - (a.value ?? 0));
         return treemap<MapNode>().size([width, height]).round(true).paddingInner(2)
             .paddingTop(mapHeaderHeight)(root);

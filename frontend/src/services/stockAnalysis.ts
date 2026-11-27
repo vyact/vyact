@@ -16,7 +16,7 @@ export interface SectorStock extends StockSymbol {industry?: string | null; weig
 export interface MarketSector {stockCount?: number | null; name: string; weight: number; change: number | null; stocks: SectorStock[]}
 export interface StockQuote {symbol: string; date: string; price: number | null; change: number | null; marketCap: number; session?: 'regular' | 'premarket'; regularPrice?: number | null; regularChange?: number | null; quoteTime?: string | null}
 export interface MarketIndex {nextRefreshAt?: number; stale?: boolean;symbol: string; indexSymbol?: string; quoteTime?: number; nextRegularOpen?: number; price: number | null; change: number | null; changePercent: number | null; date: string | null; closes: number[]}
-export interface MarketSectorMap {date: string; quoteDate: string; sectors: MarketSector[]; session?: 'regular' | 'premarket' | null; quoteTime?: string | null}
+export interface MarketSectorMap {layoutVersion?: string; date: string; quoteDate: string; sectors: MarketSector[]; session?: 'regular' | 'premarket' | null; quoteTime?: string | null}
 
 export type StockInvestorGroup = 'ind' | 'for' | 'ins' | 'pen' | 'itc' | 'pef' | 'fin' | 'sur' | 'bng' | 'etc' | 'cor' | 'eor';
 export interface StockInvestorTrade {
@@ -76,8 +76,8 @@ export const stockAnalysis = {
     sparklines: (symbols: string[], signal: AbortSignal) => request<Record<string, number[]>>('sparklines', signal, {
         method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({symbols: symbols.map(stockSymbolCode)}),
     }),
-    sectorMap: async (market: StockMarket, signal: AbortSignal, language = 'en') => normalizeStockSectorMap(await request<MarketSectorMap>(
-        `sector-map/${market}?language=${encodeURIComponent(language)}`, signal, {cache: 'no-store'},
+    sectorMap: async (market: StockMarket, signal: AbortSignal, language = 'en', symbols?: string) => normalizeStockSectorMap(await request<MarketSectorMap>(
+        `sector-map/${market}?language=${encodeURIComponent(language)}${symbols === undefined ? '' : `&symbols=${encodeURIComponent(symbols)}`}`, signal, {cache: 'no-store'},
     )),
     async symbols(market: StockMarket, signal: AbortSignal, language = 'en'): Promise<StockSymbol[]> {
         const cached = stockSnapshotCache.readSymbols(market, language);

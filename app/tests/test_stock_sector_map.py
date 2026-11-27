@@ -26,6 +26,24 @@ class StockSectorMapTests(unittest.TestCase):
         self.assertEqual(sector["weight"], sum(range(6, 21)))
         self.assertAlmostEqual(sector["change"], sum(i * i for i in range(6, 21)) / sum(range(6, 21)))
 
+    def test_visible_map_fetches_only_requested_members_and_keeps_layout_weights(self):
+        layout = {"layoutVersion": "2026-11-27", "date": "2026-11-27", "quoteDate": "2026-11-27", "sectors": [
+            {"name": "Technology", "stocks": [
+                {"symbol": "AAA", "name": "Alpha", "weight": 200},
+                {"symbol": "BBB", "name": "Beta", "weight": 100},
+            ]},
+        ]}
+        with patch.object(sector_map, "_daily_layout", return_value=layout), patch.object(
+            sector_map, "get_stock_quotes", return_value=[
+                {"symbol": "BBB", "date": "2026-11-27", "price": 25, "change": 2, "marketCap": 400},
+            ],
+        ) as quotes:
+            result = sector_map.get_visible_sector_map("US", "en", ["BBB", "OUTSIDE"])
+        quotes.assert_called_once_with(["BBB"])
+        stocks = result["sectors"][0]["stocks"]
+        self.assertEqual([(stock["symbol"], stock["weight"], stock["price"]) for stock in stocks],
+                         [("AAA", 200, None), ("BBB", 100, 25)])
+
     @patch.object(sector_map, "YfData")
     def test_daily_quote_uses_latest_session_and_previous_valid_close(self, data):
         timestamps = [int(datetime(2026, 11, day, 21, tzinfo=timezone.utc).timestamp()) for day in (4, 5, 6)]

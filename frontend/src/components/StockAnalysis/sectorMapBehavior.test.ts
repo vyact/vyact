@@ -46,6 +46,8 @@ describe('market-cap and screen-area grouping', () => {
         expect(full.children!.find(node => node.sector?.name === 'Small sector')!.children).toHaveLength(4);
         const zoomed = buildSectorMapTree([sector, small], small, true);
         expect(zoomed.children!.filter(node => node.industry)).toHaveLength(2);
+        const fixed = buildSectorMapTree([sector, small], small, true, undefined, true);
+        expect(fixed.children!.filter(node => node.industry)).toHaveLength(0);
     });
     it('does not use the previous stock-count threshold', () => {
         const groups = (stockCount: number) => buildSectorMapTree([{...sector, stockCount}], undefined, true).children!

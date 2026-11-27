@@ -61,10 +61,10 @@ function displayGroups(sector: MarketSector, withIndustries: boolean, totalWeigh
 }
 
 export function buildSectorMapTree(sectors: MarketSector[], selected: MarketSector | undefined, withIndustries: boolean,
-    viewport = DEFAULT_VIEWPORT): MapNode {
+    viewport = DEFAULT_VIEWPORT, fixedGroups = false): MapNode {
     const sector = selected && sectors.find(item => item.name === selected.name);
     const visible = sector ? [sector] : sectors;
-    const totalWeight = visible.reduce((sum, item) => sum + item.stocks.reduce((total, stock) => total + stock.weight, 0), 0);
+    const totalWeight = (fixedGroups ? sectors : visible).reduce((sum, item) => sum + item.stocks.reduce((total, stock) => total + stock.weight, 0), 0);
     const children = visible.flatMap(item => displayGroups(item, withIndustries, totalWeight, viewport.width * viewport.height));
     // A sector that has not been split already has its name in the page heading when zoomed.
     return {children: sector && children.length === 1 && children[0].sector && !children[0].remainder
