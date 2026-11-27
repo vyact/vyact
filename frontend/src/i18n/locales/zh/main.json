@@ -1948,7 +1948,6 @@
     "premarket": {
       "label": "盘前交易",
       "comparison": "较最近常规收盘价",
-      "history": "最近{{count}}个交易日 · 常规收盘价",
       "regularLabel": "常规交易",
       "regularClose": "最近常规收盘价",
       "regularChange": "常规交易涨跌幅",
@@ -2420,7 +2419,7 @@
     "exchangeBadgeKosdaq": "Q",
     "preferredShare": "优先股",
     "sectorNames": {"Technology": "信息技术", "Financial Services": "金融", "Consumer Cyclical": "可选消费", "Communication Services": "通信服务", "Healthcare": "医疗保健", "Consumer Defensive": "必需消费", "Industrials": "工业", "Energy": "能源", "Basic Materials": "基础材料", "Utilities": "公用事业", "Real Estate": "房地产"},
-    "mapTrendDays": "最近{{count}}个交易日走势",
+    "mapTrendDays": "最近{{count}}个交易日 · 常规收盘价",
     "mapRefreshInterval": "刷新间隔",
     "mapRefreshSeconds": "{{count}}秒",
     "mapRefreshMinutes": "{{count}}分钟",

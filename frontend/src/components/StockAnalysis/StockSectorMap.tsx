@@ -65,7 +65,7 @@ export function SectorPreview({sector, focused, market, day, premarket = false, 
             {premarket && <span className="stock-sector-preview-session">{t('stockAnalysis.premarket.label')}</span>}
             <strong className="stock-sector-preview-title">{customName ? sector.name : t(`stockAnalysis.sectorNames.${sector.name}`, {defaultValue: sector.name, ...(market === 'US' ? {lng: 'en'} : {})})}</strong>
         </div>
-        <small className="stock-sector-preview-period">{t(premarket ? 'stockAnalysis.premarket.history' : 'stockAnalysis.mapTrendDays', {count: SPARKLINE_TRADING_DAYS})}</small>
+        <small className="stock-sector-preview-period">{t('stockAnalysis.mapTrendDays', {count: SPARKLINE_TRADING_DAYS})}</small>
         {focused && <div className="stock-sector-preview-selected">
             <div className="stock-sector-preview-selected-quote" data-premarket={premarket || undefined}>
                 <strong className="stock-sector-preview-selected-symbol">{market === 'US' ? focused.symbol : focused.name}</strong>

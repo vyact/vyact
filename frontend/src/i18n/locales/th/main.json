@@ -1948,7 +1948,6 @@
     "premarket": {
       "label": "ก่อนเปิดตลาด",
       "comparison": "เทียบราคาปิดภาคปกติล่าสุด",
-      "history": "{{count}} วันซื้อขายล่าสุด · ราคาปิดภาคปกติ",
       "regularLabel": "ภาคปกติ",
       "regularClose": "ราคาปิดภาคปกติล่าสุด",
       "regularChange": "การเปลี่ยนแปลงภาคปกติ",
@@ -2420,7 +2419,7 @@
     "exchangeBadgeKosdaq": "Q",
     "preferredShare": "หุ้นบุริมสิทธิ",
     "sectorNames": {"Technology": "เทคโนโลยี", "Financial Services": "การเงิน", "Consumer Cyclical": "สินค้าฟุ่มเฟือย", "Communication Services": "บริการสื่อสาร", "Healthcare": "สุขภาพ", "Consumer Defensive": "สินค้าอุปโภคบริโภค", "Industrials": "อุตสาหกรรม", "Energy": "พลังงาน", "Basic Materials": "วัสดุพื้นฐาน", "Utilities": "สาธารณูปโภค", "Real Estate": "อสังหาริมทรัพย์"},
-    "mapTrendDays": "แนวโน้ม {{count}} วันซื้อขายล่าสุด",
+    "mapTrendDays": "{{count}} วันซื้อขายล่าสุด · ราคาปิดภาคปกติ",
     "mapRefreshInterval": "ช่วงเวลารีเฟรช",
     "mapRefreshSeconds": "{{count}} วินาที",
     "mapRefreshMinutes": "{{count}} นาที",

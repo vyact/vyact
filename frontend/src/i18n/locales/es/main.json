@@ -1949,7 +1949,6 @@
     "premarket": {
       "label": "Preapertura",
       "comparison": "frente al último cierre regular",
-      "history": "Últimas {{count}} sesiones · cierres regulares",
       "regularLabel": "Sesión regular",
       "regularClose": "Último cierre regular",
       "regularChange": "Variación de sesión regular",
@@ -2422,7 +2421,7 @@
     "exchangeBadgeKosdaq": "Q",
     "preferredShare": "Preferente",
     "sectorNames": {"Technology": "Tecnología", "Financial Services": "Finanzas", "Consumer Cyclical": "Consumo cíclico", "Communication Services": "Comunicaciones", "Healthcare": "Salud", "Consumer Defensive": "Consumo básico", "Industrials": "Industria", "Energy": "Energía", "Basic Materials": "Materiales", "Utilities": "Servicios públicos", "Real Estate": "Inmobiliario"},
-    "mapTrendDays": "Últimas {{count}} sesiones",
+    "mapTrendDays": "Últimas {{count}} sesiones · cierres regulares",
     "mapRefreshInterval": "Actualización",
     "mapRefreshSeconds": "{{count}} s",
     "mapRefreshMinutes": "{{count}} min",

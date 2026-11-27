@@ -68,13 +68,29 @@ describe('market-cap and screen-area grouping', () => {
     });
 });
 
-it('shows only the highest-weight sector stocks when industries are split under the original sector name', () => {
+it('shows the highest-weight stocks in the remainder after industries are split under the original sector name', () => {
     const smallStocks = Array.from({length: 25}, (_, index) => ({...sector.stocks[0], symbol: `T${index}`, industry: `Small${index}`, weight: index + 1}));
     const mixed = {...sector, stocks: [{...sector.stocks[0], weight: 10000}, ...smallStocks]};
     const tree = buildSectorMapTree([mixed], undefined, true);
     const grouped = tree.children!.find(node => node.remainder)!;
     expect(grouped.sector!.name).toBe('Technology');
-    expect(grouped.sector!.stocks.map(stock => stock.symbol)).toEqual(Array.from({length: SECTOR_MAP_STOCK_LIMIT - 1}, (_, index) => `T${24 - index}`));
+    expect(grouped.sector!.stocks.map(stock => stock.symbol)).toEqual(Array.from({length: SECTOR_MAP_STOCK_LIMIT}, (_, index) => `T${24 - index}`));
+});
+
+it('applies the stock limit independently to each visible industry', () => {
+    const industries = ['Semiconductors', 'Storage'];
+    const stocks = industries.flatMap(industry => Array.from({length: 20}, (_, index) => ({
+        ...sector.stocks[0], symbol: `${industry}-${index}`, industry, weight: index + 1,
+    })));
+    const tree = buildSectorMapTree([{...sector, stocks}], undefined, true);
+    expect(tree.children?.map(node => node.industry?.name)).toEqual(industries);
+    for (const node of tree.children!) {
+        const expected = sortPreviewStocks(node.industry!.stocks, false, SECTOR_MAP_STOCK_LIMIT);
+        expect(node.children?.map(child => child.stock)).toEqual(expected);
+        expect(expected).toHaveLength(SECTOR_MAP_STOCK_LIMIT);
+        expect(expected[0].weight).toBe(20);
+        expect(expected[expected.length - 1].weight).toBe(21 - SECTOR_MAP_STOCK_LIMIT);
+    }
 });
 
 it.each([true, false])('limits each unsplit sector to the shared stock limit (industry mode %s)', withIndustries => {

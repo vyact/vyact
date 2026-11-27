@@ -26,7 +26,8 @@ function stockNodes(entries: SectorStock[]): MapNode[] {
     return entries.map(stock => ({stock, weight: stock.weight}));
 }
 
-function sectorNode(sector: MarketSector, entries: SectorStock[], remainder = false): MapNode {
+function sectorNode(sector: MarketSector, stocks: SectorStock[], remainder = false): MapNode {
+    const entries = sortPreviewStocks(stocks, false, SECTOR_MAP_STOCK_LIMIT);
     const weight = entries.reduce((total, stock) => total + stock.weight, 0);
     const quoted = entries.filter(stock => stock.change != null);
     const quotedWeight = quoted.reduce((total, stock) => total + stock.weight, 0);
@@ -50,7 +51,8 @@ function displayGroups(sector: MarketSector, withIndustries: boolean, totalWeigh
     for (const [name, entries] of groups) {
         const share = entries.reduce((total, stock) => total + stock.weight, 0) / totalWeight;
         if (name !== UNCLASSIFIED_INDUSTRY && share >= MIN_INDUSTRY_CAP_SHARE && share * area >= MIN_INDUSTRY_AREA) {
-            result.push({industry: {name, sector, stocks: entries}, children: stockNodes(entries)});
+            const stocks = sortPreviewStocks(entries, false, SECTOR_MAP_STOCK_LIMIT);
+            result.push({industry: {name, sector, stocks}, children: stockNodes(stocks)});
         } else remaining.push(...entries);
     }
     if (!result.length) return [sectorNode(sector, sector.stocks)];
@@ -61,9 +63,7 @@ function displayGroups(sector: MarketSector, withIndustries: boolean, totalWeigh
 export function buildSectorMapTree(sectors: MarketSector[], selected: MarketSector | undefined, withIndustries: boolean,
     viewport = DEFAULT_VIEWPORT): MapNode {
     const sector = selected && sectors.find(item => item.name === selected.name);
-    const visible = (sector ? [sector] : sectors).map(item => ({
-        ...item, stocks: sortPreviewStocks(item.stocks, false, SECTOR_MAP_STOCK_LIMIT),
-    }));
+    const visible = sector ? [sector] : sectors;
     const totalWeight = visible.reduce((sum, item) => sum + item.stocks.reduce((total, stock) => total + stock.weight, 0), 0);
     const children = visible.flatMap(item => displayGroups(item, withIndustries, totalWeight, viewport.width * viewport.height));
     // A sector that has not been split already has its name in the page heading when zoomed.

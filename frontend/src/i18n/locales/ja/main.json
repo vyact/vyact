@@ -1948,7 +1948,6 @@
     "premarket": {
       "label": "プレマーケット",
       "comparison": "直近の通常取引終値比",
-      "history": "直近{{count}}営業日 · 通常取引終値",
       "regularLabel": "通常取引",
       "regularClose": "直近の通常取引終値",
       "regularChange": "通常取引の騰落率",
@@ -2420,7 +2419,7 @@
     "exchangeBadgeKosdaq": "Q",
     "preferredShare": "優先株",
     "sectorNames": {"Technology": "情報技術", "Financial Services": "金融", "Consumer Cyclical": "一般消費財", "Communication Services": "通信サービス", "Healthcare": "ヘルスケア", "Consumer Defensive": "生活必需品", "Industrials": "資本財", "Energy": "エネルギー", "Basic Materials": "素材", "Utilities": "公益事業", "Real Estate": "不動産"},
-    "mapTrendDays": "直近{{count}}取引日の推移",
+    "mapTrendDays": "直近{{count}}営業日 · 通常取引終値",
     "mapRefreshInterval": "更新間隔",
     "mapRefreshSeconds": "{{count}}秒",
     "mapRefreshMinutes": "{{count}}分",
