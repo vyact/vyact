@@ -225,15 +225,16 @@ export default function StockSectorMap({market, onOpen, directory = [], stockGro
             .paddingTop(mapHeaderHeight)(root);
     }, [localizedSectors, selectedSector, industrySector, width, height, market, stockGroups]);
 
-    const visibleTiles = useMemo(() => layout?.leaves().filter(node =>
-        (node.data.stock || node.data.sector) && node.x1 > node.x0 && node.y1 > node.y0) ?? [], [layout]);
+    const mapTiles = useMemo(() => layout?.leaves() ?? [], [layout]);
+    const visibleTiles = useMemo(() => mapTiles.filter(node =>
+        (node.data.stock || node.data.sector) && node.x1 > node.x0 && node.y1 > node.y0), [mapTiles]);
     const searchableStocks = useMemo(() => {
         const bySymbol = new Map<string, SectorStock>();
-        for (const {data: {stock}} of visibleTiles) {
+        for (const {data: {stock}} of mapTiles) {
             if (stock) bySymbol.set(stock.symbol, stock);
         }
         return [...bySymbol.values()].sort((a, b) => a.symbol.localeCompare(b.symbol, i18n.resolvedLanguage, {numeric: true}));
-    }, [visibleTiles, i18n.resolvedLanguage]);
+    }, [mapTiles, i18n.resolvedLanguage]);
     const locatedTile = locatedStock && visibleTiles.find(node => node.data.stock?.symbol === locatedStock.symbol);
 
     useEffect(() => {
@@ -258,8 +259,8 @@ export default function StockSectorMap({market, onOpen, directory = [], stockGro
     }, [searchableStocks.length]);
 
     useEffect(() => {
-        if (locatedStock) locationMarker.current?.scrollIntoView({block: 'nearest', inline: 'nearest'});
-    }, [locatedStock]);
+        if (locatedTile) locationMarker.current?.scrollIntoView({block: 'nearest', inline: 'nearest'});
+    }, [locatedStock, locatedTile]);
 
     const closeMapSearch = () => {
         setMapSearchOpen(false);
@@ -341,6 +342,12 @@ export default function StockSectorMap({market, onOpen, directory = [], stockGro
             clearTimeout(previewTimer.current);
             setPreview(undefined);
             setMapSearchOpen(false);
+            if (!visibleTiles.some(node => node.data.stock?.symbol === symbol)) {
+                const tile = mapTiles.find(node => node.data.stock?.symbol === symbol);
+                const industry = tile?.ancestors().find(node => node.data.industry)?.data.industry;
+                const sector = industry?.sector ?? tile?.ancestors().find(node => node.data.sector)?.data.sector;
+                if (sector) zoomToSector(sector, industry?.name);
+            }
             surface.current?.focus({preventScroll: true});
             setLocatedStock(current => ({symbol, version: (current?.version ?? 0) + 1}));
         }}/>}

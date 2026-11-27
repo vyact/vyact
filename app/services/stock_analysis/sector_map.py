@@ -16,7 +16,7 @@ from yfinance.data import YfData
 from config import INSTALL_DIR
 from services.stock_analysis.symbols import public_symbol, yahoo_symbol, symbol_market
 from services.stock_analysis.catalog import Market
-from services.stock_analysis.market_group_cache import get_us_market_groups, freeze_us_layout_weights
+from services.stock_analysis.market_group_cache import get_us_market_groups
 from services.stock_analysis.market_sessions import us_premarket_window
 from services.stock_analysis.regional_yahoo import get_korea_sector_members, korea_symbols, korea_display_names, japan_display_names, get_japan_sector_members, regional_display_names, regional_sector_members
 
@@ -25,6 +25,7 @@ QUOTE_BATCH_SIZE = 100
 CACHE_SECONDS = 10
 LAYOUT_RESET_HOUR_KST = 7
 LAYOUT_TIMEZONE = ZoneInfo("Asia/Seoul")
+US_LAYOUT_WEIGHT_VERSION = 'ivv-v1'
 _layout_lock = Lock()
 _logger = logging.getLogger(__name__)
 SECTOR_STOCK_LIMIT = 15
@@ -72,24 +73,13 @@ def _regional_map(market: Market, language: str = "en") -> dict:
 def _us_map(client: httpx.Client) -> dict:
     membership = get_us_market_groups(client)
     date = membership['date']
-    groups = {name: [{**stock, 'weight': 0, 'price': None, 'change': None} for stock in entries]
+    groups = {name: [{**stock, 'price': None, 'change': None} for stock in entries]
               for name, entries in membership['groups'].items()}
 
     stocks = [stock for group in groups.values() for stock in group]
     symbols = list(dict.fromkeys(stock["symbol"] for stock in stocks))
     quote_details = {}
     quotes = _us_quotes(symbols, details=quote_details)
-    weights = freeze_us_layout_weights(membership, {symbol: quote[3] for symbol, quote in quotes.items()})
-    # Freeze company market caps daily; prices and percentage changes remain live.
-    for sector_stocks in groups.values():
-        for stock in sector_stocks:
-            stock["weight"] = weights.get(stock["symbol"], 0)
-        sector_stocks[:] = sorted(
-            (stock for stock in sector_stocks if stock["weight"] > 0),
-            key=lambda stock: stock["weight"], reverse=True,
-        )
-    groups = {name: entries for name, entries in groups.items() if entries}
-    stocks = [stock for group in groups.values() for stock in group]
     # Verify the latest session independently; use charts only for stale quotes.
     _, benchmark = _us_daily_quote("^GSPC")
     quote_date = max([quote[0] for quote in quotes.values()] + ([benchmark[0]] if benchmark else []), default=None)
@@ -241,15 +231,16 @@ def get_stock_quotes(symbols: list[str]) -> list[dict]:
 @lru_cache(maxsize=12)
 def _daily_layout(market: Market, day: str) -> dict:
     path = INSTALL_DIR / 'cache' / f'stock-analysis-layout-{market}.json'
+    layout_version = f'{day}:{US_LAYOUT_WEIGHT_VERSION}' if market == 'US' else day
     try:
         saved = json.loads(path.read_text(encoding='utf-8'))
-        if saved.get('layoutVersion') == day and saved.get('sectors'):
+        if saved.get('layoutVersion') == layout_version and saved.get('sectors'):
             return saved
     except (OSError, ValueError, AttributeError):
         pass
     snapshot = _load_map(market, int(time() // CACHE_SECONDS), 'en')
     layout = {
-        'layoutVersion': day, 'date': snapshot['date'], 'quoteDate': snapshot['quoteDate'],
+        'layoutVersion': layout_version, 'date': snapshot['date'], 'quoteDate': snapshot['quoteDate'],
         'sectors': [
             {**sector, 'change': None, 'stocks': [
                 {key: value for key, value in stock.items() if key in ('symbol', 'name', 'industry', 'weight')}

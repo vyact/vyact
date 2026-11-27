@@ -20,6 +20,7 @@ GROUP_CACHE_FILE = INSTALL_DIR / 'cache' / 'stock-analysis-us-groups.json'
 GROUP_TIMEZONE = ZoneInfo('America/New_York')
 GROUP_RETRY_SECONDS = 15 * 60
 MINIMUM_GROUP_SYMBOLS = 400
+GROUP_CACHE_VERSION = 2
 logger = logging.getLogger(__name__)
 _cached = None
 _disk_loaded = False
@@ -44,15 +45,20 @@ def parse_us_holdings(text, industries):
         sector = (row.get('Sector') or '').strip()
         if not symbol or not sector or symbol in seen:
             continue
+        market_value = float(row['Market Value'].replace(',', ''))
+        if not math.isfinite(market_value) or market_value < 0:
+            raise ValueError('Invalid IVV equity market value')
+        if market_value == 0:
+            continue
         seen.add(symbol)
         groups.setdefault(sector, []).append({'symbol': symbol, 'name': row.get('Name') or symbol,
-                                             'industry': industries.get(symbol)})
-    return {'version': 1, 'date': datetime.strptime(date_label, '%b %d, %Y').date().isoformat(),
+                                             'industry': industries.get(symbol), 'weight': market_value})
+    return {'version': GROUP_CACHE_VERSION, 'date': datetime.strptime(date_label, '%b %d, %Y').date().isoformat(),
             'checkedDate': _today(), 'groups': groups}
 
 
 def _valid(snapshot):
-    if not isinstance(snapshot, dict) or snapshot.get('version') != 1 or not isinstance(snapshot.get('groups'), dict):
+    if not isinstance(snapshot, dict) or snapshot.get('version') != GROUP_CACHE_VERSION or not isinstance(snapshot.get('groups'), dict):
         return False
     try:
         datetime.fromisoformat(snapshot['date'])
@@ -60,6 +66,7 @@ def _valid(snapshot):
         stocks = [stock for entries in snapshot['groups'].values() for stock in entries]
         return len(stocks) >= MINIMUM_GROUP_SYMBOLS and all(
             isinstance(stock.get('symbol'), str) and isinstance(stock.get('name'), str)
+            and isinstance(stock.get('weight'), (int, float)) and math.isfinite(stock['weight']) and stock['weight'] > 0
             and (stock.get('industry') is None or isinstance(stock['industry'], str)) for stock in stocks)
     except (KeyError, TypeError, ValueError, AttributeError):
         return False
@@ -103,9 +110,6 @@ def get_us_market_groups(client: httpx.Client):
             fresh = parse_us_holdings(holdings.text, industries)
             if not _valid(fresh):
                 raise ValueError('Incomplete US market groups')
-            if _cached:
-                fresh['layoutDate'] = _cached.get('layoutDate')
-                fresh['layoutWeights'] = _cached.get('layoutWeights', {})
             try:
                 _save(fresh)
             except OSError:
@@ -118,29 +122,3 @@ def get_us_market_groups(client: httpx.Client):
             if not _cached:
                 raise
         return _cached
-
-
-def freeze_us_layout_weights(membership, market_caps):
-    """Keep one persisted set of layout weights per New York calendar day."""
-    with _group_lock:
-        today = _today()
-        previous = membership.get('layoutWeights', {})
-        if membership.get('layoutDate') == today and previous:
-            return previous
-        symbols = {stock['symbol'] for entries in membership['groups'].values() for stock in entries}
-        weights = {}
-        for symbol in symbols:
-            cap = market_caps.get(symbol)
-            if not isinstance(cap, (int, float)) or not math.isfinite(cap) or cap <= 0:
-                cap = previous.get(symbol)
-            if isinstance(cap, (int, float)) and math.isfinite(cap) and cap > 0:
-                weights[symbol] = cap
-        if not weights:
-            return previous
-        membership['layoutDate'] = today
-        membership['layoutWeights'] = weights
-        try:
-            _save(membership)
-        except OSError:
-            logger.warning('Unable to persist daily map weights; using the in-memory snapshot')
-        return weights

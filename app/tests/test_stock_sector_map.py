@@ -1,5 +1,7 @@
+import tempfile
 import unittest
 from datetime import datetime, timezone
+from pathlib import Path
 from unittest.mock import Mock, patch
 
 from services.stock_analysis import sector_map
@@ -11,9 +13,6 @@ class StockSectorMapTests(unittest.TestCase):
         self.session_patch = patch.object(sector_map, 'us_premarket_window', return_value=None)
         self.session_patch.start()
         self.addCleanup(self.session_patch.stop)
-        self.weights_patch = patch('services.stock_analysis.market_group_cache._save')
-        self.weights_patch.start()
-        self.addCleanup(self.weights_patch.stop)
         self.industries = {}
         self.industry_patch = patch.object(sector_map, 'get_us_market_groups', side_effect=lambda client: parse_us_holdings(client.get.return_value.text, self.industries))
         self.industry_patch.start()
@@ -58,7 +57,7 @@ class StockSectorMapTests(unittest.TestCase):
 
     @patch.object(sector_map, "_us_daily_quote")
     @patch.object(sector_map, "_us_quotes")
-    def test_us_map_separates_holdings_date_and_prices_and_uses_company_cap(self, quotes, daily):
+    def test_us_map_separates_holdings_date_and_prices_and_uses_ivv_holding_value(self, quotes, daily):
         response = Mock()
         response.text = ('Fund Holdings as of,"Nov 05, 2026"\n'
                          'Ticker,Name,Sector,Asset Class,Market Value\n'
@@ -71,7 +70,7 @@ class StockSectorMapTests(unittest.TestCase):
         result = sector_map._us_map(client)
         self.assertEqual(result["date"], "2026-11-05")
         self.assertEqual(result["quoteDate"], "2026-11-06")
-        self.assertEqual([stock["symbol"] for stock in result["sectors"][0]["stocks"]], ["BBB", "AAA"])
+        self.assertEqual([stock["symbol"] for stock in result["sectors"][0]["stocks"]], ["AAA", "BBB"])
         self.assertTrue(all(stock["price"] == 110 for stock in result["sectors"][0]["stocks"]))
 
     @patch.object(sector_map, "YfData")
@@ -204,8 +203,8 @@ class StockSectorMapTests(unittest.TestCase):
 class FrozenMapLayoutTests(unittest.TestCase):
     def test_live_prices_change_without_reordering_or_removing_missing_caps(self):
         membership = {'date': '2026-11-10', 'groups': {'Technology': [
-            {'symbol': 'AAA', 'name': 'Alpha'}, {'symbol': 'BBB', 'name': 'Beta'}]}}
-        with patch.object(sector_map, 'get_us_market_groups', return_value=membership), patch('services.stock_analysis.market_group_cache._save'), patch.object(sector_map, 'us_premarket_window', return_value=None), patch.object(sector_map, '_us_daily_quote', return_value=('^GSPC', ('2026-11-10', 100, 1))), patch.object(sector_map, '_us_quotes') as quotes:
+            {'symbol': 'AAA', 'name': 'Alpha', 'weight': 2000}, {'symbol': 'BBB', 'name': 'Beta', 'weight': 1000}]}}
+        with patch.object(sector_map, 'get_us_market_groups', return_value=membership), patch.object(sector_map, 'us_premarket_window', return_value=None), patch.object(sector_map, '_us_daily_quote', return_value=('^GSPC', ('2026-11-10', 100, 1))), patch.object(sector_map, '_us_quotes') as quotes:
             quotes.return_value = {'AAA': ('2026-11-10', 10, 1, 2000), 'BBB': ('2026-11-10', 20, 2, 1000)}
             first = sector_map._us_map(Mock())['sectors'][0]['stocks']
             quotes.return_value = {'AAA': ('2026-11-10', 11, 10, 100), 'BBB': ('2026-11-10', 22, 10, 9000)}
@@ -216,3 +215,25 @@ class FrozenMapLayoutTests(unittest.TestCase):
             missing = sector_map._us_map(Mock())['sectors'][0]['stocks']
             self.assertEqual([stock['symbol'] for stock in missing], ['AAA', 'BBB'])
             self.assertEqual(missing[1]['weight'], 1000)
+
+    def test_layout_persists_until_next_reset_even_if_ivv_weights_change(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(sector_map, 'INSTALL_DIR', Path(directory)), patch.object(sector_map, '_load_map') as load:
+            self.addCleanup(sector_map._daily_layout.cache_clear)
+            sector_map._daily_layout.cache_clear()
+            legacy_path = Path(directory) / 'cache' / 'stock-analysis-layout-US.json'
+            legacy_path.parent.mkdir()
+            legacy_path.write_text('{"layoutVersion":"2026-11-27","sectors":[{"name":"Legacy"}]}')
+            load.return_value = {'date': '2026-11-25', 'quoteDate': '2026-11-25', 'sectors': [
+                {'name': 'Communication', 'stocks': [
+                    {'symbol': 'GOOGL', 'weight': 200}, {'symbol': 'GOOG', 'weight': 150},
+                ]},
+            ]}
+            initial = sector_map._daily_layout('US', '2026-11-27')
+            self.assertNotEqual(initial['layoutVersion'], '2026-11-27')
+            self.assertEqual(initial['sectors'][0]['stocks'][0]['weight'], 200)
+            load.return_value['sectors'][0]['stocks'][0]['weight'] = 250
+            sector_map._daily_layout.cache_clear()
+            self.assertEqual(sector_map._daily_layout('US', '2026-11-27'), initial)
+            next_layout = sector_map._daily_layout('US', '2026-11-28')
+            self.assertEqual(next_layout['sectors'][0]['stocks'][0]['weight'], 250)
+            self.assertEqual(load.call_count, 2)
