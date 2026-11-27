@@ -1,18 +1,20 @@
 import {useEffect, useState} from 'react';
-import {Activity, Droplets, Gem, DollarSign, Landmark} from 'lucide-react';
+import {Activity, Bitcoin, Droplets, Gem, DollarSign, Landmark} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import {stockAnalysis, type StockSymbol, type MarketIndex} from '../../services/stockAnalysis';
+import {GLOBAL_INDICATOR_KEYS, GLOBAL_INDICATOR_SYMBOLS} from '../../utils/stockSymbols';
 import StockSparkline from './StockSparkline';
 import './GlobalMarketIndicators.css';
 
 const REFRESH_MS = 60_000;
-const INDICATORS = [
-    {symbol: '^VIX', key: 'vix', Icon: Activity},
-    {symbol: 'CL=F', key: 'oil', Icon: Droplets},
-    {symbol: 'GC=F', key: 'gold', Icon: Gem},
-    {symbol: 'DX-Y.NYB', key: 'dollar', Icon: DollarSign},
-    {symbol: '^TNX', key: 'treasury', Icon: Landmark},
-] as const;
+const INDICATOR_ICONS = {
+    vix: Activity,
+    dollar: DollarSign,
+    treasury: Landmark,
+    oil: Droplets,
+    gold: Gem,
+    bitcoin: Bitcoin,
+};
 
 export default function GlobalMarketIndicators({hidden = false, onOpen}: {hidden?: boolean; onOpen: (stock: StockSymbol) => void}) {
     const {t, i18n} = useTranslation('main');
@@ -50,13 +52,15 @@ export default function GlobalMarketIndicators({hidden = false, onOpen}: {hidden
     const tr = (key: string) => t(`stockAnalysis.globalIndicators.${key}`);
     const format = (value: number) => value.toLocaleString(i18n.resolvedLanguage, {minimumFractionDigits: 2, maximumFractionDigits: 2});
     return <section className="stock-global" hidden={hidden} aria-label={tr('title')}>
-        <div className="stock-global-grid">{INDICATORS.map(({symbol, key, Icon}) => {
+        <div className="stock-global-grid">{GLOBAL_INDICATOR_SYMBOLS.map(symbol => {
+            const key = GLOBAL_INDICATOR_KEYS[symbol];
+            const Icon = INDICATOR_ICONS[key];
             const quote = quotes.find(item => item.symbol === symbol);
             const isYield = symbol === '^TNX';
             const change = isYield ? (quote?.change != null ? quote.change * 100 : null) : quote?.changePercent;
             const direction = change == null || change === 0 ? 'flat' : change > 0 ? 'up' : 'down';
             return <button type="button" className="stock-global-card" data-indicator={key} key={symbol} onClick={() => onOpen({symbol, name: tr(key)})}>
-                <div className="stock-global-label"><Icon size={14} aria-hidden="true"/><span className="stock-global-name">{tr(key)}</span><span>{tr(key === 'oil' || key === 'gold' ? 'usd' : 'points')}</span></div>
+                <div className="stock-global-label"><Icon size={14} aria-hidden="true"/><span className="stock-global-name">{tr(key)}</span><span>{tr(key === 'oil' || key === 'gold' || key === 'bitcoin' ? 'usd' : 'points')}</span></div>
                 <div className="stock-global-value"><strong>{quote?.price != null ? `${format(quote.price)}${isYield ? '%' : ''}` : '—'}</strong>
                     <span className="stock-global-change" data-direction={direction}>{change != null ? `${change > 0 ? '+' : ''}${format(change)}${isYield ? ' bp' : '%'}` : '—'}</span></div>
                 <StockSparkline closes={quote?.closes} change={change}/>

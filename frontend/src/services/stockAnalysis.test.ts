@@ -24,7 +24,7 @@ describe('chart price freshness', () => {
 
 
 describe('global indicator prices', () => {
-    it.each(['^VIX', 'CL=F', 'GC=F', 'DX-Y.NYB', '^TNX'])('uses the Yahoo-only route for %s', async symbol => {
+    it.each(['^VIX', 'CL=F', 'GC=F', 'DX-Y.NYB', '^TNX', 'BTC-USD'])('uses the Yahoo-only route for %s', async symbol => {
         const fetch = vi.fn(async () => new Response('[]', {status: 200}));
         vi.stubGlobal('fetch', fetch);
         const signal = new AbortController().signal;

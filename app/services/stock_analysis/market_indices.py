@@ -18,7 +18,11 @@ INDEX_FUTURE_SYMBOLS = frozenset(symbol for mapping in MARKET_INDEX_FUTURES.valu
 CASH_CALENDARS = {"US": CASH_CALENDAR, "JP": JAPAN_CASH_CALENDAR}
 INDEX_SYMBOLS = tuple(symbol for symbols in MARKET_INDEX_SYMBOLS.values() for symbol in symbols)
 
+BITCOIN_USD_SYMBOL = "BTC-USD"
+
 def index_timezone(symbol: str) -> ZoneInfo:
+    if symbol == BITCOIN_USD_SYMBOL:
+        return ZoneInfo("UTC")
     for market, zone in {"TW": "Asia/Taipei", "HK": "Asia/Hong_Kong", "CN": "Asia/Shanghai"}.items():
         if symbol in MARKET_INDEX_SYMBOLS[market]:
             return ZoneInfo(zone)

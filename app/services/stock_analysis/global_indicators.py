@@ -3,15 +3,16 @@ from concurrent.futures import ThreadPoolExecutor
 from threading import Lock
 from time import time
 
-from services.stock_analysis.market_indices import _safe_fetch_index
+from services.stock_analysis.market_indices import BITCOIN_USD_SYMBOL, _safe_fetch_index
 from services.stock_analysis.market_sessions import active_session, next_regular_open
 
 GLOBAL_INDICATOR_CALENDARS = {
     '^VIX': 'VIX',
-    'CL=F': 'CMEGlobex_CL',
-    'GC=F': 'CMEGlobex_GC',
     'DX-Y.NYB': 'ICEUS',
     '^TNX': 'Bond_Markets_US',
+    'CL=F': 'CMEGlobex_CL',
+    'GC=F': 'CMEGlobex_GC',
+    BITCOIN_USD_SYMBOL: None,
 }
 GLOBAL_INDICATOR_SYMBOLS = tuple(GLOBAL_INDICATOR_CALENDARS)
 GLOBAL_INDICATOR_CACHE_SECONDS = 60
@@ -23,6 +24,8 @@ _locks = {symbol: Lock() for symbol in GLOBAL_INDICATOR_SYMBOLS}
 
 def _session_refresh(symbol, now):
     calendar = GLOBAL_INDICATOR_CALENDARS[symbol]
+    if calendar is None:
+        return now + GLOBAL_INDICATOR_CACHE_SECONDS
     # Include a short post-close window for delayed/final quotes.
     if active_session(calendar, now) or active_session(calendar, now - CLOSING_QUOTE_GRACE_SECONDS):
         return now + GLOBAL_INDICATOR_CACHE_SECONDS

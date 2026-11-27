@@ -1856,6 +1856,7 @@
     "community": {"attachMarketSummary": "Adjuntar resumen del mercado", "playYouTubeVideo": "Reproducir vídeo de YouTube", "stockRoom": "Buscar nombre o símbolo", "allMarkets": "Todos los mercados", "selectMarketFirst": "Elige un mercado primero", "chat": "Chat", "unavailable": "La conexión con la comunidad aún no está configurada."},
     "globalIndicators": {
       "treasury": "Rendimiento EE. UU. 10 años",
+      "bitcoin": "Bitcoin",
       "title": "Mercados globales",
       "period": "20 sesiones · Diario",
       "oil": "Futuros WTI",

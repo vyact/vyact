@@ -1,6 +1,6 @@
 .stock-global {margin-bottom: 6px; container-type: inline-size;}
 .stock-global[hidden] {display: none;}
-.stock-global-grid {display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px;}
+.stock-global-grid {display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px;}
 .stock-global-card {--indicator-accent: #a78bfa; min-width: 0; padding: 7px 12px; border: 1px solid var(--border); border-radius: 9px; background: linear-gradient(145deg, color-mix(in srgb, var(--indicator-accent) 7%, var(--bg-secondary)), var(--bg-secondary));}
 .stock-global-card[data-indicator="oil"] {--indicator-accent: #60a5fa;}
 .stock-global-card[data-indicator="gold"] {--indicator-accent: #d6ad55;}
@@ -29,8 +29,10 @@
 .stock-global-value {padding-right: 56px;}
 .stock-global-label svg {flex-shrink: 0;}
 .stock-global-value strong, .stock-global-change {white-space: nowrap;}
+.stock-global-card[data-indicator="bitcoin"] {--indicator-accent: #f7931a;}
+
 @container (max-width: 1100px) {
-    .stock-global-grid {gap: 8px;}
+    .stock-global-grid {grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;}
     .stock-global-card {padding: 6px 10px;}
     .stock-global-label {gap: 4px;}
     .stock-global-label .stock-global-name {font-size: 10px;}

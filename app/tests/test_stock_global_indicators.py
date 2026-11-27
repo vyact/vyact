@@ -14,14 +14,20 @@ def test_closed_markets_reuse_quotes_until_next_open():
             patch.object(indicators, 'time', return_value=120):
         first = indicators.get_global_indicators()
         indicators.get_global_indicators()
-        assert fetch.call_count == 5
-        assert all(quote['nextRefreshAt'] == 10000 for quote in first)
+        bitcoin = indicators.BITCOIN_USD_SYMBOL
+        traditional_symbols = tuple(symbol for symbol in indicators.GLOBAL_INDICATOR_SYMBOLS if symbol != bitcoin)
+        assert fetch.call_count == len(traditional_symbols) + 1
+        deadlines = {quote['symbol']: quote['nextRefreshAt'] for quote in first}
+        assert deadlines[bitcoin] == 180
+        assert all(deadlines[symbol] == 10000 for symbol in traditional_symbols)
+        fetch.reset_mock()
         with patch.object(indicators, 'time', return_value=500):
             indicators.get_global_indicators()
-            assert fetch.call_count == 5
+            fetch.assert_called_once_with(bitcoin)
+        fetch.reset_mock()
         with patch.object(indicators, 'time', return_value=10001):
             indicators.get_global_indicators()
-            assert fetch.call_count == 10
+            assert fetch.call_count == len(indicators.GLOBAL_INDICATOR_SYMBOLS)
 
 
 def test_open_markets_refresh_every_minute():
@@ -31,10 +37,10 @@ def test_open_markets_refresh_every_minute():
         indicators.get_global_indicators()
         with patch.object(indicators, 'time', return_value=179):
             indicators.get_global_indicators()
-            assert fetch.call_count == 5
+            assert fetch.call_count == len(indicators.GLOBAL_INDICATOR_SYMBOLS)
         with patch.object(indicators, 'time', return_value=180):
             indicators.get_global_indicators()
-            assert fetch.call_count == 10
+            assert fetch.call_count == 2 * len(indicators.GLOBAL_INDICATOR_SYMBOLS)
 
 
 def test_failed_refresh_keeps_last_quote_and_retries():
