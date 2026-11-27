@@ -9,7 +9,7 @@
 .stock-global-label .stock-global-name {min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 0; font-size: 12px; font-weight: 600; color: var(--text);}
 .stock-global-label .stock-global-signal {margin-inline-start: auto;}
 .stock-global-value {display: flex; flex-wrap: nowrap; align-items: baseline; gap: 2px 6px; margin: 3px 0 0; line-height: 1.2; font-variant-numeric: tabular-nums;}
-.stock-global-value strong {font-size: 18px; letter-spacing: -.6px; font-weight: 650; color: var(--text);}
+.stock-global-value strong {font-size: 17px; letter-spacing: -.6px; font-weight: 650; color: var(--text);}
 .stock-global-change {font-size: 11px; color: var(--text-muted);}
 .stock-global-change[data-direction="up"] {color: var(--map-preview-up, #ef6b64);}
 .stock-global-change[data-direction="down"] {color: var(--map-preview-down, #5797ee);}
@@ -38,7 +38,7 @@
     .stock-global-label .stock-global-name {font-size: 10px;}
     .stock-global-label svg {width: 12px; height: 12px;}
     .stock-global-value {gap: 2px 4px;}
-    .stock-global-value strong {font-size: 16px; letter-spacing: -.4px;}
+    .stock-global-value strong {font-size: 15px; letter-spacing: -.4px;}
     .stock-global-change {font-size: 10px;}
     .stock-global-card .stock-sparkline {height: 19px;}
 }

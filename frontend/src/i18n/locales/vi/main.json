@@ -1949,6 +1949,7 @@
       "label": "Trước giờ mở cửa",
       "comparison": "so với giá đóng cửa phiên chính gần nhất",
       "history": "{{count}} phiên gần nhất · giá đóng cửa phiên chính",
+      "regularLabel": "Phiên chính",
       "regularClose": "Giá đóng cửa phiên chính gần nhất",
       "regularChange": "Biến động phiên chính",
       "asOf": "Giá trước giờ mở cửa lúc {{date}}",

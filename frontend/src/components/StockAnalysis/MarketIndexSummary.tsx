@@ -30,12 +30,13 @@ export default function MarketIndexSummary({market, refreshSeconds, onOpen, onOp
                 onClick={() => onOpen({symbol: displaySymbol, name: t(`stockAnalysis.${displayKey}`)})}>
                 <span className="stock-market-index-values">
                     <strong className="stock-market-index-name">{t(`stockAnalysis.${displayKey}`)}</strong>
-                    <span className="stock-market-index-price">{index?.price == null ? '—' : price.format(index.price)}</span>
-                    <span className="stock-market-index-change">
-                        {index?.change == null ? '—' : signed.format(index.change)}
-                        <strong>{index?.changePercent == null ? '—' : `${signed.format(index.changePercent)}%`}</strong>
+                    <span className="stock-market-index-quote">
+                        <span className="stock-market-index-price">{index?.price == null ? '—' : price.format(index.price)}</span>
+                        <span className="stock-market-index-change">
+                            {index?.change == null ? '—' : signed.format(index.change)}
+                            <strong>{index?.changePercent == null ? '—' : `${signed.format(index.changePercent)}%`}</strong>
+                        </span>
                     </span>
-
                 </span>
                 <span className="stock-market-index-chart">
                     <StockSparkline closes={index?.closes} change={index?.change}/>

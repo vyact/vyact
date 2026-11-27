@@ -1,10 +1,10 @@
 import type {HierarchyRectangularNode} from 'd3-hierarchy';
 import type {MarketSector, SectorStock} from '../../services/stockAnalysis';
+import {SECTOR_MAP_STOCK_LIMIT, sortPreviewStocks} from './sectorPreviewSort';
 
 export const UNCLASSIFIED_INDUSTRY = '__unclassified__';
 export const MIN_INDUSTRY_CAP_SHARE = 0.01;
 export const MIN_INDUSTRY_AREA = 16000;
-export const SECTOR_FALLBACK_STOCK_LIMIT = 15;
 export const SECTOR_HEADER_HEIGHT = 24;
 export const INDUSTRY_HEADER_HEIGHT = 24;
 const DEFAULT_VIEWPORT = {width: 1600, height: 900};
@@ -36,9 +36,8 @@ function sectorNode(sector: MarketSector, entries: SectorStock[], remainder = fa
 }
 
 function displayGroups(sector: MarketSector, withIndustries: boolean, totalWeight: number, area: number): MapNode[] {
-    const largest = (entries: SectorStock[]) => [...entries].sort((a, b) => b.weight - a.weight).slice(0, SECTOR_FALLBACK_STOCK_LIMIT);
     if (!withIndustries) return [sectorNode(sector, sector.stocks)];
-    if (!totalWeight || !sector.stocks.some(stock => stock.industry?.trim())) return [sectorNode(sector, largest(sector.stocks))];
+    if (!totalWeight || !sector.stocks.some(stock => stock.industry?.trim())) return [sectorNode(sector, sector.stocks)];
     const groups = new Map<string, SectorStock[]>();
     for (const stock of sector.stocks) {
         const name = stockIndustry(stock);
@@ -54,15 +53,17 @@ function displayGroups(sector: MarketSector, withIndustries: boolean, totalWeigh
             result.push({industry: {name, sector, stocks: entries}, children: stockNodes(entries)});
         } else remaining.push(...entries);
     }
-    if (!result.length) return [sectorNode(sector, largest(sector.stocks))];
-    if (remaining.length) result.push(sectorNode(sector, largest(remaining), true));
+    if (!result.length) return [sectorNode(sector, sector.stocks)];
+    if (remaining.length) result.push(sectorNode(sector, remaining, true));
     return result;
 }
 
 export function buildSectorMapTree(sectors: MarketSector[], selected: MarketSector | undefined, withIndustries: boolean,
     viewport = DEFAULT_VIEWPORT): MapNode {
     const sector = selected && sectors.find(item => item.name === selected.name);
-    const visible = sector ? [sector] : sectors;
+    const visible = (sector ? [sector] : sectors).map(item => ({
+        ...item, stocks: sortPreviewStocks(item.stocks, false, SECTOR_MAP_STOCK_LIMIT),
+    }));
     const totalWeight = visible.reduce((sum, item) => sum + item.stocks.reduce((total, stock) => total + stock.weight, 0), 0);
     const children = visible.flatMap(item => displayGroups(item, withIndustries, totalWeight, viewport.width * viewport.height));
     // A sector that has not been split already has its name in the page heading when zoomed.

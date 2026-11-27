@@ -1,5 +1,7 @@
 import type {SectorStock} from '../../services/stockAnalysis';
 
+export const SECTOR_MAP_STOCK_LIMIT = 12;
+
 export function previewSortModifier(event: {metaKey: boolean; ctrlKey: boolean}, platform: string): boolean {
     return /mac/i.test(platform) ? event.metaKey : event.ctrlKey;
 }

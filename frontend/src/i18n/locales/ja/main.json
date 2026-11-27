@@ -1949,6 +1949,7 @@
       "label": "プレマーケット",
       "comparison": "直近の通常取引終値比",
       "history": "直近{{count}}営業日 · 通常取引終値",
+      "regularLabel": "通常取引",
       "regularClose": "直近の通常取引終値",
       "regularChange": "通常取引の騰落率",
       "asOf": "プレマーケット時点 {{date}}",

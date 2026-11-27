@@ -19,10 +19,10 @@ import {DEFAULT_REFRESH_SECONDS} from './chartRefreshPreference';
 import type {StockGroup} from './useStockGroups';
 import useStockGroupQuotes from './useStockGroupQuotes';
 import {buildGroupSectors, groupMapSymbols} from './groupMapData';
-import {buildSectorMapTree, stockIndustry, UNCLASSIFIED_INDUSTRY, SECTOR_HEADER_HEIGHT, INDUSTRY_HEADER_HEIGHT, mapHeaderHeight, type MapNode} from './sectorMapLayout';
+import {buildSectorMapTree, UNCLASSIFIED_INDUSTRY, SECTOR_HEADER_HEIGHT, INDUSTRY_HEADER_HEIGHT, mapHeaderHeight, type MapNode} from './sectorMapLayout';
 import {formatPremarketQuoteDate} from './premarketDisplay';
 import useSectorPreviewPosition, {PREVIEW_POINTER_GAP} from './useSectorPreviewPosition';
-import {sortPreviewStocks} from './sectorPreviewSort';
+import {SECTOR_MAP_STOCK_LIMIT, sortPreviewStocks} from './sectorPreviewSort';
 import usePreviewSortModifier from './usePreviewSortModifier';
 import useMarketOpeningRefresh from './useMarketOpeningRefresh';
 import StockMapSearchDialog from './StockMapSearchDialog';
@@ -43,13 +43,12 @@ function tileColor(change: number | null, market: StockMarket) {
     return `color-mix(in srgb, var(${direction}) ${Math.round(24 + tone * 76)}%, var(--stock-map-neutral))`;
 }
 
-const PREVIEW_LIMIT = 15;
 const PREVIEW_PANEL_WIDTH = 440;
 const PREVIEW_PANEL_MARGIN = 8;
 
 export function SectorPreview({sector, focused, market, day, premarket = false, customName = false, sortByChange = false}: {sortByChange?: boolean; sector: MarketSector; focused?: SectorStock; market: StockMarket; day: string; premarket?: boolean; customName?: boolean}) {
     const {t, i18n} = useTranslation('main');
-    const entries = sortPreviewStocks(sector.stocks, sortByChange, PREVIEW_LIMIT);
+    const entries = sortPreviewStocks(sector.stocks, sortByChange, SECTOR_MAP_STOCK_LIMIT);
     const histories = useSectorSparklines([...new Set([...entries.map(stock => stock.symbol), ...(focused ? [focused.symbol] : [])])], day);
     const percent = new Intl.NumberFormat(i18n.resolvedLanguage, {
         style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero',
@@ -66,25 +65,23 @@ export function SectorPreview({sector, focused, market, day, premarket = false, 
             {premarket && <span className="stock-sector-preview-session">{t('stockAnalysis.premarket.label')}</span>}
             <strong className="stock-sector-preview-title">{customName ? sector.name : t(`stockAnalysis.sectorNames.${sector.name}`, {defaultValue: sector.name, ...(market === 'US' ? {lng: 'en'} : {})})}</strong>
         </div>
-        <small className="stock-sector-preview-period">{t('stockAnalysis.mapTrendDays', {count: SPARKLINE_TRADING_DAYS})}</small>
+        <small className="stock-sector-preview-period">{t(premarket ? 'stockAnalysis.premarket.history' : 'stockAnalysis.mapTrendDays', {count: SPARKLINE_TRADING_DAYS})}</small>
         {focused && <div className="stock-sector-preview-selected">
-            <div className="stock-sector-preview-selected-quote">
+            <div className="stock-sector-preview-selected-quote" data-premarket={premarket || undefined}>
                 <strong className="stock-sector-preview-selected-symbol">{market === 'US' ? focused.symbol : focused.name}</strong>
                 <StockSparkline closes={histories[focused.symbol]} change={premarket ? focused.regularChange : focused.change}/>
-                {premarket ? <>
-                    <div className="stock-sector-preview-quote-stack">
-                        <span>{focused.price == null ? '—' : price.format(focused.price)}</span>
-                        <small className="stock-sector-preview-regular-price" aria-label={t('stockAnalysis.premarket.regularClose')} data-tooltip-disabled="">
-                            {focused.regularPrice == null ? '—' : price.format(focused.regularPrice)}
-                        </small>
-                    </div>
-                    <div className="stock-sector-preview-quote-stack">
-                        {focusedChange}
-                        <small className="stock-sector-preview-regular-change" aria-label={t('stockAnalysis.premarket.regularChange')} data-tooltip-disabled="">
-                            {focused.regularChange == null ? '—' : percent.format(focused.regularChange / 100)}
-                        </small>
-                    </div>
-                </> : <><span>{focused.price == null ? '—' : price.format(focused.price)}</span>{focusedChange}</>}
+                {premarket ? <div className="stock-sector-preview-session-quotes">
+                    <small>{t('stockAnalysis.premarket.label')}</small>
+                    <span>{focused.price == null ? '—' : price.format(focused.price)}</span>
+                    {focusedChange}
+                    <small title={t('stockAnalysis.premarket.regularClose')}>{t('stockAnalysis.premarket.regularLabel')}</small>
+                    <small aria-label={t('stockAnalysis.premarket.regularClose')}>
+                        {focused.regularPrice == null ? '—' : price.format(focused.regularPrice)}
+                    </small>
+                    <small aria-label={t('stockAnalysis.premarket.regularChange')}>
+                        {focused.regularChange == null ? '—' : percent.format(focused.regularChange / 100)}
+                    </small>
+                </div> : <><span>{focused.price == null ? '—' : price.format(focused.price)}</span>{focusedChange}</>}
 
             </div>
             <span className="stock-sector-preview-selected-name">{market === 'US' ? focused.name : focused.symbol}</span>
@@ -242,7 +239,7 @@ export default function StockSectorMap({market, onOpen, directory = [], stockGro
     const historyDay = stockGroups ? groupQuoteState.quotes.map(quote => quote.date).sort().slice(-1)[0] ?? '' : snapshot?.quoteDate ?? snapshot?.date ?? '';
     const prefetchSymbols = useMemo(() => [...new Set((layout?.children ?? []).flatMap(group => group.leaves()
         .map(node => node.data.stock).filter((stock): stock is SectorStock => !!stock)
-        .sort((a, b) => b.weight - a.weight).slice(0, PREVIEW_LIMIT).map(stock => stock.symbol)))], [layout]);
+        .sort((a, b) => b.weight - a.weight).slice(0, SECTOR_MAP_STOCK_LIMIT).map(stock => stock.symbol)))], [layout]);
     usePrefetchSectorSparklines(prefetchSymbols, historyDay);
 
     const industryName = (name: string) => name === UNCLASSIFIED_INDUSTRY ? t('stockAnalysis.industryUnclassified') : name;
@@ -280,9 +277,9 @@ export default function StockSectorMap({market, onOpen, directory = [], stockGro
         preview ? `${preview.sectorName}:${preview.industryName ?? ''}:${preview.symbol ?? ''}:${preview.remainder}` : undefined);
     const previewContent = preview?.remainder && remainderAnchor?.data.sector ? {...remainderAnchor.data.sector,
         name: sectorName(preview.sectorName),
-    } : previewSector && preview?.industryName ? {...previewSector,
+    } : previewSector && preview?.industryName && industryAnchor?.data.industry ? {...previewSector,
         name: industryName(preview.industryName),
-        stocks: previewSector.stocks.filter(stock => stockIndustry(stock) === preview.industryName),
+        stocks: industryAnchor.data.industry.stocks,
     } : previewSector;
     const premarket = market === 'US' && (stockGroups ? groupQuoteState.quotes.some(quote => quote.session === 'premarket') : snapshot?.session === 'premarket');
     const quoteTime = stockGroups ? groupQuoteState.quotes.map(quote => quote.quoteTime ?? '').sort().slice(-1)[0] : snapshot?.quoteTime;

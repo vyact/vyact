@@ -2,7 +2,7 @@ import {describe, expect, it} from 'vitest';
 import {hierarchy, treemap} from 'd3-hierarchy';
 import type {MarketSector, SectorStock} from '../../services/stockAnalysis';
 import {buildSectorMapTree, type MapNode, mapHeaderHeight} from './sectorMapLayout';
-import {previewSortModifier, sortPreviewStocks} from './sectorPreviewSort';
+import {SECTOR_MAP_STOCK_LIMIT, previewSortModifier, sortPreviewStocks} from './sectorPreviewSort';
 import {sectorPreviewLeft, sectorPreviewTop} from './useSectorPreviewPosition';
 
 const sector: MarketSector = {name: 'Technology', weight: 100, change: 1, stocks: [
@@ -68,21 +68,21 @@ describe('market-cap and screen-area grouping', () => {
     });
 });
 
-it('shows only the 15 largest stocks from small industries under the original sector name', () => {
+it('shows only the highest-weight sector stocks when industries are split under the original sector name', () => {
     const smallStocks = Array.from({length: 25}, (_, index) => ({...sector.stocks[0], symbol: `T${index}`, industry: `Small${index}`, weight: index + 1}));
     const mixed = {...sector, stocks: [{...sector.stocks[0], weight: 10000}, ...smallStocks]};
     const tree = buildSectorMapTree([mixed], undefined, true);
     const grouped = tree.children!.find(node => node.remainder)!;
     expect(grouped.sector!.name).toBe('Technology');
-    expect(grouped.sector!.stocks.map(stock => stock.symbol)).toEqual(Array.from({length: 15}, (_, index) => `T${24 - index}`));
+    expect(grouped.sector!.stocks.map(stock => stock.symbol)).toEqual(Array.from({length: SECTOR_MAP_STOCK_LIMIT - 1}, (_, index) => `T${24 - index}`));
 });
 
-it('also limits a wholly unsplit small sector to its 15 largest stocks', () => {
+it.each([true, false])('limits each unsplit sector to the shared stock limit (industry mode %s)', withIndustries => {
     const small = {...sector, name: 'Small', stocks: Array.from({length: 25}, (_, index) => ({...sector.stocks[0], symbol: `S${index}`, industry: `Industry${index}`, weight: index + 1}))};
     const large = {...sector, stocks: [{...sector.stocks[0], weight: 1000000}]};
-    const tree = buildSectorMapTree([large, small], undefined, true);
+    const tree = buildSectorMapTree([large, small], undefined, withIndustries);
     const group = tree.children!.find(node => node.sector?.name === 'Small')!;
-    expect(group.children).toHaveLength(15);
+    expect(group.children).toHaveLength(SECTOR_MAP_STOCK_LIMIT);
     expect(group.children![0].stock!.symbol).toBe('S24');
 });
 

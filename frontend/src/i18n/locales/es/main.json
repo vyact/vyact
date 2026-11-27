@@ -1950,6 +1950,7 @@
       "label": "Preapertura",
       "comparison": "frente al último cierre regular",
       "history": "Últimas {{count}} sesiones · cierres regulares",
+      "regularLabel": "Sesión regular",
       "regularClose": "Último cierre regular",
       "regularChange": "Variación de sesión regular",
       "asOf": "Cotizaciones de preapertura a {{date}}",

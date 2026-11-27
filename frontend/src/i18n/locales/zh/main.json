@@ -1949,6 +1949,7 @@
       "label": "盘前交易",
       "comparison": "较最近常规收盘价",
       "history": "最近{{count}}个交易日 · 常规收盘价",
+      "regularLabel": "常规交易",
       "regularClose": "最近常规收盘价",
       "regularChange": "常规交易涨跌幅",
       "asOf": "盘前行情截至 {{date}}",

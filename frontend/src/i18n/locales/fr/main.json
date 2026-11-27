@@ -1951,6 +1951,7 @@
       "label": "Préouverture",
       "comparison": "par rapport à la dernière clôture régulière",
       "history": "{{count}} dernières séances · clôtures régulières",
+      "regularLabel": "Séance régulière",
       "regularClose": "Dernière clôture régulière",
       "regularChange": "Variation de séance régulière",
       "asOf": "Cours de préouverture au {{date}}",

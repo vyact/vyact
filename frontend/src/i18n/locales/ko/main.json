@@ -1959,6 +1959,7 @@
       "label": "프리마켓",
       "comparison": "직전 정규장 종가 대비",
       "history": "최근 {{count}}거래일 · 정규장 종가",
+      "regularLabel": "정규장",
       "regularClose": "직전 정규장 종가",
       "regularChange": "정규장 등락률",
       "asOf": "프리마켓 시세 기준 {{date}}",

@@ -54,7 +54,7 @@
     --stock-preview-column-gap: 12px;
     --stock-preview-inline-padding: 8px;
     --stock-preview-columns: minmax(0, 1fr) var(--stock-preview-chart-width) 90px 74px;
-    --stock-preview-row-height: 28px; --stock-preview-row-gap: clamp(2px, .6vh, 7px);
+    --stock-preview-row-height: 32px; --stock-preview-row-gap: clamp(2px, .6vh, 7px);
     white-space: normal; font-variant-numeric: tabular-nums;
 }
 .stock-sector-preview:is([data-market="US"], [data-market="HK"]) {--map-preview-up: #65d694; --map-preview-down: #ff818a;}
@@ -116,24 +116,24 @@
 }
 .stock-market-index {
     display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0;
-    padding: 12px 16px; border: 1px solid var(--border); border-radius: 9px; background: var(--bg-secondary);
+    padding: 8px 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--bg-secondary);
     font-variant-numeric: tabular-nums;
 }
 .stock-market-index-values {display: grid; gap: 3px; min-width: 0;}
-.stock-market-index-name {font-size: 12px; color: var(--text-secondary);}
-.stock-market-index-price {font-size: 18px; font-weight: 650; color: var(--text);}
-.stock-market-index-change {display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 12px;}
+.stock-market-index-quote {display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px;}
+.stock-market-index-name {font-size: 13px; font-weight: 600; line-height: 1.2; color: var(--text);}
+.stock-market-index-price {font-size: 18px; font-weight: 650; line-height: 1.2; color: var(--text);}
+.stock-market-index-change {display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 11px;}
 .stock-market-index-chart {width: clamp(55px, 7cqw, 120px); flex-shrink: 0;}
-.stock-market-index-chart .stock-sparkline {height: 44px;}
+.stock-market-index-chart .stock-sparkline {height: 24px;}
 .stock-market-index[data-direction="up"] .stock-market-index-change,
 .stock-market-index .stock-sparkline[data-direction="up"] {color: #65d694;}
 .stock-market-index[data-direction="down"] .stock-market-index-change,
 .stock-market-index .stock-sparkline[data-direction="down"] {color: #ff818a;}
 @container stock-sector-map (max-width: 760px) {
-    .stock-market-index {padding: 8px 12px; gap: 8px;}
+    .stock-market-index {gap: 8px;}
     .stock-market-index-price {font-size: 16px;}
     .stock-market-index-chart {width: clamp(55px, 30%, 120px);}
-    .stock-market-index-chart .stock-sparkline {height: 26px;}
     .stock-sector-map-surface {min-height: 300px;}
 }
 
@@ -147,7 +147,7 @@ button.stock-market-index:focus-visible {outline: 2px solid var(--accent); outli
 .stock-market-indices[data-market="KR"] .stock-sparkline[data-direction="down"] {color: #2878da;}
 
 .stock-sector-preview li {overflow: hidden;}
-.stock-sector-preview li .stock-sparkline {height: calc(100% - 8px); max-height: 20px; min-height: 0; align-self: center; overflow: hidden;}
+.stock-sector-preview li .stock-sparkline {height: calc(100% - 8px); max-height: 24px; min-height: 0; align-self: center; overflow: hidden;}
 .stock-sector-preview-selected-symbol {white-space: nowrap; min-width: 0;}
 
 .stock-sector-map-session:has(> .stock-market-open-countdown, > .stock-market-clock) {
@@ -167,6 +167,7 @@ button.stock-market-index:focus-visible {outline: 2px solid var(--accent); outli
 .stock-market-index-card {position: relative; min-width: 0;}
 .stock-market-index-card > .stock-market-index {width: 100%; height: 100%;}
 .stock-market-index-card:has(> .stock-market-index-cash) .stock-market-index-chart {align-self: flex-end;}
+.stock-market-index-card:has(> .stock-market-index-cash) .stock-sparkline {height: 18px;}
 .stock-market-index-cash {
     position: absolute; top: 7px; right: 10px;
     display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px;
@@ -188,7 +189,6 @@ button.stock-market-index:focus-visible {outline: 2px solid var(--accent); outli
 .stock-market-indices:is([data-market="JP"], [data-market="TW"], [data-market="CN"]) .stock-sparkline[data-direction="down"] {color: #30ad69;}
 
 .stock-sector-preview-session {display: inline-flex; align-items: center; align-self: flex-start; padding: 3px 7px; border: 1px solid color-mix(in srgb, var(--info) 25%, var(--border)); border-radius: 5px; background: color-mix(in srgb, var(--info) 8%, var(--surface2)); color: var(--info); font-size: 11px; font-weight: 500; line-height: 1.4;}
-.stock-sector-preview-regular-price, .stock-sector-preview-regular-change {color: var(--text-muted); text-align: end; font-size: 10px; font-weight: 400; line-height: 1.4; white-space: nowrap;}
 
 .stock-sector-preview-heading {display: flex; align-items: center; gap: 8px; flex-shrink: 0; min-width: 0;}
 .stock-sector-preview-heading .stock-sector-preview-session {align-self: center; flex-shrink: 0; white-space: nowrap; font-size: 10px;}
@@ -199,7 +199,10 @@ button.stock-market-index:focus-visible {outline: 2px solid var(--accent); outli
 .stock-sector-map-industry:focus-visible {outline: 2px solid var(--accent); outline-offset: -2px;}
 
 .stock-sector-preview:is([data-market="KR"], [data-market="JP"]) .stock-sector-preview-selected-symbol {font-size: 18px;}
-.stock-sector-preview-quote-stack {display: grid; gap: 2px; align-self: center; text-align: end; line-height: 1.35;}
+.stock-sector-preview-selected-quote[data-premarket] {grid-template-columns: minmax(0, 1fr) var(--stock-preview-chart-width) auto;}
+.stock-sector-preview-session-quotes {display: grid; grid-template-columns: repeat(3, max-content); align-items: baseline; justify-content: end; gap: 2px 8px; text-align: end; line-height: 1.35;}
+.stock-sector-preview-session-quotes small {color: var(--muted); font-size: 10px;}
+.stock-sector-preview-session-quotes small:nth-child(3n + 1) {text-align: start;}
 
 .stock-sector-map:is([data-market="TW"], [data-market="CN"]) {--stock-map-up: #ab2537; --stock-map-down: #15683e;}
 .stock-sector-map[data-market="HK"] {--stock-map-up: #15683e; --stock-map-down: #ab2537;}

@@ -1950,6 +1950,7 @@
       "label": "Pre-market",
       "comparison": "vs. last regular close",
       "history": "Last {{count}} trading days · regular closes",
+      "regularLabel": "Regular",
       "regularClose": "Last regular close",
       "regularChange": "Regular-session change",
       "asOf": "Pre-market quotes as of {{date}}",
