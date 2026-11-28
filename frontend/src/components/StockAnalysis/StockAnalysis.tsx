@@ -20,7 +20,7 @@ import type {ChartSnapshot} from './chartSnapshot';
 import {useCallback, useContext, useEffect, useId, useRef, useState} from 'react';
 import {localizeStockName} from '../../utils/stockDisplayName';
 import {ArrowLeft, ChartLine, RefreshCw, Search, Settings, Star, Plus, Pencil, Trash2, LayoutGrid, Folders, ChevronDown} from 'lucide-react';
-import {Trans, useTranslation} from 'react-i18next';
+import {useTranslation} from 'react-i18next';
 import {stockSnapshotCache} from '../../services/stockSnapshotCache';
 import {stockAnalysis, STOCK_MARKETS, type BankCreditHistory, type BankCreditSeries, type MarketSector, type DailyPrice, type StockMarket, type StockSymbol} from '../../services/stockAnalysis';
 import WorkspaceExitButton from '../common/WorkspaceLayout/WorkspaceExitButton';
@@ -143,7 +143,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     const [editingGroup, setEditingGroup] = useState<StockGroup | 'new' | null>(null);
     const [deletingGroup, setDeletingGroup] = useState<StockGroup | null>(null);
     const marketGroups = stockGroups.groups.filter(group => group.market === market);
-    const selectedGroup = marketGroups.find(group => group.id === selectedGroupId) ?? marketGroups[0];
+    const selectedGroup = marketGroups.find(group => group.id === selectedGroupId);
     const groupSymbols = new Set(marketGroups.flatMap(group => group.symbols));
     const showEmptyGroups = listView === 'groups' && !groupSymbols.size;
     const dragProps = useStockGroupDrag((source, target) => {
@@ -203,6 +203,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     const visibleStocks = showStockResults ? filtered.slice(0, VISIBLE_SYMBOLS) : [];
     const {activeIndex, activeOption, moveSelection, selectSymbol, selectedResult, resetSelection} = useStockSearchNavigation(visibleStocks);
     const changeListView = (view: typeof listView) => {
+        if (view === 'groups' && listView !== 'groups') setSelectedGroupId('');
         resetSelection();
         setListView(view);
         setActive(null);
@@ -385,12 +386,6 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
             }}>{tr('retry')}</button>
         </>}
         {showStockResults && <>
-            <p className="stock-analysis-results" role="status">
-                <Trans t={t} i18nKey="stockAnalysis.results" values={{
-                    shown: new Intl.NumberFormat(i18n.resolvedLanguage).format(visibleStocks.length),
-                    total: new Intl.NumberFormat(i18n.resolvedLanguage).format(filtered.length),
-                }} components={{total: <strong className="stock-analysis-result-total"/>, shown: <strong className="stock-analysis-result-shown"/>}}/>
-            </p>
             <span className="stock-analysis-search-announcement" role="status">
                 {activeIndex >= 0 && selectedResult && `${selectedResult.symbol} · ${selectedResult.name}`}
             </span>

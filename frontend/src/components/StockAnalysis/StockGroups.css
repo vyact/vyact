@@ -1,5 +1,6 @@
 .stock-watchlist-switch.stock-list-tabs {grid-template-columns: repeat(3, minmax(0, 1fr));}
-.stock-group-list {display: grid; gap: 5px; padding-block: 4px;}
+.stock-group-list {display: grid; gap: 5px; padding-block-end: 4px;}
+.stock-list-tabs + .stock-group-list {margin-block-start: -6px;}
 .stock-group-list-row {display: flex; min-width: 0; align-items: center; gap: 0;}
 .stock-group-list-row > button:first-child {flex: 1; min-width: 0; text-align: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 8px;}
 .stock-group-list-row > button {border: 0; border-radius: 7px; background: transparent; color: var(--text-muted); cursor: pointer;}
@@ -86,4 +87,3 @@
 .stock-group-list-row[data-dragging="true"], .stock-group-members > li[data-dragging="true"] {opacity: .45;}
 .stock-group-list-row[data-drop="before"], .stock-group-members > li[data-drop="before"] {box-shadow: 0 -2px 0 var(--accent);}
 .stock-group-list-row[data-drop="after"], .stock-group-members > li[data-drop="after"] {box-shadow: 0 2px 0 var(--accent);}
-.stock-group-list > .stock-group-create {margin-bottom: 10px;}
