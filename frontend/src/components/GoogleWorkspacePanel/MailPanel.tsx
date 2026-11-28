@@ -419,6 +419,9 @@ const EmailBody = memo(function EmailBody({mail, fillAvailableSpace = false}: {
     fillAvailableSpace?: boolean;
 }) {
     const {t} = useTranslation('main');
+    const {handleMailAccountShortcut} = useWorkspace();
+    const shortcutHandlerRef = useRef(handleMailAccountShortcut);
+    useEffect(() => { shortcutHandlerRef.current = handleMailAccountShortcut; }, [handleMailAccountShortcut]);
     const iframeRef = useRef<HTMLIFrameElement>(null);
     const resizeToContent = useCallback(() => {
         const iframe = iframeRef.current;
@@ -475,6 +478,7 @@ const EmailBody = memo(function EmailBody({mail, fillAvailableSpace = false}: {
             // Native details toggles do not bubble. Capture them so expanding
             // embedded logs also updates the otherwise non-scrolling iframe.
             document?.addEventListener('toggle', resizeToContent, true);
+            document?.addEventListener('keydown', event => shortcutHandlerRef.current(event));
             resizeToContent();
             iframe.contentDocument?.querySelectorAll('img').forEach(image => {
                 if (!image.complete) image.addEventListener('load', resizeToContent, {once: true});

@@ -1,5 +1,5 @@
 import {notifyWorkspaceError} from '../../utils/workspaceError';
-import {lazy, Suspense, useCallback, useEffect, useState, useMemo, useRef} from 'react';
+import {lazy, Suspense, useCallback, useEffect, useLayoutEffect, useState, useMemo, useRef} from 'react';
 import {useTranslation} from 'react-i18next';
 import {api as googleApi, createWorkspaceApi} from '../../services/api';
 import {microsoftRequest, MICROSOFT_WORKSPACE_CHANGED} from '../../services/microsoftWorkspace';
@@ -29,7 +29,7 @@ const getSavedPanelWidth = () => {
     return clampPanelWidth(DEFAULT_PANEL_WIDTH);
 };
 
-export default function GoogleWorkspacePanel({provider = 'google', requestedAccountId, onAccountSwitch, onClose, selectedMessageId, selectedCalendarEvent, selectedDriveFolder, embedded = false, style, onAttachDriveFileToChat, onAttachMailFilesToChat, onIndexDriveDocument}: {
+export default function GoogleWorkspacePanel({provider = 'google', requestedAccountId, onAccountSwitch, onClose, selectedMessageId, selectedCalendarEvent, selectedDriveFolder, embedded = false, style, restoreMailFocusRef, onAttachDriveFileToChat, onAttachMailFilesToChat, onIndexDriveDocument}: {
     provider?: 'google' | 'microsoft';
     requestedAccountId?: string;
     onAccountSwitch?: (provider: 'google' | 'microsoft', accountId: string) => void;
@@ -39,6 +39,7 @@ export default function GoogleWorkspacePanel({provider = 'google', requestedAcco
     selectedDriveFolder?: GoogleDriveSelection | null;
     embedded?: boolean;
     style?: React.CSSProperties;
+    restoreMailFocusRef?: React.MutableRefObject<boolean>;
     onAttachDriveFileToChat?: (file: DriveFile) => Promise<void> | void;
     onAttachMailFilesToChat?: (files: File[]) => Promise<void> | void;
     onIndexDriveDocument?: (file: DriveFile) => Promise<void> | void;
@@ -51,7 +52,13 @@ export default function GoogleWorkspacePanel({provider = 'google', requestedAcco
     const [panelWidth, setPanelWidth] = useState(getSavedPanelWidth);
     const [accounts, setAccounts] = useState<Array<{id: string; email?: string; mailMode?: string}>>([]);
     const [otherAccounts, setOtherAccounts] = useState<Array<{id: string; email?: string}>>([]);
-    const [otherActiveAccountId, setOtherActiveAccountId] = useState('');
+    const panelRef = useRef<HTMLElement>(null);
+    useLayoutEffect(() => {
+        if (restoreMailFocusRef?.current) {
+            restoreMailFocusRef.current = false;
+            panelRef.current?.focus({preventScroll: true});
+        }
+    }, [restoreMailFocusRef]);
     const [switchingAccount, setSwitchingAccount] = useState(false);
     useEffect(() => {
         let active = true;
@@ -60,8 +67,6 @@ export default function GoogleWorkspacePanel({provider = 'google', requestedAcco
                 const status = provider === 'google' ? await microsoftRequest('/status') : await getGoogleWorkspaceStatus();
                 if (active) {
                     setOtherAccounts(status.accounts.filter(account => account.authenticated));
-                    setOtherActiveAccountId(typeof status.config?.active_account_id === 'string'
-                        ? status.config.active_account_id : '');
                 }
             } catch { if (active) setOtherAccounts([]); }
         };
@@ -143,32 +148,47 @@ export default function GoogleWorkspacePanel({provider = 'google', requestedAcco
         if (provider === 'google') window.dispatchEvent(new CustomEvent('vyact:google-account-changed', {detail: {accountId}}));
     }, [provider, api]);
 
+    const googleAccounts = provider === 'google' ? accounts : otherAccounts;
+    const microsoftAccounts = provider === 'microsoft' ? accounts : otherAccounts;
     const accountOptions = [
-        ...accounts.map(account => ({...account, provider})),
-        ...otherAccounts.map(account => ({...account, provider: provider === 'google' ? 'microsoft' as const : 'google' as const})),
-    ].sort((a, b) => {
-        const priority = (account: {provider: string; id: string}) => {
-            const lastSelectedAccountId = account.provider === provider ? activeAccountId : otherActiveAccountId;
-            return (account.provider === 'google' ? 0 : 2) + (account.id === lastSelectedAccountId ? 0 : 1);
-        };
-        return priority(a) - priority(b);
-    });
-    const selectWorkspaceAccount = (value: string) => {
+        ...googleAccounts.map(account => ({...account, provider: 'google' as const})),
+        ...microsoftAccounts.map(account => ({...account, provider: 'microsoft' as const})),
+    ];
+    const selectWorkspaceAccount = (value: string, fromShortcut = false) => {
         if (value === `${provider}:${activeAccountId}`) return;
-        navigateFromMail(() => { void switchWorkspaceAccount(value); });
+        navigateFromMail(() => { void switchWorkspaceAccount(value, fromShortcut); });
     };
-    const switchWorkspaceAccount = async (value: string) => {
+    const handleMailAccountShortcut = (event: KeyboardEvent) => {
+        if (tab !== 'mail' || event.defaultPrevented || event.isComposing
+            || !(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey) return;
+        const digit = /^Digit([1-9])$/.exec(event.code)?.[1] ?? (/^[1-9]$/.test(event.key) ? event.key : undefined);
+        if (!digit) return;
+        const account = accountOptions[Number(digit) - 1];
+        event.preventDefault();
+        if (!account || event.repeat || switchingAccount
+            || document.querySelector('.app-modal-overlay')
+            || panelRef.current?.querySelector('.gwp-compose-backdrop')) return;
+        selectWorkspaceAccount(`${account.provider}:${account.id}`, true);
+    };
+    const switchWorkspaceAccount = async (value: string, fromShortcut: boolean) => {
         const target = accountOptions.find(account => `${account.provider}:${account.id}` === value);
         if (!target || switchingAccount) return;
         setSwitchingAccount(true);
         try {
             if (target.provider === provider) {
                 await changeAccount(target.id);
+                if (fromShortcut && panelRef.current?.contains(document.activeElement)) {
+                    panelRef.current.focus({preventScroll: true});
+                }
                 setDismissedDriveRequestId(selectedDriveFolder?.requestId ?? null);
             }
             else {
                 if (target.provider === 'microsoft') await microsoftRequest(`/accounts/${target.id}/activate`, 'POST');
                 else await googleApi.activateGoogleAccount(target.id);
+                if (fromShortcut && onAccountSwitch && restoreMailFocusRef
+                    && panelRef.current?.contains(document.activeElement)) {
+                    restoreMailFocusRef.current = true;
+                }
                 onAccountSwitch?.(target.provider, target.id);
             }
         } catch (error) {
@@ -219,7 +239,11 @@ export default function GoogleWorkspacePanel({provider = 'google', requestedAcco
     };
 
     const activeAccount = accounts.find(account => account.id === activeAccountId);
-    return <WorkspaceContext.Provider value={{api, provider, accountId: activeAccountId, accountEmail: activeAccount?.email || '', mailMode: activeAccount?.mailMode || (provider === 'google' ? 'send' : 'readonly')}}><aside className={`google-workspace-panel${embedded ? ' google-workspace-panel--embedded' : ''}`} style={embedded ? style : {width: panelWidth}}>
+    return <WorkspaceContext.Provider value={{api, provider, handleMailAccountShortcut, accountId: activeAccountId, accountEmail: activeAccount?.email || '', mailMode: activeAccount?.mailMode || (provider === 'google' ? 'send' : 'readonly')}}><aside ref={panelRef} tabIndex={-1} onKeyDownCapture={event => {
+        if (event.target instanceof Node && event.currentTarget.contains(event.target)) {
+            handleMailAccountShortcut(event.nativeEvent);
+        }
+    }} className={`google-workspace-panel${embedded ? ' google-workspace-panel--embedded' : ''}`} style={embedded ? style : {width: panelWidth}}>
         {!embedded && <PanelResizer className="gwp-panel-resizer" onWidthChange={resizePanel} getWidth={event => window.innerWidth - event.clientX} onReset={resetPanelWidth} title={t('googleWorkspace.resizePanel')}/>}
         <header className="gwp-header">
             {accounts.length > 0 && <div className="gwp-account-select">

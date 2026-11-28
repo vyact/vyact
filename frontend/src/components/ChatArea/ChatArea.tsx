@@ -193,6 +193,7 @@ const ChatArea: React.FC<ChatAreaProps> = ({selectedModel = '',
     const chatRef = useRef<HTMLDivElement>(null);
     const [activeTurnIndex, setActiveTurnIndex] = useState(0);
     const conversationTurns = useMemo(() => buildConversationTurns(messages), [messages]);
+    const restoreMailFocusRef = useRef(false);
     const googlePanelWasActiveRef = useRef(false);
     const googleWorkspaceWasOpenRef = useRef(false);
     // 사용자가 위로 스크롤해 "맨 아래에서 떨어진" 상태인지 (의도 기반, 스트리밍 중 auto-scroll 억제)
@@ -609,7 +610,7 @@ const ChatArea: React.FC<ChatAreaProps> = ({selectedModel = '',
             {panels.activePanel === 'google-workspace' && googleWorkspaceOpen && (
                 <div className="chat-workspace-panel" style={{width: `${workspacePanelWidth}%`}}>
                     <React.Suspense fallback={null}>
-                        <GoogleWorkspacePanel onAccountSwitch={onWorkspaceAccountSwitch} key={`${workspaceProvider}:${workspaceAccountId}:${workspaceRequestId}`} requestedAccountId={workspaceAccountId} provider={workspaceProvider} embedded selectedMessageId={selectedGoogleMailId}
+                        <GoogleWorkspacePanel restoreMailFocusRef={restoreMailFocusRef} onAccountSwitch={onWorkspaceAccountSwitch} key={`${workspaceProvider}:${workspaceAccountId}:${workspaceRequestId}`} requestedAccountId={workspaceAccountId} provider={workspaceProvider} embedded selectedMessageId={selectedGoogleMailId}
                             selectedCalendarEvent={selectedGoogleCalendarEvent}
                             selectedDriveFolder={selectedGoogleDriveFolder}
                             onClose={onGoogleWorkspaceClose || (() => {})}
