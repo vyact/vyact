@@ -20,19 +20,19 @@ class MarketIndexTests(unittest.TestCase):
         self.assertAlmostEqual(quote['changePercent'], 10)
         self.assertEqual(quote['closes'], [95, 108, 110])
         self.assertEqual(data.return_value.get_raw_json.call_args.kwargs['params'],
-                         {'range': '3mo', 'interval': '1d', 'includePrePost': 'false'})
+                         {'range': '6mo', 'interval': '1d', 'includePrePost': 'false'})
 
     @patch.object(market_indices, 'YfData')
-    def test_opening_quote_keeps_twenty_daily_points(self, data):
+    def test_opening_quote_keeps_sixty_daily_points(self, data):
         timestamp = int(datetime(2026, 11, 6, 14, 31, tzinfo=timezone.utc).timestamp())
         data.return_value.get_raw_json.return_value = {'chart': {'result': [{
             'meta': {'regularMarketPrice': 130, 'chartPreviousClose': 80, 'regularMarketTime': timestamp},
-            'timestamp': [timestamp - (24 - index) * 86400 for index in range(25)],
-            'indicators': {'quote': [{'close': list(range(100, 125))}]},
+            'timestamp': [timestamp - (64 - index) * 86400 for index in range(65)],
+            'indicators': {'quote': [{'close': list(range(100, 165))}]},
         }]}}
         quote = market_indices._fetch_index('^GSPC')
-        self.assertEqual(quote['closes'], list(range(105, 125)))
-        self.assertEqual(quote['change'], 7)
+        self.assertEqual(quote['closes'], list(range(105, 165)))
+        self.assertEqual(quote['change'], -33)
 
     @patch.object(market_indices, 'YfData')
     def test_missing_history_does_not_discard_russell_quote(self, data):

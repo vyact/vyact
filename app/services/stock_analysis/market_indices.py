@@ -30,7 +30,8 @@ def index_timezone(symbol: str) -> ZoneInfo:
         return ZoneInfo("Asia/Tokyo")
     return ZoneInfo("Asia/Seoul" if symbol in MARKET_INDEX_SYMBOLS["KR"] else "America/New_York")
 INDEX_CACHE_SECONDS = 10
-INDEX_CHART_TRADING_DAYS = 20
+INDEX_CHART_TRADING_DAYS = 60
+GLOBAL_CHART_TRADING_DAYS = 20
 INDEX_FETCH_ATTEMPTS = 2
 CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/"
 MAX_FUTURES_QUOTE_AGE_SECONDS = 30 * 60
@@ -42,8 +43,10 @@ def _positive(value) -> bool:
 
 
 def _fetch_index(symbol: str) -> dict:
+    is_market_index = symbol in INDEX_SYMBOLS or symbol in INDEX_FUTURE_SYMBOLS
+    chart_days = INDEX_CHART_TRADING_DAYS if is_market_index else GLOBAL_CHART_TRADING_DAYS
     result = YfData().get_raw_json(f"{CHART_URL}{symbol}", params={
-        "range": "3mo", "interval": "1d", "includePrePost": "false",
+        "range": "6mo" if is_market_index else "3mo", "interval": "1d", "includePrePost": "false",
     }, timeout=12)["chart"]["result"][0]
     meta = result["meta"]
     price = meta.get("regularMarketPrice")
@@ -60,7 +63,7 @@ def _fetch_index(symbol: str) -> dict:
     if not _positive(previous):
         previous = next((close for bar_day, close in reversed(daily_bars) if bar_day < day), None)
     change = price - previous if _positive(previous) else None
-    closes = [close for bar_day, close in daily_bars if bar_day <= day][-INDEX_CHART_TRADING_DAYS:]
+    closes = [close for bar_day, close in daily_bars if bar_day <= day][-chart_days:]
     return {"symbol": symbol, "price": price, "change": change,
             "changePercent": (price / previous - 1) * 100 if change is not None else None,
             "date": day, "closes": closes, "quoteTime": timestamp}

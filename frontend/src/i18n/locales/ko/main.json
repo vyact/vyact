@@ -2447,6 +2447,7 @@
     "mapKorea": "한국 증시 섹터맵",
     "mapUs": "S&P 500 섹터맵",
     "marketIndices": "주요 시장 지수",
+    "indexChartPeriod": "{{count}}거래일",
     "indexKospi": "코스피",
     "indexKosdaq": "코스닥",
     "newYorkTime": "뉴욕 {{time}}",

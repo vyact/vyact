@@ -2437,6 +2437,7 @@
     "mapKorea": "แผนที่กลุ่มอุตสาหกรรมตลาดเกาหลี",
     "mapUs": "แผนที่กลุ่มอุตสาหกรรม S&P 500",
     "marketIndices": "ดัชนีตลาดหลัก",
+    "indexChartPeriod": "{{count}} วันทำการ",
     "indexKospi": "KOSPI",
     "indexKosdaq": "KOSDAQ",
     "newYorkTime": "นิวยอร์ก {{time}}",

@@ -135,8 +135,9 @@
 .stock-market-index-name {font-size: 13px; font-weight: 600; line-height: 1.2; color: var(--text);}
 .stock-market-index-price {font-size: 18px; font-weight: 650; line-height: 1.2; color: var(--text);}
 .stock-market-index-change {display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 11px;}
-.stock-market-index-chart {width: clamp(55px, 7cqw, 120px); flex-shrink: 0;}
+.stock-market-index-chart {width: clamp(48px, 30cqw, 144px); min-width: 0;}
 .stock-market-index-chart .stock-sparkline {height: 24px;}
+.stock-market-index-chart-period {display: block; margin-top: 2px; color: var(--text-muted); font-size: 10px; line-height: 1.2; white-space: nowrap; text-align: end;}
 .stock-market-index[data-direction="up"] .stock-market-index-change {color: var(--stock-market-up);}
 .stock-market-index[data-direction="down"] .stock-market-index-change {color: var(--stock-market-down);}
 @container stock-sector-map (max-width: 760px) {

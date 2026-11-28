@@ -2440,6 +2440,7 @@
     "mapKorea": "Secteurs du marché coréen",
     "mapUs": "Carte sectorielle du S&P 500",
     "marketIndices": "Principaux indices boursiers",
+    "indexChartPeriod": "{{count}} séances",
     "indexKospi": "KOSPI",
     "indexKosdaq": "KOSDAQ",
     "newYorkTime": "New York {{time}}",

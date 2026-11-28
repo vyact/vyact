@@ -2437,6 +2437,7 @@
     "mapKorea": "Bản đồ ngành thị trường Hàn Quốc",
     "mapUs": "Bản đồ ngành S&P 500",
     "marketIndices": "Chỉ số thị trường chính",
+    "indexChartPeriod": "{{count}} phiên giao dịch",
     "indexKospi": "KOSPI",
     "indexKosdaq": "KOSDAQ",
     "newYorkTime": "New York {{time}}",

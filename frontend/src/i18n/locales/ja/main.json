@@ -2437,6 +2437,7 @@
     "mapKorea": "韓国市場のセクターマップ",
     "mapUs": "S&P 500 セクターマップ",
     "marketIndices": "主要市場指数",
+    "indexChartPeriod": "{{count}}取引日",
     "indexKospi": "KOSPI",
     "indexKosdaq": "KOSDAQ",
     "newYorkTime": "ニューヨーク {{time}}",

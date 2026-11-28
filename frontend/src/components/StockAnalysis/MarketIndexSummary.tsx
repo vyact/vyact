@@ -8,6 +8,8 @@ import StockSparkline from './StockSparkline';
 
 import {MARKET_INDEX_LABELS, INDEX_FUTURE_LABELS, CASH_INDEX_CHART_LABELS} from './marketIndexLabels';
 
+const INDEX_CHART_DAYS = 60;
+
 export default function MarketIndexSummary({market, refreshSeconds, onOpen, onOpeningChange, refreshVersion = 0}: {refreshVersion?: number; onOpeningChange?: (opening: number | undefined) => void; market: StockMarket; refreshSeconds: number; onOpen: (item: StockSymbol) => void}) {
     const labels = MARKET_INDEX_LABELS[market];
     const {t, i18n} = useTranslation('main');
@@ -22,6 +24,7 @@ export default function MarketIndexSummary({market, refreshSeconds, onOpen, onOp
             const displaySymbol = index?.symbol ?? symbol;
             const displayKey = INDEX_FUTURE_LABELS[displaySymbol] ?? key;
             const direction = !index?.change ? 'flat' : index.change > 0 ? 'up' : 'down';
+            const closes = index?.closes?.slice(-INDEX_CHART_DAYS);
             return <div className="stock-market-index-card" key={symbol} draggable
                 onDragStart={event => {
                     event.dataTransfer.effectAllowed = 'copyMove';
@@ -40,7 +43,10 @@ export default function MarketIndexSummary({market, refreshSeconds, onOpen, onOp
                     </span>
                 </span>
                 <span className="stock-market-index-chart">
-                    <StockSparkline closes={index?.closes} change={index?.change}/>
+                    <StockSparkline closes={closes} change={index?.change}/>
+                    {closes && closes.length >= 2 && <small className="stock-market-index-chart-period">
+                        {t('stockAnalysis.indexChartPeriod', {count: closes.length})}
+                    </small>}
                 </span>
                 </button>
                 {INDEX_FUTURE_LABELS[displaySymbol] && <button type="button" className="stock-market-index-cash"

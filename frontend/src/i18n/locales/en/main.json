@@ -2439,6 +2439,7 @@
     "mapKorea": "Korean market sectors",
     "mapUs": "S&P 500 sector map",
     "marketIndices": "Major market indices",
+    "indexChartPeriod": "{{count}} trading days",
     "indexKospi": "KOSPI",
     "indexKosdaq": "KOSDAQ",
     "newYorkTime": "New York {{time}}",

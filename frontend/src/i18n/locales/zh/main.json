@@ -2437,6 +2437,7 @@
     "mapKorea": "韩国股市板块热力图",
     "mapUs": "标普 500 板块热力图",
     "marketIndices": "主要市场指数",
+    "indexChartPeriod": "{{count}}个交易日",
     "indexKospi": "KOSPI",
     "indexKosdaq": "KOSDAQ",
     "newYorkTime": "纽约 {{time}}",
