@@ -37,10 +37,10 @@
 .stock-sector-map-selection {padding: 0;}
 .stock-sector-map-tile {
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
-    border: 0; border-radius: 2px; color: #fff; padding: 1px clamp(2px, .5em, 12px); line-height: 1.15;
+    border: 0; border-radius: 2px; color: #fff; padding: 0; line-height: 1.15;
     font-variant-numeric: tabular-nums; cursor: pointer;
 }
-.stock-sector-map-tile strong {max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;}
+.stock-sector-map-tile strong {max-width: max(0px, calc(100% - clamp(4px, 1em, 24px))); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;}
 .stock-sector-map-tile span {font-size: .82em; white-space: nowrap;}
 .stock-sector-map-tile:hover, .stock-sector-map-tile:focus-visible {
     z-index: 1; outline: 2px solid var(--accent); outline-offset: -2px;
@@ -132,12 +132,17 @@
 }
 .stock-market-index-values {display: grid; gap: 3px; min-width: 0;}
 .stock-market-index-quote {display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px;}
+.stock-market-index-title {display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px;}
 .stock-market-index-name {font-size: 13px; font-weight: 600; line-height: 1.2; color: var(--text);}
 .stock-market-index-price {font-size: 18px; font-weight: 650; line-height: 1.2; color: var(--text);}
 .stock-market-index-change {display: flex; flex-wrap: wrap; gap: 4px 8px; font-size: 11px;}
 .stock-market-index-chart {width: clamp(48px, 30cqw, 144px); min-width: 0;}
 .stock-market-index-chart .stock-sparkline {height: 24px;}
-.stock-market-index-chart-period {display: block; margin-top: 2px; color: var(--text-muted); font-size: 10px; line-height: 1.2; white-space: nowrap; text-align: end;}
+.stock-market-index-chart-period {
+    flex-shrink: 0; padding: 1px 5px; border-radius: 4px;
+    color: var(--text-secondary); background: color-mix(in srgb, var(--text) 9%, transparent);
+    font-size: 10px; font-weight: 600; line-height: 1.2; white-space: nowrap;
+}
 .stock-market-index[data-direction="up"] .stock-market-index-change {color: var(--stock-market-up);}
 .stock-market-index[data-direction="down"] .stock-market-index-change {color: var(--stock-market-down);}
 @container stock-sector-map (max-width: 760px) {

@@ -33,7 +33,12 @@ export default function MarketIndexSummary({market, refreshSeconds, onOpen, onOp
                 <button type="button" className="stock-market-index" data-direction={direction}
                 onClick={() => onOpen({symbol: displaySymbol, name: t(`stockAnalysis.${displayKey}`)})}>
                 <span className="stock-market-index-values">
-                    <strong className="stock-market-index-name">{t(`stockAnalysis.${displayKey}`)}</strong>
+                    <span className="stock-market-index-title">
+                        <strong className="stock-market-index-name">{t(`stockAnalysis.${displayKey}`)}</strong>
+                        {closes && closes.length >= 2 && <small className="stock-market-index-chart-period">
+                            {t('stockAnalysis.indexChartPeriod', {count: closes.length})}
+                        </small>}
+                    </span>
                     <span className="stock-market-index-quote">
                         <span className="stock-market-index-price">{index?.price == null ? '—' : price.format(index.price)}</span>
                         <span className="stock-market-index-change">
@@ -44,9 +49,6 @@ export default function MarketIndexSummary({market, refreshSeconds, onOpen, onOp
                 </span>
                 <span className="stock-market-index-chart">
                     <StockSparkline closes={closes} change={index?.change}/>
-                    {closes && closes.length >= 2 && <small className="stock-market-index-chart-period">
-                        {t('stockAnalysis.indexChartPeriod', {count: closes.length})}
-                    </small>}
                 </span>
                 </button>
                 {INDEX_FUTURE_LABELS[displaySymbol] && <button type="button" className="stock-market-index-cash"
