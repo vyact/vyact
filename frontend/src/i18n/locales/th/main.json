@@ -1854,6 +1854,10 @@
     "mapSearch": "ค้นหาหุ้นในแผนที่",
     "community": {"attachMarketSummary": "แนบสรุปตลาด", "playYouTubeVideo": "เล่นวิดีโอ YouTube", "stockRoom": "ค้นหาชื่อหรือตัวย่อหุ้น", "allMarkets": "ทุกตลาด", "selectMarketFirst": "เลือกตลาดก่อน", "chat": "แชท", "unavailable": "ยังไม่ได้ตั้งค่าการเชื่อมต่อชุมชน"},
     "globalIndicators": {
+      "resetLayout": "รีเซ็ต",
+      "addIndicator": "เพิ่มตัวชี้วัด",
+      "allIndicatorsShown": "แสดงตัวชี้วัดทั้งหมดแล้ว",
+      "hideIndicator": "ซ่อน {{name}}",
       "bankCredit": {
         "help": {
           "balance": {

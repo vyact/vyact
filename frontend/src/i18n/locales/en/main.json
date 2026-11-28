@@ -1855,6 +1855,10 @@
     "mapSearch": "Find a stock on the map",
     "community": {"attachMarketSummary": "Attach market summary", "playYouTubeVideo": "Play YouTube video", "stockRoom": "Search name or ticker", "allMarkets": "All markets", "selectMarketFirst": "Choose a market first", "chat": "Chat", "unavailable": "The community connection is not configured yet."},
     "globalIndicators": {
+      "resetLayout": "Reset",
+      "addIndicator": "Add indicator",
+      "allIndicatorsShown": "All indicators are visible",
+      "hideIndicator": "Hide {{name}}",
       "bankCredit": {
         "help": {
           "balance": {

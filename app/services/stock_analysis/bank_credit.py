@@ -13,7 +13,7 @@ from elastic_transport import TransportError
 from elasticsearch import ApiError, ConflictError
 
 from logger import get_logger
-from services.db import RUNTIME_STATE_INDEX, get_es
+from services.db import RUNTIME_STATE_INDEX, SETTINGS_INDEX, get_es
 
 FRED_CSV_URL = 'https://fred.stlouisfed.org/graph/fredgraph.csv'
 SERIES = {'balance': 'TOTCI', 'standards': 'DRTSCILM', 'demand': 'DRSDCILM'}
@@ -125,17 +125,33 @@ async def _download_history(history: dict, keys: tuple[str, ...]) -> dict:
     return merged
 
 
-async def _load_state(es) -> dict | None:
-    result = await es.options(ignore_status=404).get(index=RUNTIME_STATE_INDEX, id=DOCUMENT_ID)
+async def _load_state(es, index=SETTINGS_INDEX) -> dict | None:
+    result = await es.options(ignore_status=404).get(index=index, id=DOCUMENT_ID)
     return result if result.get('found') else None
+
+
+async def include_legacy_bank_credit_in_backup(es) -> None:
+    if await _load_state(es):
+        return
+    legacy = await _load_state(es, RUNTIME_STATE_INDEX)
+    if not legacy:
+        return
+    try:
+        await es.index(index=SETTINGS_INDEX, id=DOCUMENT_ID, document=legacy['_source'],
+                       op_type='create', refresh='wait_for')
+    except ConflictError:
+        # A concurrent chart request already copied or updated the history.
+        return
 
 
 async def _refresh_state() -> tuple[float, bool]:
     global _state
     es = get_es()
     stored = await _load_state(es)
-    if stored:
-        _state = stored['_source']['value']
+    legacy = await _load_state(es, RUNTIME_STATE_INDEX) if stored is None else None
+    source = stored or legacy
+    if source:
+        _state = source['_source']['value']
 
     history = dict(_state['history']) if _state else {}
     checked_at = dict(_state.get('checkedAt', {})) if _state else {}
@@ -155,14 +171,14 @@ async def _refresh_state() -> tuple[float, bool]:
         checked_at.update(dict.fromkeys(groups, time()))
         updated_groups.extend(groups)
 
-    if updated_groups:
+    if updated_groups or legacy:
         updated = {'history': history, 'checkedAt': checked_at}
         version = (
             {'if_seq_no': stored['_seq_no'], 'if_primary_term': stored['_primary_term']}
             if stored else {'op_type': 'create'}
         )
         try:
-            await es.index(index=RUNTIME_STATE_INDEX, id=DOCUMENT_ID,
+            await es.index(index=SETTINGS_INDEX, id=DOCUMENT_ID,
                            document={'key': DOCUMENT_ID, 'value': updated}, **version)
         except ConflictError:
             # Recompute schedules from the version committed by the other worker.
@@ -215,3 +231,11 @@ async def get_bank_credit_chat_observations(symbol: str) -> list[dict]:
         return []
     points = state['history'][SERIES_BY_CODE[symbol]]
     return [{'day': day, 'value': value} for day, value in sorted(points.items())]
+
+
+async def invalidate_bank_credit_cache() -> None:
+    global _state, _refresh_at, _stale
+    async with _lock:
+        _state = None
+        _refresh_at = 0
+        _stale = True

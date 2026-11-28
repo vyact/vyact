@@ -1,9 +1,14 @@
-import {useId, useState} from 'react';
-import {Activity, Bitcoin, ChevronDown, createLucideIcon, DollarSign, Droplets, Globe, Landmark, Receipt} from 'lucide-react';
+import {useEffect, useId, useState} from 'react';
+import {Activity, Bitcoin, ChevronDown, createLucideIcon, DollarSign, Droplets, Globe, Landmark, Plus, Receipt, RotateCcw} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import type {BankCreditSeries, StockMarket, StockSymbol, MarketIndex} from '../../services/stockAnalysis';
-import {GLOBAL_INDICATOR_KEYS, GLOBAL_INDICATOR_SYMBOLS} from '../../utils/stockSymbols';
-import BankCreditIndicator from './BankCreditIndicator';
+import {GLOBAL_INDICATOR_KEYS} from '../../utils/stockSymbols';
+import ActionMenu from '../common/ActionMenu/ActionMenu';
+import ModalCloseButton from '../common/ModalOverlay/ModalCloseButton';
+import useBankCreditSnapshot from './useBankCreditSnapshot';
+import useCachedStockPreferences from './useCachedStockPreferences';
+import {isBankCreditCard, normalizeGlobalIndicatorLayout, GLOBAL_INDICATOR_LAYOUT_KEY, type GlobalCard} from './globalIndicatorLayout';
+import BankCreditIndicator, {BANK_CREDIT_ICONS} from './BankCreditIndicator';
 import GlobalMarketRiskBadge from './GlobalMarketRiskBadge';
 import StockSparkline from './StockSparkline';
 import './GlobalMarketIndicators.css';
@@ -39,6 +44,15 @@ const INDICATOR_ICONS = {
 export default function GlobalMarketIndicators({market, hidden = false, onOpen, onOpenBankCredit, quotes, failed}: {market: StockMarket; hidden?: boolean; onOpen: (stock: StockSymbol) => void; onOpenBankCredit: (series: BankCreditSeries) => void; quotes: MarketIndex[]; failed: boolean}) {
     const {t, i18n} = useTranslation('main');
     const panelId = useId();
+    const {items: layout, setItems: setLayout, failed: layoutFailed, retry} = useCachedStockPreferences(
+        'global-indicator-layout', GLOBAL_INDICATOR_LAYOUT_KEY, normalizeGlobalIndicatorLayout,
+    );
+    const [menuOpen, setMenuOpen] = useState(false);
+    const [dragged, setDragged] = useState<GlobalCard>();
+    const [dropTarget, setDropTarget] = useState<GlobalCard>();
+    const visible = layout.filter(card => !card.hidden);
+    const hiddenCards = layout.filter(card => card.hidden);
+    useEffect(() => {if (hidden) setMenuOpen(false);}, [hidden]);
     const [collapsed, setCollapsed] = useState(() => {
         try {return localStorage.getItem(COLLAPSED_STORAGE_KEY) === 'true';} catch {return false;}
     });
@@ -47,35 +61,120 @@ export default function GlobalMarketIndicators({market, hidden = false, onOpen, 
         setCollapsed(next);
         try {localStorage.setItem(COLLAPSED_STORAGE_KEY, String(next));} catch { /* Keep the current view preference. */ }
     };
+    const snapshot = useBankCreditSnapshot(hidden || collapsed || !visible.some(card => isBankCreditCard(card.id)));
+    const move = (source: GlobalCard, target: GlobalCard) => {
+        if (source === target) return;
+        setLayout(current => {
+            const next = [...current];
+            const sourceIndex = next.findIndex(card => card.id === source);
+            const targetIndex = next.findIndex(card => card.id === target);
+            if (sourceIndex < 0 || targetIndex < 0) return current;
+            const [entry] = next.splice(sourceIndex, 1);
+            next.splice(targetIndex, 0, entry);
+            return next;
+        });
+    };
+    const setCardHidden = (id: GlobalCard, hidden: boolean) => {
+        setLayout(current => hidden
+            ? current.map(card => card.id === id ? {...card, hidden: true} : card)
+            : [...current.filter(card => card.id !== id), {id, hidden: false}]);
+    };
+    const clearDrag = () => {setDragged(undefined); setDropTarget(undefined);};
     const tr = (key: string) => t(`stockAnalysis.globalIndicators.${key}`);
     const format = (value: number) => value.toLocaleString(i18n.resolvedLanguage, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+    const cardName = (id: GlobalCard) => isBankCreditCard(id)
+        ? tr(`bankCredit.${id === 'balance' ? 'title' : id}`)
+        : tr(GLOBAL_INDICATOR_KEYS[id]);
+    const renderCard = (symbol: GlobalCard) => {
+        if (isBankCreditCard(symbol)) return <BankCreditIndicator series={symbol} snapshot={snapshot} onOpen={() => onOpenBankCredit(symbol)}/>;
+        const key = GLOBAL_INDICATOR_KEYS[symbol];
+        const Icon = INDICATOR_ICONS[key];
+        const quote = quotes.find(item => item.symbol === symbol);
+        const isYield = symbol === '^TNX';
+        const change = isYield ? (quote?.change != null ? quote.change * 100 : null) : quote?.changePercent;
+        const direction = change == null || change === 0 ? 'flat' : change > 0 ? 'up' : 'down';
+        return <button type="button" className="stock-global-card" data-indicator={key} onClick={() => onOpen({symbol, name: tr(key)})}>
+            <div className="stock-global-label">
+                <Icon size={14} aria-hidden="true"/>
+                <span className="stock-global-name">{tr(key)}</span>
+                <GlobalMarketRiskBadge quote={quote}/>
+            </div>
+            <div className="stock-global-value"><strong>{quote?.price != null ? `${format(quote.price)}${isYield ? '%' : ''}` : '—'}</strong>
+                <span className="stock-global-change" data-direction={direction}>{change != null ? `${change > 0 ? '+' : ''}${format(change)}${isYield ? ' bp' : '%'}` : '—'}</span>
+                <StockSparkline closes={quote?.closes} change={change}/>
+            </div>
+        </button>;
+    };
+
     return <section className="stock-global stock-market-colors" data-market={market} hidden={hidden} aria-label={tr('title')}>
-        <button type="button" className="stock-global-toggle" aria-expanded={!collapsed} aria-controls={panelId} onClick={toggleCollapsed}>
-            <Globe className="stock-global-toggle-icon" size={14} aria-hidden="true"/>
-            <span>{tr('title')}</span>
-            <ChevronDown className="stock-global-toggle-chevron" size={14} aria-hidden="true"/>
-        </button>
+        <div className="stock-global-heading">
+            <button type="button" className="stock-global-toggle" aria-expanded={!collapsed} aria-controls={panelId} onClick={toggleCollapsed}>
+                <Globe className="stock-global-toggle-icon" size={14} aria-hidden="true"/>
+                <span>{tr('title')}</span>
+                <ChevronDown className="stock-global-toggle-chevron" size={14} aria-hidden="true"/>
+            </button>
+            <button type="button" className="stock-global-reset" onClick={() => {
+                setLayout(normalizeGlobalIndicatorLayout([]));
+                setMenuOpen(false);
+                if (collapsed) toggleCollapsed();
+            }}><RotateCcw size={13} aria-hidden="true"/>{tr('resetLayout')}</button>
+            <ActionMenu isOpen={menuOpen && !hidden} onOpenChange={setMenuOpen} trigger={<Plus size={14} aria-hidden="true"/>}
+                ariaLabel={tr('addIndicator')} triggerClassName="stock-global-add" menuClassName="hist-menu-popup stock-global-add-menu">
+                {hiddenCards.length === 0 && <span>{tr('allIndicatorsShown')}</span>}
+                {hiddenCards.map(({id}) => {
+                    const Icon = isBankCreditCard(id) ? BANK_CREDIT_ICONS[id] : INDICATOR_ICONS[GLOBAL_INDICATOR_KEYS[id]];
+                    return <button key={id} type="button" className="hist-menu-item" data-indicator={isBankCreditCard(id) ? 'bankCredit' : GLOBAL_INDICATOR_KEYS[id]} onClick={() => {
+                        setCardHidden(id, false);
+                        setMenuOpen(false);
+                        if (collapsed) toggleCollapsed();
+                    }}><Icon size={14} aria-hidden="true"/>{cardName(id)}</button>;
+                })}
+            </ActionMenu>
+        </div>
+        {layoutFailed && <button type="button" className="stock-pinned-indices-retry" onClick={retry}>
+            {t('stockAnalysis.pinnedIndices.syncFailed')}
+        </button>}
         <div id={panelId} hidden={collapsed}>
-            <div className="stock-global-grid">{GLOBAL_INDICATOR_SYMBOLS.map(symbol => {
-                const key = GLOBAL_INDICATOR_KEYS[symbol];
-                const Icon = INDICATOR_ICONS[key];
-                const quote = quotes.find(item => item.symbol === symbol);
-                const isYield = symbol === '^TNX';
-                const change = isYield ? (quote?.change != null ? quote.change * 100 : null) : quote?.changePercent;
-                const direction = change == null || change === 0 ? 'flat' : change > 0 ? 'up' : 'down';
-                return <button type="button" className="stock-global-card" data-indicator={key} key={symbol} onClick={() => onOpen({symbol, name: tr(key)})}>
-                    <div className="stock-global-label">
-                        <Icon size={14} aria-hidden="true"/>
-                        <span className="stock-global-name">{tr(key)}</span>
-                        <GlobalMarketRiskBadge quote={quote}/>
-                    </div>
-                    <div className="stock-global-value"><strong>{quote?.price != null ? `${format(quote.price)}${isYield ? '%' : ''}` : '—'}</strong>
-                        <span className="stock-global-change" data-direction={direction}>{change != null ? `${change > 0 ? '+' : ''}${format(change)}${isYield ? ' bp' : '%'}` : '—'}</span>
-                        <StockSparkline closes={quote?.closes} change={change}/>
-                    </div>
-                </button>;
-            })}<BankCreditIndicator hidden={hidden || collapsed} onOpen={onOpenBankCredit}/></div>
-            {failed && <p className="stock-global-error" role="status">{tr('error')}</p>}
+            <div className="stock-global-grid">{visible.map(({id}, index) => <div key={id}
+                className="stock-global-card-slot" draggable data-dragging={dragged === id || undefined}
+                data-drop-target={dropTarget === id && dragged !== id || undefined}
+                aria-keyshortcuts="Alt+ArrowLeft Alt+ArrowRight Alt+ArrowUp Alt+ArrowDown"
+                onKeyDown={event => {
+                    const offset = event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1
+                        : event.key === 'ArrowRight' || event.key === 'ArrowDown' ? 1 : 0;
+                    if (!event.altKey || !offset) return;
+                    event.preventDefault();
+                    const target = visible[index + offset];
+                    if (target) move(id, target.id);
+                }}
+                onDragStart={event => {
+                    event.dataTransfer.effectAllowed = 'move';
+                    event.dataTransfer.setData('application/x-vyact-global-indicator', id);
+                    setDragged(id);
+                }}
+                onDragOver={event => {
+                    if (!dragged) return;
+                    event.preventDefault();
+                    event.dataTransfer.dropEffect = 'move';
+                    setDropTarget(id);
+                }}
+                onDragLeave={event => {
+                    if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) {
+                        setDropTarget(current => current === id ? undefined : current);
+                    }
+                }}
+                onDrop={event => {
+                    if (!dragged) return;
+                    event.preventDefault();
+                    move(dragged, id);
+                    clearDrag();
+                }}
+                onDragEnd={clearDrag}>
+                {renderCard(id)}
+                <ModalCloseButton className="stock-global-remove" aria-label={t('stockAnalysis.globalIndicators.hideIndicator', {name: cardName(id)})}
+                    onClick={() => setCardHidden(id, true)}/>
+            </div>)}</div>
+            {failed && visible.some(card => !isBankCreditCard(card.id)) && <p className="stock-global-error" role="status">{tr('error')}</p>}
         </div>
     </section>;
 }

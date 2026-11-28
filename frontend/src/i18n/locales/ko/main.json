@@ -1864,6 +1864,10 @@
     "mapSearch": "맵에서 종목 찾기",
     "community": {"attachMarketSummary": "시장 요약 첨부", "playYouTubeVideo": "YouTube 동영상 재생", "stockRoom": "종목명 또는 티커 검색", "allMarkets": "전체 국가", "selectMarketFirst": "국가를 먼저 선택하세요", "chat": "채팅", "unavailable": "커뮤니티 연결이 아직 설정되지 않았습니다."},
     "globalIndicators": {
+      "resetLayout": "초기화",
+      "addIndicator": "지표 추가",
+      "allIndicatorsShown": "모든 지표가 표시 중입니다",
+      "hideIndicator": "{{name}} 숨기기",
       "bankCredit": {
         "help": {
           "balance": {

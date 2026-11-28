@@ -1854,6 +1854,10 @@
     "mapSearch": "在地图上查找股票",
     "community": {"attachMarketSummary": "附上市况摘要", "playYouTubeVideo": "播放 YouTube 视频", "stockRoom": "搜索名称或代码", "allMarkets": "全部市场", "selectMarketFirst": "请先选择市场", "chat": "聊天", "unavailable": "社区连接尚未配置。"},
     "globalIndicators": {
+      "resetLayout": "重置",
+      "addIndicator": "添加指标",
+      "allIndicatorsShown": "所有指标均已显示",
+      "hideIndicator": "隐藏{{name}}",
       "bankCredit": {
         "help": {
           "balance": {

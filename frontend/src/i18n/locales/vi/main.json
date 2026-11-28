@@ -1854,6 +1854,10 @@
     "mapSearch": "Tìm cổ phiếu trên bản đồ",
     "community": {"attachMarketSummary": "Đính kèm tóm tắt thị trường", "playYouTubeVideo": "Phát video YouTube", "stockRoom": "Tìm tên hoặc mã chứng khoán", "allMarkets": "Tất cả thị trường", "selectMarketFirst": "Chọn thị trường trước", "chat": "Trò chuyện", "unavailable": "Kết nối cộng đồng chưa được cấu hình."},
     "globalIndicators": {
+      "resetLayout": "Đặt lại",
+      "addIndicator": "Thêm chỉ báo",
+      "allIndicatorsShown": "Đang hiển thị tất cả chỉ báo",
+      "hideIndicator": "Ẩn {{name}}",
       "bankCredit": {
         "help": {
           "balance": {

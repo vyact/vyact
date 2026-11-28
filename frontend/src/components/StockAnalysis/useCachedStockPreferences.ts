@@ -3,7 +3,7 @@ import {assertOk} from '../../utils/apiError';
 
 export default function useCachedStockPreferences<T>(endpoint: string, storageKey: string, normalize: (value: unknown) => T[]) {
     const [items, updateItems] = useState<T[]>(() => {
-        try {return normalize(JSON.parse(localStorage.getItem(storageKey) ?? '[]'));} catch {return [];}
+        try {return normalize(JSON.parse(localStorage.getItem(storageKey) ?? '[]'));} catch {return normalize([]);}
     });
     const [loaded, setLoaded] = useState(false);
     const [failed, setFailed] = useState(false);

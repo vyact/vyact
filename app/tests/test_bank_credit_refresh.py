@@ -61,3 +61,16 @@ def test_reads_single_series_csv():
     assert bank_credit._parse_download(content, ('balance',)) == {
         'balance': {'2026-11-18': 3007.4514},
     }
+
+
+def test_backup_copies_legacy_history_without_fetching_fred(monkeypatch):
+    legacy_doc = {'key': bank_credit.DOCUMENT_ID, 'value': {'history': {'balance': {'2026-11-18': 3007.45}}}}
+    read = AsyncMock(side_effect=[None, {'_source': legacy_doc}])
+    es = Mock(index=AsyncMock())
+    monkeypatch.setattr(bank_credit, '_load_state', read)
+
+    asyncio.run(bank_credit.include_legacy_bank_credit_in_backup(es))
+
+    assert read.await_args.args == (es, bank_credit.RUNTIME_STATE_INDEX)
+    es.index.assert_awaited_once_with(index=bank_credit.SETTINGS_INDEX, id=bank_credit.DOCUMENT_ID,
+                                      document=legacy_doc, op_type='create', refresh='wait_for')

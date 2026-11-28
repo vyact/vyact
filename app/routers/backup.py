@@ -23,6 +23,7 @@ from services.microsoft_workspace.backup import upload_backup
 from services.microsoft_workspace.auth import migrate_mail_settings, revoke_all_tokens as revoke_all_microsoft_tokens
 from services.mcp_config import list_servers
 from config import INSTALL_DIR
+from services.stock_analysis.bank_credit import include_legacy_bank_credit_in_backup, invalidate_bank_credit_cache
 from services.db import (
     EXTERNAL_DATA_SETTINGS_INDEX,
     EXTERNAL_DATA_STATE_INDEX,
@@ -349,6 +350,8 @@ async def export_backup(req: ExportRequest = None):
     es = get_es()
     try:
         await migrate_mail_settings()
+        if not req or not req.indices or SETTINGS_INDEX in req.indices:
+            await include_legacy_bank_credit_in_backup(es)
         all_indices = await _get_user_indices(es)
         if req and req.indices:
             index_names = _expand_selected_indices(req.indices, all_indices)
@@ -575,6 +578,9 @@ async def import_backup(
     finally:
         await es.close()
 
+    if SETTINGS_INDEX in backup["indices"]:
+        await invalidate_bank_credit_cache()
+
     if "system_prompts" in backup["indices"]:
         try:
             await load_prompts_cache()
@@ -665,6 +671,8 @@ async def export_backup_to_drive(req: ExportRequest = None):
     es = get_es()
     try:
         await migrate_mail_settings()
+        if not req or not req.indices or SETTINGS_INDEX in req.indices:
+            await include_legacy_bank_credit_in_backup(es)
         all_indices = await _get_user_indices(es)
         if req and req.indices:
             index_names = _expand_selected_indices(req.indices, all_indices)

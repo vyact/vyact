@@ -6,7 +6,9 @@ from fastapi import APIRouter, Response
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from services.db import SETTINGS_INDEX, get_es
+from services.stock_analysis.bank_credit import SERIES as BANK_CREDIT_SERIES
 from services.stock_analysis.catalog import Market
+from services.stock_analysis.global_indicators import GLOBAL_INDICATOR_SYMBOLS
 from services.stock_analysis.symbols import public_symbol
 
 router = APIRouter()
@@ -113,3 +115,34 @@ async def get_saved_questions(scope: Literal['stock', 'groups'], response: Respo
 @router.put('/saved-questions/{scope}')
 async def put_saved_questions(scope: Literal['stock', 'groups'], body: SavedStockQuestions):
     return await store_preferences(f'stock_analysis_questions_{scope}', body)
+
+
+GLOBAL_INDICATOR_IDS = frozenset((*GLOBAL_INDICATOR_SYMBOLS, *BANK_CREDIT_SERIES))
+GLOBAL_INDICATOR_LAYOUT_ID = 'stock_analysis_global_indicator_layout'
+
+
+class GlobalIndicatorLayoutItem(BaseModel):
+    id: str
+    hidden: bool = False
+
+
+class GlobalIndicatorLayout(BaseModel):
+    items: list[GlobalIndicatorLayoutItem] = Field(max_length=len(GLOBAL_INDICATOR_IDS))
+
+    @model_validator(mode='after')
+    def validate_items(self):
+        ids = {item.id for item in self.items}
+        if len(ids) != len(self.items) or not ids <= GLOBAL_INDICATOR_IDS:
+            raise ValueError('Global indicator IDs must be known and unique')
+        return self
+
+
+@router.get('/global-indicator-layout')
+async def get_global_indicator_layout(response: Response):
+    response.headers['Cache-Control'] = 'no-store'
+    return await load_preferences(GLOBAL_INDICATOR_LAYOUT_ID, GlobalIndicatorLayout)
+
+
+@router.put('/global-indicator-layout')
+async def put_global_indicator_layout(body: GlobalIndicatorLayout):
+    return await store_preferences(GLOBAL_INDICATOR_LAYOUT_ID, body)
