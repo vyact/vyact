@@ -93,8 +93,9 @@
     transition: color 0.2s;
 }
 
-.reasoning-help:hover {
-    color: var(--text);
+.reasoning-help:hover,
+.reasoning-help:focus-visible {
+    color: var(--accent);
 }
 
 .reasoning-tooltip-section {

@@ -25,7 +25,7 @@ async function chartImage(chart: IChartApi, title: string): Promise<Blob> {
     return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('capture_failed')), 'image/png'));
 }
 
-export default function ChartActions({chart, symbol, name, onReset}: {chart: IChartApi | null; symbol: string; name: string; onReset: () => void}) {
+export default function ChartActions({chart, symbol, name, onReset, latestOffset}: {chart: IChartApi | null; symbol: string; name: string; onReset: () => void; latestOffset?: (scale: ReturnType<IChartApi['timeScale']>) => number}) {
     const {t} = useTranslation('main');
     const tr = (key: string) => t(`stockAnalysis.chartActions.${key}`);
     const scrollFrame = useRef<number | null>(null);
@@ -48,10 +48,11 @@ export default function ChartActions({chart, symbol, name, onReset}: {chart: ICh
         cancelScroll();
         const scale = chart.timeScale();
         const from = scale.scrollPosition();
+        const target = latestOffset?.(scale) ?? 0;
         const started = performance.now();
         const animate = (now: number) => {
             const progress = Math.min(1, (now - started) / LATEST_SCROLL_DURATION_MS);
-            scale.scrollToPosition(from * (1 - progress) ** 3, false);
+            scale.scrollToPosition(target + (from - target) * (1 - progress) ** 3, false);
             scrollFrame.current = progress < 1 ? requestAnimationFrame(animate) : null;
         };
         scrollFrame.current = requestAnimationFrame(animate);

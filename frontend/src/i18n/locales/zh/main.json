@@ -1854,6 +1854,41 @@
     "mapSearch": "在地图上查找股票",
     "community": {"attachMarketSummary": "附上市况摘要", "playYouTubeVideo": "播放 YouTube 视频", "stockRoom": "搜索名称或代码", "allMarkets": "全部市场", "selectMarketFirst": "请先选择市场", "chat": "聊天", "unavailable": "社区连接尚未配置。"},
     "globalIndicators": {
+      "bankCredit": {
+        "help": {
+          "balance": {
+            "description": "美国商业银行发放的工商贷款中尚未偿还的金额。",
+            "up": "企业可能为投资或运营增加借款，银行也可能扩大信贷供给。",
+            "down": "企业可能减少新增借款，偿还额可能增加，银行也可能减少放贷。",
+            "note": "结合贷款标准和贷款需求，有助于判断是银行收紧信贷，还是企业借款意愿减弱。"
+          },
+          "standards": {
+            "description": "收紧大中型企业贷款标准的银行比例减去放宽标准的比例。",
+            "up": "贷款标准趋于收紧，企业借款可能更难。",
+            "down": "收紧趋势减弱或标准趋于放宽。",
+            "note": "高于零表示收紧的银行更多，低于零表示放宽的银行更多。"
+          },
+          "demand": {
+            "description": "报告大中型企业贷款需求增强的银行比例减去报告需求减弱的比例。",
+            "up": "贷款需求趋于增强。",
+            "down": "贷款需求趋于减弱。",
+            "note": "增加投资和现金短缺都可能推高需求。低于零时，报告需求减弱的银行仍然更多。"
+          }
+        },
+        "recentObservations": "最近观测值",
+        "observationCount": "{{count}} 个观测值",
+        "observationLimit": "最多 {{count}} 个观测值",
+        "value": "观测值",
+        "balanceChart": "企业贷款余额（十亿美元）",
+        "title": "美国银行企业贷款",
+        "standards": "收紧贷款标准的银行净占比",
+        "demand": "报告贷款需求增强的银行净占比",
+        "stale": "上次数据",
+        "unavailable": "暂无数据",
+        "netValue": "{{value}} 个百分点",
+        "rangeYears": "{{years}}年",
+        "quarterly": "每季度"
+      },
       "treasury": "美国10年期国债收益率",
       "bitcoin": "比特币",
       "globalEquity": "全球股票ETF",

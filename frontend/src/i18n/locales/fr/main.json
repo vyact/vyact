@@ -1856,6 +1856,41 @@
     "mapSearch": "Rechercher une action sur la carte",
     "community": {"attachMarketSummary": "Joindre le résumé du marché", "playYouTubeVideo": "Lire la vidéo YouTube", "stockRoom": "Rechercher un nom ou un symbole", "allMarkets": "Tous les marchés", "selectMarketFirst": "Choisir un marché d’abord", "chat": "Discussion", "unavailable": "La connexion à la communauté n’est pas encore configurée."},
     "globalIndicators": {
+      "bankCredit": {
+        "help": {
+          "balance": {
+            "description": "Montant restant dû sur les prêts commerciaux et industriels des banques commerciales américaines.",
+            "up": "Les entreprises peuvent emprunter davantage pour investir ou financer leurs activités, ou les banques peuvent accorder plus de crédit.",
+            "down": "Les entreprises peuvent emprunter moins, les remboursements peuvent augmenter ou les banques peuvent réduire leurs prêts.",
+            "note": "Rapprochez l’encours des critères de prêt et de la demande pour distinguer une offre plus restrictive d’une demande plus faible."
+          },
+          "standards": {
+            "description": "Part des banques qui durcissent les critères de prêt aux grandes et moyennes entreprises, moins la part qui les assouplit.",
+            "up": "Les critères se durcissent et emprunter peut devenir plus difficile.",
+            "down": "Le durcissement s’atténue ou les critères tendent à s’assouplir.",
+            "note": "Au-dessus de zéro, le durcissement domine. En dessous, l’assouplissement domine."
+          },
+          "demand": {
+            "description": "Part des banques signalant une hausse de la demande des grandes et moyennes entreprises, moins la part signalant une baisse.",
+            "up": "La demande tend à se renforcer.",
+            "down": "La demande tend à s’affaiblir.",
+            "note": "L’investissement et les tensions de trésorerie peuvent tous deux stimuler la demande. Sous zéro, les baisses restent majoritaires."
+          }
+        },
+        "recentObservations": "Observations récentes",
+        "observationCount": "{{count}} observations",
+        "observationLimit": "Jusqu’à {{count}} observations",
+        "value": "Valeur",
+        "balanceChart": "Encours des prêts aux entreprises (milliards USD)",
+        "title": "Prêts bancaires aux entreprises aux États-Unis",
+        "standards": "Durcissement net des critères de crédit",
+        "demand": "Hausse nette de la demande de crédit",
+        "stale": "Données précédentes",
+        "unavailable": "Données indisponibles",
+        "netValue": "{{value}} points",
+        "rangeYears": "{{years}} ans",
+        "quarterly": "Trimestriel"
+      },
       "treasury": "Taux américain à 10 ans",
       "bitcoin": "Bitcoin",
       "globalEquity": "ETF actions mondiales",

@@ -48,7 +48,7 @@ export function aggregatePrices(rows: DailyPrice[], interval: ChartInterval): Da
     return result;
 }
 
-export function movingAverage(rows: DailyPrice[], period: number) {
+export function movingAverage(rows: Pick<DailyPrice, 'day' | 'close'>[], period: number) {
     let total = 0;
     return rows.flatMap((row, index) => {
         total += row.close;

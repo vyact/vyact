@@ -1855,6 +1855,41 @@
     "mapSearch": "Find a stock on the map",
     "community": {"attachMarketSummary": "Attach market summary", "playYouTubeVideo": "Play YouTube video", "stockRoom": "Search name or ticker", "allMarkets": "All markets", "selectMarketFirst": "Choose a market first", "chat": "Chat", "unavailable": "The community connection is not configured yet."},
     "globalIndicators": {
+      "bankCredit": {
+        "help": {
+          "balance": {
+            "description": "The amount businesses still owe on commercial and industrial loans from US commercial banks.",
+            "up": "Businesses may be borrowing more for investment or operations, or banks may be extending more credit.",
+            "down": "Businesses may be borrowing less, repayments may have increased, or banks may be lending less.",
+            "note": "Read the balance alongside lending standards and loan demand to help distinguish tighter credit supply from weaker borrowing demand."
+          },
+          "standards": {
+            "description": "The share of banks tightening lending standards for large and middle-market firms minus the share easing them.",
+            "up": "Standards moved toward tightening, which can make borrowing harder.",
+            "down": "Tightening eased or more banks moved toward loosening standards.",
+            "note": "Above zero, tightening was more common. Below zero, easing was more common."
+          },
+          "demand": {
+            "description": "The share of banks reporting stronger loan demand from large and middle-market firms minus the share reporting weaker demand.",
+            "up": "Demand moved toward strengthening.",
+            "down": "Demand moved toward weakening.",
+            "note": "Both investment and cash shortages can boost demand. Below zero, more banks still report weaker demand."
+          }
+        },
+        "recentObservations": "Recent observations",
+        "observationCount": "{{count}} observations",
+        "observationLimit": "Up to {{count}} observations",
+        "value": "Value",
+        "balanceChart": "Business loan balance (USD billions)",
+        "title": "US Bank Business Lending",
+        "standards": "Net tightening of lending standards",
+        "demand": "Net strengthening of loan demand",
+        "stale": "Previous data",
+        "unavailable": "Data unavailable",
+        "netValue": "{{value}} pp",
+        "rangeYears": "{{years}}Y",
+        "quarterly": "Quarterly"
+      },
       "treasury": "US 10Y yield",
       "bitcoin": "Bitcoin",
       "globalEquity": "Global Equity ETF",

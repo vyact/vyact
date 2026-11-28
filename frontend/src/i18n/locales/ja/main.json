@@ -1854,6 +1854,41 @@
     "mapSearch": "マップ内の銘柄を検索",
     "community": {"attachMarketSummary": "市場サマリーを添付", "playYouTubeVideo": "YouTube 動画を再生", "stockRoom": "銘柄名・ティッカーで検索", "allMarkets": "すべての市場", "selectMarketFirst": "先に市場を選択", "chat": "チャット", "unavailable": "コミュニティ接続はまだ設定されていません。"},
     "globalIndicators": {
+      "bankCredit": {
+        "help": {
+          "balance": {
+            "description": "米国の商業銀行による企業向け融資のうち、まだ返済されていない金額です。",
+            "up": "企業が投資や運転資金の借り入れを増やしたか、銀行が融資を拡大した可能性があります。",
+            "down": "企業が新規借り入れを減らした、返済が増えた、または銀行が融資を減らした可能性があります。",
+            "note": "融資基準と融資需要を合わせて見ると、銀行の融資縮小と企業の借り入れ需要の低下を見分けやすくなります。"
+          },
+          "standards": {
+            "description": "大企業・中堅企業向けの融資基準を厳格化した銀行の割合から、緩和した銀行の割合を引いた値です。",
+            "up": "融資基準が厳格化する方向に動き、借り入れが難しくなることがあります。",
+            "down": "厳格化が弱まるか、緩和の方向に動いています。",
+            "note": "ゼロより上では厳格化、下では緩和の回答が多いことを示します。"
+          },
+          "demand": {
+            "description": "大企業・中堅企業の融資需要が増えたと答えた銀行の割合から、減ったと答えた割合を引いた値です。",
+            "up": "融資需要が強まる方向に動いています。",
+            "down": "融資需要が弱まる方向に動いています。",
+            "note": "設備投資や資金不足はいずれも需要を高め得ます。ゼロ未満では需要減少の回答が依然として多い状態です。"
+          }
+        },
+        "recentObservations": "直近の観測値",
+        "observationCount": "観測値 {{count}} 件",
+        "observationLimit": "最大 {{count}} 件",
+        "value": "観測値",
+        "balanceChart": "企業融資残高（10億米ドル）",
+        "title": "米銀の企業融資",
+        "standards": "融資基準を厳格化した銀行の純割合",
+        "demand": "融資需要の増加を報告した銀行の純割合",
+        "stale": "前回のデータ",
+        "unavailable": "データなし",
+        "netValue": "{{value}}ポイント",
+        "rangeYears": "{{years}}年",
+        "quarterly": "四半期"
+      },
       "treasury": "米国10年債利回り",
       "bitcoin": "ビットコイン",
       "globalEquity": "全世界株式ETF",

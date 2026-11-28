@@ -72,7 +72,7 @@
 }
 .stock-analysis-heading .stock-analysis-back:hover {background: var(--surface2); color: var(--text);}
 .stock-analysis-back:focus-visible {outline: 2px solid var(--accent); outline-offset: 2px;}
-.stock-price-chart-toolbar button, .stock-analysis-heading button {padding: 4px 8px; min-height: 28px; font-size: .75rem; line-height: 1.3;}
+.stock-price-chart-toolbar button, .stock-analysis-heading button:where(:not(.help-icon-button)) {padding: 4px 8px; min-height: 28px; font-size: .75rem; line-height: 1.3;}
 .stock-price-chart-toolbar button svg, .stock-analysis-heading button svg {width: 14px; height: 14px;}
 .stock-chart-settings-button {display: inline-flex; align-items: center; gap: 6px; margin-inline-start: auto;}
 .stock-chart-ma-legend {display: inline-flex; gap: 8px; font-variant-numeric: tabular-nums;}
@@ -286,3 +286,7 @@
     .stock-analysis.is-sidebar-collapsed .workspace-layout-sidebar,
     .stock-analysis.is-sidebar-collapsed .workspace-layout-sidebar-content {transition: none;}
 }
+
+.stock-bank-credit-chart {display: flex; flex-direction: column; flex: 1; margin: 0; min-height: 380px;}
+.stock-bank-credit-canvas {flex: 1; min-width: 0; min-height: 340px;}
+.stock-bank-credit-plot {min-height: 340px;}

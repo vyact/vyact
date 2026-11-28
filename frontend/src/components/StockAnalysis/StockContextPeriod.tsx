@@ -8,8 +8,8 @@ import {clampContextRange, type StockContextRange} from './stockContextRange';
 import type {StockMarket, DailyPrice} from '../../services/stockAnalysis';
 import './StockContextPeriod.css';
 
-export default function StockContextPeriod({rows, groupScope, market, days, onDaysChange, range, lastRange, onRangeChange, disabled}: {
-    groupScope: boolean; market: StockMarket; rows: DailyPrice[]; days: number; onDaysChange: (days: number) => void;
+export default function StockContextPeriod({rows, observationScope = false, groupScope, market, days, onDaysChange, range, lastRange, onRangeChange, disabled}: {
+    groupScope: boolean; market: StockMarket; rows: Pick<DailyPrice, 'day'>[]; observationScope?: boolean; days: number; onDaysChange: (days: number) => void;
     lastRange: StockContextRange; range: StockContextRange; onRangeChange: (range: StockContextRange) => void; disabled: boolean;
 }) {
     const {t} = useTranslation('main');
@@ -28,7 +28,8 @@ export default function StockContextPeriod({rows, groupScope, market, days, onDa
     }, [open, market, groupScope, rangeSelected]);
     const dates = groupScope ? loaded?.market === market ? loaded.dates : [] : [...new Set(rows.map(row => row.day))].sort();
     const selectedCount = range ? dates.filter(day => day >= range.start && day <= range.end).length : days;
-    const selectedCountLabel = t('stockAnalysis.discussion.selectedTradingDays', {count: selectedCount});
+    const selectedCountLabel = t(observationScope ? 'stockAnalysis.globalIndicators.bankCredit.observationCount' : 'stockAnalysis.discussion.selectedTradingDays', {count: selectedCount});
+    const countLabel = observationScope ? t('stockAnalysis.globalIndicators.bankCredit.recentObservations') : tr('contextDays');
     const min = dates[0];
     const max = dates[dates.length - 1];
     useEffect(() => {
@@ -39,9 +40,9 @@ export default function StockContextPeriod({rows, groupScope, market, days, onDa
     return <ActionMenu isOpen={open} onOpenChange={nextOpen => {setDaysDraft(null); setOpen(nextOpen);}} preferredSide="top" align="start" disabled={disabled}
         className="stock-context-period" triggerClassName="stock-context-period-trigger"
         menuClassName="stock-context-period-popup" ariaLabel={tr('periodSettings')}
-        trigger={<span>{range ? `${range.start} – ${range.end} · ${selectedCountLabel}` : `${tr('contextDays')} ${days}`}</span>}>
+        trigger={<span>{range ? `${range.start} – ${range.end} · ${selectedCountLabel}` : `${countLabel} ${days}`}</span>}>
             <CustomSelect value={range ? 'range' : 'recent'} disabled={disabled} ariaLabel={tr('periodSettings')}
-                options={[{value: 'recent', label: tr('contextDays')}, {value: 'range', label: tr('dateRange'), disabled: !min}]}
+                options={[{value: 'recent', label: countLabel}, {value: 'range', label: tr('dateRange'), disabled: !min}]}
                 onChange={mode => onRangeChange(mode === 'range' && min && max ? clampContextRange(lastRange ?? {start: dates[Math.max(0, dates.length - days)], end: max}, min, max) : null)}/>
             {range ? <div className="stock-context-period-dates">
                 <StockContextDateInput label={tr('startDate')} value={range.start} min={min} max={range.end} disabled={disabled}
@@ -49,7 +50,7 @@ export default function StockContextPeriod({rows, groupScope, market, days, onDa
                 <span>–</span>
                 <StockContextDateInput label={tr('endDate')} value={range.end} min={range.start} max={max} disabled={disabled}
                     onChange={end => {if (end && max && end >= range.start && end <= max) onRangeChange({...range, end});}}/>
-            </div> : <input type="number" aria-label={tr('contextDays')} min={1} max={500} value={daysDraft ?? String(days)} className="stock-context-period-count" disabled={disabled}
+            </div> : <input type="number" aria-label={countLabel} min={1} max={500} value={daysDraft ?? String(days)} className="stock-context-period-count" disabled={disabled}
                 onBlur={() => setDaysDraft(null)}
                 onKeyDown={event => {
                     if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
@@ -67,9 +68,9 @@ export default function StockContextPeriod({rows, groupScope, market, days, onDa
             {range && <div className="stock-context-period-summary-row">
                 {!!min && <small className="stock-context-period-summary" role="status">
                     {selectedCountLabel}
-                    {selectedCount > 500 && <> · {t('stockAnalysis.discussion.usedTradingDays', {count: 500})}</>}
+                    {!observationScope && selectedCount > 500 && <> · {t('stockAnalysis.discussion.usedTradingDays', {count: 500})}</>}
                 </small>}
-                <small className="stock-context-period-limit">{tr('rangeLimit')}</small>
+                <small className="stock-context-period-limit">{observationScope ? t('stockAnalysis.globalIndicators.bankCredit.observationLimit', {count: 500}) : tr('rangeLimit')}</small>
             </div>}
     </ActionMenu>;
 }

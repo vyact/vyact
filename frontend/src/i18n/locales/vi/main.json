@@ -1854,6 +1854,41 @@
     "mapSearch": "Tìm cổ phiếu trên bản đồ",
     "community": {"attachMarketSummary": "Đính kèm tóm tắt thị trường", "playYouTubeVideo": "Phát video YouTube", "stockRoom": "Tìm tên hoặc mã chứng khoán", "allMarkets": "Tất cả thị trường", "selectMarketFirst": "Chọn thị trường trước", "chat": "Trò chuyện", "unavailable": "Kết nối cộng đồng chưa được cấu hình."},
     "globalIndicators": {
+      "bankCredit": {
+        "help": {
+          "balance": {
+            "description": "Số tiền doanh nghiệp còn nợ từ các khoản vay thương mại và công nghiệp tại ngân hàng thương mại Mỹ.",
+            "up": "Doanh nghiệp có thể vay thêm để đầu tư hoặc vận hành, hoặc ngân hàng có thể cấp thêm tín dụng.",
+            "down": "Doanh nghiệp có thể giảm vay mới, tăng trả nợ, hoặc ngân hàng có thể giảm cho vay.",
+            "note": "Xem cùng tiêu chuẩn cho vay và nhu cầu vay để phân biệt nguồn cung tín dụng thắt chặt với nhu cầu vay suy yếu."
+          },
+          "standards": {
+            "description": "Tỷ lệ ngân hàng siết tiêu chuẩn cho vay doanh nghiệp lớn và vừa trừ tỷ lệ nới lỏng.",
+            "up": "Tiêu chuẩn có xu hướng siết chặt, khiến việc vay vốn khó hơn.",
+            "down": "Mức độ siết chặt giảm hoặc tiêu chuẩn có xu hướng nới lỏng.",
+            "note": "Trên 0, số ngân hàng báo siết chặt nhiều hơn. Dưới 0, số báo nới lỏng nhiều hơn."
+          },
+          "demand": {
+            "description": "Tỷ lệ ngân hàng báo nhu cầu vay của doanh nghiệp lớn và vừa tăng trừ tỷ lệ báo nhu cầu giảm.",
+            "up": "Nhu cầu vay có xu hướng mạnh lên.",
+            "down": "Nhu cầu vay có xu hướng yếu đi.",
+            "note": "Cả đầu tư và thiếu tiền mặt đều có thể làm tăng nhu cầu vay. Dưới 0, số ngân hàng báo nhu cầu yếu đi vẫn nhiều hơn."
+          }
+        },
+        "recentObservations": "Quan sát gần đây",
+        "observationCount": "{{count}} quan sát",
+        "observationLimit": "Tối đa {{count}} quan sát",
+        "value": "Giá trị",
+        "balanceChart": "Dư nợ cho vay doanh nghiệp (tỷ USD)",
+        "title": "Cho vay doanh nghiệp của ngân hàng Mỹ",
+        "standards": "Tỷ lệ ròng siết tiêu chuẩn cho vay",
+        "demand": "Tỷ lệ ròng ghi nhận nhu cầu vay tăng",
+        "stale": "Dữ liệu lần trước",
+        "unavailable": "Không có dữ liệu",
+        "netValue": "{{value}} điểm %",
+        "rangeYears": "{{years}} năm",
+        "quarterly": "Hằng quý"
+      },
       "treasury": "Lợi suất Mỹ 10 năm",
       "bitcoin": "Bitcoin",
       "globalEquity": "ETF cổ phiếu toàn cầu",

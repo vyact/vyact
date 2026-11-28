@@ -52,11 +52,11 @@ function readPreferences(): {days: number; toolIds: string[] | undefined; includ
     } catch {return {days: DEFAULT_CONTEXT_DAYS, toolIds: undefined, includeFinancials: false, periodMode: 'recent', lastRange: null};}
 }
 
-export default function StockDiscussionSidebar({stock, priceRows = [], groups, scopeType = 'group', groupPicker, groupSampling, market, directory, captureChart, onReveal, isVisible = true}: {isVisible?: boolean; captureChart?: RefObject<(() => ChartSnapshot) | null>; stock: StockSymbol; priceRows?: DailyPrice[]; scopeType?: 'group' | 'sector'; groups?: StockGroup[]; groupPicker?: ReactNode; groupSampling?: ReactNode; onReveal?: () => void; market: StockMarket; directory: StockSymbol[]}) {
+export default function StockDiscussionSidebar({stock, priceRows = [], observationScope = false, groups, scopeType = 'group', groupPicker, groupSampling, market, directory, captureChart, onReveal, isVisible = true}: {isVisible?: boolean; captureChart?: RefObject<(() => ChartSnapshot) | null>; stock: StockSymbol; priceRows?: Pick<DailyPrice, 'day'>[]; observationScope?: boolean; scopeType?: 'group' | 'sector'; groups?: StockGroup[]; groupPicker?: ReactNode; groupSampling?: ReactNode; onReveal?: () => void; market: StockMarket; directory: StockSymbol[]}) {
     const {t, i18n} = useTranslation('main');
     const tr = (key: string) => t(`stockAnalysis.discussion.${key}`);
     const [preferences, setPreferences] = useState(readPreferences);
-    const supportsFinancials = supportsStockFinancials(stock.symbol);
+    const supportsFinancials = !observationScope && supportsStockFinancials(stock.symbol);
     const contextRange = preferences.periodMode === 'range' ? preferences.lastRange : null;
     const setContextRange = useCallback((range: StockContextRange) => setPreferences(current => ({
         ...current, periodMode: range ? 'range' : 'recent', lastRange: range ?? current.lastRange,
@@ -345,7 +345,7 @@ export default function StockDiscussionSidebar({stock, priceRows = [], groups, s
                 {error && <p className="stock-discussion-error" role="alert">{tr('error')}</p>}
                 <form className="stock-discussion-composer" onSubmit={event => {event.preventDefault(); void send();}}>
                     <div className="stock-discussion-context-settings">
-                            <StockContextPeriod groupScope={groups !== undefined} market={market} rows={priceRows} days={preferences.days} range={contextRange} lastRange={preferences.lastRange} onRangeChange={setContextRange}
+                            <StockContextPeriod observationScope={observationScope} groupScope={groups !== undefined} market={market} rows={priceRows} days={preferences.days} range={contextRange} lastRange={preferences.lastRange} onRangeChange={setContextRange}
                                 onDaysChange={days => setPreferences(current => ({...current, days}))} disabled={busy}/>
 
                         <button type="button" className="stock-saved-questions-button" aria-label={t('stockAnalysis.savedQuestions.title')} data-tooltip-disabled="" disabled={busy} onClick={() => {setSavedQuestionDraft(null); setSavedQuestionsOpen(true);}}>

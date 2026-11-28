@@ -1855,6 +1855,41 @@
     "mapSearch": "Buscar una acción en el mapa",
     "community": {"attachMarketSummary": "Adjuntar resumen del mercado", "playYouTubeVideo": "Reproducir vídeo de YouTube", "stockRoom": "Buscar nombre o símbolo", "allMarkets": "Todos los mercados", "selectMarketFirst": "Elige un mercado primero", "chat": "Chat", "unavailable": "La conexión con la comunidad aún no está configurada."},
     "globalIndicators": {
+      "bankCredit": {
+        "help": {
+          "balance": {
+            "description": "Importe pendiente de pago de los préstamos comerciales e industriales de los bancos comerciales de EE. UU.",
+            "up": "Las empresas pueden estar pidiendo más crédito para invertir u operar, o los bancos pueden estar ampliando la oferta.",
+            "down": "Las empresas pueden estar pidiendo menos crédito, los pagos pueden haber aumentado o los bancos pueden estar prestando menos.",
+            "note": "Compare el saldo con los criterios de concesión y la demanda de crédito para distinguir una oferta más restrictiva de una demanda más débil."
+          },
+          "standards": {
+            "description": "Porcentaje de bancos que endurecieron los criterios para empresas grandes y medianas menos el de los que los flexibilizaron.",
+            "up": "El crédito tiende a ser más difícil de obtener.",
+            "down": "El endurecimiento pierde fuerza o los criterios tienden a flexibilizarse.",
+            "note": "Por encima de cero predomina el endurecimiento. Por debajo, la flexibilización."
+          },
+          "demand": {
+            "description": "Porcentaje de bancos que informaron un aumento de la demanda de empresas grandes y medianas menos el que informó una caída.",
+            "up": "La demanda tiende a fortalecerse.",
+            "down": "La demanda tiende a debilitarse.",
+            "note": "Tanto la inversión como la falta de liquidez pueden aumentar la demanda. Por debajo de cero predominan los informes de menor demanda."
+          }
+        },
+        "recentObservations": "Observaciones recientes",
+        "observationCount": "{{count}} observaciones",
+        "observationLimit": "Hasta {{count}} observaciones",
+        "value": "Valor",
+        "balanceChart": "Saldo de préstamos empresariales (miles de millones de USD)",
+        "title": "Crédito bancario empresarial de EE. UU.",
+        "standards": "Endurecimiento neto de los criterios de crédito",
+        "demand": "Aumento neto de la demanda de crédito",
+        "stale": "Datos anteriores",
+        "unavailable": "Datos no disponibles",
+        "netValue": "{{value}} pp",
+        "rangeYears": "{{years}} a",
+        "quarterly": "Trimestral"
+      },
       "treasury": "Rendimiento EE. UU. 10 años",
       "bitcoin": "Bitcoin",
       "globalEquity": "ETF de renta variable global",

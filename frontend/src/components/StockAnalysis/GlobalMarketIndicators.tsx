@@ -1,8 +1,9 @@
 import {useId, useState} from 'react';
 import {Activity, Bitcoin, ChevronDown, createLucideIcon, DollarSign, Droplets, Globe, Landmark, Receipt} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
-import type {StockMarket, StockSymbol, MarketIndex} from '../../services/stockAnalysis';
+import type {BankCreditSeries, StockMarket, StockSymbol, MarketIndex} from '../../services/stockAnalysis';
 import {GLOBAL_INDICATOR_KEYS, GLOBAL_INDICATOR_SYMBOLS} from '../../utils/stockSymbols';
+import BankCreditIndicator from './BankCreditIndicator';
 import GlobalMarketRiskBadge from './GlobalMarketRiskBadge';
 import StockSparkline from './StockSparkline';
 import './GlobalMarketIndicators.css';
@@ -35,7 +36,7 @@ const INDICATOR_ICONS = {
     bitcoin: Bitcoin,
 };
 
-export default function GlobalMarketIndicators({market, hidden = false, onOpen, quotes, failed}: {market: StockMarket; hidden?: boolean; onOpen: (stock: StockSymbol) => void; quotes: MarketIndex[]; failed: boolean}) {
+export default function GlobalMarketIndicators({market, hidden = false, onOpen, onOpenBankCredit, quotes, failed}: {market: StockMarket; hidden?: boolean; onOpen: (stock: StockSymbol) => void; onOpenBankCredit: (series: BankCreditSeries) => void; quotes: MarketIndex[]; failed: boolean}) {
     const {t, i18n} = useTranslation('main');
     const panelId = useId();
     const [collapsed, setCollapsed] = useState(() => {
@@ -73,7 +74,7 @@ export default function GlobalMarketIndicators({market, hidden = false, onOpen, 
                         <StockSparkline closes={quote?.closes} change={change}/>
                     </div>
                 </button>;
-            })}</div>
+            })}<BankCreditIndicator hidden={hidden || collapsed} onOpen={onOpenBankCredit}/></div>
             {failed && <p className="stock-global-error" role="status">{tr('error')}</p>}
         </div>
     </section>;

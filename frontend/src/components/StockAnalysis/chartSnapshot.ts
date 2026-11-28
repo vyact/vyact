@@ -7,7 +7,7 @@ const CHAT_PNG_OPTIMIZATION_BUDGET_MS = 1800;
 export interface ChartSnapshotContext {
     symbol: string;
     name: string;
-    interval: ChartInterval;
+    interval: ChartInterval | 'quarter';
     captured_at: string;
     comparison_mode?: 'price' | 'return';
     visible_from: string | null;
@@ -17,6 +17,47 @@ export interface ChartSnapshotContext {
     comparisons: {symbol: string; name: string; shift: number}[];
 }
 export interface ChartSnapshot {canvas: HTMLCanvasElement; context: ChartSnapshotContext}
+
+export function addChartSnapshotHeading(source: HTMLCanvasElement, chartElement: HTMLElement, symbol: string, name: string) {
+    const canvas = document.createElement('canvas');
+    const scale = source.width / (chartElement.clientWidth || source.width || 1);
+    const headerHeight = Math.round(48 * scale);
+    canvas.width = source.width;
+    canvas.height = source.height + headerHeight;
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('canvas_unavailable');
+
+    const style = getComputedStyle(chartElement);
+    const background = style.getPropertyValue('--bg').trim() || '#171717';
+    const foreground = style.getPropertyValue('--text').trim() || '#ffffff';
+    const accent = style.getPropertyValue('--accent').trim() || foreground;
+    context.drawImage(source, 0, headerHeight);
+    context.scale(scale, scale);
+    context.fillStyle = background;
+    context.fillRect(0, 0, source.width / scale, headerHeight / scale);
+    context.textBaseline = 'middle';
+    const inset = 16;
+    const center = 24;
+    const fontFamily = style.fontFamily || 'sans-serif';
+    context.font = `600 12px ${fontFamily}`;
+    const badgeWidth = context.measureText(symbol).width + 20;
+    context.beginPath();
+    context.roundRect(inset, center - 11, badgeWidth, 22, 11);
+    context.fillStyle = accent;
+    context.globalAlpha = 0.15;
+    context.fill();
+    context.globalAlpha = 1;
+    context.fillStyle = foreground;
+    context.fillText(symbol, inset + 10, center);
+
+    const nameLeft = inset + badgeWidth + 10;
+    const nameWidth = source.width / scale - nameLeft - inset;
+    if (nameWidth > 0) {
+        context.font = `700 16px ${fontFamily}`;
+        context.fillText(name, nameLeft, center, nameWidth);
+    }
+    return canvas;
+}
 
 export function drawChartIndicatorLegends(canvas: HTMLCanvasElement, chartElement: HTMLElement) {
     const legends = chartElement.querySelectorAll<HTMLElement>('.stock-indicator-legend');

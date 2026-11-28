@@ -1,13 +1,12 @@
 import {LineSeries, type IChartApi, type ISeriesApi, type IPriceLine, type MouseEventParams} from 'lightweight-charts';
-import type {DailyPrice} from '../../services/stockAnalysis';
-import {chartDay} from './chartRuler';
+import {chartDay, type ChartToolRow} from './chartRuler';
 
 export type DrawingMode = 'horizontal' | 'trend' | null;
 type DrawingPoint = {day: string; value: number};
 type Drawing = {kind: 'horizontal'; value: number} | {kind: 'trend'; start: DrawingPoint; end: DrawingPoint};
 const MAX_DRAWINGS = 100;
 
-export function attachChartDrawings(chart: IChartApi, candles: ISeriesApi<'Candlestick'>, initialRows: DailyPrice[], onDrawingChange?: (active: boolean) => void) {
+export function attachChartDrawings<T extends 'Candlestick' | 'Line'>(chart: IChartApi, series: ISeriesApi<T>, initialRows: ChartToolRow[], onDrawingChange?: (active: boolean) => void) {
     let drawings: Drawing[] = [];
     let rows = initialRows;
     let mode: DrawingMode = null;
@@ -34,9 +33,9 @@ export function attachChartDrawings(chart: IChartApi, candles: ISeriesApi<'Candl
     };
     const render = () => {
         lines.splice(0).forEach(line => chart.removeSeries(line));
-        levels.splice(0).forEach(line => candles.removePriceLine(line));
+        levels.splice(0).forEach(line => series.removePriceLine(line));
         drawings.forEach(drawing => {
-            if (drawing.kind === 'horizontal') levels.push(candles.createPriceLine({price: drawing.value, color, lineWidth: 2, lineStyle: 0, axisLabelVisible: true, title: ''}));
+            if (drawing.kind === 'horizontal') levels.push(series.createPriceLine({price: drawing.value, color, lineWidth: 2, lineStyle: 0, axisLabelVisible: true, title: ''}));
             else {const line = makeLine(); line.setData(points(drawing.start, drawing.end)); lines.push(line);}
         });
     };
@@ -46,7 +45,7 @@ export function attachChartDrawings(chart: IChartApi, candles: ISeriesApi<'Candl
         if (x < 0 || y < 0 || x >= pane.width || y >= pane.height) return;
         const day = chartDay(chart.timeScale().coordinateToTime(x) ?? undefined);
         const row = snapField ? rows.find(row => row.day === day) : undefined;
-        const value = snapField ? row?.[snapField] : candles.coordinateToPrice(y);
+        const value = snapField ? (row?.[snapField] ?? row?.close) : series.coordinateToPrice(y);
         if (day && value !== null && value !== undefined && Number.isFinite(value)) return {day, value};
     };
     let pointer: {x: number; y: number} | undefined;
@@ -73,7 +72,7 @@ export function attachChartDrawings(chart: IChartApi, candles: ISeriesApi<'Candl
         updating = true;
         try {
             const end = hoverPoint ? getPoint(hoverPoint.x, hoverPoint.y) : undefined;
-            if (end) chart.setCrosshairPosition(end.value, end.day, candles);
+            if (end) chart.setCrosshairPosition(end.value, end.day, series);
             if (start) preview.setData(end ? points(start, end) : []);
         } finally {updating = false;}
     };
@@ -112,7 +111,7 @@ export function attachChartDrawings(chart: IChartApi, candles: ISeriesApi<'Candl
     chart.subscribeCrosshairMove(move);
     return {
         setMode(value: DrawingMode) {mode = value; resetSnap(); cancel();},
-        setRows(value: DailyPrice[]) {rows = value; cancel(); render();},
+        setRows(value: ChartToolRow[]) {rows = value; cancel(); render();},
         undo() {cancel(); drawings.pop(); render();},
         clear() {cancel(); drawings = []; render();},
         dispose() {

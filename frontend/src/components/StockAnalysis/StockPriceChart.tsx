@@ -1,13 +1,15 @@
-import ChartToolShortcuts from './ChartToolShortcuts';
-import {drawChartIndicatorLegends, type ChartSnapshotContext, type ChartSnapshot} from './chartSnapshot';
+import {persistMovingAverages, readMovingAverages} from './movingAveragePreference';
+import ChartDrawingTools from './ChartDrawingTools';
+import {readChartQuoteMode, saveChartQuoteMode} from './chartQuotePreference';
+import {addChartSnapshotHeading, drawChartIndicatorLegends, type ChartSnapshotContext, type ChartSnapshot} from './chartSnapshot';
 import {attachBandFill} from './chartBandFill';
 import {OVERLAY_INDICATORS, type OverlayIndicator} from './overlayIndicators';
 import IndicatorSettingsDialog from './IndicatorSettingsDialog';
 import IndicatorLegends from './IndicatorLegends';
 import {readIndicatorSettings, INDICATOR_SETTINGS_KEY} from './indicatorSettings';
-import {useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject} from 'react';
+import {useEffect, useMemo, useRef, useState, type RefObject} from 'react';
 import {CandlestickSeries, CrosshairMode, createChart, HistogramSeries, LineSeries, type IChartApi, type ISeriesApi, type MouseEventParams} from 'lightweight-charts';
-import {Eraser, ListX, Pencil, Ruler, Settings, Trash2, Minus, TrendingUp} from 'lucide-react';
+import {ListX, Pencil, Settings} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import {stockAnalysis, type DailyPrice, type StockMarket, type StockMemo, type StockMemoDraft, type StockSymbol} from '../../services/stockAnalysis';
 import StockComparison from './StockComparison';
@@ -20,8 +22,9 @@ import {Tooltip} from '../common/Tooltip/Tooltip';
 import StockMemoDialog from './StockMemoDialog';
 import useStockMemoMarkers from './useStockMemoMarkers';
 import ChartSettings from './ChartSettings';
+import ChartQuoteTooltip, {type ChartHoverPoint} from './ChartQuoteTooltip';
 import ChartQuoteDetails, {type QuoteDisplayMode} from './ChartQuoteDetails';
-import {aggregatePrices, chartActivityField, DEFAULT_MOVING_AVERAGES, INTERVALS, MAX_MA_PERIOD, movingAverage, type ChartInterval, type MovingAverage} from './chartData';
+import {aggregatePrices, chartActivityField, INTERVALS, movingAverage, type ChartInterval, type MovingAverage} from './chartData';
 import {attachChartRuler, chartDay} from './chartRuler';
 import {attachChartDrawings, type DrawingMode} from './chartDrawings';
 import ChartPeriodShortcuts from './ChartPeriodShortcuts';
@@ -42,26 +45,11 @@ interface Props {
 }
 
 const MARKET_COLORS = {KR: {rise: '#e64c52', fall: '#2878da'}, US: {rise: '#30ad69', fall: '#e64c52'}, JP: {rise: '#e64c52', fall: '#30ad69'}, TW: {rise: '#e64c52', fall: '#30ad69'}, HK: {rise: '#30ad69', fall: '#e64c52'}, CN: {rise: '#e64c52', fall: '#30ad69'}};
-const QUOTE_MODE_STORAGE_KEY = 'vyact:stock-analysis:quote-mode';
 const MA_STORAGE_KEY = 'vyact:stock-analysis:ma-periods';
 const INDICATOR_STORAGE_KEY = 'vyact:stock-analysis:indicators';
 const MA_ENABLED_STORAGE_KEY = 'vyact:stock-analysis:ma-enabled';
 
-function readMovingAverages(): MovingAverage[] {
-    try {
-        const stored: unknown = JSON.parse(localStorage.getItem(MA_STORAGE_KEY) ?? 'null');
-        if (Array.isArray(stored)) {
-            const entries = stored.map((entry, index) => typeof entry === 'number' ? {
-                period: entry, color: DEFAULT_MOVING_AVERAGES[index % DEFAULT_MOVING_AVERAGES.length].color,
-            } : entry);
-            if (entries.every(entry => entry && Number.isInteger(entry.period) && entry.period >= 1
-                && entry.period <= MAX_MA_PERIOD && /^#[0-9a-f]{6}$/i.test(entry.color))) return entries;
-        }
-    } catch {
-        // Use the default periods if storage is unavailable.
-    }
-    return DEFAULT_MOVING_AVERAGES;
-}
+
 
 export default function StockPriceChart({symbol, name, rows, market, label, directory, comparisonTarget, refreshSeconds, manualRefreshVersion, autoRefreshEnabled, captureChart}: Props) {
     const {t, i18n} = useTranslation('main');
@@ -88,26 +76,10 @@ export default function StockPriceChart({symbol, name, rows, market, label, dire
     const [indicatorSettings, setIndicatorSettings] = useState(readIndicatorSettings);
     const [indicatorSettingsOpen, setIndicatorSettingsOpen] = useState(false);
     const [interval, setInterval] = useState<ChartInterval>('day');
-    const [quoteMode, setQuoteMode] = useState<QuoteDisplayMode>(() => {
-        try {return localStorage.getItem(QUOTE_MODE_STORAGE_KEY) === 'header' ? 'header' : 'tooltip';} catch {return 'tooltip';}
-    });
-    const [hoverPoint, setHoverPoint] = useState<{x: number; y: number; chartWidth: number; chartHeight: number}>();
+    const [quoteMode, setQuoteMode] = useState(readChartQuoteMode);
+    const [hoverPoint, setHoverPoint] = useState<ChartHoverPoint>();
     const [hoveredDay, setHoveredDay] = useState<string>();
-    const [quoteTooltipHeight, setQuoteTooltipHeight] = useState(240);
-    const [quoteTooltipWidth, setQuoteTooltipWidth] = useState(272);
-    useLayoutEffect(() => {
-        const tooltip = comparisonQuoteTarget?.parentElement;
-        if (quoteMode !== 'tooltip' || !tooltip) return;
-        const position = () => {
-            setQuoteTooltipHeight(tooltip.offsetHeight);
-            setQuoteTooltipWidth(tooltip.offsetWidth);
-        };
-        position();
-        const observer = new ResizeObserver(position);
-        observer.observe(tooltip);
-        return () => observer.disconnect();
-    }, [comparisonQuoteTarget, quoteMode]);
-    const [movingAverages, setMovingAverages] = useState(readMovingAverages);
+    const [movingAverages, setMovingAverages] = useState(() => readMovingAverages(MA_STORAGE_KEY));
     const [maEnabled, setMaEnabled] = useState(() => {
         try {return localStorage.getItem(MA_ENABLED_STORAGE_KEY) === 'true';} catch {return false;}
     });
@@ -161,7 +133,7 @@ export default function StockPriceChart({symbol, name, rows, market, label, dire
             const visible = instance.timeScale().getVisibleRange();
             const canvas = instance.takeScreenshot(true, false);
             drawChartIndicatorLegends(canvas, instance.chartElement());
-            return {canvas, context: {
+            return {canvas: addChartSnapshotHeading(canvas, instance.chartElement(), settings.symbol, settings.name), context: {
                 symbol: settings.symbol, name: settings.name, interval: settings.interval,
                 comparison_mode: settings.returnMode ? 'return' : 'price',
                 captured_at: new Date().toISOString(),
@@ -454,12 +426,8 @@ export default function StockPriceChart({symbol, name, rows, market, label, dire
         setQuoteMode(mode);
         setMovingAverages(values);
         setSettingsOpen(false);
-        try {
-            localStorage.setItem(MA_STORAGE_KEY, JSON.stringify(values));
-            localStorage.setItem(QUOTE_MODE_STORAGE_KEY, mode);
-        } catch {
-            // Keep the settings in memory if storage is unavailable.
-        }
+        persistMovingAverages(MA_STORAGE_KEY, values);
+        saveChartQuoteMode(mode);
     };
 
     return <section className="stock-price-chart" aria-label={label}>
@@ -472,22 +440,11 @@ export default function StockPriceChart({symbol, name, rows, market, label, dire
                 aria-pressed={interval === value} onClick={() => {setHoveredDay(undefined); setInterval(value);}}>
                 {t(`stockAnalysis.interval.${value}`)}
             </button>)}
-            <Tooltip multiline hoverOnly content={
-                <ChartToolShortcuts title={t('stockAnalysis.rulerPurpose')} rise={rise} fall={fall}/>
-            }>
-                <button type="button" className="modal-action-cancel stock-chart-tool stock-chart-tool-ruler" disabled={returnMode} aria-pressed={measuring}
-                        aria-label={t('stockAnalysis.ruler')} onClick={() => {setDrawingMode(null); setMeasuring(value => !value);}}><Ruler size={17}/></button>
-            </Tooltip>
-                {(['horizontal', 'trend'] as const).map(mode => <Tooltip key={mode} multiline hoverOnly content={<ChartToolShortcuts title={t(`stockAnalysis.chartTools.${mode}`)} rise={rise} fall={fall} pointerDefault/>}>
-                    <button type="button" className="modal-action-cancel stock-chart-tool stock-chart-tool-drawing" disabled={returnMode} aria-pressed={drawingMode === mode}
-                        aria-label={t(`stockAnalysis.chartTools.${mode}`)} onClick={() => {setMeasuring(false); setDrawingMode(current => current === mode ? null : mode);}}>
-                        {mode === 'horizontal' ? <Minus size={17} aria-hidden="true"/> : <TrendingUp size={17} aria-hidden="true"/>}
-                    </button>
-                </Tooltip>)}
-            <button type="button" className="modal-action-cancel stock-chart-tool stock-chart-tool-undo" aria-label={t('stockAnalysis.chartTools.undo')}
-                    title={t('stockAnalysis.chartTools.undo')} onClick={() => {if (measuring) ruler.current?.undo(); else drawings.current?.undo();}}><Eraser size={17}/></button>
-            <button type="button" className="modal-action-cancel stock-chart-tool stock-chart-tool-clear" aria-label={t('stockAnalysis.chartTools.clear')}
-                    title={t('stockAnalysis.chartTools.clear')} onClick={() => {ruler.current?.clear(); drawings.current?.clear();}}><Trash2 size={17}/></button>
+            <ChartDrawingTools measuring={measuring} drawingMode={drawingMode} rise={rise} fall={fall} disabled={returnMode}
+                toggleMeasuring={() => {setDrawingMode(null); setMeasuring(value => !value);}}
+                toggleDrawing={mode => {setMeasuring(false); setDrawingMode(current => current === mode ? null : mode);}}
+                onUndo={() => {if (measuring) ruler.current?.undo(); else drawings.current?.undo();}}
+                onClear={() => {ruler.current?.clear(); drawings.current?.clear();}}/>
             <CustomSelect showGroupLabels dropdownClassName="stock-indicator-dropdown" className="stock-indicator-select" value="" selectedValues={indicators}
                 placeholder={t('stockAnalysis.indicatorSelect', {count: indicators.length})}
                 ariaLabel={t('stockAnalysis.indicatorSelect', {count: indicators.length})}
@@ -530,20 +487,14 @@ export default function StockPriceChart({symbol, name, rows, market, label, dire
         </div>}
         <div className="stock-chart-plot">
             <div ref={container} className="stock-price-chart-canvas"/>
-            {quoteMode === 'tooltip' && hoverPoint && hoveredIndex >= 0 && (returnMode || (!drawingInProgress && !measurementInProgress)) && !settingsOpen && !memoDialog && <div
-                className="stock-chart-quote-tooltip stock-chart-quote-tooltip-with-comparisons" style={{left: Math.max(8,
-                    hoverPoint.x + 40 + quoteTooltipWidth <= hoverPoint.chartWidth - 8
-                        ? hoverPoint.x + 40 : hoverPoint.x - quoteTooltipWidth - 40,
-                ), top: Math.max(8, Math.min(
-                    (hoverPoint.y - quoteTooltipHeight - 18 >= 8 ? hoverPoint.y - quoteTooltipHeight - 18 : hoverPoint.y + 18) - 50,
-                    hoverPoint.chartHeight - quoteTooltipHeight - 8,
-                ))}}>
+            {quoteMode === 'tooltip' && hoverPoint && hoveredIndex >= 0 && (returnMode || (!drawingInProgress && !measurementInProgress)) && !settingsOpen && !memoDialog &&
+                <ChartQuoteTooltip point={hoverPoint} className="stock-chart-quote-tooltip-with-comparisons">
                 {!returnMode && <div className="stock-chart-quote-heading">
                     <strong>{name}</strong><time dateTime={quote.day}>{quote.day}</time>
                 </div>}
                 {!returnMode && <ChartQuoteDetails quote={quote} previous={previousQuote} market={market} showActivity={hasActivity} detailed/>}
                 <div ref={setComparisonQuoteTarget}/>
-            </div>}
+            </ChartQuoteTooltip>}
             <div className="stock-memo-markers">
                 {!returnMode && markers.map(({memo, x, y}) => <Tooltip key={memo.day} multiline hoverOnly content={
                     <div className="stock-memo-tooltip"><strong>{formatMemoDay.format(new Date(memo.day))}</strong><span>{memo.title}</span></div>

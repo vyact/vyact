@@ -61,3 +61,6 @@
     .stock-global-change {font-size: 10px;}
     .stock-global-card .stock-sparkline {height: 19px;}
 }
+
+.stock-global-card[data-indicator="bankCredit"] {--indicator-accent: #6eabce;}
+.stock-global-bank-meta {display: flex; flex-wrap: wrap; gap: 2px 6px; margin-top: 3px; font-size: 10px; color: var(--text-muted);}

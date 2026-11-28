@@ -1,5 +1,5 @@
 import {createSeriesMarkers, LineSeries, type IChartApi, type ISeriesApi, type MouseEventParams, type SeriesMarker, type Time} from 'lightweight-charts';
-import type {DailyPrice} from '../../services/stockAnalysis';
+export type ChartToolRow = {day: string; close: number; high?: number; low?: number; open?: number};
 
 type Point = {day: string; value: number; index: number};
 type Measurement = {line: ISeriesApi<'Line'>; markers: SeriesMarker<Time>[]; end: Point; label: HTMLSpanElement};
@@ -11,9 +11,10 @@ export function chartDay(time: Time | undefined): string | undefined {
     }
 }
 
-export function attachChartRuler(
-    chart: IChartApi, candles: ISeriesApi<'Candlestick'>, rows: DailyPrice[],
+export function attachChartRuler<T extends 'Candlestick' | 'Line'>(
+    chart: IChartApi, series: ISeriesApi<T>, rows: ChartToolRow[],
     formatResult: (change: number, periods: number) => string, colors: {rise: string; fall: string}, onDrawingChange?: (active: boolean) => void,
+    calculateChange = (first: number, last: number) => (last - first) / first,
 ) {
     let enabled = false;
     let updatingPreview = false;
@@ -31,7 +32,7 @@ export function attachChartRuler(
             const {width, height} = chart.paneSize(0);
             for (const {end, label} of measurements) {
                 const x = scale.timeToCoordinate(end.day);
-                const y = candles.priceToCoordinate(end.value);
+                const y = series.priceToCoordinate(end.value);
                 label.hidden = x === null || y === null || x < 0 || x >= width || y < 0 || y >= height;
                 if (label.hidden || x === null || y === null) continue;
                 const half = label.offsetWidth / 2;
@@ -42,7 +43,7 @@ export function attachChartRuler(
     };
     let pointerStart: {x: number; y: number} | undefined;
     const byDay = new Map(rows.map((row, index) => [row.day, {row, index}]));
-    const markerPlugin = createSeriesMarkers(candles, [], {autoScale: false});
+    const markerPlugin = createSeriesMarkers(series, [], {autoScale: false});
     const createLine = () => chart.addSeries(LineSeries, {
         color: RULER_COLOR, lineWidth: 2, lastValueVisible: false,
         priceLineVisible: false, crosshairMarkerVisible: false,
@@ -60,7 +61,7 @@ export function attachChartRuler(
         if (!match) return;
         const {row, index} = match;
         const value = key === 'KeyH' ? row.high : key === 'KeyL' ? row.low : key === 'KeyO' ? row.open : row.close;
-        return {day: row.day, value, index};
+        return {day: row.day, value: value ?? row.close, index};
     };
     const setLine = (line: ISeriesApi<'Line'>, first: Point, last: Point) => {
         line.setData([{time: first.day, value: first.value}, {time: last.day, value: last.value}]);
@@ -72,7 +73,7 @@ export function attachChartRuler(
         // Updating a series can synchronously emit another crosshair event.
         updatingPreview = true;
         try {
-            if (end) chart.setCrosshairPosition(end.value, end.day, candles);
+            if (end) chart.setCrosshairPosition(end.value, end.day, series);
             if (!start) return;
             if (!end || end.index === start.index) {
                 preview.setData([]);
@@ -112,7 +113,7 @@ export function attachChartRuler(
         const [first, last] = start.index < end.index ? [start, end] : [end, start];
         const line = createLine();
         setLine(line, first, last);
-        const change = (last.value - first.value) / first.value;
+        const change = calculateChange(first.value, last.value);
         const text = formatResult(change, last.index - first.index);
         const label = document.createElement('span');
         label.className = 'stock-chart-ruler-label';
@@ -150,7 +151,7 @@ export function attachChartRuler(
     window.addEventListener('blur', resetKey);
 
     return {
-        setRows(nextRows: DailyPrice[]) {
+        setRows(nextRows: ChartToolRow[]) {
             byDay.clear();
             nextRows.forEach((row, index) => byDay.set(row.day, {row, index}));
         },

@@ -1864,6 +1864,41 @@
     "mapSearch": "맵에서 종목 찾기",
     "community": {"attachMarketSummary": "시장 요약 첨부", "playYouTubeVideo": "YouTube 동영상 재생", "stockRoom": "종목명 또는 티커 검색", "allMarkets": "전체 국가", "selectMarketFirst": "국가를 먼저 선택하세요", "chat": "채팅", "unavailable": "커뮤니티 연결이 아직 설정되지 않았습니다."},
     "globalIndicators": {
+      "bankCredit": {
+        "help": {
+          "balance": {
+            "description": "미국 상업은행이 기업에 빌려준 돈 중 아직 상환되지 않은 금액입니다.",
+            "up": "기업이 투자·운영 자금을 더 빌리거나 은행이 신용 공급을 늘렸을 수 있습니다.",
+            "down": "기업이 신규 차입을 줄이거나, 상환이 늘거나, 은행이 대출을 줄였을 수 있습니다.",
+            "note": "잔액만으로 원인을 구분하기는 어렵습니다. 대출 심사 기준과 수요를 함께 보면 은행이 대출을 줄인 건지, 기업이 덜 빌린 건지 판단하는 데 도움이 됩니다."
+          },
+          "standards": {
+            "description": "대기업·중견기업 대출 심사를 강화한 은행 비율에서 완화한 은행 비율을 뺀 값입니다.",
+            "up": "심사 강화 쪽으로 이동해 기업이 자금을 빌리기 어려워질 수 있습니다.",
+            "down": "심사 강화가 약해지거나 완화 쪽으로 이동합니다.",
+            "note": "0보다 높으면 강화 응답이, 낮으면 완화 응답이 더 많았습니다."
+          },
+          "demand": {
+            "description": "대기업·중견기업의 대출 수요가 늘었다고 답한 은행 비율에서 줄었다고 답한 비율을 뺀 값입니다.",
+            "up": "대출 수요가 강해지는 방향입니다.",
+            "down": "대출 수요가 약해지는 방향입니다.",
+            "note": "설비투자 확대와 현금 부족 모두 대출 수요를 높일 수 있습니다. 0 미만이면 수요 감소 응답이 여전히 더 많습니다."
+          }
+        },
+        "recentObservations": "최근 관측값",
+        "observationCount": "관측값 {{count}}개",
+        "observationLimit": "최대 {{count}}개 관측값",
+        "value": "관측값",
+        "balanceChart": "기업대출 잔액 (십억 달러)",
+        "title": "미국 은행 기업대출",
+        "standards": "대출 심사 강화 순비율",
+        "demand": "대출 수요 증가 순비율",
+        "stale": "이전 데이터",
+        "unavailable": "데이터 없음",
+        "netValue": "{{value}}%p",
+        "rangeYears": "{{years}}년",
+        "quarterly": "분기"
+      },
       "treasury": "미국채 10년 금리",
       "bitcoin": "비트코인",
       "globalEquity": "글로벌 주식 ETF",
