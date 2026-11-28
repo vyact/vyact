@@ -39,6 +39,7 @@ interface Props {
     name: string;
     rows: DailyPrice[];
     market: StockMarket;
+    colorMarket?: StockMarket;
     label: string;
     directory: StockSymbol[];
     comparisonTarget: HTMLDivElement | null;
@@ -51,7 +52,7 @@ const MA_ENABLED_STORAGE_KEY = 'vyact:stock-analysis:ma-enabled';
 
 
 
-export default function StockPriceChart({symbol, name, rows, market, label, directory, comparisonTarget, refreshSeconds, manualRefreshVersion, autoRefreshEnabled, captureChart}: Props) {
+export default function StockPriceChart({symbol, name, rows, market, colorMarket = market, label, directory, comparisonTarget, refreshSeconds, manualRefreshVersion, autoRefreshEnabled, captureChart}: Props) {
     const {t, i18n} = useTranslation('main');
     const container = useRef<HTMLDivElement>(null);
     const drawings = useRef<ReturnType<typeof attachChartDrawings> | null>(null);
@@ -96,7 +97,7 @@ export default function StockPriceChart({symbol, name, rows, market, label, dire
     const [memoRequest, setMemoRequest] = useState(0);
     const [memoDialog, setMemoDialog] = useState<{day: string; editing: boolean}>();
     const locale = i18n.resolvedLanguage;
-    const {rise, fall} = MARKET_COLORS[market];
+    const {rise, fall} = MARKET_COLORS[colorMarket];
     const bars = useMemo(() => aggregatePrices(rows, interval), [rows, interval]);
     const activityField = chartActivityField(rows);
     const hasActivity = rows.some(row => (row[activityField] ?? 0) > 0);
@@ -431,7 +432,7 @@ export default function StockPriceChart({symbol, name, rows, market, label, dire
     };
 
     return <section className="stock-price-chart" aria-label={label}>
-        <StockComparison mainName={name} returnMode={returnMode} onReturnModeChange={setReturnMode} snapshotComparisons={comparisonSnapshot} manualRefreshVersion={manualRefreshVersion} refreshSeconds={refreshSeconds} autoRefreshEnabled={autoRefreshEnabled} quoteMode={quoteMode} market={market} chart={chart} bars={bars} interval={interval} revision={chartInstance} directory={directory} hoveredDay={hoveredDay} actionTarget={comparisonTarget} quoteTarget={comparisonQuoteTarget}
+        <StockComparison mainName={name} returnMode={returnMode} onReturnModeChange={setReturnMode} snapshotComparisons={comparisonSnapshot} manualRefreshVersion={manualRefreshVersion} refreshSeconds={refreshSeconds} autoRefreshEnabled={autoRefreshEnabled} quoteMode={quoteMode} market={market} colorMarket={colorMarket} chart={chart} bars={bars} interval={interval} revision={chartInstance} directory={directory} hoveredDay={hoveredDay} actionTarget={comparisonTarget} quoteTarget={comparisonQuoteTarget}
             onLayoutChange={() => {setHoveredDay(undefined); setHoverPoint(undefined);}}>
             <button type="button" className="modal-action-cancel" aria-pressed={maEnabled}
                     onClick={() => setMaEnabled(value => !value)}>{t('stockAnalysis.movingAverage')}</button>
@@ -477,7 +478,7 @@ export default function StockPriceChart({symbol, name, rows, market, label, dire
                 setResetVersion(value => value + 1);
             }}/>
         </div>
-        {quoteMode === 'header' && !returnMode && <ChartQuoteDetails quote={quote} previous={previousQuote} market={market} showActivity={hasActivity}/>}
+        {quoteMode === 'header' && !returnMode && <ChartQuoteDetails quote={quote} previous={previousQuote} market={market} colorMarket={colorMarket} showActivity={hasActivity}/>}
         {memoLoadFailed && <div className="stock-memo-error" role="alert">
             {t('stockAnalysis.memoLoadError')}
             <button type="button" className="modal-action-cancel" onClick={() => {
@@ -492,7 +493,7 @@ export default function StockPriceChart({symbol, name, rows, market, label, dire
                 {!returnMode && <div className="stock-chart-quote-heading">
                     <strong>{name}</strong><time dateTime={quote.day}>{quote.day}</time>
                 </div>}
-                {!returnMode && <ChartQuoteDetails quote={quote} previous={previousQuote} market={market} showActivity={hasActivity} detailed/>}
+                {!returnMode && <ChartQuoteDetails quote={quote} previous={previousQuote} market={market} colorMarket={colorMarket} showActivity={hasActivity} detailed/>}
                 <div ref={setComparisonQuoteTarget}/>
             </ChartQuoteTooltip>}
             <div className="stock-memo-markers">

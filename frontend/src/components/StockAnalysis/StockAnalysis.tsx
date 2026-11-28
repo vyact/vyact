@@ -458,7 +458,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
             {loading && <StockLoadingIndicator title={active.name} overlay={!!rows?.length} iconOnly/>}
             {priceError && <p role="alert">{tr('historyError')}</p>}
             {rows?.length === 0 && !loading && !priceError && <p>{tr('noPrices')}</p>}
-            {active && !!rows?.length && <StockPriceChart captureChart={captureChart} key={active.symbol} symbol={active.symbol} name={active.name} rows={rows} market={instrumentMarket} directory={symbols} comparisonTarget={comparisonTarget} autoRefreshEnabled={chartVisible && !loading} refreshSeconds={chartRefreshSeconds} manualRefreshVersion={refreshVersion} label={tr('dailyPrices')}/>}
+            {active && !!rows?.length && <StockPriceChart captureChart={captureChart} key={active.symbol} symbol={active.symbol} name={active.name} rows={rows} market={instrumentMarket} colorMarket={market} directory={symbols} comparisonTarget={comparisonTarget} autoRefreshEnabled={chartVisible && !loading} refreshSeconds={chartRefreshSeconds} manualRefreshVersion={refreshVersion} label={tr('dailyPrices')}/>}
             </div>
             <footer className="stock-chart-attribution stock-analysis-caption">
                 <span>{globalIndicator ? t('stockAnalysis.globalIndicators.source') : tr('source')}</span>
@@ -468,7 +468,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                 {loading && <StockLoadingIndicator title={active.name} iconOnly/>}
                 {priceError && <p role="alert">{tr('historyError')}</p>}
                 {rows?.length === 0 && !loading && !priceError && <p>{tr('noPrices')}</p>}
-                {!!rows?.length && <StockHistory key={active.symbol} rows={rows} market={instrumentMarket}/>}
+                {!!rows?.length && <StockHistory key={active.symbol} rows={rows} market={market}/>}
             </div>}
             {active && supportsFinancials && detailTab === 'financials' && <div className="stock-analysis-detail-panel">
                 <StockFinancials key={`${active.symbol}:${refreshVersion}`} symbol={active.symbol} market={market} attachment={attachMarketSummary}/>

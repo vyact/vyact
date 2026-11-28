@@ -23,7 +23,7 @@ const comparisonColor = () => getComputedStyle(document.documentElement).getProp
 
 type Comparison = {symbol: string; name: string; rows: DailyPrice[]; shift: number};
 
-export default function StockComparison({chart, bars, interval, revision, directory, hoveredDay, children, actionTarget, quoteTarget, market, onLayoutChange, quoteMode, refreshSeconds, autoRefreshEnabled, manualRefreshVersion, snapshotComparisons, returnMode, onReturnModeChange, mainName}: {
+export default function StockComparison({chart, bars, interval, revision, directory, hoveredDay, children, actionTarget, quoteTarget, market, colorMarket = market, onLayoutChange, quoteMode, refreshSeconds, autoRefreshEnabled, manualRefreshVersion, snapshotComparisons, returnMode, onReturnModeChange, mainName}: {
     mainName: string;
     returnMode: boolean;
     onReturnModeChange: (enabled: boolean) => void;
@@ -34,6 +34,7 @@ export default function StockComparison({chart, bars, interval, revision, direct
     onLayoutChange: () => void;
     quoteMode: 'header' | 'tooltip';
     market: StockMarket;
+    colorMarket?: StockMarket;
     actionTarget: HTMLDivElement | null;
     quoteTarget: HTMLDivElement | null;
     children: ReactNode;
@@ -175,7 +176,7 @@ export default function StockComparison({chart, bars, interval, revision, direct
                 }
                 const point = comparisonPoints(bars, item.rows, interval, item.shift).find(point => point.time === day);
                 const change = point ? comparisonPeriodChange(item.rows, point.sourceDay, interval) : null;
-                return <div className={`stock-comparison-quote${inline ? ' stock-comparison-quote-inline' : ''}`} data-market={market} key={item.symbol}>
+                return <div className={`stock-comparison-quote${inline ? ' stock-comparison-quote-inline' : ''}`} data-market={colorMarket} key={item.symbol}>
                     {!inline && <strong className="stock-comparison-name">{item.name}</strong>}
                     {point ? <><time dateTime={point.sourceDay}>{date.format(new Date(point.sourceDay))}</time><span>{number.format(point.value)}
                         {change !== null && <span className="stock-quote-change" data-direction={change > 0 ? 'up' : change < 0 ? 'down' : 'flat'}>({percent.format(change)}%)</span>}
