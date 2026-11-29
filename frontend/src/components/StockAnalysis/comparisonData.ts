@@ -1,7 +1,7 @@
 import type {DailyPrice} from '../../services/stockAnalysis';
-import {aggregatePrices, periodKey, type ChartInterval} from './chartData';
+import {aggregatePrices, periodKey, type ComparisonInterval} from './chartData';
 
-export function comparisonPeriodChange(rows: DailyPrice[], sourceDay: string, interval: ChartInterval = 'day'): number | null {
+export function comparisonPeriodChange(rows: DailyPrice[], sourceDay: string, interval: ComparisonInterval = 'day'): number | null {
     const periods = aggregatePrices(rows, interval);
     const key = periodKey(sourceDay, interval);
     const index = periods.findIndex(row => periodKey(row.day, interval) === key);
@@ -9,7 +9,7 @@ export function comparisonPeriodChange(rows: DailyPrice[], sourceDay: string, in
     return index < 1 || previous == null || previous <= 0 ? null : (periods[index].close / previous - 1) * 100;
 }
 
-export function comparisonPoints(base: DailyPrice[], rows: DailyPrice[], interval: ChartInterval, shift: number) {
+export function comparisonPoints(base: DailyPrice[], rows: DailyPrice[], interval: ComparisonInterval, shift: number) {
     const days = base.map(row => row.day);
     if (days.length && shift > 0) {
         const date = new Date(`${days[days.length - 1]}T00:00:00Z`);
@@ -21,6 +21,7 @@ export function comparisonPoints(base: DailyPrice[], rows: DailyPrice[], interva
             } else {
                 date.setUTCDate(1);
                 if (interval === 'month') date.setUTCMonth(date.getUTCMonth() + 1);
+                else if (interval === 'quarter') date.setUTCMonth(Math.floor(date.getUTCMonth() / 3) * 3 + 3);
                 else date.setUTCFullYear(date.getUTCFullYear() + 1, 0, 1);
             }
             days.push(date.toISOString().slice(0, 10));

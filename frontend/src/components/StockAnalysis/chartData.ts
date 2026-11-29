@@ -2,6 +2,7 @@ import type {DailyPrice} from '../../services/stockAnalysis';
 
 export const INTERVALS = ['day', 'week', 'month', 'year'] as const;
 export type ChartInterval = typeof INTERVALS[number];
+export type ComparisonInterval = ChartInterval | 'quarter';
 export type MovingAverage = {period: number; color: string};
 export const DEFAULT_MOVING_AVERAGES: MovingAverage[] = [
     {period: 5, color: '#e85e97'},
@@ -14,16 +15,17 @@ export function chartActivityField(rows: DailyPrice[]): 'volume' | 'tradingValue
     return rows.some(row => row.tradingValue != null) ? 'tradingValue' : 'volume';
 }
 
-export function periodKey(day: string, interval: ChartInterval): string {
+export function periodKey(day: string, interval: ComparisonInterval): string {
     if (interval === 'day') return day;
     if (interval === 'year') return day.slice(0, 4);
     if (interval === 'month') return day.slice(0, 7);
+    if (interval === 'quarter') return `${day.slice(0, 4)}-${Math.ceil(Number(day.slice(5, 7)) / 3)}`;
     const date = new Date(day);
     date.setUTCDate(date.getUTCDate() - (date.getUTCDay() + 6) % 7);
     return date.toISOString().slice(0, 10);
 }
 
-export function aggregatePrices(rows: DailyPrice[], interval: ChartInterval): DailyPrice[] {
+export function aggregatePrices(rows: DailyPrice[], interval: ComparisonInterval): DailyPrice[] {
     if (interval === 'day') return rows;
     const result: DailyPrice[] = [];
     let currentPeriod: string | undefined;

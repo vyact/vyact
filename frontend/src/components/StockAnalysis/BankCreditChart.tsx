@@ -4,17 +4,18 @@ import {Settings} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import './ChartTools.css';
 import {movingAverage} from './chartData';
-import {addChartSnapshotHeading, drawChartIndicatorLegends, type ChartSnapshot} from './chartSnapshot';
+import {addChartSnapshotHeading, drawChartIndicatorLegends, type ChartSnapshot, type ChartSnapshotContext} from './chartSnapshot';
 import {persistMovingAverages, readMovingAverages} from './movingAveragePreference';
 import ChartActions from './ChartActions';
 import ChartDrawingTools from './ChartDrawingTools';
 import ChartQuoteTooltip, {type ChartHoverPoint} from './ChartQuoteTooltip';
 import {ChartQuoteChange} from './ChartQuoteDetails';
 import ChartSettings from './ChartSettings';
+import StockComparison from './StockComparison';
 import {attachChartDrawings, type DrawingMode} from './chartDrawings';
 import {attachChartRuler, chartDay} from './chartRuler';
 import {readChartQuoteMode, saveChartQuoteMode} from './chartQuotePreference';
-import type {BankCreditObservation, StockMarket} from '../../services/stockAnalysis';
+import type {BankCreditObservation, StockMarket, StockSymbol} from '../../services/stockAnalysis';
 
 const CHART_EDGE_PADDING = 8;
 const RANGE_YEARS = [1, 3, 5, 10, 0] as const;
@@ -28,15 +29,21 @@ interface BankCreditChartProps {
     observations: BankCreditObservation[];
     locale?: string;
     survey: boolean;
+    directory: StockSymbol[];
+    comparisonTarget: HTMLDivElement | null;
 }
 
-export default function BankCreditChart({label, market, symbol, name, captureChart, observations, locale, survey}: BankCreditChartProps) {
+export default function BankCreditChart({label, market, symbol, name, captureChart, observations, locale, survey, directory, comparisonTarget}: BankCreditChartProps) {
     const {t} = useTranslation('main');
     const [quoteMode, setQuoteMode] = useState(readChartQuoteMode);
     const averagesKey = `vyact:stock-analysis:bank-credit-ma:${survey ? 'quarter' : 'week'}`;
     const [averages, setAverages] = useState(() => readMovingAverages(averagesKey));
     const [averagesEnabled, setAveragesEnabled] = useState(false);
-    const rows = useMemo(() => observations.map(({date, value}) => ({day: date, close: value})), [observations]);
+    const rows = useMemo(() => observations.map(({date, value}) => ({
+        day: date, open: value, high: value, low: value, close: value, volume: null,
+    })), [observations]);
+    const comparisonSnapshot = useRef<ChartSnapshotContext['comparisons']>([]);
+    const [comparisonQuoteTarget, setComparisonQuoteTarget] = useState<HTMLDivElement | null>(null);
 
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [measuring, setMeasuring] = useState(false);
@@ -159,7 +166,7 @@ export default function BankCreditChart({label, market, symbol, name, captureCha
                 symbol, name, interval: survey ? 'quarter' : 'week', captured_at: new Date().toISOString(),
                 visible_from: chartDay(visible?.from) ?? null, visible_to: chartDay(visible?.to) ?? null,
                 moving_averages: averagesEnabled ? averages.filter(({period}) => period <= rows.length) : [],
-                indicators: [], comparisons: [],
+                indicators: [], comparisons: comparisonSnapshot.current.map(value => ({...value})),
             }};
         };
         return () => {captureChart.current = null;};
@@ -178,7 +185,10 @@ export default function BankCreditChart({label, market, symbol, name, captureCha
     </dl>;
 
     return <figure className="stock-price-chart stock-bank-credit-chart stock-market-colors" data-market={market} aria-label={label}>
-        <div className="stock-price-chart-toolbar">
+        <StockComparison mainName={name} snapshotComparisons={comparisonSnapshot} quoteMode={quoteMode}
+            market={market} chart={chartRef} bars={rows} interval={survey ? 'quarter' : 'week'} revision={chart}
+            directory={directory} hoveredDay={hover?.day} actionTarget={comparisonTarget} quoteTarget={comparisonQuoteTarget}
+            onLayoutChange={() => setHover(undefined)}>
             <button type="button" className="modal-action-cancel" aria-pressed={averagesEnabled}
                 onClick={() => setAveragesEnabled(enabled => !enabled)}>{t('stockAnalysis.movingAverage')}</button>
             {averagesEnabled && <span className="stock-chart-ma-legend">{averages.filter(({period}) => period <= rows.length)
@@ -193,7 +203,7 @@ export default function BankCreditChart({label, market, symbol, name, captureCha
                 onClear={() => {ruler.current?.clear(); drawings.current?.clear();}}/>
             <button type="button" className="modal-action-cancel stock-chart-settings-button"
                 onClick={() => setSettingsOpen(true)}><Settings size={16} aria-hidden="true"/>{t('stockAnalysis.chartSettings')}</button>
-        </div>
+        </StockComparison>
         <div className="stock-chart-navigation">
             <div className="stock-chart-periods" role="group" aria-label={periodLabel}>
                 <span>{periodLabel}</span>
@@ -216,9 +226,10 @@ export default function BankCreditChart({label, market, symbol, name, captureCha
         <div className="stock-chart-plot stock-bank-credit-plot">
             <div ref={container} className="stock-bank-credit-canvas"/>
             {detailed && hover && hoveredIndex >= 0 && !settingsOpen && !measuring && !drawingMode &&
-                <ChartQuoteTooltip point={hover}>
+                <ChartQuoteTooltip point={hover} className="stock-chart-quote-tooltip-with-comparisons">
                     <div className="stock-chart-quote-heading"><strong>{label}</strong><time dateTime={selected.date}>{selected.date}</time></div>
                     {quote}
+                    <div ref={setComparisonQuoteTarget}/>
                 </ChartQuoteTooltip>}
         </div>
         {settingsOpen && <ChartSettings averages={averages} quoteMode={quoteMode} onClose={() => setSettingsOpen(false)}

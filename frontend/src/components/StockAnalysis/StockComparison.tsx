@@ -13,7 +13,7 @@ import {stockAnalysis, type DailyPrice, type StockSymbol, type StockMarket} from
 import ModalOverlay from '../common/ModalOverlay/ModalOverlay';
 import ModalCloseButton from '../common/ModalOverlay/ModalCloseButton';
 import {comparisonPeriodChange, comparisonPoints, comparisonReturns} from './comparisonData';
-import type {ChartInterval} from './chartData';
+import type {ComparisonInterval} from './chartData';
 import {chartDay} from './chartRuler';
 import './StockComparison.css';
 import {chartPriceFormat} from './chartPriceFormat';
@@ -23,14 +23,14 @@ const comparisonColor = () => getComputedStyle(document.documentElement).getProp
 
 type Comparison = {symbol: string; name: string; rows: DailyPrice[]; shift: number};
 
-export default function StockComparison({chart, bars, interval, revision, directory, hoveredDay, children, actionTarget, quoteTarget, market, colorMarket = market, onLayoutChange, quoteMode, refreshSeconds, autoRefreshEnabled, manualRefreshVersion, snapshotComparisons, returnMode, onReturnModeChange, mainName}: {
+export default function StockComparison({chart, bars, interval, revision, directory, hoveredDay, children, actionTarget, quoteTarget, market, colorMarket = market, onLayoutChange, quoteMode, refreshSeconds, autoRefreshEnabled = false, manualRefreshVersion = 0, snapshotComparisons, returnMode = false, onReturnModeChange, mainName}: {
     mainName: string;
-    returnMode: boolean;
-    onReturnModeChange: (enabled: boolean) => void;
+    returnMode?: boolean;
+    onReturnModeChange?: (enabled: boolean) => void;
     snapshotComparisons: RefObject<ChartSnapshotContext['comparisons']>;
-    manualRefreshVersion: number;
-    refreshSeconds: number;
-    autoRefreshEnabled: boolean;
+    manualRefreshVersion?: number;
+    refreshSeconds?: number;
+    autoRefreshEnabled?: boolean;
     onLayoutChange: () => void;
     quoteMode: 'header' | 'tooltip';
     market: StockMarket;
@@ -40,7 +40,7 @@ export default function StockComparison({chart, bars, interval, revision, direct
     children: ReactNode;
     chart: RefObject<IChartApi | null>;
     bars: DailyPrice[];
-    interval: ChartInterval;
+    interval: ComparisonInterval;
     revision: unknown;
     directory: StockSymbol[];
     hoveredDay?: string;
@@ -185,7 +185,7 @@ export default function StockComparison({chart, bars, interval, revision, direct
     };
 
     return <>
-        {items.map(item => <ComparisonRefresh key={item.symbol} symbol={item.symbol} seconds={refreshSeconds}
+        {refreshSeconds !== undefined && items.map(item => <ComparisonRefresh key={item.symbol} symbol={item.symbol} seconds={refreshSeconds}
             enabled={autoRefreshEnabled} manualRefreshVersion={manualRefreshVersion} onRows={rows => setItems(current => current.map(value =>
                 value.symbol === item.symbol ? {...value, rows} : value))}/>)}
         <div className="stock-price-chart-toolbar">
@@ -216,11 +216,10 @@ export default function StockComparison({chart, bars, interval, revision, direct
                 </div>}>
                     <button type="button" className="stock-comparison-help-button" aria-label={tr('compareHelpTitle')}><CircleHelp size={14} aria-hidden="true"/></button>
                 </Tooltip>
-                <div className="stock-comparison-mode" role="group" aria-label={tr('chartActions.comparisonMode')}>
+                {onReturnModeChange && <div className="stock-comparison-mode" role="group" aria-label={tr('chartActions.comparisonMode')}>
                     {[false, true].map(enabled => <button type="button" className="modal-action-cancel" key={String(enabled)} aria-pressed={returnMode === enabled}
                         onClick={() => onReturnModeChange(enabled)}>{tr(`chartActions.${enabled ? 'returns' : 'price'}`)}</button>)}
-                </div>
-
+                </div>}
 
                 <span className="stock-comparison-dot"/>
                 <strong>{item.name}</strong>
@@ -238,7 +237,7 @@ export default function StockComparison({chart, bars, interval, revision, direct
                 <button type="button" className="stock-comparison-reset" aria-label={tr('compareReset')} onClick={() => {changeShift(item.symbol, 0); setDraft('0');}}><RotateCcw size={14} aria-hidden="true"/></button>
                 {quoteMode === 'header' && renderComparisonQuote(item, true)}
                 <button type="button" className="stock-comparison-remove" aria-label={t('common:remove')}
-                    onClick={() => {onReturnModeChange(false); setItems(previous => previous.filter(entry => entry.symbol !== item.symbol)); setDraftShifts(previous => {const next = {...previous}; delete next[item.symbol]; return next;});}}><X size={14}/></button>
+                    onClick={() => {onReturnModeChange?.(false); setItems(previous => previous.filter(entry => entry.symbol !== item.symbol)); setDraftShifts(previous => {const next = {...previous}; delete next[item.symbol]; return next;});}}><X size={14}/></button>
             </div>;
         })}
         </div>}

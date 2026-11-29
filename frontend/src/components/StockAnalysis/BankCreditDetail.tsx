@@ -1,8 +1,8 @@
-import type {RefObject} from 'react';
+import {useState, type RefObject} from 'react';
 import type {ChartSnapshot} from './chartSnapshot';
 import {ArrowLeft} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
-import {type BankCreditHistory, type BankCreditSeries, type StockMarket} from '../../services/stockAnalysis';
+import {type BankCreditHistory, type BankCreditSeries, type StockMarket, type StockSymbol} from '../../services/stockAnalysis';
 import {Tooltip} from '../common/Tooltip/Tooltip';
 import '../common/HelpIcon.css';
 import ModalTabs from '../common/ModalTabs/ModalTabs';
@@ -11,13 +11,14 @@ import StockLoadingIndicator from './StockLoadingIndicator';
 
 export const BANK_CREDIT_CODES = {balance: 'TOTCI', standards: 'DRTSCILM', demand: 'DRSDCILM'} as const;
 
-export default function BankCreditDetail({market, series, history, captureChart, onBack}: {market: StockMarket; series: BankCreditSeries; history?: BankCreditHistory; captureChart: RefObject<(() => ChartSnapshot) | null>; onBack: () => void}) {
+export default function BankCreditDetail({market, series, history, captureChart, onBack, directory}: {market: StockMarket; series: BankCreditSeries; history?: BankCreditHistory; captureChart: RefObject<(() => ChartSnapshot) | null>; onBack: () => void; directory: StockSymbol[]}) {
     const {t, i18n} = useTranslation('main');
     const tr = (key: string) => t(`stockAnalysis.globalIndicators.bankCredit.${key}`);
     const title = tr(series === 'balance' ? 'title' : series);
     const code = BANK_CREDIT_CODES[series];
     const observations = history?.data?.[series];
     const survey = series !== 'balance';
+    const [comparisonTarget, setComparisonTarget] = useState<HTMLDivElement | null>(null);
 
     return <>
         <div className="stock-analysis-heading">
@@ -36,6 +37,9 @@ export default function BankCreditDetail({market, series, history, captureChart,
                     <button type="button" className="help-icon-button" aria-label={t('stockAnalysis.indicatorHelp.label', {name: title})}>?</button>
                 </Tooltip>
             </div>
+            <div className="stock-analysis-header-actions">
+                <div className="stock-analysis-comparison-action" ref={setComparisonTarget}/>
+            </div>
         </div>
         <div className="stock-analysis-detail-tabs">
             <ModalTabs tabs={[{key: 'chart', label: t('stockAnalysis.history.chart')}]} activeKey="chart" onChange={() => {}}/>
@@ -46,7 +50,7 @@ export default function BankCreditDetail({market, series, history, captureChart,
                 {history?.stale && <p role="status">{tr(observations ? 'stale' : 'unavailable')}</p>}
                 {!!observations?.length && <BankCreditChart key={series} market={market} symbol={code} name={title} captureChart={captureChart} label={tr(survey ? series : 'balanceChart')}
                     observations={observations}
-                    locale={i18n.resolvedLanguage} survey={survey}/>}
+                    locale={i18n.resolvedLanguage} survey={survey} directory={directory} comparisonTarget={comparisonTarget}/>}
             </div>
             <footer className="stock-chart-attribution stock-analysis-caption">
                 <a href={`https://fred.stlouisfed.org/series/${code}`} target="_blank" rel="noreferrer">FRED</a>
