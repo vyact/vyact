@@ -1851,7 +1851,7 @@
     "manuscriptApplyHelp": "เมื่อใช้ผลลัพธ์นี้จะแทนที่ชื่อและเนื้อหาตอนปัจจุบัน"
   },
   "stockAnalysis": {
-    "shareLists": {"title": "แชร์รายการโปรดและกลุ่ม", "apply": "นำไปใช้", "conflict": "มีกลุ่มชื่อนี้อยู่แล้ว", "skip": "ข้าม", "overwrite": "เขียนทับ", "limit": "การนำรายการนี้ไปใช้จะเกินขีดจำกัดของรายการโปรดหรือกลุ่ม"},
+    "shareLists": {"translateGroups": "แปลชื่อกลุ่ม", "originalNames": "แสดงชื่อกลุ่มเดิม", "translateFailed": "แปลชื่อกลุ่มไม่สำเร็จ", "applied": "นำรายการที่แชร์ไปใช้แล้ว", "saveFailed": "บันทึกการเปลี่ยนแปลงบางส่วนไม่สำเร็จ", "title": "แชร์รายการโปรดและกลุ่ม", "apply": "นำไปใช้", "overwriteAll": "เขียนทับทุกกลุ่มที่ชื่อซ้ำ", "limit": "การนำรายการนี้ไปใช้จะเกินขีดจำกัดของรายการโปรดหรือกลุ่ม"},
     "mapSearch": "ค้นหาหุ้นในแผนที่",
     "community": {"attachMarketSummary": "แนบสรุปตลาด", "playYouTubeVideo": "เล่นวิดีโอ YouTube", "stockRoom": "ค้นหาชื่อหรือตัวย่อหุ้น", "allMarkets": "ทุกตลาด", "selectMarketFirst": "เลือกตลาดก่อน", "chat": "แชท", "unavailable": "ยังไม่ได้ตั้งค่าการเชื่อมต่อชุมชน"},
     "globalIndicators": {

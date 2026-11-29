@@ -16,6 +16,13 @@ vi.mock('react', () => ({
         if (!(index in hooks.slots)) hooks.slots[index] = {current: initial};
         return hooks.slots[index];
     },
+    useCallback: (callback: unknown, deps: unknown[]) => {
+        const index = hooks.cursor++;
+        const previous = hooks.slots[index] as {callback: unknown; deps: unknown[]} | undefined;
+        if (previous && deps.every((value, i) => value === previous.deps[i])) return previous.callback;
+        hooks.slots[index] = {callback, deps};
+        return callback;
+    },
     useEffect: (effect: () => void, deps: unknown[]) => {
         const index = hooks.cursor++;
         const previous = hooks.slots[index] as unknown[] | undefined;
@@ -84,10 +91,12 @@ it('serializes edits and retries a failed write with the latest state', async ()
         .mockReturnValueOnce(new Promise(done => {resolve = done;}))
         .mockRejectedValueOnce(new Error('offline')).mockResolvedValue(ok([]));
     render(); await settle();
-    result.setItems(['one']); render(); await settle();
-    result.setItems(['one', 'two']); render(); await settle();
+    const firstSave = result.setItems(['one']); render(); await settle();
+    const secondSave = result.setItems(['one', 'two']); render(); await settle();
     expect(fetchMock).toHaveBeenCalledTimes(2);
     resolve(ok([])); await settle();
+    expect(await firstSave).toBe(true);
+    expect(await secondSave).toBe(false);
     expect(result.failed).toBe(true);
     result.retry(); render(); await settle();
     expect(JSON.parse(fetchMock.mock.calls[3][1].body).items).toEqual(['one', 'two']);

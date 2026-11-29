@@ -1,3 +1,4 @@
+import {toast} from '../common/ToastNotifications/ToastNotifications';
 import type {MarketSummaryAttachmentAction} from '../common/CommunityChat/CommunityChat';
 import {isGlobalIndicator, supportsStockFinancials} from '../../utils/stockSymbols';
 import {captureMarketSummary} from './marketSummarySnapshot';
@@ -501,14 +502,30 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                 <StockNews key={`${active.symbol}:${refreshVersion}`} symbol={active.symbol} attachment={attachMarketSummary?.attachNews}/>
             </div>}
         </main>
-        {receivedStockList && <StockListShareDialog share={receivedStockList} groups={stockGroups.groups}
+        {receivedStockList && <StockListShareDialog key={receivedStockList.market} share={receivedStockList} groups={stockGroups.groups}
+            directory={receivedStockList.market === market ? symbols : undefined}
             ready={(!receivedStockList.favorites.length || watchlist.loaded) && (!receivedStockList.groups.length || stockGroups.loaded)}
             onClose={() => setReceivedStockList(null)} onApply={overwrite => {
                 const merged = mergeSharedStockLists(watchlist.entries, stockGroups.groups, receivedStockList, overwrite);
                 if (!merged) return false;
-                if (receivedStockList.favorites.length) watchlist.setEntries(merged.entries);
-                if (receivedStockList.groups.length) stockGroups.setGroups(merged.groups);
+                const saves = [];
+                if (receivedStockList.favorites.length && (watchlist.failed || merged.entries.length !== watchlist.entries.length)) {
+                    saves.push(watchlist.setEntries(merged.entries));
+                }
+                if (receivedStockList.groups.length && (stockGroups.failed || JSON.stringify(merged.groups) !== JSON.stringify(stockGroups.groups))) {
+                    saves.push(stockGroups.setGroups(merged.groups));
+                }
                 setReceivedStockList(null);
+                void Promise.all(saves).then(results => {
+                    if (!results.every(Boolean)) {
+                        toast.error(tr('shareLists.saveFailed'));
+                        return;
+                    }
+                    changeMarket(receivedStockList.market);
+                    changeListView(receivedStockList.favorites.length ? 'watchlist' : 'groups');
+                    setQuery('');
+                    toast.success(tr('shareLists.applied'));
+                });
                 return true;
             }}/>}
         <StockDiscussionPanel stockListShares={stockListShares} onOpenStockList={openStockList} market={bankCredit ? "US" : active ? instrumentMarket : market} directory={symbols}

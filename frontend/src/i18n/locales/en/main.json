@@ -1852,7 +1852,7 @@
     "manuscriptApplyHelp": "Applying replaces the current chapter title and manuscript with this result."
   },
   "stockAnalysis": {
-    "shareLists": {"title": "Share favorites and groups", "apply": "Apply", "conflict": "A group with this name already exists.", "skip": "Skip", "overwrite": "Overwrite", "limit": "Applying this list would exceed your favorites or groups limit."},
+    "shareLists": {"translateGroups": "Translate group names", "originalNames": "Show original group names", "translateFailed": "Could not translate group names.", "applied": "Shared list applied.", "saveFailed": "Some changes could not be saved.", "title": "Share favorites and groups", "apply": "Apply", "overwriteAll": "Overwrite all matching groups", "limit": "Applying this list would exceed your favorites or groups limit."},
     "mapSearch": "Find a stock on the map",
     "community": {"attachMarketSummary": "Attach market summary", "playYouTubeVideo": "Play YouTube video", "stockRoom": "Search name or ticker", "allMarkets": "All markets", "selectMarketFirst": "Choose a market first", "chat": "Chat", "unavailable": "The community connection is not configured yet."},
     "globalIndicators": {
