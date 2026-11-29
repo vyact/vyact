@@ -18,8 +18,8 @@ const QUICK_MENU_ITEMS = [
     {id: NOVEL_STUDIO_PANEL_ID, icon: Feather, title: 'novelStudio.title', description: 'novelStudio.subtitle'},
     {id: WEALTH_LAB_PANEL_ID, icon: ChartNoAxesCombined, title: 'calcStudio.title', description: 'quickMenu.calculatorDescription'},
     {id: RETURN_CALCULATOR_PANEL_ID, icon: Percent, title: 'quickCalculators.returnTitle', description: 'quickCalculators.returnDescription'},
-    {id: HOUSEHOLD_LEDGER_PANEL_ID, icon: PiggyBank, title: 'vyvowLedger.title', description: 'vyvowLedger.description'},
     {id: TRAVEL_CALCULATOR_PANEL_ID, icon: CalendarDays, title: 'quickCalculators.travelTitle', description: 'quickCalculators.travelDescription'},
+    {id: HOUSEHOLD_LEDGER_PANEL_ID, icon: PiggyBank, title: 'vyvowLedger.title', description: 'vyvowLedger.description'},
 ];
 
 export default function QuickMenu({isMac, onOpen, shortcutDialog}: {isMac: boolean; onOpen: () => void; shortcutDialog?: ShortcutDialogOptions}) {
