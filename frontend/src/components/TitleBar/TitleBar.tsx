@@ -5,6 +5,7 @@ import {useTranslation} from 'react-i18next';
 import './TitleBar.css';
 import NotificationCenter from './NotificationCenter';
 import QuickMenu from './QuickMenu';
+import type {ShortcutDialogOptions} from '../MainPage/ShortcutModal';
 import CustomSelect from '../CustomSelect/CustomSelect';
 
 interface TitleBarProps {
@@ -14,6 +15,7 @@ interface TitleBarProps {
     rightSidebar?: WorkspaceRightSidebarControl | null;
     onSidebarHoverEnter?: () => void;
     onSidebarHoverLeave?: () => void;
+    shortcutDialog?: ShortcutDialogOptions;
     notificationCenterOpen: boolean;
     onNotificationCenterOpenChange: (open: boolean) => void;
 }
@@ -30,7 +32,7 @@ function SidebarIcon({collapsed, side = 'left'}: {collapsed: boolean; side?: 'le
 
 const isMac = navigator.platform.toUpperCase().includes('MAC');
 const SCREENSHOT_ASPECT_RATIOS = ['16:9', '4:3', '1:1'] as const;
-const TitleBar: React.FC<TitleBarProps> = ({sidebarCollapsed, onToggleSidebar, onScreenshot, rightSidebar, onSidebarHoverEnter, onSidebarHoverLeave, notificationCenterOpen, onNotificationCenterOpenChange}) => {
+const TitleBar: React.FC<TitleBarProps> = ({sidebarCollapsed, onToggleSidebar, onScreenshot, rightSidebar, onSidebarHoverEnter, onSidebarHoverLeave, notificationCenterOpen, onNotificationCenterOpenChange, shortcutDialog}) => {
     const {t} = useTranslation('main');
     const [maximized, setMaximized] = useState(false);
     const [isFullscreen, setIsFullscreen] = useState(false);
@@ -117,7 +119,7 @@ const TitleBar: React.FC<TitleBarProps> = ({sidebarCollapsed, onToggleSidebar, o
                 <button className="titlebar-btn" onClick={onScreenshot} aria-label={t('screenshot.captureCurrent')}>
                     <Camera size={15} />
                 </button>
-                <QuickMenu onOpen={() => onNotificationCenterOpenChange(false)}/>
+                <QuickMenu isMac={isMac} shortcutDialog={shortcutDialog} onOpen={() => onNotificationCenterOpenChange(false)}/>
                 <NotificationCenter open={notificationCenterOpen} onOpenChange={onNotificationCenterOpenChange}/>
             </div>
 

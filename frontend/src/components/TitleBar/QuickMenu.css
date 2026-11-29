@@ -3,3 +3,5 @@
 .quick-menu-item { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--text); cursor: pointer; font: inherit; font-size: 13px; }
 .quick-menu-item:hover, .quick-menu-item:focus-visible { background: var(--surface2); }
 .quick-menu-item small { display: block; color: var(--text-secondary); font-size: 11px; margin-top: 4px; }
+.quick-menu-item-icon { display: flex; flex: 0 0 30px; flex-direction: column; align-items: center; gap: 3px; }
+.quick-menu-item kbd { color: var(--text-secondary); font: inherit; font-size: 11px; white-space: nowrap; }

@@ -7,10 +7,10 @@ export default function useStockMarketShortcuts(onChange: (market: StockMarket) 
     useEffect(() => {
         const handleKeyDown = (event: KeyboardEvent) => {
             if (event.defaultPrevented || event.isComposing || !(event.metaKey || event.ctrlKey)
-                || event.shiftKey || event.altKey) return;
+                || event.shiftKey || event.altKey
+                || (event.target instanceof Element && event.target.closest('#titlebar-quick-menu'))) return;
             const digit = /^Digit([1-6])$/.exec(event.code)?.[1] ?? (/^[1-6]$/.test(event.key) ? event.key : undefined);
             if (!digit) return;
-            // Consume before chat shortcuts, including Cmd+1 for a new conversation.
             event.preventDefault();
             if (event.repeat || document.querySelector('.app-modal-overlay')) return;
             onChangeRef.current(STOCK_MARKETS[Number(digit) - 1]);

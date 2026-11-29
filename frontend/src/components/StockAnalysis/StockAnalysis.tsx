@@ -9,6 +9,7 @@ import useGlobalMarketIndicators from './useGlobalMarketIndicators';
 import PinnedIndexBar from './PinnedIndexBar';
 import StockExternalLinks from './StockExternalLinks';
 import {withMarketIndices} from './stockDirectory';
+import useStockAnalysisShortcut from './useStockAnalysisShortcut';
 import useStockMarketShortcuts from './useStockMarketShortcuts';
 import useStockBackShortcut from './useStockBackShortcut';
 import useStockSearchNavigation from './useStockSearchNavigation';
@@ -22,7 +23,7 @@ import {localizeStockName} from '../../utils/stockDisplayName';
 import {ArrowLeft, ChartLine, RefreshCw, Search, Settings, Star, Plus, Pencil, Trash2, LayoutGrid, Folders, ChevronDown} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import {stockSnapshotCache} from '../../services/stockSnapshotCache';
-import {stockAnalysis, STOCK_MARKETS, type BankCreditHistory, type BankCreditSeries, type MarketSector, type DailyPrice, type StockMarket, type StockSymbol} from '../../services/stockAnalysis';
+import {stockAnalysis, STOCK_ANALYSIS_SHORTCUT_KEY, STOCK_MARKETS, type BankCreditHistory, type BankCreditSeries, type MarketSector, type DailyPrice, type StockMarket, type StockSymbol} from '../../services/stockAnalysis';
 import WorkspaceExitButton from '../common/WorkspaceLayout/WorkspaceExitButton';
 import WorkspaceLayout from '../common/WorkspaceLayout/WorkspaceLayout';
 import PanelResizer from '../common/PanelResizer/PanelResizer';
@@ -72,6 +73,7 @@ function readSidebarCollapsed(): boolean {
     try {return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true';} catch {return false;}
 }
 export default function StockAnalysis({onClose}: {onClose: () => void}) {
+    useStockAnalysisShortcut(STOCK_ANALYSIS_SHORTCUT_KEY, onClose);
     const [apiVersion, setApiVersion] = useState(0);
     return <StockAnalysisContent key={apiVersion} onClose={onClose} onApiSaved={() => {
         stockSnapshotCache.clear();

@@ -24,8 +24,6 @@ import {useModels} from './useModels';
 import {useConversation} from './useConversation';
 import {useChat} from './useChat';
 import {useGlobalKeyboard} from './useGlobalKeyboard';
-import {TOGGLE_STOCK_ANALYSIS_EVENT} from '../../services/stockAnalysis';
-import {TOGGLE_NOVEL_STUDIO_EVENT} from '../NovelStudio/workspaceEvents';
 import TitleBar from '../TitleBar/TitleBar';
 import './MainPage.css';
 import {usePluginExtensions} from '../../plugins/usePluginExtensions';
@@ -47,7 +45,6 @@ const QuickMemoModal = React.lazy(() => import('../QuickMemoModal/QuickMemoModal
 const SummaryModal = React.lazy(() => import('../SummaryModal/SummaryModal'));
 const SystemPromptModal = React.lazy(() => import('../SystemPromptModal/SystemPromptModal'));
 const CommandPalette = React.lazy(() => import('./CommandPalette'));
-const ShortcutModal = React.lazy(() => import('./ShortcutModal'));
 const SupportModal = React.lazy(() => import('../common/SupportModal/SupportModal'));
 const RagContextModal = React.lazy(() => import('./RagContextModal'));
 const Gov24DataModal = React.lazy(() => import('../Gov24DataModal'));
@@ -653,14 +650,6 @@ const MainPage: React.FC<MainPageProps> = ({onModelChange}) => {
             closeAllModals();
             setShowMemoModal(true);
         },
-        onOpenNovelStudio: () => {
-            closeAllModals();
-            window.dispatchEvent(new Event(TOGGLE_NOVEL_STUDIO_EVENT));
-        },
-        onToggleStockAnalysis: () => {
-            closeAllModals();
-            window.dispatchEvent(new Event(TOGGLE_STOCK_ANALYSIS_EVENT));
-        },
         onOpenQuickMemo: () => {
             closeAllModals();
             setShowQuickMemoModal(true);
@@ -703,6 +692,10 @@ const MainPage: React.FC<MainPageProps> = ({onModelChange}) => {
                         onSidebarHoverLeave={workspaceSidebar?.onHoverLeave ?? handleSidebarHoverLeave}
                         notificationCenterOpen={notificationCenterOpen}
                         onNotificationCenterOpenChange={setNotificationCenterOpen}
+                        shortcutDialog={showShortcutModal ? {
+                            scope: workspaceSidebar?.shortcutScope,
+                            onClose: () => setShowShortcutModal(false),
+                        } : undefined}
                     />
                     <div
                         className="main-page"
@@ -1154,12 +1147,6 @@ const MainPage: React.FC<MainPageProps> = ({onModelChange}) => {
                             </React.Suspense>
                         )}
 
-                        {/* ── Shortcut Modal ──────────────────────────────────────── */}
-                        {showShortcutModal && (
-                            <React.Suspense fallback={null}>
-                                <ShortcutModal scope={workspaceSidebar?.shortcutScope} onClose={() => setShowShortcutModal(false)}/>
-                            </React.Suspense>
-                        )}
                         {showSupportModal && (
                             <React.Suspense fallback={null}>
                                 <SupportModal onClose={() => setShowSupportModal(false)}/>

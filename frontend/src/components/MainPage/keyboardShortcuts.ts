@@ -1,0 +1,1 @@
+export const NEW_CONVERSATION_SHORTCUT_KEY = 'N';

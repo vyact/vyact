@@ -2,14 +2,19 @@ import React, {useEffect, useRef} from 'react';
 import {useTranslation} from 'react-i18next';
 import {STOCK_ANALYSIS_SHORTCUT_KEY, STOCK_MARKETS} from '../../services/stockAnalysis';
 import ModalOverlay from '../common/ModalOverlay/ModalOverlay';
+import {NEW_CONVERSATION_SHORTCUT_KEY} from './keyboardShortcuts';
 import './ShortcutModal.css';
 
-interface ShortcutModalProps {
+export interface ShortcutDialogOptions {
     onClose: () => void;
     scope?: 'stock-analysis';
 }
 
-const ShortcutModal: React.FC<ShortcutModalProps> = ({onClose, scope}) => {
+interface ShortcutModalProps extends ShortcutDialogOptions {
+    menuItems: readonly {title: string}[];
+}
+
+const ShortcutModal: React.FC<ShortcutModalProps> = ({onClose, scope, menuItems}) => {
     const {t} = useTranslation(['main', 'common']);
     const closeButton = useRef<HTMLButtonElement>(null);
     useEffect(() => {
@@ -26,17 +31,19 @@ const ShortcutModal: React.FC<ShortcutModalProps> = ({onClose, scope}) => {
         {keys: ['Cmd', 'Shift', 'S'], desc: t('shortcutModal.toggleSidebar')},
         {keys: ['Cmd', 'Shift', 'H'], desc: t('stockAnalysis.discussion.historyTitle')},
         {keys: ['Cmd', '/'], desc: t('shortcutModal.showShortcuts')},
-        {keys: ['Cmd', 'Shift', STOCK_ANALYSIS_SHORTCUT_KEY], desc: t('stockAnalysis.title')},
+        {keys: ['Cmd', 'Shift', STOCK_ANALYSIS_SHORTCUT_KEY], desc: t('novelStudio.exitStudio')},
         {keys: ['Cmd'], desc: t('stockAnalysis.shortcuts.sortPreview')},
     ] : [
         {keys: ['Cmd', 'K'], desc: t('shortcutModal.quickLaunch')},
-        {keys: ['Cmd', '1'], desc: t('shortcutModal.newChat')},
+        {keys: ['Cmd', NEW_CONVERSATION_SHORTCUT_KEY], desc: t('shortcutModal.newChat')},
         {keys: ['Cmd', '/'], desc: t('shortcutModal.showShortcuts')},
         {keys: ['Cmd', 'Shift', 'G'], desc: t('shortcutModal.googleWorkspace')},
         {keys: ['Cmd', 'Shift', 'M'], desc: t('shortcutModal.quickMemo')},
         {keys: ['Cmd', 'Shift', 'N'], desc: t('shortcutModal.memo')},
-        {keys: ['Cmd', 'Shift', 'B'], desc: t('novelStudio.title')},
-        {keys: ['Cmd', 'Shift', STOCK_ANALYSIS_SHORTCUT_KEY], desc: t('stockAnalysis.title')},
+        ...menuItems.map(({title}, index) => ({
+            keys: ['Cmd', String(index + 1)],
+            desc: t(title),
+        })),
         {keys: ['Cmd', 'Shift', 'D'], desc: t('shortcutModal.documents')},
         {keys: ['Cmd', 'Shift', 'L'], desc: t('knowledgeCollections.title')},
         {keys: ['Cmd', 'Shift', 'A'], desc: t('shortcutModal.notifications')},
@@ -62,9 +69,7 @@ const ShortcutModal: React.FC<ShortcutModalProps> = ({onClose, scope}) => {
                     <div className="shortcut-modal-row" key={desc}>
                         <span>{desc}</span>
                         <div className="shortcut-modal-keys">
-                            {keys.map((k, i) => (
-                                <kbd key={i}>{k}</kbd>
-                            ))}
+                            {keys.map(key => <kbd key={key}>{key}</kbd>)}
                         </div>
                     </div>
                 ))}

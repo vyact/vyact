@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import {STOCK_ANALYSIS_SHORTCUT_KEY} from '../../services/stockAnalysis';
+import {NEW_CONVERSATION_SHORTCUT_KEY} from './keyboardShortcuts';
 
 interface KeyboardHandlers {
     onToggleSidebar: () => void;
@@ -9,8 +9,6 @@ interface KeyboardHandlers {
     onOpenSettings: () => void;
     onNewConversation: () => void;
     onOpenMemo: () => void;
-    onOpenNovelStudio: () => void;
-    onToggleStockAnalysis: () => void;
     onOpenQuickMemo: () => void;
     onOpenKnowledgeCollections: () => void;
     onOpenChatSummary: () => void;
@@ -38,22 +36,16 @@ export function useGlobalKeyboard(handlers: KeyboardHandlers, isMemoOpen = false
             }
             const meta = e.metaKey || e.ctrlKey;
 
-            const workspaceShortcut = meta && e.shiftKey && !e.altKey && !e.repeat && !e.isComposing;
-            if (workspaceShortcut && (e.code === `Key${STOCK_ANALYSIS_SHORTCUT_KEY}` || e.key.toUpperCase() === STOCK_ANALYSIS_SHORTCUT_KEY)) {
-                e.preventDefault();
-                handlers.onToggleStockAnalysis();
-            } else if (workspaceShortcut && (e.code === 'KeyB' || e.key.toLowerCase() === 'b')) {
-                e.preventDefault();
-                handlers.onOpenNovelStudio();
-            } else if (meta && e.shiftKey && (e.key === 'S' || e.key === 's')) {
+            if (meta && e.shiftKey && (e.key === 'S' || e.key === 's')) {
                 e.preventDefault();
                 handlers.onToggleSidebar();
             } else if (meta && e.key === 'k') {
                 e.preventDefault();
                 handlers.onToggleCommandPalette();
-            } else if (meta && e.key === '1') {
+            } else if (meta && !e.shiftKey && !e.altKey && !e.isComposing
+                && (e.code === `Key${NEW_CONVERSATION_SHORTCUT_KEY}` || e.key.toUpperCase() === NEW_CONVERSATION_SHORTCUT_KEY)) {
                 e.preventDefault();
-                handlers.onNewConversation();
+                if (!e.repeat) handlers.onNewConversation();
             } else if (meta && e.key === '/') {
                 e.preventDefault();
                 handlers.onToggleShortcuts();
