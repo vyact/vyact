@@ -3,7 +3,8 @@ import type {MarketSummaryAttachmentAction} from '../common/CommunityChat/Commun
 import {isGlobalIndicator, supportsStockFinancials} from '../../utils/stockSymbols';
 import {captureMarketSummary} from './marketSummarySnapshot';
 import {captureFinancialStatement} from './financialStatementSnapshot';
-import BankCreditDetail, {BANK_CREDIT_CODES} from './BankCreditDetail';
+import BankCreditDetail from './BankCreditDetail';
+import {BANK_CREDIT_CODES} from './globalIndicatorLayout';
 import GlobalMarketIndicators from './GlobalMarketIndicators';
 import GlobalMarketRiskBadge from './GlobalMarketRiskBadge';
 import useGlobalMarketIndicators from './useGlobalMarketIndicators';
@@ -483,7 +484,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
             {loading && <StockLoadingIndicator title={active.name} overlay={!!rows?.length} iconOnly/>}
             {priceError && <p role="alert">{tr('historyError')}</p>}
             {rows?.length === 0 && !loading && !priceError && <p>{tr('noPrices')}</p>}
-            {active && !!rows?.length && <StockPriceChart captureChart={captureChart} key={active.symbol} symbol={active.symbol} name={active.name} rows={rows} market={instrumentMarket} colorMarket={market} directory={symbols} comparisonTarget={comparisonTarget} autoRefreshEnabled={chartVisible && !loading} refreshSeconds={chartRefreshSeconds} manualRefreshVersion={refreshVersion} label={tr('dailyPrices')}/>}
+            {active && !!rows?.length && <StockPriceChart captureChart={captureChart} key={active.symbol} symbol={active.symbol} name={active.name} rows={rows} market={instrumentMarket} colorMarket={market} directory={symbols} comparisonTarget={comparisonTarget} bankCreditHistory={bankCreditHistory} autoRefreshEnabled={chartVisible && !loading} refreshSeconds={chartRefreshSeconds} manualRefreshVersion={refreshVersion} label={tr('dailyPrices')}/>}
             </div>
             <footer className="stock-chart-attribution stock-analysis-caption">
                 <span>{globalIndicator ? t('stockAnalysis.globalIndicators.source') : tr('source')}</span>

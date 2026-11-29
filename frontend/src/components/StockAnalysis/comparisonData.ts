@@ -9,7 +9,7 @@ export function comparisonPeriodChange(rows: DailyPrice[], sourceDay: string, in
     return index < 1 || previous == null || previous <= 0 ? null : (periods[index].close / previous - 1) * 100;
 }
 
-export function comparisonPoints(base: DailyPrice[], rows: DailyPrice[], interval: ComparisonInterval, shift: number) {
+export function comparisonPoints(base: DailyPrice[], rows: DailyPrice[], interval: ComparisonInterval, shift: number, sparse = false) {
     const days = base.map(row => row.day);
     if (days.length && shift > 0) {
         const date = new Date(`${days[days.length - 1]}T00:00:00Z`);
@@ -30,9 +30,12 @@ export function comparisonPoints(base: DailyPrice[], rows: DailyPrice[], interva
     const slots = new Map(base.map((row, index) => [periodKey(row.day, interval), index]));
     const closingDays = new Map(rows.map(row => [periodKey(row.day, interval), row.day]));
     return aggregatePrices(rows, interval).flatMap(row => {
-        const index = slots.get(periodKey(row.day, interval));
-        if (index === undefined || !days[index + shift]) return [];
-        return [{time: days[index + shift], value: row.close, sourceDay: closingDays.get(periodKey(row.day, interval))!}];
+        const key = periodKey(row.day, interval);
+        const index = slots.get(key) ?? (sparse && interval === 'day' && row.day >= base[0]?.day
+            ? base.findIndex(bar => bar.day >= row.day) : -1);
+        if (index < 0 || !days[index + shift]) return [];
+        if (sparse && interval === 'day' && Date.parse(days[index]) - Date.parse(row.day) >= 7 * 86_400_000) return [];
+        return [{time: days[index + shift], value: row.close, sourceDay: closingDays.get(key)!}];
     });
 }
 

@@ -9,7 +9,7 @@ import ModalTabs from '../common/ModalTabs/ModalTabs';
 import BankCreditChart from './BankCreditChart';
 import StockLoadingIndicator from './StockLoadingIndicator';
 
-export const BANK_CREDIT_CODES = {balance: 'TOTCI', standards: 'DRTSCILM', demand: 'DRSDCILM'} as const;
+import {BANK_CREDIT_CODES} from './globalIndicatorLayout';
 
 export default function BankCreditDetail({market, series, history, captureChart, onBack, directory}: {market: StockMarket; series: BankCreditSeries; history?: BankCreditHistory; captureChart: RefObject<(() => ChartSnapshot) | null>; onBack: () => void; directory: StockSymbol[]}) {
     const {t, i18n} = useTranslation('main');
@@ -50,7 +50,7 @@ export default function BankCreditDetail({market, series, history, captureChart,
                 {history?.stale && <p role="status">{tr(observations ? 'stale' : 'unavailable')}</p>}
                 {!!observations?.length && <BankCreditChart key={series} market={market} symbol={code} name={title} captureChart={captureChart} label={tr(survey ? series : 'balanceChart')}
                     observations={observations}
-                    locale={i18n.resolvedLanguage} survey={survey} directory={directory} comparisonTarget={comparisonTarget}/>}
+                    locale={i18n.resolvedLanguage} bankCreditHistory={history} survey={survey} directory={directory} comparisonTarget={comparisonTarget}/>}
             </div>
             <footer className="stock-chart-attribution stock-analysis-caption">
                 <a href={`https://fred.stlouisfed.org/series/${code}`} target="_blank" rel="noreferrer">FRED</a>

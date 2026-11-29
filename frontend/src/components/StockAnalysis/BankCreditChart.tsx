@@ -15,7 +15,7 @@ import StockComparison from './StockComparison';
 import {attachChartDrawings, type DrawingMode} from './chartDrawings';
 import {attachChartRuler, chartDay} from './chartRuler';
 import {readChartQuoteMode, saveChartQuoteMode} from './chartQuotePreference';
-import type {BankCreditObservation, StockMarket, StockSymbol} from '../../services/stockAnalysis';
+import type {BankCreditHistory, BankCreditObservation, StockMarket, StockSymbol} from '../../services/stockAnalysis';
 
 const CHART_EDGE_PADDING = 8;
 const RANGE_YEARS = [1, 3, 5, 10, 0] as const;
@@ -30,10 +30,11 @@ interface BankCreditChartProps {
     locale?: string;
     survey: boolean;
     directory: StockSymbol[];
+    bankCreditHistory?: BankCreditHistory;
     comparisonTarget: HTMLDivElement | null;
 }
 
-export default function BankCreditChart({label, market, symbol, name, captureChart, observations, locale, survey, directory, comparisonTarget}: BankCreditChartProps) {
+export default function BankCreditChart({label, market, symbol, name, captureChart, observations, locale, survey, directory, comparisonTarget, bankCreditHistory}: BankCreditChartProps) {
     const {t} = useTranslation('main');
     const [quoteMode, setQuoteMode] = useState(readChartQuoteMode);
     const averagesKey = `vyact:stock-analysis:bank-credit-ma:${survey ? 'quarter' : 'week'}`;
@@ -185,7 +186,7 @@ export default function BankCreditChart({label, market, symbol, name, captureCha
     </dl>;
 
     return <figure className="stock-price-chart stock-bank-credit-chart stock-market-colors" data-market={market} aria-label={label}>
-        <StockComparison mainName={name} snapshotComparisons={comparisonSnapshot} quoteMode={quoteMode}
+        <StockComparison mainSymbol={symbol} mainName={name} bankCreditHistory={bankCreditHistory} snapshotComparisons={comparisonSnapshot} quoteMode={quoteMode}
             market={market} chart={chartRef} bars={rows} interval={survey ? 'quarter' : 'week'} revision={chart}
             directory={directory} hoveredDay={hover?.day} actionTarget={comparisonTarget} quoteTarget={comparisonQuoteTarget}
             onLayoutChange={() => setHover(undefined)}>

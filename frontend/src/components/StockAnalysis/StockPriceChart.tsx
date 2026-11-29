@@ -1,3 +1,4 @@
+import type {BankCreditHistory} from '../../services/stockAnalysis';
 import {persistMovingAverages, readMovingAverages} from './movingAveragePreference';
 import ChartDrawingTools from './ChartDrawingTools';
 import {readChartQuoteMode, saveChartQuoteMode} from './chartQuotePreference';
@@ -42,6 +43,7 @@ interface Props {
     colorMarket?: StockMarket;
     label: string;
     directory: StockSymbol[];
+    bankCreditHistory?: BankCreditHistory;
     comparisonTarget: HTMLDivElement | null;
 }
 
@@ -52,7 +54,7 @@ const MA_ENABLED_STORAGE_KEY = 'vyact:stock-analysis:ma-enabled';
 
 
 
-export default function StockPriceChart({symbol, name, rows, market, colorMarket = market, label, directory, comparisonTarget, refreshSeconds, manualRefreshVersion, autoRefreshEnabled, captureChart}: Props) {
+export default function StockPriceChart({symbol, name, rows, market, colorMarket = market, label, directory, comparisonTarget, bankCreditHistory, refreshSeconds, manualRefreshVersion, autoRefreshEnabled, captureChart}: Props) {
     const {t, i18n} = useTranslation('main');
     const container = useRef<HTMLDivElement>(null);
     const drawings = useRef<ReturnType<typeof attachChartDrawings> | null>(null);
@@ -432,7 +434,7 @@ export default function StockPriceChart({symbol, name, rows, market, colorMarket
     };
 
     return <section className="stock-price-chart" aria-label={label}>
-        <StockComparison mainName={name} returnMode={returnMode} onReturnModeChange={setReturnMode} snapshotComparisons={comparisonSnapshot} manualRefreshVersion={manualRefreshVersion} refreshSeconds={refreshSeconds} autoRefreshEnabled={autoRefreshEnabled} quoteMode={quoteMode} market={market} colorMarket={colorMarket} chart={chart} bars={bars} interval={interval} revision={chartInstance} directory={directory} hoveredDay={hoveredDay} actionTarget={comparisonTarget} quoteTarget={comparisonQuoteTarget}
+        <StockComparison mainSymbol={symbol} mainName={name} bankCreditHistory={bankCreditHistory} returnMode={returnMode} onReturnModeChange={setReturnMode} snapshotComparisons={comparisonSnapshot} manualRefreshVersion={manualRefreshVersion} refreshSeconds={refreshSeconds} autoRefreshEnabled={autoRefreshEnabled} quoteMode={quoteMode} market={market} colorMarket={colorMarket} chart={chart} bars={bars} interval={interval} revision={chartInstance} directory={directory} hoveredDay={hoveredDay} actionTarget={comparisonTarget} quoteTarget={comparisonQuoteTarget}
             onLayoutChange={() => {setHoveredDay(undefined); setHoverPoint(undefined);}}>
             <button type="button" className="modal-action-cancel" aria-pressed={maEnabled}
                     onClick={() => setMaEnabled(value => !value)}>{t('stockAnalysis.movingAverage')}</button>

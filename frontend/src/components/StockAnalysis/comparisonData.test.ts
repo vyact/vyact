@@ -46,6 +46,11 @@ describe('comparisonPoints', () => {
         expect(points).toHaveLength(3);
         expect(points[2]).toEqual({time: '2026-11-18', value: 3, sourceDay: '2026-11-04'});
     });
+    it('places a sparse weekend observation on the next trading session', () => {
+        const sessions = [price('2026-10-02', 10), price('2026-10-05', 11), price('2026-11-02', 12)];
+        expect(comparisonPoints(sessions, [price('2026-10-03', -2), price('2026-10-10', 8)], 'day', 0, true))
+            .toEqual([{time: '2026-10-05', value: -2, sourceDay: '2026-10-03'}]);
+    });
     it('aligns quarter-end trading prices to FRED observation dates across years', () => {
         const observations = [price('2025-10-01', -2), price('2026-01-01', 3)];
         const stock = [price('2025-12-31', 100), price('2026-01-02', 105), price('2026-03-31', 120)];
