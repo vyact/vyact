@@ -5,6 +5,7 @@ import {STOCK_MARKETS, type StockMarket} from '../../services/stockAnalysis';
 export type StockGroup = {id: string; market: StockMarket; name: string; symbols: string[]; totalStocks?: number; selectionLimit?: number};
 export const STOCK_GROUP_NAME_LIMIT = 60;
 export const STOCK_GROUP_SIZE_LIMIT = 100;
+export const stockGroupNameKey = (name: string) => name.trim().toLowerCase();
 const STORAGE_KEY = 'vyact:stock-analysis:groups:v1';
 
 export function normalizeStockGroups(value: unknown): StockGroup[] {
@@ -20,8 +21,8 @@ export function normalizeStockGroups(value: unknown): StockGroup[] {
     });
 }
 export default function useStockGroups() {
-    const {items: groups, setItems: setGroups, failed, retry} = useCachedStockPreferences('groups', STORAGE_KEY, normalizeStockGroups);
-    return {groups, failed, retry,
+    const {items: groups, setItems: setGroups, loaded, failed, retry} = useCachedStockPreferences('groups', STORAGE_KEY, normalizeStockGroups);
+    return {groups, setGroups, loaded, failed, retry,
         reorder: (market: StockMarket, source: string, target: string, after: boolean) => setGroups(current => reorderGroups(current, market, source, target, after)),
         reorderStock: (groupId: string, source: string, target: string, after: boolean) => setGroups(current => current.map(group => group.id === groupId
             ? {...group, symbols: reorderItems(group.symbols, source, target, after)} : group)),

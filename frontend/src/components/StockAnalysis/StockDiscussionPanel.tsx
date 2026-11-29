@@ -6,7 +6,7 @@ import useStockAnalysisShortcut from './useStockAnalysisShortcut';
 import type StockDiscussionSidebar from './StockDiscussionSidebar';
 import type {StockMarket, StockSymbol} from '../../services/stockAnalysis';
 import ModalTabs from '../common/ModalTabs/ModalTabs';
-import CommunityChat, {type MarketSummaryAttachmentAction} from '../common/CommunityChat/CommunityChat';
+import CommunityChat, {type MarketSummaryAttachmentAction, type StockListShares} from '../common/CommunityChat/CommunityChat';
 import StockChatPicker from './StockChatPicker';
 import StockLoadingIndicator from './StockLoadingIndicator';
 import {chatSnapshotPng} from './chartSnapshot';
@@ -34,9 +34,11 @@ function readLayout(): {width: number; collapsed: boolean} {
 
 type AnalysisVisibility = Pick<ComponentProps<typeof StockDiscussionSidebar>, 'isVisible' | 'onReveal'>;
 
-export default function StockDiscussionPanel({market, directory, captureChart, captureMap, captureMarketSummary, onMarketSummaryAttachmentChange, renderAnalysis}: {
+export default function StockDiscussionPanel({market, directory, captureChart, captureMap, captureMarketSummary, onMarketSummaryAttachmentChange, onOpenStockList, stockListShares, renderAnalysis}: {
     market: StockMarket;
     directory: StockSymbol[];
+    stockListShares?: StockListShares;
+    onOpenStockList?: (snapshot: unknown) => void;
     captureMarketSummary?: (target?: string) => Promise<Blob | null>;
     onMarketSummaryAttachmentChange: (attach: MarketSummaryAttachmentAction | null) => void;
     captureMap?: (() => HTMLCanvasElement | null) | null;
@@ -106,6 +108,8 @@ export default function StockDiscussionPanel({market, directory, captureChart, c
             {chatLoaded && <div className="stock-community-tab-content stock-community-chat-content" hidden={activeTab !== 'chat'}><CommunityChat entry="stock-analysis"
                 captureChart={captureChart || captureMap ? captureChatChart : undefined}
                 captureMarketSummary={captureMarketSummary}
+                onOpenStockList={onOpenStockList}
+                stockListShares={stockListShares}
                 onMarketSummaryAttachmentChange={activeTab === 'chat' && !layout.collapsed ? onMarketSummaryAttachmentChange : undefined}
                 chartAttachmentKind={captureMap ? 'sector-map' : 'chart'}
                 stockPicker={(enabled, scope, onScopeChange, accountMenu) => <StockChatPicker localMarket={market} directory={directory}

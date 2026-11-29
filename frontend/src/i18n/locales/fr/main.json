@@ -1853,6 +1853,7 @@
     "manuscriptApplyHelp": "L’application remplace le titre et le texte du chapitre actuel."
   },
   "stockAnalysis": {
+    "shareLists": {"title": "Partager les favoris et les groupes", "apply": "Appliquer", "conflict": "Un groupe porte déjà ce nom.", "skip": "Ignorer", "overwrite": "Écraser", "limit": "Appliquer cette liste dépasserait la limite de favoris ou de groupes."},
     "mapSearch": "Rechercher une action sur la carte",
     "community": {"attachMarketSummary": "Joindre le résumé du marché", "playYouTubeVideo": "Lire la vidéo YouTube", "stockRoom": "Rechercher un nom ou un symbole", "allMarkets": "Tous les marchés", "selectMarketFirst": "Choisir un marché d’abord", "chat": "Discussion", "unavailable": "La connexion à la communauté n’est pas encore configurée."},
     "globalIndicators": {

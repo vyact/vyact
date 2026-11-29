@@ -18,7 +18,7 @@ import useSidebarHover from '../common/WorkspaceLayout/useSidebarHover';
 import {WorkspaceSidebarContext} from '../../contexts/WorkspaceSidebarContext';
 import './StockSymbolLabel.css';
 import type {ChartSnapshot} from './chartSnapshot';
-import {useCallback, useContext, useEffect, useId, useRef, useState} from 'react';
+import {useCallback, useContext, useEffect, useId, useMemo, useRef, useState} from 'react';
 import {localizeStockName} from '../../utils/stockDisplayName';
 import {ArrowLeft, ChartLine, RefreshCw, Search, Settings, Star, Plus, Pencil, Trash2, LayoutGrid, Folders, ChevronDown} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
@@ -39,6 +39,8 @@ import StockHistory from './StockHistory';
 import StockFinancials from './StockFinancials';
 import StockNews from './StockNews';
 import ModalTabs from '../common/ModalTabs/ModalTabs';
+import StockListShareDialog from './StockListShareDialog';
+import {mergeSharedStockLists, parseStockListShare, type StockListShare} from './stockListSharing';
 import StockDiscussionPanel from './StockDiscussionPanel';
 import StockDiscussionSidebar from './StockDiscussionSidebar';
 import StockGroupDiscussionPanel from './StockGroupDiscussionPanel';
@@ -144,7 +146,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
     const [editingGroup, setEditingGroup] = useState<StockGroup | 'new' | null>(null);
     const [deletingGroup, setDeletingGroup] = useState<StockGroup | null>(null);
-    const marketGroups = stockGroups.groups.filter(group => group.market === market);
+    const marketGroups = useMemo(() => stockGroups.groups.filter(group => group.market === market), [stockGroups.groups, market]);
     const selectedGroup = marketGroups.find(group => group.id === selectedGroupId);
     const groupSymbols = new Set(marketGroups.flatMap(group => group.symbols));
     const showEmptyGroups = listView === 'groups' && !groupSymbols.size;
@@ -154,6 +156,26 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     });
     const watchlistOnly = listView === 'watchlist';
     const watchlist = useStockWatchlist();
+    const [receivedStockList, setReceivedStockList] = useState<StockListShare | null>(null);
+    const openStockList = useCallback((snapshot: unknown) => {
+        const share = parseStockListShare(snapshot);
+        if (share) setReceivedStockList(share);
+    }, []);
+    const favoriteShare = useMemo<StockListShare>(() => ({
+        market,
+        favorites: watchlist.entries.filter(entry => entry.startsWith(`${market}:`)).map(entry => entry.slice(market.length + 1)),
+        groups: [],
+    }), [market, watchlist.entries]);
+    const groupShare = useMemo<StockListShare>(() => ({
+        market,
+        favorites: [],
+        groups: marketGroups.map(({name, symbols}) => ({name, symbols})),
+    }), [market, marketGroups]);
+    const stockListShares = useMemo(() => ({
+        favorites: watchlist.loaded ? favoriteShare : null,
+        groups: stockGroups.loaded ? groupShare : null,
+    }), [favoriteShare, groupShare, watchlist.loaded, stockGroups.loaded]);
+
     const [active, setActive] = useState<StockSymbol | null>(null);
     const [bankCredit, setBankCredit] = useState<BankCreditSeries | null>(null);
     const overview = !active && !bankCredit;
@@ -479,7 +501,17 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                 <StockNews key={`${active.symbol}:${refreshVersion}`} symbol={active.symbol} attachment={attachMarketSummary?.attachNews}/>
             </div>}
         </main>
-        <StockDiscussionPanel market={bankCredit ? "US" : active ? instrumentMarket : market} directory={symbols}
+        {receivedStockList && <StockListShareDialog share={receivedStockList} groups={stockGroups.groups}
+            ready={(!receivedStockList.favorites.length || watchlist.loaded) && (!receivedStockList.groups.length || stockGroups.loaded)}
+            onClose={() => setReceivedStockList(null)} onApply={overwrite => {
+                const merged = mergeSharedStockLists(watchlist.entries, stockGroups.groups, receivedStockList, overwrite);
+                if (!merged) return false;
+                if (receivedStockList.favorites.length) watchlist.setEntries(merged.entries);
+                if (receivedStockList.groups.length) stockGroups.setGroups(merged.groups);
+                setReceivedStockList(null);
+                return true;
+            }}/>}
+        <StockDiscussionPanel stockListShares={stockListShares} onOpenStockList={openStockList} market={bankCredit ? "US" : active ? instrumentMarket : market} directory={symbols}
             captureMarketSummary={(overview && !showEmptyGroups) || (active && supportsFinancials && detailTab === 'financials') ? captureSummary : undefined}
             onMarketSummaryAttachmentChange={registerMarketSummaryAttachment}
             captureMap={overview && !showEmptyGroups ? captureMap : null}

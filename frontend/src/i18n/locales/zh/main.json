@@ -1851,6 +1851,7 @@
     "manuscriptApplyHelp": "应用后将用此结果替换当前章节标题和正文。"
   },
   "stockAnalysis": {
+    "shareLists": {"title": "分享自选股和分组", "apply": "应用", "conflict": "已存在同名分组。", "skip": "跳过", "overwrite": "覆盖", "limit": "应用此列表将超出自选股或分组的数量上限。"},
     "mapSearch": "在地图上查找股票",
     "community": {"attachMarketSummary": "附上市况摘要", "playYouTubeVideo": "播放 YouTube 视频", "stockRoom": "搜索名称或代码", "allMarkets": "全部市场", "selectMarketFirst": "请先选择市场", "chat": "聊天", "unavailable": "社区连接尚未配置。"},
     "globalIndicators": {

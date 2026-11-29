@@ -61,7 +61,7 @@ export default function useCachedStockPreferences<T>(endpoint: string, storageKe
             } finally {pendingWrites.current -= 1;}
         });
     }, [items, loaded, saveAttempt, endpoint, storageKey]);
-    return {items, setItems, failed, retry: () => {
+    return {items, setItems, loaded, failed, retry: () => {
         setFailed(false);
         if (loadedRef.current) setSaveAttempt(value => value + 1);
         else setLoadAttempt(value => value + 1);

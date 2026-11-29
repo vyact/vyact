@@ -14,11 +14,11 @@ export function normalizeWatchlist(saved: unknown): string[] {
 }
 
 export default function useStockWatchlist() {
-    const {items: entries, setItems: setEntries, failed, retry} = useCachedStockPreferences('watchlist', WATCHLIST_STORAGE_KEY, normalizeWatchlist);
+    const {items: entries, setItems: setEntries, loaded, failed, retry} = useCachedStockPreferences('watchlist', WATCHLIST_STORAGE_KEY, normalizeWatchlist);
     const contains = (market: StockMarket, symbol: string) => entries.includes(watchlistKey(market, symbol));
     const toggle = (market: StockMarket, symbol: string) => {
         const key = watchlistKey(market, symbol);
         setEntries(previous => previous.includes(key) ? previous.filter(entry => entry !== key) : [...previous, key]);
     };
-    return {contains, toggle, failed, retry};
+    return {entries, setEntries, loaded, contains, toggle, failed, retry};
 }

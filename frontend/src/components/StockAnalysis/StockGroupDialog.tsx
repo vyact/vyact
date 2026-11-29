@@ -4,7 +4,7 @@ import type {StockMarket, StockSymbol} from '../../services/stockAnalysis';
 import {Check, Plus, Search} from 'lucide-react';
 import ModalOverlay from '../common/ModalOverlay/ModalOverlay';
 import ModalCloseButton from '../common/ModalOverlay/ModalCloseButton';
-import {STOCK_GROUP_NAME_LIMIT, STOCK_GROUP_SIZE_LIMIT, type StockGroup} from './useStockGroups';
+import {STOCK_GROUP_NAME_LIMIT, STOCK_GROUP_SIZE_LIMIT, stockGroupNameKey, type StockGroup} from './useStockGroups';
 import './StockGroups.css';
 
 const GROUP_SEARCH_LIMIT = 50;
@@ -17,7 +17,7 @@ export default function StockGroupDialog({group, market, directory, existingGrou
     const [query, setQuery] = useState('');
     const [name, setName] = useState(group?.name ?? '');
     const [symbols, setSymbols] = useState(group?.symbols ?? []);
-    const duplicateName = existingGroups.some(item => item.id !== group?.id && item.name.toLocaleLowerCase() === name.trim().toLocaleLowerCase());
+    const duplicateName = existingGroups.some(item => item.id !== group?.id && stockGroupNameKey(item.name) === stockGroupNameKey(name));
     const search = query.trim().toLocaleLowerCase();
     const names = new Map(directory.map(stock => [stock.symbol, stock.name]));
     const results = search ? directory.filter(stock => `${stock.symbol} ${stock.name}`.toLocaleLowerCase().includes(search)).slice(0, GROUP_SEARCH_LIMIT)

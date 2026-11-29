@@ -1851,6 +1851,7 @@
     "manuscriptApplyHelp": "Áp dụng sẽ thay thế tiêu đề và nội dung chương hiện tại."
   },
   "stockAnalysis": {
+    "shareLists": {"title": "Chia sẻ mục yêu thích và nhóm", "apply": "Áp dụng", "conflict": "Đã có nhóm trùng tên.", "skip": "Bỏ qua", "overwrite": "Ghi đè", "limit": "Áp dụng danh sách này sẽ vượt quá giới hạn mục yêu thích hoặc nhóm."},
     "mapSearch": "Tìm cổ phiếu trên bản đồ",
     "community": {"attachMarketSummary": "Đính kèm tóm tắt thị trường", "playYouTubeVideo": "Phát video YouTube", "stockRoom": "Tìm tên hoặc mã chứng khoán", "allMarkets": "Tất cả thị trường", "selectMarketFirst": "Chọn thị trường trước", "chat": "Trò chuyện", "unavailable": "Kết nối cộng đồng chưa được cấu hình."},
     "globalIndicators": {

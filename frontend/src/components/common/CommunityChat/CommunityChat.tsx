@@ -1,3 +1,4 @@
+import {stockListFits, type StockListShare} from '../../StockAnalysis/stockListSharing';
 import type {StockNewsArticle} from '../../../services/stockNews';
 import ModalOverlay from '../ModalOverlay/ModalOverlay';
 import ModalCloseButton from '../ModalOverlay/ModalCloseButton';
@@ -63,10 +64,22 @@ function isChartImage(image: unknown): image is Blob {
     return image instanceof Blob && image.type === 'image/png' && image.size > 0 && image.size <= MAX_CHART_IMAGE_BYTES;
 }
 
+export type StockListShares = Record<'favorites' | 'groups', StockListShare | null>;
+
+function stockListAvailability(snapshot: StockListShare | null) {
+    if (!snapshot || (!snapshot.favorites.length && !snapshot.groups.length)) return 'unavailable';
+    return stockListFits(snapshot) ? 'ready' : 'tooLarge';
+}
+
 type ChartAttachmentKind = 'chart' | 'sector-map';
 
-function sendChartAvailability(frame: HTMLIFrameElement | null, origin: string, available: boolean, kind: ChartAttachmentKind) {
-    frame?.contentWindow?.postMessage({type: 'vyact:community-chart-availability', available, kind}, origin);
+function sendChartAvailability(frame: HTMLIFrameElement | null, origin: string, available: boolean, kind: ChartAttachmentKind, shares?: StockListShares) {
+    const stockListOptions = shares && {
+        market: (shares.favorites ?? shares.groups)?.market,
+        favorites: stockListAvailability(shares.favorites),
+        groups: stockListAvailability(shares.groups),
+    };
+    frame?.contentWindow?.postMessage({type: 'vyact:community-chart-availability', available, kind, stockListOptions}, origin);
 }
 
 const TRANSLATION_PREFERENCES_TIMEOUT_MS = 15_000;
@@ -74,13 +87,15 @@ const TRANSLATION_PREFERENCES_URL = '/api/community/translation-preferences';
 const TRANSLATION_PREFERENCES_UPDATED = 'vyact:community-translation-preferences-updated';
 let translationPreferenceWrites: Promise<unknown> = Promise.resolve();
 
-export default function CommunityChat({entry = 'main', title, unavailableMessage, loadingIndicator, stockPicker, captureChart, chartAttachmentKind = 'chart', captureMarketSummary, onMarketSummaryAttachmentChange}: {
+export default function CommunityChat({entry = 'main', title, unavailableMessage, loadingIndicator, stockPicker, captureChart, chartAttachmentKind = 'chart', captureMarketSummary, onMarketSummaryAttachmentChange, onOpenStockList, stockListShares}: {
     entry?: CommunityChatEntry;
     title: string;
     unavailableMessage: string;
     loadingIndicator?: ReactNode;
     chartAttachmentKind?: ChartAttachmentKind;
     captureChart?: () => Promise<Blob | null>;
+    stockListShares?: StockListShares;
+    onOpenStockList?: (snapshot: unknown) => void;
     captureMarketSummary?: (target?: string) => Promise<Blob | null>;
     onMarketSummaryAttachmentChange?: (attach: MarketSummaryAttachmentAction | null) => void;
     stockPicker?: (enabled: boolean, scope: StockChatScope, selectScope: (scope: StockChatScope) => void, accountMenu: ReactNode) => ReactNode;
@@ -136,13 +151,13 @@ export default function CommunityChat({entry = 'main', title, unavailableMessage
         setChartImageSources(undefined);
         if (!iframe.current?.closest('[hidden], [inert]')) iframe.current?.focus();
     }, []);
-    const chartCapture = useRef({capture: captureChart, kind: chartAttachmentKind});
+    const chartCapture = useRef({capture: captureChart, kind: chartAttachmentKind, stockListShares});
     useEffect(() => {
-        chartCapture.current = {capture: captureChart, kind: chartAttachmentKind};
+        chartCapture.current = {capture: captureChart, kind: chartAttachmentKind, stockListShares};
         if (entry === 'stock-analysis' && COMMUNITY_URL) {
-            sendChartAvailability(iframe.current, new URL(COMMUNITY_URL).origin, !!captureChart, chartAttachmentKind);
+            sendChartAvailability(iframe.current, new URL(COMMUNITY_URL).origin, !!captureChart, chartAttachmentKind, stockListShares);
         }
-    }, [captureChart, chartAttachmentKind, entry]);
+    }, [captureChart, chartAttachmentKind, entry, stockListShares]);
     const [stockScope, setStockScope] = useState(readStockChatScope);
     const stockScopeRef = useRef(stockScope);
     const restoredStockScope = useRef(false);
@@ -209,7 +224,7 @@ export default function CommunityChat({entry = 'main', title, unavailableMessage
             sendTheme();
             requestPickerStatus();
             if (entry === 'stock-analysis') {
-                sendChartAvailability(iframe.current, origin, !!chartCapture.current.capture, chartCapture.current.kind);
+                sendChartAvailability(iframe.current, origin, !!chartCapture.current.capture, chartCapture.current.kind, chartCapture.current.stockListShares);
                 iframe.current?.contentWindow?.postMessage({type: 'vyact:community-market-summary-status-request'}, origin);
             }
         };
@@ -283,6 +298,21 @@ export default function CommunityChat({entry = 'main', title, unavailableMessage
                 }
                 return;
             }
+            if (entry === 'stock-analysis' && event.data?.type === 'vyact:community-stock-list-request') {
+                const {kind, requestId, market}: {kind: unknown; requestId: unknown; market: unknown} = event.data;
+                if (frame.closest('[hidden], [inert]') || (kind !== 'favorites' && kind !== 'groups') ||
+                    typeof requestId !== 'string' || !/^[a-f0-9-]{36}$/i.test(requestId)) return;
+                const snapshot = chartCapture.current.stockListShares?.[kind] ?? null;
+                frame.contentWindow?.postMessage({
+                    type: 'vyact:community-stock-list-attach', requestId,
+                    snapshot: snapshot?.market === market && stockListAvailability(snapshot) === 'ready' ? snapshot : null,
+                }, origin);
+                return;
+            }
+            if (entry === 'stock-analysis' && event.data?.type === 'vyact:community-stock-list-open') {
+                if (!frame.closest('[hidden], [inert]')) onOpenStockList?.(event.data.snapshot);
+                return;
+            }
             if (entry === 'stock-analysis' && event.data?.type === 'vyact:community-market-summary-status') {
                 setMarketSummaryStatus(event.data.ready === true ? {
                     full: event.data.full === true,
@@ -298,7 +328,7 @@ export default function CommunityChat({entry = 'main', title, unavailableMessage
                 return;
             }
             if (entry === 'stock-analysis' && event.data?.type === 'vyact:community-chart-status') {
-                sendChartAvailability(frame, origin, !!chartCapture.current.capture, chartCapture.current.kind);
+                sendChartAvailability(frame, origin, !!chartCapture.current.capture, chartCapture.current.kind, chartCapture.current.stockListShares);
                 return;
             }
             if (entry === 'stock-analysis' && event.data?.type === 'vyact:community-chart-request') {
@@ -412,7 +442,7 @@ export default function CommunityChat({entry = 'main', title, unavailableMessage
         observer.observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme', 'style', 'class']});
         syncFrame();
         return () => {window.removeEventListener(TRANSLATION_PREFERENCES_UPDATED, refreshTranslationPreferences); translationSession.abort(); observer.disconnect(); frame?.removeEventListener('load', onFrameLoad); window.removeEventListener('message', onMessage);};
-    }, [entry, i18n, language, shortcuts]);
+    }, [entry, i18n, language, shortcuts, onOpenStockList]);
     if (!COMMUNITY_URL) return <p className="community-chat-unavailable">{unavailableMessage}</p>;
     const url = new URL(COMMUNITY_URL);
     url.searchParams.set('embed', 'true');
