@@ -8,6 +8,9 @@ type ServiceAnnouncement = {
     endsAt: string;
 };
 
+type ReceivedAnnouncement = ServiceAnnouncement & {receivedAt: number};
+
+const ANNOUNCEMENT_HISTORY_KEY = 'vyact:service-announcement-history';
 const REFRESH_INTERVAL_MS = 5 * 60 * 1000;
 const HIDDEN_ANNOUNCEMENTS_KEY = 'vyact:hidden-service-announcements';
 
@@ -20,8 +23,37 @@ function readHiddenIds(): Set<string> {
     }
 }
 
+function readAnnouncementHistory(): ReceivedAnnouncement[] {
+    try {
+        const value: unknown = JSON.parse(localStorage.getItem(ANNOUNCEMENT_HISTORY_KEY) ?? '[]');
+        if (!Array.isArray(value)) return [];
+        return value.filter((item): item is ReceivedAnnouncement =>
+            item && typeof item.id === 'string' && typeof item.title === 'string'
+            && typeof item.body === 'string' && typeof item.startsAt === 'string'
+            && typeof item.endsAt === 'string' && Number.isFinite(item.receivedAt));
+    } catch {
+        return [];
+    }
+}
+
+function mergeAnnouncementHistory(
+    history: ReceivedAnnouncement[], received: ServiceAnnouncement[], receivedAt: number,
+): ReceivedAnnouncement[] {
+    const byId = new Map(history.map(item => [item.id, item]));
+    let changed = false;
+    for (const item of received) {
+        const previous = byId.get(item.id);
+        if (previous && previous.title === item.title && previous.body === item.body
+            && previous.startsAt === item.startsAt && previous.endsAt === item.endsAt) continue;
+        byId.set(item.id, {...item, receivedAt: previous?.receivedAt ?? receivedAt});
+        changed = true;
+    }
+    return changed ? [...byId.values()] : history;
+}
+
 export function useServiceAnnouncements() {
     const [announcements, setAnnouncements] = useState<ServiceAnnouncement[]>([]);
+    const [history, setHistory] = useState(readAnnouncementHistory);
     const [now, setNow] = useState(Date.now);
     const [hiddenIds, setHiddenIds] = useState(readHiddenIds);
     const [closedIds, setClosedIds] = useState<Set<string>>(() => new Set());
@@ -42,8 +74,10 @@ export function useServiceAnnouncements() {
                 if (response.ok) {
                     const result: ServiceAnnouncement[] = await response.json();
                     if (!controller.signal.aborted && Array.isArray(result)) {
-                        setNow(Date.now());
+                        const receivedAt = Date.now();
+                        setNow(receivedAt);
                         setAnnouncements(result);
+                        setHistory(previous => mergeAnnouncementHistory(previous, result, receivedAt));
                     }
                 }
             } catch {
@@ -62,6 +96,15 @@ export function useServiceAnnouncements() {
             document.removeEventListener('visibilitychange', refresh);
         };
     }, []);
+
+    useEffect(() => {
+        if (!history.length) return;
+        try {
+            localStorage.setItem(ANNOUNCEMENT_HISTORY_KEY, JSON.stringify(history));
+        } catch {
+            // Keep the in-memory history if browser storage is unavailable.
+        }
+    }, [history]);
 
     const active = announcements.filter(announcement => Date.parse(announcement.endsAt) > now);
     const nextExpiry = Math.min(...active.map(announcement => Date.parse(announcement.endsAt)));
@@ -88,6 +131,7 @@ export function useServiceAnnouncements() {
 
     return {
         active,
+        history,
         nextPopup: active.find(announcement => !hiddenIds.has(announcement.id) && !closedIds.has(announcement.id)),
         close,
     };

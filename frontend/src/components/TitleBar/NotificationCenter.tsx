@@ -134,7 +134,7 @@ export default function NotificationCenter({open, onOpenChange}: NotificationCen
     const [selectedRelease, setSelectedRelease] = useState<NotificationItem | null>(null);
     const serviceAnnouncements = useServiceAnnouncements();
     const [selectedAnnouncementId, setSelectedAnnouncementId] = useState<string | null>(null);
-    const selectedAnnouncement = serviceAnnouncements.active.find(item => item.id === selectedAnnouncementId)
+    const selectedAnnouncement = serviceAnnouncements.history.find(item => item.id === selectedAnnouncementId)
         ?? (!open && !selectedRelease ? serviceAnnouncements.nextPopup : undefined);
     const [popoverPosition, setPopoverPosition] = useState({top: 0, right: VIEWPORT_MARGIN, maxHeight: MAX_POPOVER_HEIGHT});
     const loadingRef = useRef(false);
@@ -336,27 +336,38 @@ export default function NotificationCenter({open, onOpenChange}: NotificationCen
         return () => window.removeEventListener('keydown', closeOnEscape, true);
     }, [open, onOpenChange]);
 
+    const timeline = [
+        ...serviceAnnouncements.history.map(announcement => ({
+            announcement,
+            timestamp: announcement.receivedAt,
+        })),
+        ...items.map(item => ({item, timestamp: Date.parse(item.created_at)})),
+    ].sort((left, right) => (right.timestamp || 0) - (left.timestamp || 0));
+
     const popover = <div className="notification-center-popover" ref={popoverRef} style={popoverPosition}>
             <header>{t('notificationCenter.title')}</header>
             <div className="notification-center-list" ref={listRef} onScroll={event => {
                 const target = event.currentTarget;
                 if (target.scrollHeight - target.scrollTop - target.clientHeight < 48 && items.length < total) void load(items.length);
             }}>
-                {serviceAnnouncements.active.map(announcement => (
-                    <button key={announcement.id} type="button" className="notification-center-item"
+                {!timeline.length && !loading && <p>{t('notificationCenter.empty')}</p>}
+                {timeline.map(entry => {
+                    if ('announcement' in entry) {
+                        const {announcement, timestamp} = entry;
+                        return <button key={`announcement:${announcement.id}`} type="button" className="notification-center-item"
                             onClick={() => {
                                 setSelectedAnnouncementId(announcement.id);
                                 onOpenChange(false);
                             }}>
-                        <span className="notification-center-item-icon"><Megaphone size={16} aria-hidden="true"/></span>
-                        <span className="notification-center-item-content">
-                            <strong>{announcement.title}</strong>
-                            <small>{t('serviceAnnouncements.title')}</small>
-                        </span>
-                    </button>
-                ))}
-                {!serviceAnnouncements.active.length && !items.length && !loading && <p>{t('notificationCenter.empty')}</p>}
-                {items.map(item => {
+                            <span className="notification-center-item-icon"><Megaphone size={16} aria-hidden="true"/></span>
+                            <span className="notification-center-item-content">
+                                <strong>{announcement.title}</strong>
+                                <span>{t('serviceAnnouncements.title')}</span>
+                                {Number.isFinite(timestamp) && <small>{formatNotificationDate(new Date(timestamp).toISOString(), i18n.language)}</small>}
+                            </span>
+                        </button>;
+                    }
+                    const {item} = entry;
                     const localizedItem = localizeNotification(item, i18n.language);
                     const provider = item.type === 'google_mail' || item.type === 'google_calendar'
                         ? 'google'
@@ -399,10 +410,10 @@ export default function NotificationCenter({open, onOpenChange}: NotificationCen
                 serviceAnnouncements.close(selectedAnnouncement.id, false);
                 setSelectedAnnouncementId(null);
             }}
-            onHide={() => {
+            onHide={serviceAnnouncements.active.some(item => item.id === selectedAnnouncement.id) ? () => {
                 serviceAnnouncements.close(selectedAnnouncement.id, true);
                 setSelectedAnnouncementId(null);
-            }}/>}
+            } : undefined}/>}
         {selectedRelease && (() => {
             const localizedRelease = localizeNotification(selectedRelease, i18n.language);
             return <ProductReleaseModal
