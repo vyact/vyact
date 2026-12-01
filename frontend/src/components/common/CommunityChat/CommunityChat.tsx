@@ -89,7 +89,8 @@ const TRANSLATION_PREFERENCES_URL = '/api/community/translation-preferences';
 const TRANSLATION_PREFERENCES_UPDATED = 'vyact:community-translation-preferences-updated';
 let translationPreferenceWrites: Promise<unknown> = Promise.resolve();
 
-function CommunityChatFrame({entry = 'main', title, unavailableMessage, loadingIndicator, stockPicker, captureChart, chartAttachmentKind = 'chart', captureMarketSummary, onMarketSummaryAttachmentChange, onOpenStockList, stockListShares}: {
+function CommunityChatFrame({onConnectionLost, entry = 'main', title, unavailableMessage, loadingIndicator, stockPicker, captureChart, chartAttachmentKind = 'chart', captureMarketSummary, onMarketSummaryAttachmentChange, onOpenStockList, stockListShares}: {
+    onConnectionLost: () => void;
     entry?: CommunityChatEntry;
     title: string;
     unavailableMessage: string;
@@ -280,6 +281,10 @@ function CommunityChatFrame({entry = 'main', title, unavailableMessage, loadingI
         const onMessage = (event: MessageEvent) => {
             const frame = iframe.current;
             if (!frame || event.origin !== origin || event.source !== frame.contentWindow) return;
+            if (event.data?.type === 'vyact:community-connection-lost') {
+                onConnectionLost();
+                return;
+            }
             if (event.data?.type === 'vyact:community-announcement-editor') {
                 const [port] = event.ports;
                 if (!port) return;
@@ -461,7 +466,7 @@ function CommunityChatFrame({entry = 'main', title, unavailableMessage, loadingI
         observer.observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme', 'style', 'class']});
         syncFrame();
         return () => {window.removeEventListener(TRANSLATION_PREFERENCES_UPDATED, refreshTranslationPreferences); translationSession.abort(); observer.disconnect(); frame?.removeEventListener('load', onFrameLoad); window.removeEventListener('message', onMessage);};
-    }, [entry, i18n, language, shortcuts, onOpenStockList, closeAnnouncementEditor]);
+    }, [entry, i18n, language, shortcuts, onOpenStockList, closeAnnouncementEditor, onConnectionLost]);
     if (!COMMUNITY_URL) return <p className="community-chat-unavailable">{unavailableMessage}</p>;
     const url = new URL(COMMUNITY_URL);
     url.searchParams.set('embed', 'true');
@@ -532,20 +537,16 @@ function CommunityChatFrame({entry = 'main', title, unavailableMessage, loadingI
     </>;
 }
 
-export default function CommunityChat({visible = true, ...props}: ComponentProps<typeof CommunityChatFrame> & {
+export default function CommunityChat({visible = true, ...props}: Omit<ComponentProps<typeof CommunityChatFrame>, 'onConnectionLost'> & {
     visible?: boolean;
 }) {
-    const maintenance = useCommunityMaintenance(visible);
-    if (maintenance === undefined) {
-        return <div className="community-chat-stage">{props.loadingIndicator}</div>;
-    }
-
+    const {maintenance, check} = useCommunityMaintenance(visible);
     if (maintenance) {
         return <div className="community-chat-stage">
-            <iframe className="community-chat-frame" src={maintenance} title={props.title} sandbox=""
+            <iframe className="community-chat-frame" srcDoc={maintenance} title={props.title} sandbox=""
                 referrerPolicy="no-referrer"/>
         </div>;
     }
 
-    return <CommunityChatFrame {...props}/>;
+    return <CommunityChatFrame {...props} onConnectionLost={check}/>;
 }

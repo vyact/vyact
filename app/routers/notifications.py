@@ -2,6 +2,7 @@ import httpx
 
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
+from fastapi import Response
 from pydantic import BaseModel
 from services.community_api import COMMUNITY_API_BASE_URL
 from services.notifications import (
@@ -82,3 +83,23 @@ async def get_service_announcements():
             return response.json()
     except (httpx.HTTPError, ValueError) as exc:
         raise HTTPException(status_code=502, detail="Community announcements unavailable") from exc
+
+
+@router.get("/community/maintenance")
+async def get_community_maintenance(response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        async with httpx.AsyncClient(timeout=4) as client:
+            result = await client.get(f"{COMMUNITY_API_BASE_URL}/api/auth/providers")
+    except httpx.RequestError as exc:
+        raise HTTPException(status_code=502, detail="Community API unavailable") from exc
+
+    if result.status_code == 200:
+        return {"active": False}
+    if (
+        result.status_code == 503
+        and result.headers.get("content-type", "").split(";")[0].strip() == "text/html"
+        and '<meta name="vyact-maintenance">' in result.text
+    ):
+        return {"active": True, "html": result.text}
+    raise HTTPException(status_code=502, detail="Community API unavailable")

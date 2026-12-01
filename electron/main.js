@@ -744,7 +744,7 @@ async function prepareAndStartServer() {
     };
 
     if (DEV_RENDERER_URL && !env.VYACT_COMMUNITY_API_BASE_URL) {
-        env.VYACT_COMMUNITY_API_BASE_URL = "http://localhost:8080";
+        env.VYACT_COMMUNITY_API_BASE_URL = "http://localhost:5175";
     }
 
     const finalPython = fs.existsSync(python) ? python : resolvePython();
