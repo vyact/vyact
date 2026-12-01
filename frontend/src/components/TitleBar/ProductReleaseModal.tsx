@@ -1,4 +1,4 @@
-import {ArrowUpRight, Sparkles, X} from 'lucide-react';
+import {ArrowUpRight, Megaphone, Sparkles, X} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import ModalOverlay from '../common/ModalOverlay/ModalOverlay';
 import './ProductReleaseModal.css';
@@ -38,13 +38,14 @@ export default function ProductReleaseModal({
     onHide,
 }: ProductReleaseModalProps) {
     const {t} = useTranslation('main');
+    const Icon = eyebrow ? Megaphone : Sparkles;
 
     return (
         <ModalOverlay className="product-release-overlay" onClose={onClose} closeOnBackdrop blur={5}>
-            <article className="product-release-modal" aria-labelledby="product-release-title">
+            <article className={`product-release-modal${eyebrow ? ' service-announcement-modal' : ''}`} aria-labelledby="product-release-title">
                 <div className="product-release-hero">
                     <div className={`product-release-icon${important ? ' important' : ''}`}>
-                        <Sparkles size={28} strokeWidth={1.8} aria-hidden="true"/>
+                        <Icon size={28} strokeWidth={1.8} aria-hidden="true"/>
                     </div>
                     <button className="product-release-close" type="button" onClick={onClose}
                             aria-label={eyebrow ? t('common:close') : t('productReleaseModal.close')}>

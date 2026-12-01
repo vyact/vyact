@@ -183,3 +183,66 @@
     .product-release-footer { flex-direction: column-reverse; }
     .product-release-footer button { width: 100%; }
 }
+
+.service-announcement-modal {
+    display: flex;
+    flex-direction: column;
+}
+
+.service-announcement-modal .product-release-hero {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    justify-content: stretch;
+    gap: 10px;
+    min-height: 0;
+    flex-shrink: 0;
+    padding: 16px 22px 14px;
+}
+
+.service-announcement-modal .product-release-icon,
+.service-announcement-modal .product-release-eyebrow {
+    position: relative;
+    inset: auto;
+}
+
+.service-announcement-modal .product-release-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+}
+
+.service-announcement-modal .product-release-icon svg {
+    width: 17px;
+    height: 17px;
+}
+
+.service-announcement-modal .product-release-eyebrow {
+    padding: 0;
+    border: 0;
+    background: none;
+}
+
+.service-announcement-modal .product-release-close {
+    top: 12px;
+    right: 12px;
+}
+
+.service-announcement-modal .product-release-hero h2 {
+    grid-column: 1 / -1;
+    max-width: none;
+    font-size: clamp(19px, 4vw, 24px);
+    overflow-wrap: anywhere;
+}
+
+.service-announcement-modal .product-release-body {
+    max-height: none;
+    min-height: 0;
+    padding: 16px 22px;
+}
+
+.service-announcement-modal .product-release-footer {
+    flex-shrink: 0;
+    margin-top: 14px;
+    padding-top: 12px;
+}

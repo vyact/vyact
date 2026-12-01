@@ -1,5 +1,5 @@
 import {microsoftRequest, OPEN_MICROSOFT_WORKSPACE} from '../../services/microsoftWorkspace';
-import {Bell, CalendarDays, CheckCircle2, FileText, Info, Mail, Sparkles, TriangleAlert} from 'lucide-react';
+import {Bell, CalendarDays, CheckCircle2, FileText, Info, Mail, Megaphone, Sparkles, TriangleAlert} from 'lucide-react';
 import {useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 import {useTranslation} from 'react-i18next';
@@ -348,7 +348,7 @@ export default function NotificationCenter({open, onOpenChange}: NotificationCen
                                 setSelectedAnnouncementId(announcement.id);
                                 onOpenChange(false);
                             }}>
-                        <span className="notification-center-item-icon"><Info size={16}/></span>
+                        <span className="notification-center-item-icon"><Megaphone size={16} aria-hidden="true"/></span>
                         <span className="notification-center-item-content">
                             <strong>{announcement.title}</strong>
                             <small>{t('serviceAnnouncements.title')}</small>
