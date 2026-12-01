@@ -9,6 +9,8 @@ interface ProductReleaseModalProps {
     url?: string;
     important?: boolean;
     onClose: () => void;
+    eyebrow?: string;
+    onHide?: () => void;
 }
 
 function openReleaseUrl(url: string): void {
@@ -32,6 +34,8 @@ export default function ProductReleaseModal({
     url,
     important = false,
     onClose,
+    eyebrow,
+    onHide,
 }: ProductReleaseModalProps) {
     const {t} = useTranslation('main');
 
@@ -43,10 +47,10 @@ export default function ProductReleaseModal({
                         <Sparkles size={28} strokeWidth={1.8} aria-hidden="true"/>
                     </div>
                     <button className="product-release-close" type="button" onClick={onClose}
-                            aria-label={t('productReleaseModal.close')}>
+                            aria-label={eyebrow ? t('common:close') : t('productReleaseModal.close')}>
                         <X size={19} aria-hidden="true"/>
                     </button>
-                    <span className="product-release-eyebrow">{t('productReleaseModal.eyebrow')}</span>
+                    <span className="product-release-eyebrow">{eyebrow ?? t('productReleaseModal.eyebrow')}</span>
                     <h2 id="product-release-title">{title}</h2>
                 </div>
 
@@ -56,6 +60,9 @@ export default function ProductReleaseModal({
                         <button className="product-release-dismiss" type="button" onClick={onClose}>
                             {t('productReleaseModal.confirm')}
                         </button>
+                        {onHide && <button className="product-release-dismiss" type="button" onClick={onHide}>
+                            {t('serviceAnnouncements.hide')}
+                        </button>}
                         {url && <button className="product-release-link" type="button"
                             onClick={() => openReleaseUrl(url)}>
                             {t('productReleaseModal.viewDetails')}

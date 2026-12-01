@@ -1,6 +1,9 @@
-from fastapi import APIRouter
+import httpx
+
+from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
+from services.community_api import COMMUNITY_API_BASE_URL
 from services.notifications import (
     create_notification,
     list_notifications,
@@ -68,3 +71,14 @@ async def add_notification(request: NotificationCreateRequest):
 async def read_all_notifications():
     await mark_all_notifications_read()
     return {"ok": True}
+
+
+@router.get("/service-announcements")
+async def get_service_announcements():
+    try:
+        async with httpx.AsyncClient(timeout=5) as client:
+            response = await client.get(f"{COMMUNITY_API_BASE_URL}/api/vyact/announcements")
+            response.raise_for_status()
+            return response.json()
+    except (httpx.HTTPError, ValueError) as exc:
+        raise HTTPException(status_code=502, detail="Community announcements unavailable") from exc

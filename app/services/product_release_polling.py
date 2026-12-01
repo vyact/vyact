@@ -1,11 +1,11 @@
 """Periodically import Vyact product releases from the Vyact Community API."""
 import asyncio
 from datetime import datetime, timedelta, timezone
-import os
 
 import httpx
 
 from logger import get_logger
+from services.community_api import COMMUNITY_API_BASE_URL
 from services.db import RUNTIME_STATE_INDEX, get_es
 from services.notifications import create_notification
 
@@ -15,10 +15,7 @@ PRODUCT_RELEASE_POLL_STATE_ID = "product_release_poll_state"
 PRODUCT_RELEASE_POLL_INTERVAL = timedelta(hours=24)
 PRODUCT_RELEASE_SCHEDULER_INTERVAL_SECONDS = 60 * 60
 PRODUCT_RELEASE_REQUEST_TIMEOUT_SECONDS = 10
-PRODUCT_RELEASE_API_URL = (
-    f"{os.getenv('VYACT_COMMUNITY_API_BASE_URL', 'https://api.vyact.vyvow.com').rstrip('/')}"
-    "/api/vyact/releases"
-)
+PRODUCT_RELEASE_API_URL = f"{COMMUNITY_API_BASE_URL}/api/vyact/releases"
 PRODUCT_RELEASE_NOTIFICATION_TYPE = "product_release"
 PRODUCT_RELEASE_PLATFORM = "desktop"
 PRODUCT_RELEASE_FALLBACK_LANGUAGES = ("en", "ko")

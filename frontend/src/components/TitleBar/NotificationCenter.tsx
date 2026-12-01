@@ -8,6 +8,7 @@ import {getConfiguredGoogleWorkspaceAccountIds, refreshGoogleWorkspaceStatus} fr
 import {playNotificationSound} from '../../utils/notificationSound';
 import {toast} from '../common/ToastNotifications/ToastNotifications';
 import ProductReleaseModal from './ProductReleaseModal';
+import {useServiceAnnouncements} from './useServiceAnnouncements';
 import './NotificationCenter.css';
 
 type NotificationItem = {
@@ -131,6 +132,10 @@ export default function NotificationCenter({open, onOpenChange}: NotificationCen
     const [unread, setUnread] = useState(0);
     const [loading, setLoading] = useState(false);
     const [selectedRelease, setSelectedRelease] = useState<NotificationItem | null>(null);
+    const serviceAnnouncements = useServiceAnnouncements();
+    const [selectedAnnouncementId, setSelectedAnnouncementId] = useState<string | null>(null);
+    const selectedAnnouncement = serviceAnnouncements.active.find(item => item.id === selectedAnnouncementId)
+        ?? (!open && !selectedRelease ? serviceAnnouncements.nextPopup : undefined);
     const [popoverPosition, setPopoverPosition] = useState({top: 0, right: VIEWPORT_MARGIN, maxHeight: MAX_POPOVER_HEIGHT});
     const loadingRef = useRef(false);
     const pendingRefreshRef = useRef(false);
@@ -337,7 +342,20 @@ export default function NotificationCenter({open, onOpenChange}: NotificationCen
                 const target = event.currentTarget;
                 if (target.scrollHeight - target.scrollTop - target.clientHeight < 48 && items.length < total) void load(items.length);
             }}>
-                {!items.length && !loading && <p>{t('notificationCenter.empty')}</p>}
+                {serviceAnnouncements.active.map(announcement => (
+                    <button key={announcement.id} type="button" className="notification-center-item"
+                            onClick={() => {
+                                setSelectedAnnouncementId(announcement.id);
+                                onOpenChange(false);
+                            }}>
+                        <span className="notification-center-item-icon"><Info size={16}/></span>
+                        <span className="notification-center-item-content">
+                            <strong>{announcement.title}</strong>
+                            <small>{t('serviceAnnouncements.title')}</small>
+                        </span>
+                    </button>
+                ))}
+                {!serviceAnnouncements.active.length && !items.length && !loading && <p>{t('notificationCenter.empty')}</p>}
                 {items.map(item => {
                     const localizedItem = localizeNotification(item, i18n.language);
                     const provider = item.type === 'google_mail' || item.type === 'google_calendar'
@@ -372,6 +390,19 @@ export default function NotificationCenter({open, onOpenChange}: NotificationCen
             </button>
         </div>
         {open && createPortal(popover, document.body)}
+        {selectedAnnouncement && <ProductReleaseModal
+            key={selectedAnnouncement.id}
+            eyebrow={t('serviceAnnouncements.title')}
+            title={selectedAnnouncement.title}
+            message={selectedAnnouncement.body}
+            onClose={() => {
+                serviceAnnouncements.close(selectedAnnouncement.id, false);
+                setSelectedAnnouncementId(null);
+            }}
+            onHide={() => {
+                serviceAnnouncements.close(selectedAnnouncement.id, true);
+                setSelectedAnnouncementId(null);
+            }}/>}
         {selectedRelease && (() => {
             const localizedRelease = localizeNotification(selectedRelease, i18n.language);
             return <ProductReleaseModal

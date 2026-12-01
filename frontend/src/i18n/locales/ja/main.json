@@ -723,6 +723,10 @@
     "googleAccountUnavailableTitle": "Google アカウントを開けません",
     "googleAccountUnavailableMessage": "この通知のアカウントは削除されたか、接続が解除されています。"
   },
+  "serviceAnnouncements": {
+    "title": "サービスのお知らせ",
+    "hide": "今後表示しない"
+  },
   "productReleaseModal": {
     "eyebrow": "Vyact の新着情報",
     "close": "新着情報を閉じる",

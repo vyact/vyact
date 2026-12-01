@@ -722,6 +722,10 @@
     "googleAccountUnavailableTitle": "Cuenta de Google no disponible",
     "googleAccountUnavailableMessage": "La cuenta de esta notificación se eliminó o se desconectó."
   },
+  "serviceAnnouncements": {
+    "title": "Anuncios del servicio",
+    "hide": "No volver a mostrar"
+  },
   "productReleaseModal": {
     "eyebrow": "Novedades de Vyact",
     "close": "Cerrar novedades",

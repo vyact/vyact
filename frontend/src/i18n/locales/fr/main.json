@@ -723,6 +723,10 @@
     "googleAccountUnavailableTitle": "Compte Google indisponible",
     "googleAccountUnavailableMessage": "Le compte associé à cette notification a été supprimé ou déconnecté."
   },
+  "serviceAnnouncements": {
+    "title": "Annonces du service",
+    "hide": "Ne plus afficher"
+  },
   "productReleaseModal": {
     "eyebrow": "Nouveautés de Vyact",
     "close": "Fermer les nouveautés",

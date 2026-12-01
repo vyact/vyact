@@ -448,6 +448,7 @@ export default function CommunityChat({entry = 'main', title, unavailableMessage
     const url = new URL(COMMUNITY_URL);
     url.searchParams.set('embed', 'true');
     url.searchParams.set('hostYouTube', 'true');
+    if (window.ragAPI || import.meta.env.DEV) url.searchParams.set('hostLinkPreviews', 'true');
     url.searchParams.set('entry', entry);
     url.searchParams.set('theme', initialTheme);
     if (initialLanguage) url.searchParams.set('lang', initialLanguage);

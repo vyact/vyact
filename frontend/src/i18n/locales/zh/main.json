@@ -723,6 +723,10 @@
     "googleAccountUnavailableTitle": "无法打开 Google 账号",
     "googleAccountUnavailableMessage": "此通知对应的账号已被移除或断开连接。"
   },
+  "serviceAnnouncements": {
+    "title": "服务公告",
+    "hide": "不再显示"
+  },
   "productReleaseModal": {
     "eyebrow": "Vyact 最新动态",
     "close": "关闭最新动态",

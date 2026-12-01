@@ -722,6 +722,10 @@
     "googleAccountUnavailableTitle": "Google account unavailable",
     "googleAccountUnavailableMessage": "The account for this notification was removed or disconnected."
   },
+  "serviceAnnouncements": {
+    "title": "Service announcements",
+    "hide": "Don’t show again"
+  },
   "productReleaseModal": {
     "eyebrow": "What's new in Vyact",
     "close": "Close announcement",

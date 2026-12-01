@@ -723,6 +723,10 @@
     "googleAccountUnavailableTitle": "ไม่สามารถเปิดบัญชี Google ได้",
     "googleAccountUnavailableMessage": "บัญชีของการแจ้งเตือนนี้ถูกลบหรือตัดการเชื่อมต่อแล้ว"
   },
+  "serviceAnnouncements": {
+    "title": "ประกาศบริการ",
+    "hide": "ไม่ต้องแสดงอีก"
+  },
   "productReleaseModal": {
     "eyebrow": "มีอะไรใหม่ใน Vyact",
     "close": "ปิดข่าวสารใหม่",
