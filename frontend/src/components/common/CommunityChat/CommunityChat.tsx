@@ -5,10 +5,11 @@ import ModalCloseButton from '../ModalOverlay/ModalCloseButton';
 import {Play} from 'lucide-react';
 import {getTopmostModalOverlay} from '../ModalOverlay/modalStack';
 import ImageViewer from '../../ImageViewer/ImageViewer';
-import {useCallback, useEffect, useRef, useState, type ReactNode} from 'react';
+import {useCallback, useEffect, useRef, useState, type ComponentProps, type ReactNode} from 'react';
 import {useTranslation} from 'react-i18next';
 import {SUPPORTED_LANGUAGES} from '../../../i18n/languages';
 import './CommunityChat.css';
+import {useCommunityMaintenance} from './useCommunityMaintenance';
 import {createRoomStockNameResolver} from './resolveRoomStockNames';
 import CommunityAnnouncementEditor, {readAnnouncementEditorRequest, type AnnouncementEditorRequest} from './CommunityAnnouncementEditor';
 import CommunityAvatarMenu from './CommunityAvatarMenu';
@@ -88,7 +89,7 @@ const TRANSLATION_PREFERENCES_URL = '/api/community/translation-preferences';
 const TRANSLATION_PREFERENCES_UPDATED = 'vyact:community-translation-preferences-updated';
 let translationPreferenceWrites: Promise<unknown> = Promise.resolve();
 
-export default function CommunityChat({entry = 'main', title, unavailableMessage, loadingIndicator, stockPicker, captureChart, chartAttachmentKind = 'chart', captureMarketSummary, onMarketSummaryAttachmentChange, onOpenStockList, stockListShares}: {
+function CommunityChatFrame({entry = 'main', title, unavailableMessage, loadingIndicator, stockPicker, captureChart, chartAttachmentKind = 'chart', captureMarketSummary, onMarketSummaryAttachmentChange, onOpenStockList, stockListShares}: {
     entry?: CommunityChatEntry;
     title: string;
     unavailableMessage: string;
@@ -529,4 +530,22 @@ export default function CommunityChat({entry = 'main', title, unavailableMessage
                 : loadingIndicator)}
         </div>
     </>;
+}
+
+export default function CommunityChat({visible = true, ...props}: ComponentProps<typeof CommunityChatFrame> & {
+    visible?: boolean;
+}) {
+    const maintenance = useCommunityMaintenance(visible);
+    if (maintenance === undefined) {
+        return <div className="community-chat-stage">{props.loadingIndicator}</div>;
+    }
+
+    if (maintenance) {
+        return <div className="community-chat-stage">
+            <iframe className="community-chat-frame" src={maintenance} title={props.title} sandbox=""
+                referrerPolicy="no-referrer"/>
+        </div>;
+    }
+
+    return <CommunityChatFrame {...props}/>;
 }

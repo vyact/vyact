@@ -105,7 +105,7 @@ export default function StockDiscussionPanel({market, directory, captureChart, c
                     },
                 })}
             </div>
-            {chatLoaded && <div className="stock-community-tab-content stock-community-chat-content" hidden={activeTab !== 'chat'}><CommunityChat entry="stock-analysis"
+            {chatLoaded && <div className="stock-community-tab-content stock-community-chat-content" hidden={activeTab !== 'chat'}><CommunityChat entry="stock-analysis" visible={activeTab === 'chat' && !layout.collapsed}
                 captureChart={captureChart || captureMap ? captureChatChart : undefined}
                 captureMarketSummary={captureMarketSummary}
                 onOpenStockList={onOpenStockList}

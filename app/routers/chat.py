@@ -16,6 +16,7 @@ from urllib.parse import parse_qsl, urlencode, urlparse
 from typing import Literal
 
 import json
+import httpx
 from elasticsearch import NotFoundError
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import StreamingResponse
@@ -1465,6 +1466,27 @@ class TranslateRequest(BaseModel):
     save_history: bool = False
     conv_id: str = ""
     history_label: str = ""  # 히스토리에 표시할 user 메시지 (없으면 자동 생성)
+
+
+COMMUNITY_MAINTENANCE_URL = "https://media.vyact.vyvow.com/maintenance/maintenance.html"
+COMMUNITY_MAINTENANCE_TIMEOUT = 4
+
+
+@router.get("/community/maintenance")
+async def get_community_maintenance(response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    try:
+        async with httpx.AsyncClient(timeout=COMMUNITY_MAINTENANCE_TIMEOUT) as client:
+            result = await client.head(COMMUNITY_MAINTENANCE_URL)
+    except httpx.RequestError as exc:
+        raise HTTPException(status_code=502, detail="Community maintenance status unavailable") from exc
+
+    if result.status_code == 200 and result.headers.get("content-type", "").split(";")[0] == "text/html":
+        return {"active": True, "url": COMMUNITY_MAINTENANCE_URL}
+    # A private S3 origin also returns 403 for missing objects without ListBucket.
+    if result.status_code in (403, 404):
+        return {"active": False}
+    raise HTTPException(status_code=502, detail="Community maintenance status unavailable")
 
 
 COMMUNITY_TRANSLATION_SETTINGS_KEY = "community_translation_preferences"
