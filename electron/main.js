@@ -743,6 +743,10 @@ async function prepareAndStartServer() {
         VYACT_BROWSER_CONTROL_TOKEN: BROWSER_CONTROL_TOKEN,
     };
 
+    if (DEV_RENDERER_URL && !env.VYACT_COMMUNITY_API_BASE_URL) {
+        env.VYACT_COMMUNITY_API_BASE_URL = "http://localhost:8080";
+    }
+
     const finalPython = fs.existsSync(python) ? python : resolvePython();
     if (!finalPython) throw new Error("Bundled Python 3.12 runtime is missing");
     log(`Starting server: ${finalPython}`);

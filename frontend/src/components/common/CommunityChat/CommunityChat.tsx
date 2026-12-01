@@ -10,6 +10,7 @@ import {useTranslation} from 'react-i18next';
 import {SUPPORTED_LANGUAGES} from '../../../i18n/languages';
 import './CommunityChat.css';
 import {createRoomStockNameResolver} from './resolveRoomStockNames';
+import CommunityAnnouncementEditor, {readAnnouncementEditorRequest, type AnnouncementEditorRequest} from './CommunityAnnouncementEditor';
 import CommunityAvatarMenu from './CommunityAvatarMenu';
 import {readStockChatScope, saveStockChatScope, STOCK_SYMBOL, type StockChatScope} from './stockChatScope';
 import {STOCK_ANALYSIS_SHORTCUT_KEY, STOCK_MARKETS} from '../../../services/stockAnalysis';
@@ -109,6 +110,8 @@ export default function CommunityChat({entry = 'main', title, unavailableMessage
     const [frameTimedOut, setFrameTimedOut] = useState(false);
     const [picker, setPicker] = useState({visible: false, enabled: false});
     const [account, setAccount] = useState<{nickname: string; nicknameEditLabel?: string; avatarSrc?: string; avatarEditLabel?: string; adminLabel?: string; logoutLabel: string; withdrawLabel?: string} | null>(null);
+    const [announcementEditor, setAnnouncementEditor] = useState<AnnouncementEditorRequest | null>(null);
+    const closeAnnouncementEditor = useCallback(() => setAnnouncementEditor(null), []);
     const iframe = useRef<HTMLIFrameElement>(null);
     const [marketSummaryStatus, setMarketSummaryStatus] = useState<{full: boolean; capturing: boolean; sending: boolean; supportsTarget: boolean; supportsNews: boolean; newsFull: boolean; attachedNewsUrls: ReadonlySet<string>}>();
     const marketSummaryCapture = useRef(captureMarketSummary);
@@ -229,6 +232,7 @@ export default function CommunityChat({entry = 'main', title, unavailableMessage
             }
         };
         const onFrameLoad = () => {
+            closeAnnouncementEditor();
             setYouTubeVideoId(undefined);
             setMarketSummaryStatus(undefined);
             restoredStockScope.current = false;
@@ -275,6 +279,19 @@ export default function CommunityChat({entry = 'main', title, unavailableMessage
         const onMessage = (event: MessageEvent) => {
             const frame = iframe.current;
             if (!frame || event.origin !== origin || event.source !== frame.contentWindow) return;
+            if (event.data?.type === 'vyact:community-announcement-editor') {
+                const [port] = event.ports;
+                if (!port) return;
+                const request = readAnnouncementEditorRequest(event.data, port);
+                if (entry === 'stock-analysis' && request
+                    && frame.getClientRects().length && !frame.closest('[hidden], [inert]')) {
+                    setAnnouncementEditor(request);
+                } else {
+                    port.postMessage({type: 'cancel'});
+                    port.close();
+                }
+                return;
+            }
             if (event.data?.type === 'vyact:community-youtube-open') {
                 const {videoId} = event.data;
                 if (typeof videoId === 'string' && YOUTUBE_VIDEO_ID.test(videoId)
@@ -443,11 +460,15 @@ export default function CommunityChat({entry = 'main', title, unavailableMessage
         observer.observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme', 'style', 'class']});
         syncFrame();
         return () => {window.removeEventListener(TRANSLATION_PREFERENCES_UPDATED, refreshTranslationPreferences); translationSession.abort(); observer.disconnect(); frame?.removeEventListener('load', onFrameLoad); window.removeEventListener('message', onMessage);};
-    }, [entry, i18n, language, shortcuts, onOpenStockList]);
+    }, [entry, i18n, language, shortcuts, onOpenStockList, closeAnnouncementEditor]);
     if (!COMMUNITY_URL) return <p className="community-chat-unavailable">{unavailableMessage}</p>;
     const url = new URL(COMMUNITY_URL);
     url.searchParams.set('embed', 'true');
     url.searchParams.set('hostYouTube', 'true');
+    if (entry === 'stock-analysis') {
+        url.searchParams.set('hostAnnouncementEditor', 'true');
+        url.searchParams.set('hostAnnouncementDetails', 'true');
+    }
     if (window.ragAPI || import.meta.env.DEV) url.searchParams.set('hostLinkPreviews', 'true');
     url.searchParams.set('entry', entry);
     url.searchParams.set('theme', initialTheme);
@@ -479,6 +500,7 @@ export default function CommunityChat({entry = 'main', title, unavailableMessage
         onLogout={() => iframe.current?.contentWindow?.postMessage({type: 'vyact:community-logout'}, url.origin)}/>;
     const waitingForFrame = hasLoadingIndicator && !frameReady;
     return <>
+        {announcementEditor && <CommunityAnnouncementEditor request={announcementEditor} onClose={closeAnnouncementEditor}/>}
         {youtubeVideoId && <ModalOverlay onClose={closeYouTubeVideo} captureEscape
             aria-label={playYouTubeLabel}>
             <div className="community-youtube-modal">

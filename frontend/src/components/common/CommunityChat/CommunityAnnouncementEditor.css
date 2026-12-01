@@ -1,0 +1,147 @@
+.community-announcement-editor {
+    box-sizing: border-box;
+    width: min(680px, calc(100vw - 32px));
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    padding: clamp(16px, 4vw, 28px);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow-lg);
+}
+
+.community-announcement-editor header,
+.community-announcement-editor footer {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.community-announcement-editor header {
+    justify-content: space-between;
+    margin-bottom: 20px;
+}
+
+.community-announcement-editor h2 {
+    margin: 0;
+    font-size: 1.2rem;
+}
+
+.community-announcement-editor form,
+.community-announcement-editor label {
+    display: grid;
+    gap: 8px;
+}
+
+.community-announcement-editor form {
+    gap: 16px;
+}
+
+.community-announcement-editor input,
+.community-announcement-editor textarea {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface2);
+    color: inherit;
+    font: inherit;
+}
+
+.community-announcement-editor textarea {
+    resize: vertical;
+}
+
+.community-announcement-editor input:focus,
+.community-announcement-editor textarea:focus {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+.community-announcement-dates {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+    gap: 12px;
+}
+
+.community-announcement-editor small {
+    color: var(--text-secondary);
+}
+
+.community-announcement-error {
+    margin: 0;
+    color: var(--danger);
+}
+
+.community-announcement-editor footer {
+    justify-content: flex-end;
+}
+
+.community-announcement-editor footer button {
+    padding: 9px 15px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface2);
+    color: var(--text);
+    font: inherit;
+    cursor: pointer;
+}
+
+.community-announcement-editor footer :is(button[type='submit'], .community-announcement-primary) {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+}
+
+.community-announcement-editor footer :is(button[type='submit'], .community-announcement-primary):hover:not(:disabled) {
+    background: var(--button-primary-hover);
+}
+
+.community-announcement-editor footer button:disabled {
+    cursor: default;
+    opacity: 0.55;
+}
+
+.community-announcement-dates fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.community-announcement-dates legend {
+    padding: 0;
+    margin-bottom: 8px;
+}
+
+.community-announcement-date-fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+    gap: 8px;
+}
+
+.community-announcement-editor h2,
+.community-announcement-body {
+    overflow-wrap: anywhere;
+}
+
+.community-announcement-body {
+    margin: 0;
+    line-height: 1.65;
+    white-space: pre-wrap;
+}
+
+.community-announcement-details {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px 16px;
+    color: var(--text-secondary);
+    margin: 20px 0;
+}
+
+.community-announcement-details dd {
+    margin: 0;
+}
