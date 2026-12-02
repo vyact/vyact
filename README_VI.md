@@ -5,9 +5,9 @@
 
 [English](README.md) · [한국어](README_KO.md) · [简体中文](README_ZH.md) · [日本語](README_JA.md) · [ไทย](README_TH.md) · [Tiếng Việt](README_VI.md)
 
-### Đưa LLM chạy trên máy vào công việc thực tế.
+### AI cục bộ cho công việc hằng ngày, cùng công cụ phân tích chứng khoán và trò chuyện cộng đồng.
 
-Vyact đưa AI cục bộ vào công việc hằng ngày. Hỏi về tài liệu, trả lời email, làm việc với mã nguồn và đọc, viết hoặc học trong Chrome—tất cả kết nối với một không gian làm việc trên máy tính và mô hình bạn chọn.
+Vyact đưa AI cục bộ vào công việc hằng ngày. Hỏi về tài liệu, trả lời email, làm việc với mã nguồn và đọc, viết hoặc học trong Chrome—tất cả kết nối với một không gian làm việc trên máy tính và mô hình bạn chọn. Trong cùng một ứng dụng, bạn có thể theo dõi thị trường chứng khoán và trao đổi với các nhà đầu tư khác ngay bên cạnh biểu đồ.
 
 **Apple Silicon Mac · Windows · Linux x64**
 
@@ -19,10 +19,27 @@ Mã nguồn mở. Chạy mô hình trên máy tính của bạn, với tùy ch�
 [![Chrome Extension](https://img.shields.io/badge/browser-Chrome%20Extension-4285f4.svg?style=flat-square)](https://chromewebstore.google.com/detail/vyact/opfbakfhoojmdkbbhcglolkpgmenjbib)
 [![Latest release](https://img.shields.io/github/v/release/vyact/vyact?style=flat-square&label=release)](https://github.com/vyact/vyact/releases/latest)
 
-[Bắt đầu](#bắt-đầu-với-một-tài-liệu) · [Quy trình](#một-không-gian-cho-công-việc-hằng-ngày) · [Ứng dụng máy tính](#không-gian-làm-việc-trên-máy-tính) · [Tiện ích Chrome](#vyact-cho-chrome-không-chỉ-là-khung-chat) · [Ủng hộ Vyact](#ủng-hộ-vyact) · [Đóng góp](CONTRIBUTING.md)
+[Bắt đầu](#bắt-đầu-với-một-tài-liệu) · [Quy trình](#một-không-gian-cho-công-việc-hằng-ngày) · [Phân tích chứng khoán và trò chuyện cộng đồng](#phân-tích-chứng-khoán-và-trò-chuyện-cộng-đồng) · [Ứng dụng máy tính](#không-gian-làm-việc-trên-máy-tính) · [Tiện ích Chrome](#vyact-cho-chrome-không-chỉ-là-khung-chat) · [Ủng hộ Vyact](#ủng-hộ-vyact) · [Đóng góp](CONTRIBUTING.md)
 </div>
 
 ---
+
+## Phân tích chứng khoán và trò chuyện cộng đồng
+
+Mở **Menu nhanh → Phân tích chứng khoán**. Nghiên cứu cổ phiếu Hàn Quốc và Mỹ bằng biểu đồ, báo cáo tài chính và bảng phân tích AI.
+
+![Màn hình phân tích chứng khoán của Vyact với các chỉ số chính và bản đồ nhiệt ngành S&P 500](assets/readme/stock-analysis.png)
+
+- Xem bản đồ nhiệt ngành và chỉ số chính, quản lý danh sách theo dõi và nhóm, so sánh mã, sử dụng chỉ báo kỹ thuật và ghi chú biểu đồ theo ngày.
+- Xem báo cáo kết quả kinh doanh, bảng cân đối kế toán và lưu chuyển tiền tệ theo năm hoặc quý trên cùng một màn hình, với định dạng số theo ngôn ngữ và mức thay đổi theo quý, cùng kỳ khi có dữ liệu.
+- Hỏi AI dựa trên giá và khối lượng gần đây, thêm mã tham chiếu và tùy chọn kèm dữ liệu tài chính doanh nghiệp. Dùng công cụ tìm kiếm đã chọn để tra cứu tin mới, theo dõi câu trả lời và hoạt động công cụ theo thời gian thực.
+- Lưu cuộc trò chuyện phân tích theo từng mã, tách khỏi lịch sử chat thông thường, và mở lại bằng nút lịch sử.
+
+Chuyển sang thẻ **Trò chuyện** ở bảng bên phải để tìm phòng công khai theo thị trường và tham gia thảo luận trong khi vẫn xem biểu đồ. Bạn có thể chia sẻ bản đồ ngành, danh sách theo dõi hoặc nhóm cổ phiếu, rồi dùng tính năng dịch để đọc tin nhắn bằng ngôn ngữ khác.
+
+![Phòng trò chuyện thị trường chứng khoán Mỹ bên cạnh biểu đồ S&P 500](assets/readme/stock-community-chat.png)
+
+## Demo quy trình làm việc
 
 [![Xem demo quy trình làm việc](assets/readme/demo-complete-showcase.png)](https://youtu.be/V3NTHU94lP8)
 
@@ -77,7 +94,7 @@ Giữ tài liệu, hội thoại và công cụ trong cùng một nơi. Bắt đ
 | **Mã nguồn và xem xét thay đổi** | Kết nối thư mục dự án để AI tìm và sửa tệp, chạy kiểm tra, xem xét hoặc hoàn tác các chỉnh sửa được theo dõi. |
 | **Chọn mô hình cục bộ** | Tìm mô hình GGUF hoặc MLX cho Apple Silicon, so sánh bộ nhớ ước tính và kiểm tra hiệu năng các cài đặt được hỗ trợ trên máy của bạn. |
 | **Xưởng tiểu thuyết** | Xây dựng bối cảnh, nhân vật và thế giới, viết và chỉnh sửa chương với AI, rồi xuất tác phẩm. |
-| **Phân tích chứng khoán** | Khám phá thị trường Hàn Quốc và Mỹ, so sánh biểu đồ và báo cáo tài chính, nghiên cứu cổ phiếu với AI. |
+| **[Phân tích chứng khoán và trò chuyện cộng đồng](#phân-tích-chứng-khoán-và-trò-chuyện-cộng-đồng)** | Khám phá thị trường Hàn Quốc và Mỹ, so sánh biểu đồ và báo cáo tài chính, nghiên cứu cổ phiếu với AI. Tham gia phòng trò chuyện theo thị trường ngay bên cạnh biểu đồ. |
 
 <details>
 <summary><strong>Xem thêm tính năng trên máy tính</strong></summary>
@@ -106,15 +123,6 @@ Phát triển ý tưởng thành bản thảo từng chương trong không gian 
 - So sánh các đề xuất bối cảnh, tổ chức nhân vật và thế giới trong hồ sơ thiết lập tác phẩm, đồng thời sử dụng tài liệu tham khảo.
 - Viết, viết tiếp và chỉnh sửa chương với AI, giữ riêng hướng dẫn viết và lựa chọn công cụ cho từng tác phẩm.
 - Quản lý tác phẩm và chương trong thư viện, xuất ra PDF hoặc Markdown.
-
-## Phân tích chứng khoán
-
-Nghiên cứu cổ phiếu Hàn Quốc và Mỹ bằng biểu đồ, báo cáo tài chính và bảng phân tích AI.
-
-- Xem bản đồ nhiệt ngành và chỉ số chính, quản lý danh sách theo dõi và nhóm, so sánh mã, sử dụng chỉ báo kỹ thuật và ghi chú biểu đồ theo ngày.
-- Xem báo cáo kết quả kinh doanh, bảng cân đối kế toán và lưu chuyển tiền tệ theo năm hoặc quý trên cùng một màn hình, với định dạng số theo ngôn ngữ và mức thay đổi theo quý, cùng kỳ khi có dữ liệu.
-- Hỏi AI dựa trên giá và khối lượng gần đây, thêm mã tham chiếu và tùy chọn kèm dữ liệu tài chính doanh nghiệp. Dùng công cụ tìm kiếm đã chọn để tra cứu tin mới, theo dõi câu trả lời và hoạt động công cụ theo thời gian thực.
-- Lưu cuộc trò chuyện phân tích theo từng mã, tách khỏi lịch sử chat thông thường, và mở lại bằng nút lịch sử.
 
 ## Vyact cho Chrome: không chỉ là khung chat
 
