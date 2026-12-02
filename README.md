@@ -28,11 +28,11 @@ Open source. Run models on your computer, with optional cloud providers.
 
 Open **Quick menu → Stock Analysis** to follow global indices and explore sector heatmaps, price charts, and company financials. Organize tickers into watchlists and groups, compare instruments, and add technical indicators or notes to a chart. Use **AI analysis** to ask about price and volume, compare instruments, or include available financial statements in your research. Search tools can bring recent news into the analysis, and you can reopen past analyses by instrument. Company financials include annual and quarterly income statements, balance sheets, and cash flow statements, with quarter-over-quarter and year-over-year comparisons where available.
 
-![Vyact Stock Analysis showing global indicators, index cards, and the S&P 500 sector heatmap](assets/readme/stock-analysis.jpg)
+![Vyact Stock Analysis showing global indicators, index cards, and the S&P 500 sector heatmap](assets/readme/stock-analysis.png)
 
 Switch to **Chat** in the right panel to browse public rooms by market and join the discussion while keeping your chart in view. Share a sector map, watchlist, or stock group from the workspace, and use chat translation when reading messages in another language.
 
-![The United States stock market chat room open next to the S&P 500 candlestick chart in Vyact](assets/readme/stock-community-chat.jpg)
+![The United States stock market chat room open next to the S&P 500 candlestick chart in Vyact](assets/readme/stock-community-chat.png)
 
 ## Workflow demo
 
