@@ -5,9 +5,9 @@
 
 [English](README.md) · [한국어](README_KO.md) · [简体中文](README_ZH.md) · [日本語](README_JA.md) · [ไทย](README_TH.md) · [Tiếng Việt](README_VI.md)
 
-### Put your local LLM to work.
+### Local AI for everyday work, with stock analysis and market chat.
 
-Vyact brings local AI into your everyday work. Ask questions about your files, reply to email, work on code, and read, write, or learn in Chrome—all connected to a desktop workspace with the model you choose.
+Vyact brings local AI into your everyday work. Ask questions about your files, reply to email, work on code, and read, write, or learn in Chrome with the model you choose. In the same app, track stocks and talk with other investors in market chat rooms alongside your charts.
 
 **Apple Silicon Mac · Windows · Linux x64**
 
@@ -19,10 +19,22 @@ Open source. Run models on your computer, with optional cloud providers.
   [![Chrome Extension](https://img.shields.io/badge/browser-Chrome%20Extension-4285f4.svg?style=flat-square)](https://chromewebstore.google.com/detail/vyact/opfbakfhoojmdkbbhcglolkpgmenjbib)
   [![Latest release](https://img.shields.io/github/v/release/vyact/vyact?style=flat-square&label=release)](https://github.com/vyact/vyact/releases/latest)
 
-  [Get started](#start-with-one-document) · [Workflows](#one-workspace-for-everyday-work) · [Desktop](#your-desktop-workspace) · [Chrome extension](#more-than-a-chat-sidebar-vyact-for-chrome) · [Support Vyact](#support-vyact) · [Contributing](CONTRIBUTING.md)
+  [Get started](#start-with-one-document) · [Workflows](#one-workspace-for-everyday-work) · [Stocks and community](#stock-analysis-and-community-chat) · [Desktop](#your-desktop-workspace) · [Chrome extension](#more-than-a-chat-sidebar-vyact-for-chrome) · [Support Vyact](#support-vyact) · [Contributing](CONTRIBUTING.md)
 </div>
 
 ---
+
+## Stock analysis and community chat
+
+Open **Quick menu → Stock Analysis** to follow global indices and explore sector heatmaps, price charts, and company financials. Organize tickers into watchlists and groups, compare instruments, and add technical indicators or notes to a chart. Use **AI analysis** to ask about price and volume, compare instruments, or include available financial statements in your research. Search tools can bring recent news into the analysis, and you can reopen past analyses by instrument. Company financials include annual and quarterly income statements, balance sheets, and cash flow statements, with quarter-over-quarter and year-over-year comparisons where available.
+
+![Vyact Stock Analysis showing global indicators, index cards, and the S&P 500 sector heatmap](assets/readme/stock-analysis.jpg)
+
+Switch to **Chat** in the right panel to browse public rooms by market and join the discussion while keeping your chart in view. Share a sector map, watchlist, or stock group from the workspace, and use chat translation when reading messages in another language.
+
+![The United States stock market chat room open next to the S&P 500 candlestick chart in Vyact](assets/readme/stock-community-chat.jpg)
+
+## Workflow demo
 
 [![Watch the workflow demo](assets/readme/demo-complete-showcase.png)](https://youtu.be/V3NTHU94lP8)
 
@@ -77,7 +89,7 @@ Keep your documents, conversations, and tools together. Start with one task, the
 | **Code work and review** | Connect a project folder, search and edit files with AI, run project checks, and review or undo tracked changes. |
 | **Local model selection** | Find GGUF or Apple Silicon MLX models, compare memory estimates, and benchmark supported settings on your computer. |
 | **Novel Studio** | Plan stories, develop characters and worldbuilding, write and revise chapters with AI, and export your work. |
-| **Stock analysis** | Explore Korean and US markets, compare charts and financial statements, and research stocks with AI. |
+| **[Stock analysis and community chat](#stock-analysis-and-community-chat)** | Explore sector maps, compare charts and financial statements, research stocks with AI, and chat in market rooms alongside your chart. |
 
 <details>
 <summary><strong>Explore more desktop features</strong></summary>
@@ -106,15 +118,6 @@ Develop a story from its initial idea to a chapter manuscript in a dedicated wri
 - Explore setting proposals, organize characters and worldbuilding in a story bible, and use reference material to guide your writing.
 - Draft, continue, and revise chapters with AI while keeping writing instructions and tool selections specific to each story.
 - Manage stories and chapters in a library and export your work as PDF or Markdown.
-
-## Stock analysis
-
-Explore Korean and US stocks with charts, financial statements, and an AI research panel.
-
-- Browse sector heatmaps and major indices, organize watchlists and groups, and compare instruments with technical indicators and date-specific chart notes.
-- View annual and quarterly income statements, balance sheets, and cash flow statements together, with localized amounts and available QoQ/YoY comparisons.
-- Ask AI about recent price and volume data, add reference instruments, and optionally include company financials. Selected search tools can research recent news, with streamed answers and tool activity shown in the conversation.
-- Save analysis conversations by instrument and reopen them from the history button, separately from regular chat history.
 
 ## More than a chat sidebar: Vyact for Chrome
 
