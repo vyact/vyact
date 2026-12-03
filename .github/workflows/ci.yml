@@ -99,6 +99,8 @@ jobs:
           retention-days: 1
 
   code-tools-portability:
+    # Ubuntu core checks already run these tests on every push and PR.
+    if: ${{ github.event_name == 'workflow_dispatch' }}
     name: Project file tools (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
