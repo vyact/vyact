@@ -1,4 +1,4 @@
-const {app, BrowserView, BrowserWindow, WebContentsView, desktopCapturer, dialog, ipcMain, session, shell, webFrameMain, clipboard, nativeImage, ClipboardItem} = require("electron");
+const {app, BrowserView, BrowserWindow, WebContentsView, desktopCapturer, dialog, ipcMain, session, shell, systemPreferences, webFrameMain, clipboard, nativeImage, ClipboardItem} = require("electron");
 const path = require("path");
 const {spawn, execSync, execFileSync, spawnSync} = require("child_process");
 const fs = require("fs");
@@ -907,6 +907,9 @@ function createWindow() {
         }
         let source;
         try {
+            if (platform.isMac) {
+                log(`Community screen recording permission: ${systemPreferences.getMediaAccessStatus("screen")}`);
+            }
             const sources = await desktopCapturer.getSources({
                 types: ["screen", "window"],
                 thumbnailSize: {width: 0, height: 0},
@@ -937,20 +940,24 @@ function createWindow() {
                     cancelId: options.length,
                 });
                 source = options[response]?.source;
+            } else if (!options.length) {
+                log(`Community screen capture found no shareable source (${sources.length} enumerated)`);
             }
-        } catch {
+        } catch (error) {
+            log(`Community screen source selection failed: ${error.message}`);
             callback(null);
             return;
         }
         const sameFrame = !frame.detached && frame.parent === mainWindow?.webContents.mainFrame &&
             isCommunityCaptureOrigin(frame.url);
+        if (source && sameFrame) log("Community screen source selected");
         callback(source && sameFrame ? {video: source} : null);
-    });
+    }, {useSystemPicker: platform.isMac});
 
     // 마이크 + Web Speech API 네트워크 요청 권한 허용
     session.defaultSession.setPermissionRequestHandler((webContents, permission, callback, details) => {
         if (permission === "display-capture") {
-            callback(canCaptureCommunityScreen(webContents, details.requestingUrl));
+            callback(!details.isMainFrame && canCaptureCommunityScreen(webContents, details.requestingUrl));
             return;
         }
         if (permission === "clipboard-sanitized-write") {
@@ -961,9 +968,9 @@ function createWindow() {
         callback(allowed.includes(permission));
     });
 
-    session.defaultSession.setPermissionCheckHandler((webContents, permission, requestingOrigin) => {
+    session.defaultSession.setPermissionCheckHandler((webContents, permission, requestingOrigin, details) => {
         if (permission === "display-capture") {
-            return canCaptureCommunityScreen(webContents, requestingOrigin);
+            return !details.isMainFrame && canCaptureCommunityScreen(webContents, requestingOrigin);
         }
         if (permission === "clipboard-sanitized-write") {
             return canWriteClipboard(webContents, requestingOrigin);
