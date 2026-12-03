@@ -1,4 +1,4 @@
-import {useRef, useCallback, useContext, useEffect, useState, type CSSProperties, type ComponentProps, type ReactNode} from 'react';
+import {useRef, useCallback, useContext, useEffect, useState, type CSSProperties, type ComponentProps, type ReactNode, type RefObject} from 'react';
 import {WorkspaceRightSidebarContext} from '../../contexts/WorkspaceSidebarContext';
 import {useTranslation} from 'react-i18next';
 import PanelResizer from '../common/PanelResizer/PanelResizer';
@@ -34,9 +34,10 @@ function readLayout(): {width: number; collapsed: boolean} {
 
 type AnalysisVisibility = Pick<ComponentProps<typeof StockDiscussionSidebar>, 'isVisible' | 'onReveal'>;
 
-export default function StockDiscussionPanel({market, directory, captureChart, captureMap, captureMarketSummary, onMarketSummaryAttachmentChange, onOpenStockList, stockListShares, renderAnalysis}: {
+export default function StockDiscussionPanel({market, directory, workspaceFocusTarget, captureChart, captureMap, captureMarketSummary, onMarketSummaryAttachmentChange, onOpenStockList, stockListShares, renderAnalysis}: {
     market: StockMarket;
     directory: StockSymbol[];
+    workspaceFocusTarget: RefObject<HTMLElement | null>;
     stockListShares?: StockListShares;
     onOpenStockList?: (snapshot: unknown) => void;
     captureMarketSummary?: (target?: string) => Promise<Blob | null>;
@@ -71,7 +72,13 @@ export default function StockDiscussionPanel({market, directory, captureChart, c
         const maximum = Math.max(MIN_WIDTH, Math.min(MAX_WIDTH, bounds ? bounds.width - MIN_CONTENT_WIDTH : MAX_WIDTH));
         return Math.max(MIN_WIDTH, Math.min(maximum, width));
     };
-    const toggle = useCallback(() => updateLayout({...layout, collapsed: !layout.collapsed}), [layout, updateLayout]);
+    const toggle = useCallback(() => {
+        if (!layout.collapsed && panel.current?.contains(document.activeElement)) {
+            // Move focus out of the chat iframe before making the panel inert.
+            workspaceFocusTarget.current?.focus({preventScroll: true});
+        }
+        updateLayout({...layout, collapsed: !layout.collapsed});
+    }, [layout, updateLayout, workspaceFocusTarget]);
     const registerRightSidebar = useContext(WorkspaceRightSidebarContext);
     useEffect(() => {
         registerRightSidebar({collapsed: layout.collapsed, toggle});

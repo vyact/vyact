@@ -89,8 +89,9 @@ const TRANSLATION_PREFERENCES_URL = '/api/community/translation-preferences';
 const TRANSLATION_PREFERENCES_UPDATED = 'vyact:community-translation-preferences-updated';
 let translationPreferenceWrites: Promise<unknown> = Promise.resolve();
 
-function CommunityChatFrame({onConnectionLost, entry = 'main', title, unavailableMessage, loadingIndicator, stockPicker, captureChart, chartAttachmentKind = 'chart', captureMarketSummary, onMarketSummaryAttachmentChange, onOpenStockList, stockListShares}: {
+function CommunityChatFrame({onConnectionLost, visible, entry = 'main', title, unavailableMessage, loadingIndicator, stockPicker, captureChart, chartAttachmentKind = 'chart', captureMarketSummary, onMarketSummaryAttachmentChange, onOpenStockList, stockListShares}: {
     onConnectionLost: () => void;
+    visible: boolean;
     entry?: CommunityChatEntry;
     title: string;
     unavailableMessage: string;
@@ -166,6 +167,14 @@ function CommunityChatFrame({onConnectionLost, entry = 'main', title, unavailabl
     const [stockScope, setStockScope] = useState(readStockChatScope);
     const stockScopeRef = useRef(stockScope);
     const restoredStockScope = useRef(false);
+    const checkStockScope = useRef(false);
+    useEffect(() => {
+        if (!visible || entry !== 'stock-analysis' || !COMMUNITY_URL) return;
+        checkStockScope.current = true;
+        iframe.current?.contentWindow?.postMessage(
+            {type: 'vyact:community-stock-picker-request'}, new URL(COMMUNITY_URL).origin,
+        );
+    }, [entry, visible]);
 
     const [initialTheme] = useState(() => document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
     const hasLoadingIndicator = loadingIndicator != null;
@@ -282,6 +291,7 @@ function CommunityChatFrame({onConnectionLost, entry = 'main', title, unavailabl
             const frame = iframe.current;
             if (!frame || event.origin !== origin || event.source !== frame.contentWindow) return;
             if (event.data?.type === 'vyact:community-connection-lost') {
+                checkStockScope.current = true;
                 onConnectionLost();
                 return;
             }
@@ -427,9 +437,12 @@ function CommunityChatFrame({onConnectionLost, entry = 'main', title, unavailabl
                 setPicker({visible: event.data.visible === true, enabled: event.data.enabled === true});
                 const {nickname, nicknameEditLabel, avatarPath, avatarEditLabel, adminLabel, logoutLabel, withdrawLabel} = event.data;
                 if (typeof nickname !== 'string') restoredStockScope.current = false;
-                if (event.data.enabled === true && !restoredStockScope.current) {
+                if (event.data.enabled === true && (!restoredStockScope.current || checkStockScope.current)) {
+                    const shouldRestore = event.data.hasStockScope === false
+                        || (event.data.hasStockScope === undefined && !restoredStockScope.current);
+                    checkStockScope.current = false;
                     restoredStockScope.current = true;
-                    if (stockScopeRef.current.market) sendStockScope(frame, stockScopeRef.current, origin);
+                    if (shouldRestore && stockScopeRef.current.market) sendStockScope(frame, stockScopeRef.current, origin);
                 }
                 setAccount(typeof nickname === 'string' && typeof logoutLabel === 'string' ? {
                     nickname, logoutLabel,
@@ -548,5 +561,5 @@ export default function CommunityChat({visible = true, ...props}: Omit<Component
         </div>;
     }
 
-    return <CommunityChatFrame {...props} onConnectionLost={check}/>;
+    return <CommunityChatFrame {...props} visible={visible} onConnectionLost={check}/>;
 }

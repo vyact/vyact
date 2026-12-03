@@ -454,7 +454,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
         }}/>}
     {apiSettingsOpen && <StockApiSettings market={market} onClose={() => setApiSettingsOpen(false)} onSaved={onApiSaved}/>}
     <WorkspaceLayout sidebarWidth={sidebarWidth} sidebarToggle={sidebarToggle} sidebarCollapsed={sidebarCollapsed} sidebarOverlay={sidebarHover} onSidebarMouseEnter={onSidebarHoverEnter} onSidebarMouseLeave={onSidebarHoverLeave} className="stock-analysis" label={tr('title')} header={header} sidebar={sidebar}>
-        <div className="stock-analysis-inner has-discussion"><main ref={marketContent} className={`stock-analysis-content${active && detailTab === 'news' ? ' stock-analysis-content-news' : ''}`}>
+        <div className="stock-analysis-inner has-discussion"><main ref={marketContent} tabIndex={-1} className={`stock-analysis-content${active && detailTab === 'news' ? ' stock-analysis-content-news' : ''}`}>
             <GlobalMarketIndicators market={market} hidden={!overview} onOpen={openSymbol} onOpenBankCredit={setBankCredit} quotes={globalQuotes} failed={globalQuotesFailed}/>
             {overview && (showEmptyGroups
                 ? <div className="stock-watchlist-empty"><strong>{tr('groups.empty')}</strong><p>{tr('groups.emptyHint')}</p>
@@ -529,7 +529,8 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                 });
                 return true;
             }}/>}
-        <StockDiscussionPanel stockListShares={stockListShares} onOpenStockList={openStockList} market={bankCredit ? "US" : active ? instrumentMarket : market} directory={symbols}
+        <StockDiscussionPanel workspaceFocusTarget={marketContent} stockListShares={stockListShares} onOpenStockList={openStockList}
+            market={bankCredit ? "US" : active ? instrumentMarket : market} directory={symbols}
             captureMarketSummary={(overview && !showEmptyGroups) || (active && supportsFinancials && detailTab === 'financials') ? captureSummary : undefined}
             onMarketSummaryAttachmentChange={registerMarketSummaryAttachment}
             captureMap={overview && !showEmptyGroups ? captureMap : null}
