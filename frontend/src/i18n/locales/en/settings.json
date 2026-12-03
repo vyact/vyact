@@ -113,6 +113,8 @@
   },
   "general": {
     "broadcastChooseScreen": "Choose a screen to share",
+    "broadcastShareVyactWindow": "Share Vyact window only",
+    "broadcastShareMonitor": "Share entire monitor ({{name}})",
     "broadcastCancelScreen": "Cancel",
     "shutdownBlockedTitle": "Cannot quit yet",
     "shutdownBlockedDescription": "Interrupting the operations below could leave data or installation files incomplete. Quit again after they finish.",

@@ -87,6 +87,8 @@
   },
   "general": {
     "broadcastChooseScreen": "共有する画面を選択してください",
+    "broadcastShareVyactWindow": "Vyact ウィンドウのみ共有",
+    "broadcastShareMonitor": "モニター全体を共有 ({{name}})",
     "broadcastCancelScreen": "キャンセル",
     "shutdownBlockedTitle": "現在は終了できません",
     "shutdownBlockedDescription": "以下の処理を中断すると、データやインストールファイルが不完全になる可能性があります。処理完了後に再度終了してください。",

@@ -87,6 +87,8 @@
   },
   "general": {
     "broadcastChooseScreen": "Choisissez un écran à partager",
+    "broadcastShareVyactWindow": "Partager uniquement la fenêtre Vyact",
+    "broadcastShareMonitor": "Partager tout le moniteur ({{name}})",
     "broadcastCancelScreen": "Annuler",
     "shutdownBlockedTitle": "Impossible de quitter pour le moment",
     "shutdownBlockedDescription": "Interrompre ces opérations pourrait laisser des données ou des fichiers d’installation incomplets. Réessayez de quitter une fois les opérations terminées.",

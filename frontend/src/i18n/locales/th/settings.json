@@ -87,6 +87,8 @@
   },
   "general": {
     "broadcastChooseScreen": "เลือกหน้าจอที่จะแชร์",
+    "broadcastShareVyactWindow": "แชร์เฉพาะหน้าต่าง Vyact",
+    "broadcastShareMonitor": "แชร์ทั้งจอภาพ ({{name}})",
     "broadcastCancelScreen": "ยกเลิก",
     "shutdownBlockedTitle": "ยังไม่สามารถออกได้",
     "shutdownBlockedDescription": "การขัดจังหวะการทำงานด้านล่างอาจทำให้ข้อมูลหรือไฟล์ติดตั้งไม่สมบูรณ์ โปรดออกอีกครั้งเมื่อการทำงานเสร็จสิ้น",

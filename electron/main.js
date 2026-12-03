@@ -907,17 +907,36 @@ function createWindow() {
         }
         let source;
         try {
-            const sources = await desktopCapturer.getSources({types: ["screen"], thumbnailSize: {width: 0, height: 0}});
-            if (sources.length && !frame.detached && frame.parent === mainWindow?.webContents.mainFrame) {
-                const translation = getStartupTranslation();
+            const sources = await desktopCapturer.getSources({
+                types: ["screen", "window"],
+                thumbnailSize: {width: 0, height: 0},
+            });
+            const windowId = mainWindow?.getMediaSourceId();
+            const translation = getStartupTranslation();
+            const options = sources.flatMap((candidate) => {
+                if (candidate.id === windowId) {
+                    return [{source: candidate, label: translation.broadcastShareVyactWindow}];
+                }
+                if (candidate.id.startsWith("screen:")) {
+                    return [{
+                        source: candidate,
+                        label: translation.broadcastShareMonitor.replace("{{name}}", candidate.name),
+                    }];
+                }
+                return [];
+            });
+            // On PipeWire, the system portal may return only the source already chosen by the user.
+            if (platform.isLinux && sources.length === 1) {
+                source = sources[0];
+            } else if (options.length && !frame.detached && frame.parent === mainWindow?.webContents.mainFrame) {
                 const {response} = await dialog.showMessageBox(mainWindow, {
                     type: "question",
                     message: translation.broadcastChooseScreen,
-                    buttons: [...sources.map(({name}) => name), translation.broadcastCancelScreen],
+                    buttons: [...options.map(({label}) => label), translation.broadcastCancelScreen],
                     defaultId: 0,
-                    cancelId: sources.length,
+                    cancelId: options.length,
                 });
-                source = sources[response];
+                source = options[response]?.source;
             }
         } catch {
             callback(null);
@@ -926,7 +945,7 @@ function createWindow() {
         const sameFrame = !frame.detached && frame.parent === mainWindow?.webContents.mainFrame &&
             isCommunityCaptureOrigin(frame.url);
         callback(source && sameFrame ? {video: source} : null);
-    }, {useSystemPicker: platform.isMac});
+    });
 
     // 마이크 + Web Speech API 네트워크 요청 권한 허용
     session.defaultSession.setPermissionRequestHandler((webContents, permission, callback, details) => {
