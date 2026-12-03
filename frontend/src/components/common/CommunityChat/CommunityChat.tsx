@@ -127,21 +127,25 @@ function CommunityChatFrame({onConnectionLost, visible, entry = 'main', title, u
         const container = stage.current;
         if (!broadcastExpanded || !frame || !container) return;
         const origin = new URL(COMMUNITY_URL).origin;
+        const titlebar = document.querySelector<HTMLElement>('.titlebar');
         const update = () => {
-            const bounds = container.getBoundingClientRect();
+            const stageBounds = container.getBoundingClientRect();
+            const overlayTop = Math.max(0, Math.min(titlebar?.getBoundingClientRect().bottom ?? 0, stageBounds.top));
+            const bounds = new DOMRect(stageBounds.left, stageBounds.top - overlayTop, stageBounds.width, stageBounds.height);
             if (bounds.left < 240 || bounds.height < 140) {
                 setBroadcastExpanded(false);
                 return;
             }
             broadcastBounds.current = bounds;
-            frame.style.setProperty('--community-broadcast-top', `${bounds.top}px`);
+            frame.style.setProperty('--community-broadcast-top', `${overlayTop}px`);
             frame.style.setProperty('--community-broadcast-right', `${bounds.right}px`);
-            frame.style.setProperty('--community-broadcast-height', `${bounds.height}px`);
-            frame.contentWindow?.postMessage({type: 'vyact:community-broadcast-layout', chatWidth: bounds.width}, origin);
+            frame.style.setProperty('--community-broadcast-height', `${bounds.bottom}px`);
+            frame.contentWindow?.postMessage({type: 'vyact:community-broadcast-layout', chatWidth: bounds.width, chatTop: bounds.top}, origin);
         };
         update();
         const observer = new ResizeObserver(update);
         observer.observe(container);
+        if (titlebar) observer.observe(titlebar);
         window.addEventListener('resize', update);
         window.addEventListener('scroll', update, true);
         return () => {
@@ -345,10 +349,10 @@ function CommunityChatFrame({onConnectionLost, visible, entry = 'main', title, u
                     const edge = bounds.left;
                     const playerLeft = Math.max(0, Math.min(left, edge));
                     const playerRight = Math.max(playerLeft, Math.min(right, edge));
-                    const playerTop = Math.max(0, Math.min(top, bounds.height));
-                    const playerBottom = Math.max(playerTop, Math.min(bottom, bounds.height));
+                    const playerTop = Math.max(0, Math.min(top, bounds.bottom));
+                    const playerBottom = Math.max(playerTop, Math.min(bottom, bounds.bottom));
                     frame.style.setProperty('--community-broadcast-clip',
-                        `path("M ${edge} 0 H ${bounds.right} V ${bounds.height} H ${edge} Z M ${playerLeft} ${playerTop} H ${playerRight} V ${playerBottom} H ${playerLeft} Z")`);
+                        `path("M ${edge} ${bounds.top} H ${bounds.right} V ${bounds.bottom} H ${edge} Z M ${playerLeft} ${playerTop} H ${playerRight} V ${playerBottom} H ${playerLeft} Z")`);
                 }
                 return;
             }

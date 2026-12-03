@@ -117,7 +117,7 @@
 .community-chat-frame[data-broadcast-expanded] {
     position: fixed;
     z-index: 30;
-    top: var(--community-broadcast-top);
+    top: var(--community-broadcast-top, 0px);
     left: 0;
     width: var(--community-broadcast-right);
     height: var(--community-broadcast-height);
