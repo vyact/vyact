@@ -542,7 +542,7 @@ function CommunityChatFrame({onConnectionLost, visible, entry = 'main', title, u
         <div className="community-chat-stage">
             <iframe ref={iframe} className="community-chat-frame" src={url.href} aria-label={title}
                 aria-hidden={waitingForFrame || undefined} data-loading={waitingForFrame || undefined}
-                data-tooltip-disabled referrerPolicy="origin" allow="autoplay; fullscreen; clipboard-write"/>
+                data-tooltip-disabled referrerPolicy="origin" allow="autoplay; fullscreen; clipboard-write; camera; microphone"/>
             {waitingForFrame && (frameTimedOut
                 ? <div className="community-chat-load-error" role="status">{unavailableMessage}</div>
                 : loadingIndicator)}
