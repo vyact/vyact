@@ -495,7 +495,10 @@ function getDockerEnv() {
 }
 
 function getChildProcessEnv() {
-    return platform.childProcessEnv();
+    const env = platform.childProcessEnv();
+    // Python may import its standard library from the signed macOS app bundle.
+    if (platform.isMac && app.isPackaged) env.PYTHONDONTWRITEBYTECODE = "1";
+    return env;
 }
 
 async function runElasticsearchLifecycle(action) {
@@ -530,6 +533,7 @@ function runCommand(command, args, options = {}) {
     return new Promise((resolve, reject) => {
         const child = spawn(command, args, {
             stdio: ["ignore", "pipe", "pipe"],
+            env: getChildProcessEnv(),
             ...platform.childProcessOptions,
             ...spawnOptions,
         });
@@ -907,15 +911,14 @@ function createWindow() {
         }
         let source;
         try {
-            if (platform.isMac) {
-                log(`Community screen recording permission: ${systemPreferences.getMediaAccessStatus("screen")}`);
-            }
+            const windowId = mainWindow?.getMediaSourceId();
+            const translation = getStartupTranslation();
+            const macScreenPermission = platform.isMac ? systemPreferences.getMediaAccessStatus("screen") : null;
+            if (macScreenPermission) log(`Community screen recording permission: ${macScreenPermission}`);
             const sources = await desktopCapturer.getSources({
                 types: ["screen", "window"],
                 thumbnailSize: {width: 0, height: 0},
             });
-            const windowId = mainWindow?.getMediaSourceId();
-            const translation = getStartupTranslation();
             const options = sources.flatMap((candidate) => {
                 if (candidate.id === windowId) {
                     return [{source: candidate, label: translation.broadcastShareVyactWindow}];
@@ -944,7 +947,7 @@ function createWindow() {
                 log(`Community screen capture found no shareable source (${sources.length} enumerated)`);
             }
         } catch (error) {
-            log(`Community screen source selection failed: ${error.message}`);
+            log(`Community screen source selection failed: ${String(error)}`);
             callback(null);
             return;
         }
@@ -952,7 +955,7 @@ function createWindow() {
             isCommunityCaptureOrigin(frame.url);
         if (source && sameFrame) log("Community screen source selected");
         callback(source && sameFrame ? {video: source} : null);
-    }, {useSystemPicker: platform.isMac});
+    });
 
     // 마이크 + Web Speech API 네트워크 요청 권한 허용
     session.defaultSession.setPermissionRequestHandler((webContents, permission, callback, details) => {
