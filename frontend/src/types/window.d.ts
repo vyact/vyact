@@ -11,11 +11,13 @@ interface AppUpdateState {
 
 interface Window {
     ragAPI?: {
+        platform?: string;
         copyChartImage?: (bytes: Uint8Array) => Promise<boolean>;
         focusWindow?: () => Promise<void>;
         getShutdownNotice?: () => Promise<string[] | null>;
         dismissShutdownNotice?: () => Promise<void>;
         onShutdownBlocked?: (callback: (reasons: string[]) => void) => () => void;
+        openScreenAudioSettings?: () => Promise<void>;
         openExternal?: (url: string) => Promise<void>;
         checkAppUpdate?: () => Promise<AppUpdateState>;
         downloadAppUpdate?: () => Promise<AppUpdateState>;

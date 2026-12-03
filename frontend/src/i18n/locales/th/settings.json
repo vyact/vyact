@@ -86,6 +86,8 @@
     }
   },
   "general": {
+    "broadcastChooseScreen": "เลือกหน้าจอที่จะแชร์",
+    "broadcastCancelScreen": "ยกเลิก",
     "shutdownBlockedTitle": "ยังไม่สามารถออกได้",
     "shutdownBlockedDescription": "การขัดจังหวะการทำงานด้านล่างอาจทำให้ข้อมูลหรือไฟล์ติดตั้งไม่สมบูรณ์ โปรดออกอีกครั้งเมื่อการทำงานเสร็จสิ้น",
     "shutdownReasons": {

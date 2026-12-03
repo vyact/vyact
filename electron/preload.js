@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld("ragAPI", {
         return () => ipcRenderer.removeListener("shutdown-blocked", handler);
     },
     copyChartImage: (bytes) => ipcRenderer.invoke("copy-chart-image", bytes),
+    openScreenAudioSettings: () => ipcRenderer.invoke("open-screen-audio-settings"),
     openExternal: (url) => ipcRenderer.invoke("open-external", url),
     checkAppUpdate: () => ipcRenderer.invoke("check-app-update"),
     downloadAppUpdate: () => ipcRenderer.invoke("download-app-update"),

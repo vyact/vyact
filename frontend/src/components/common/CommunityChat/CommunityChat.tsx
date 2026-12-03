@@ -5,7 +5,7 @@ import ModalCloseButton from '../ModalOverlay/ModalCloseButton';
 import {Play} from 'lucide-react';
 import {getTopmostModalOverlay} from '../ModalOverlay/modalStack';
 import ImageViewer from '../../ImageViewer/ImageViewer';
-import {useCallback, useEffect, useRef, useState, type ComponentProps, type ReactNode} from 'react';
+import {useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode} from 'react';
 import {useTranslation} from 'react-i18next';
 import {SUPPORTED_LANGUAGES} from '../../../i18n/languages';
 import './CommunityChat.css';
@@ -116,6 +116,43 @@ function CommunityChatFrame({onConnectionLost, visible, entry = 'main', title, u
     const [announcementEditor, setAnnouncementEditor] = useState<AnnouncementEditorRequest | null>(null);
     const closeAnnouncementEditor = useCallback(() => setAnnouncementEditor(null), []);
     const iframe = useRef<HTMLIFrameElement>(null);
+    const stage = useRef<HTMLDivElement>(null);
+    const [broadcastExpanded, setBroadcastExpanded] = useState(false);
+    const broadcastBounds = useRef<DOMRect | undefined>(undefined);
+    useEffect(() => {
+        if (!visible) setBroadcastExpanded(false);
+    }, [visible]);
+    useLayoutEffect(() => {
+        const frame = iframe.current;
+        const container = stage.current;
+        if (!broadcastExpanded || !frame || !container) return;
+        const origin = new URL(COMMUNITY_URL).origin;
+        const update = () => {
+            const bounds = container.getBoundingClientRect();
+            if (bounds.left < 240 || bounds.height < 140) {
+                setBroadcastExpanded(false);
+                return;
+            }
+            broadcastBounds.current = bounds;
+            frame.style.setProperty('--community-broadcast-top', `${bounds.top}px`);
+            frame.style.setProperty('--community-broadcast-right', `${bounds.right}px`);
+            frame.style.setProperty('--community-broadcast-height', `${bounds.height}px`);
+            frame.contentWindow?.postMessage({type: 'vyact:community-broadcast-layout', chatWidth: bounds.width}, origin);
+        };
+        update();
+        const observer = new ResizeObserver(update);
+        observer.observe(container);
+        window.addEventListener('resize', update);
+        window.addEventListener('scroll', update, true);
+        return () => {
+            observer.disconnect();
+            window.removeEventListener('resize', update);
+            window.removeEventListener('scroll', update, true);
+            frame.contentWindow?.postMessage({type: 'vyact:community-broadcast-layout', chatWidth: 0}, origin);
+            frame.style.removeProperty('--community-broadcast-clip');
+            broadcastBounds.current = undefined;
+        };
+    }, [broadcastExpanded]);
     const [marketSummaryStatus, setMarketSummaryStatus] = useState<{full: boolean; capturing: boolean; sending: boolean; supportsTarget: boolean; supportsNews: boolean; newsFull: boolean; attachedNewsUrls: ReadonlySet<string>}>();
     const marketSummaryCapture = useRef(captureMarketSummary);
     useEffect(() => {marketSummaryCapture.current = captureMarketSummary;}, [captureMarketSummary]);
@@ -290,6 +327,37 @@ function CommunityChatFrame({onConnectionLost, visible, entry = 'main', title, u
         const onMessage = (event: MessageEvent) => {
             const frame = iframe.current;
             if (!frame || event.origin !== origin || event.source !== frame.contentWindow) return;
+            if (event.data?.type === 'vyact:community-broadcast-expand') {
+                const canExpand = (stage.current?.getBoundingClientRect().left ?? 0) >= 240 &&
+                    !frame.closest('[hidden], [inert]');
+                if (canExpand) setBroadcastExpanded(true);
+                else frame.contentWindow?.postMessage({type: 'vyact:community-broadcast-layout', chatWidth: 0, localFallback: true}, origin);
+                return;
+            }
+            if (event.data?.type === 'vyact:community-broadcast-collapse') {
+                setBroadcastExpanded(false);
+                return;
+            }
+            if (event.data?.type === 'vyact:community-broadcast-player-bounds') {
+                const bounds = broadcastBounds.current;
+                const {left, right, top, bottom} = event.data;
+                if (bounds && [left, right, top, bottom].every(Number.isFinite)) {
+                    const edge = bounds.left;
+                    const playerLeft = Math.max(0, Math.min(left, edge));
+                    const playerRight = Math.max(playerLeft, Math.min(right, edge));
+                    const playerTop = Math.max(0, Math.min(top, bounds.height));
+                    const playerBottom = Math.max(playerTop, Math.min(bottom, bounds.height));
+                    frame.style.setProperty('--community-broadcast-clip',
+                        `path("M ${edge} 0 H ${bounds.right} V ${bounds.height} H ${edge} Z M ${playerLeft} ${playerTop} H ${playerRight} V ${playerBottom} H ${playerLeft} Z")`);
+                }
+                return;
+            }
+            if (event.data?.type === 'vyact:community-open-screen-audio-settings') {
+                if (frame.getClientRects().length && !frame.closest('[hidden], [inert]')) {
+                    void window.ragAPI?.openScreenAudioSettings?.().catch(console.error);
+                }
+                return;
+            }
             if (event.data?.type === 'vyact:community-connection-lost') {
                 checkStockScope.current = true;
                 onConnectionLost();
@@ -483,6 +551,10 @@ function CommunityChatFrame({onConnectionLost, visible, entry = 'main', title, u
     if (!COMMUNITY_URL) return <p className="community-chat-unavailable">{unavailableMessage}</p>;
     const url = new URL(COMMUNITY_URL);
     url.searchParams.set('embed', 'true');
+    url.searchParams.set('hostBroadcastOverlay', 'true');
+    if (window.ragAPI?.platform === 'darwin' && window.ragAPI.openScreenAudioSettings) {
+        url.searchParams.set('hostScreenAudioSettings', 'true');
+    }
     url.searchParams.set('hostYouTube', 'true');
     if (entry === 'stock-analysis') {
         url.searchParams.set('hostAnnouncementEditor', 'true');
@@ -539,10 +611,11 @@ function CommunityChatFrame({onConnectionLost, visible, entry = 'main', title, u
             currentIndex={chartImageIndex} onClose={closeChartImage} onIndexChange={setChartImageIndex}/>}
         {entry === 'stock-analysis' && (picker.visible || account) &&
             <div hidden={!picker.visible}>{stockPicker?.(picker.enabled, stockScope, selectScope, accountMenu)}</div>}
-        <div className="community-chat-stage">
+        <div className="community-chat-stage" ref={stage}>
             <iframe ref={iframe} className="community-chat-frame" src={url.href} aria-label={title}
+                data-broadcast-expanded={broadcastExpanded || undefined}
                 aria-hidden={waitingForFrame || undefined} data-loading={waitingForFrame || undefined}
-                data-tooltip-disabled referrerPolicy="origin" allow="autoplay; fullscreen; clipboard-write; camera; microphone"/>
+                data-tooltip-disabled referrerPolicy="origin" allow="autoplay; fullscreen; clipboard-write; camera; microphone; display-capture"/>
             {waitingForFrame && (frameTimedOut
                 ? <div className="community-chat-load-error" role="status">{unavailableMessage}</div>
                 : loadingIndicator)}

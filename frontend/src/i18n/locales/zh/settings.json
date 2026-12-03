@@ -86,6 +86,8 @@
     }
   },
   "general": {
+    "broadcastChooseScreen": "选择要共享的屏幕",
+    "broadcastCancelScreen": "取消",
     "shutdownBlockedTitle": "暂时无法退出",
     "shutdownBlockedDescription": "中断以下操作可能导致数据或安装文件不完整。请在操作完成后再次退出。",
     "shutdownReasons": {

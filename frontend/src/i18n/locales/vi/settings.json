@@ -86,6 +86,8 @@
     }
   },
   "general": {
+    "broadcastChooseScreen": "Chọn màn hình để chia sẻ",
+    "broadcastCancelScreen": "Hủy",
     "shutdownBlockedTitle": "Chưa thể thoát",
     "shutdownBlockedDescription": "Việc ngắt các thao tác dưới đây có thể khiến dữ liệu hoặc tệp cài đặt không hoàn chỉnh. Hãy thoát lại sau khi các thao tác hoàn tất.",
     "shutdownReasons": {

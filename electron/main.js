@@ -1,4 +1,4 @@
-const {app, BrowserView, BrowserWindow, WebContentsView, dialog, ipcMain, session, shell, webFrameMain, clipboard, nativeImage, ClipboardItem} = require("electron");
+const {app, BrowserView, BrowserWindow, WebContentsView, desktopCapturer, dialog, ipcMain, session, shell, webFrameMain, clipboard, nativeImage, ClipboardItem} = require("electron");
 const path = require("path");
 const {spawn, execSync, execFileSync, spawnSync} = require("child_process");
 const fs = require("fs");
@@ -890,8 +890,50 @@ function createWindow() {
         webContents === mainWindow?.webContents
         && clipboardWriteOrigins.has(URL.parse(requestingOrigin ?? "")?.origin);
 
+    const communityCaptureOrigins = new Set(["https://vyact.vyvow.com"]);
+    if (!app.isPackaged) communityCaptureOrigins.add("http://localhost:5175");
+    const isCommunityCaptureOrigin = (origin) =>
+        communityCaptureOrigins.has(URL.parse(origin ?? "")?.origin);
+    const canCaptureCommunityScreen = (webContents, origin) =>
+        webContents === mainWindow?.webContents && isCommunityCaptureOrigin(origin);
+
+    session.defaultSession.setDisplayMediaRequestHandler(async (request, callback) => {
+        const {frame, securityOrigin, userGesture, audioRequested, videoRequested} = request;
+        if (!canCaptureCommunityScreen(mainWindow?.webContents, securityOrigin) ||
+            !frame || frame.parent !== mainWindow?.webContents.mainFrame ||
+            !isCommunityCaptureOrigin(frame.url) || !userGesture || audioRequested || !videoRequested) {
+            callback(null);
+            return;
+        }
+        let source;
+        try {
+            const sources = await desktopCapturer.getSources({types: ["screen"], thumbnailSize: {width: 0, height: 0}});
+            if (sources.length && !frame.detached && frame.parent === mainWindow?.webContents.mainFrame) {
+                const translation = getStartupTranslation();
+                const {response} = await dialog.showMessageBox(mainWindow, {
+                    type: "question",
+                    message: translation.broadcastChooseScreen,
+                    buttons: [...sources.map(({name}) => name), translation.broadcastCancelScreen],
+                    defaultId: 0,
+                    cancelId: sources.length,
+                });
+                source = sources[response];
+            }
+        } catch {
+            callback(null);
+            return;
+        }
+        const sameFrame = !frame.detached && frame.parent === mainWindow?.webContents.mainFrame &&
+            isCommunityCaptureOrigin(frame.url);
+        callback(source && sameFrame ? {video: source} : null);
+    }, {useSystemPicker: platform.isMac});
+
     // 마이크 + Web Speech API 네트워크 요청 권한 허용
     session.defaultSession.setPermissionRequestHandler((webContents, permission, callback, details) => {
+        if (permission === "display-capture") {
+            callback(canCaptureCommunityScreen(webContents, details.requestingUrl));
+            return;
+        }
         if (permission === "clipboard-sanitized-write") {
             callback(canWriteClipboard(webContents, details.requestingUrl));
             return;
@@ -901,6 +943,9 @@ function createWindow() {
     });
 
     session.defaultSession.setPermissionCheckHandler((webContents, permission, requestingOrigin) => {
+        if (permission === "display-capture") {
+            return canCaptureCommunityScreen(webContents, requestingOrigin);
+        }
         if (permission === "clipboard-sanitized-write") {
             return canWriteClipboard(webContents, requestingOrigin);
         }
@@ -1082,7 +1127,6 @@ async function preloadInitialSetupWindow() {
 // Web Speech API 활성화를 위한 크롬 플래그
 app.commandLine.appendSwitch("enable-features", "WebRtcHideLocalIpsWithMdns");
 app.commandLine.appendSwitch("disable-features", "WebRtcAllowInputVolumeAdjustment");
-app.commandLine.appendSwitch("use-fake-ui-for-media-stream");  // 권한 팝업 없이 허용
 app.commandLine.appendSwitch("enable-speech-input");
 app.commandLine.appendSwitch("enable-web-speech-api");
 
@@ -1466,6 +1510,11 @@ ipcMain.handle("copy-chart-image", async (event, bytes) => {
         await clipboard.write([new ClipboardItem({"image/png": new Blob([buffer], {type: "image/png"})})]);
     }
     return true;
+});
+ipcMain.handle("open-screen-audio-settings", async (event) => {
+    if (!platform.isMac || !mainWindow || event.sender !== mainWindow.webContents ||
+        event.senderFrame !== mainWindow.webContents.mainFrame) return;
+    await shell.openExternal("x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture");
 });
 ipcMain.handle("open-external", async (_event, rawUrl) => {
     const url = String(rawUrl || "").trim();

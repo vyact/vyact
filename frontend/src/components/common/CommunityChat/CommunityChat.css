@@ -113,3 +113,14 @@
     border: 0;
     background: #000;
 }
+
+.community-chat-frame[data-broadcast-expanded] {
+    position: fixed;
+    z-index: 30;
+    top: var(--community-broadcast-top);
+    left: 0;
+    width: var(--community-broadcast-right);
+    height: var(--community-broadcast-height);
+    background: transparent;
+    clip-path: var(--community-broadcast-clip, none);
+}
