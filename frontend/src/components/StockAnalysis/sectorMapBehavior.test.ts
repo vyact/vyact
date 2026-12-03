@@ -1,6 +1,7 @@
 import {describe, expect, it} from 'vitest';
 import {hierarchy, treemap} from 'd3-hierarchy';
 import type {MarketSector, SectorStock} from '../../services/stockAnalysis';
+import {buildGroupSectors} from './groupMapData';
 import {buildSectorMapTree, type MapNode, mapHeaderHeight, weightSectorMapTree} from './sectorMapLayout';
 import {SECTOR_MAP_STOCK_LIMIT, previewSortModifier, sortPreviewStocks} from './sectorPreviewSort';
 import {sectorPreviewLeft, sectorPreviewTop} from './useSectorPreviewPosition';
@@ -11,6 +12,25 @@ const sector: MarketSector = {name: 'Technology', weight: 100, change: 1, stocks
     {symbol: 'SNDK', name: 'Sandisk', industry: 'Storage', weight: 25, price: 100, change: 1},
     {symbol: 'UNKNOWN', name: 'Unknown', weight: 5, price: null, change: null},
 ]};
+
+it('lays out every saved group symbol in both overview and drill-down, including symbols without quotes', () => {
+    const symbols = Array.from({length: 25}, (_, index) => `S${index}`);
+    const quotes = symbols.slice(0, -1).map((symbol, index) => ({
+        symbol, date: '2026-12-03', price: 100, change: 1, marketCap: index + 100,
+    }));
+    const groups = buildGroupSectors([{id: 'group', name: 'My group', market: 'KR', symbols}], quotes, []);
+    expect(groups[0].stocks[24]).toMatchObject({symbol: 'S24', weight: 100, price: null, change: null});
+
+    for (const selected of [undefined, groups[0]]) {
+        const tree = buildSectorMapTree(groups, selected, false, undefined, false, Infinity);
+        const layout = treemap<MapNode>().size([800, 400]).round(true).paddingInner(2)
+            .paddingTop(mapHeaderHeight)(weightSectorMapTree(tree, !!selected));
+        const visibleSymbols = layout.leaves().filter(node => node.x1 > node.x0 && node.y1 > node.y0)
+            .map(node => node.data.stock?.symbol);
+        expect(visibleSymbols).toHaveLength(symbols.length);
+        expect(visibleSymbols).toEqual(expect.arrayContaining(symbols));
+    }
+});
 
 describe('market-cap and screen-area grouping', () => {
     it('gives a tiny stock room for its label in the zoomed treemap', () => {

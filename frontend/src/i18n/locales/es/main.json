@@ -2085,7 +2085,6 @@
 
       "deleteDescription": "Al eliminar el grupo también se quitan todas las acciones incluidas en él.",
       "noResults": "No hay acciones coincidentes.",
-      "missingCaps": "{{count}} acciones sin capitalización se excluyen del mapa.",
       "duplicateName": "Este nombre de grupo ya está en uso.",
       "tab": "Grupos",
       "create": "Crear grupo",
@@ -2465,7 +2464,6 @@
     "exchangeBadgeKosdaq": "Q",
     "preferredShare": "Preferente",
     "sectorNames": {"Technology": "Tecnología", "Financial Services": "Finanzas", "Consumer Cyclical": "Consumo cíclico", "Communication Services": "Comunicaciones", "Healthcare": "Salud", "Consumer Defensive": "Consumo básico", "Industrials": "Industria", "Energy": "Energía", "Basic Materials": "Materiales", "Utilities": "Servicios públicos", "Real Estate": "Inmobiliario"},
-    "mapTrendDays": "Últimas {{count}} sesiones · cierres regulares",
     "mapRefreshInterval": "Actualización",
     "mapRefreshSeconds": "{{count}} s",
     "mapRefreshMinutes": "{{count}} min",

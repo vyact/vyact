@@ -2083,7 +2083,6 @@
 
       "deleteDescription": "Xóa nhóm cũng sẽ xóa toàn bộ danh sách cổ phiếu trong nhóm.",
       "noResults": "Không tìm thấy cổ phiếu.",
-      "missingCaps": "{{count}} cổ phiếu thiếu vốn hóa không được hiển thị trên bản đồ.",
       "duplicateName": "Tên nhóm này đã được sử dụng.",
       "tab": "Nhóm",
       "create": "Tạo nhóm",
@@ -2463,7 +2462,6 @@
     "exchangeBadgeKosdaq": "Q",
     "preferredShare": "Cổ phiếu ưu đãi",
     "sectorNames": {"Technology": "Công nghệ", "Financial Services": "Tài chính", "Consumer Cyclical": "Tiêu dùng không thiết yếu", "Communication Services": "Dịch vụ truyền thông", "Healthcare": "Y tế", "Consumer Defensive": "Tiêu dùng thiết yếu", "Industrials": "Công nghiệp", "Energy": "Năng lượng", "Basic Materials": "Vật liệu cơ bản", "Utilities": "Tiện ích", "Real Estate": "Bất động sản"},
-    "mapTrendDays": "{{count}} phiên gần nhất · giá đóng cửa phiên chính",
     "mapRefreshInterval": "Chu kỳ làm mới",
     "mapRefreshSeconds": "{{count}} giây",
     "mapRefreshMinutes": "{{count}} phút",

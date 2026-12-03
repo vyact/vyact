@@ -12,13 +12,12 @@ import MarketOpenCountdown from './MarketOpenCountdown';
 import NewYorkClock from './NewYorkClock';
 import StockSparkline from './StockSparkline';
 import useSectorSparklines, {usePrefetchSectorSparklines} from './useSectorSparklines';
-import {SPARKLINE_TRADING_DAYS} from '../../services/stockSparklineCache';
 import {isMarketWeekend} from './marketRefresh';
 import StockRefreshInterval from './StockRefreshInterval';
 import {DEFAULT_REFRESH_SECONDS} from './chartRefreshPreference';
 import type {StockGroup} from './useStockGroups';
 import useStockGroupQuotes from './useStockGroupQuotes';
-import {buildGroupSectors, groupMapSymbols} from './groupMapData';
+import {buildGroupSectors} from './groupMapData';
 import {buildSectorMapTree, stockIndustry, UNCLASSIFIED_INDUSTRY, SECTOR_HEADER_HEIGHT, INDUSTRY_HEADER_HEIGHT, mapHeaderHeight, weightSectorMapTree, type MapNode} from './sectorMapLayout';
 import {formatPremarketQuoteDate} from './premarketDisplay';
 import useSectorPreviewPosition, {PREVIEW_POINTER_GAP} from './useSectorPreviewPosition';
@@ -65,7 +64,6 @@ export function SectorPreview({sector, focused, market, day, premarket = false, 
             {premarket && <span className="stock-sector-preview-session">{t('stockAnalysis.premarket.label')}</span>}
             <strong className="stock-sector-preview-title">{customName ? sector.name : t(`stockAnalysis.sectorNames.${sector.name}`, {defaultValue: sector.name, ...(market === 'US' ? {lng: 'en'} : {})})}</strong>
         </div>
-        <small className="stock-sector-preview-period">{t('stockAnalysis.mapTrendDays', {count: SPARKLINE_TRADING_DAYS})}</small>
         {focused && <div className="stock-sector-preview-selected">
             <div className="stock-sector-preview-selected-quote" data-premarket={premarket || undefined}>
                 <strong className="stock-sector-preview-selected-symbol">{market === 'US' ? focused.symbol : focused.name}</strong>
@@ -153,9 +151,8 @@ export default function StockSectorMap({market, onOpen, directory = [], stockGro
         return () => observer.disconnect();
     }, []);
 
-    const groupSymbols = [...new Set(stockGroups?.flatMap(group => groupMapSymbols(group)) ?? [])];
+    const groupSymbols = [...new Set(stockGroups?.flatMap(group => group.symbols) ?? [])];
     const groupQuoteState = useStockGroupQuotes(groupSymbols, refreshSeconds);
-    const missingGroupQuotes = groupSymbols.filter(symbol => !groupQuoteState.quotes.some(quote => quote.symbol === symbol && quote.marketCap > 0));
     const localizedSectors = useMemo(() => {
         const names = new Map(directory.map(item => [item.symbol, item.name]));
         if (stockGroups) return buildGroupSectors(stockGroups, groupQuoteState.quotes, directory);
@@ -219,7 +216,7 @@ export default function StockSectorMap({market, onOpen, directory = [], stockGro
         if (!localizedSectors || width <= 0 || height <= 0) return;
         const tree = industrySector
             ? buildSectorMapTree([industrySector], industrySector, false)
-            : buildSectorMapTree(localizedSectors, selectedSector, market === 'US' && !stockGroups, undefined, !stockGroups);
+            : buildSectorMapTree(localizedSectors, selectedSector, market === 'US' && !stockGroups, undefined, !stockGroups, stockGroups ? Infinity : SECTOR_MAP_STOCK_LIMIT);
         const root = weightSectorMapTree(tree, !!selectedSector);
         return treemap<MapNode>().size([width, height]).round(true).paddingInner(2)
             .paddingTop(mapHeaderHeight)(root);
@@ -368,7 +365,6 @@ export default function StockSectorMap({market, onOpen, directory = [], stockGro
             </div>
         </header>
         <MarketIndexSummary key={market} refreshVersion={openingRefreshVersion} market={market} refreshSeconds={refreshSeconds} onOpen={onOpen} onOpeningChange={setNextRegularOpen}/>
-        {stockGroups && !groupQuoteState.loading && missingGroupQuotes.length > 0 && <p className="stock-analysis-caption" role="status">{t('stockAnalysis.groups.missingCaps', {count: missingGroupQuotes.length})}</p>}
         <div className="stock-sector-map-frame">
         {selectedSector && <header className="stock-sector-map-selection">
             <h2>

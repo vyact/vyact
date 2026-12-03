@@ -2083,7 +2083,6 @@
 
       "deleteDescription": "เมื่อลบกลุ่ม รายการหุ้นทั้งหมดในกลุ่มจะถูกนำออกด้วย",
       "noResults": "ไม่พบหุ้นที่ตรงกัน",
-      "missingCaps": "หุ้น {{count}} รายการที่ไม่มีมูลค่าตลาดจะไม่แสดงในแผนที่",
       "duplicateName": "ชื่อกลุ่มนี้ถูกใช้แล้ว",
       "tab": "กลุ่ม",
       "create": "สร้างกลุ่ม",
@@ -2463,7 +2462,6 @@
     "exchangeBadgeKosdaq": "Q",
     "preferredShare": "หุ้นบุริมสิทธิ",
     "sectorNames": {"Technology": "เทคโนโลยี", "Financial Services": "การเงิน", "Consumer Cyclical": "สินค้าฟุ่มเฟือย", "Communication Services": "บริการสื่อสาร", "Healthcare": "สุขภาพ", "Consumer Defensive": "สินค้าอุปโภคบริโภค", "Industrials": "อุตสาหกรรม", "Energy": "พลังงาน", "Basic Materials": "วัสดุพื้นฐาน", "Utilities": "สาธารณูปโภค", "Real Estate": "อสังหาริมทรัพย์"},
-    "mapTrendDays": "{{count}} วันซื้อขายล่าสุด · ราคาปิดภาคปกติ",
     "mapRefreshInterval": "ช่วงเวลารีเฟรช",
     "mapRefreshSeconds": "{{count}} วินาที",
     "mapRefreshMinutes": "{{count}} นาที",

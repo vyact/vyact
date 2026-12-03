@@ -27,8 +27,8 @@ function stockNodes(entries: SectorStock[]): MapNode[] {
     return entries.map(stock => ({stock, weight: stock.weight}));
 }
 
-function sectorNode(sector: MarketSector, stocks: SectorStock[], remainder = false): MapNode {
-    const entries = sortPreviewStocks(stocks, false, SECTOR_MAP_STOCK_LIMIT);
+function sectorNode(sector: MarketSector, stocks: SectorStock[], stockLimit: number, remainder = false): MapNode {
+    const entries = sortPreviewStocks(stocks, false, stockLimit);
     const weight = entries.reduce((total, stock) => total + stock.weight, 0);
     const quoted = entries.filter(stock => stock.change != null);
     const quotedWeight = quoted.reduce((total, stock) => total + stock.weight, 0);
@@ -37,9 +37,9 @@ function sectorNode(sector: MarketSector, stocks: SectorStock[], remainder = fal
     remainder, children: stockNodes(entries)};
 }
 
-function displayGroups(sector: MarketSector, withIndustries: boolean, totalWeight: number, area: number): MapNode[] {
-    if (!withIndustries) return [sectorNode(sector, sector.stocks)];
-    if (!totalWeight || !sector.stocks.some(stock => stock.industry?.trim())) return [sectorNode(sector, sector.stocks)];
+function displayGroups(sector: MarketSector, withIndustries: boolean, totalWeight: number, area: number, stockLimit: number): MapNode[] {
+    if (!withIndustries) return [sectorNode(sector, sector.stocks, stockLimit)];
+    if (!totalWeight || !sector.stocks.some(stock => stock.industry?.trim())) return [sectorNode(sector, sector.stocks, stockLimit)];
     const groups = new Map<string, SectorStock[]>();
     for (const stock of sector.stocks) {
         const name = stockIndustry(stock);
@@ -52,21 +52,21 @@ function displayGroups(sector: MarketSector, withIndustries: boolean, totalWeigh
     for (const [name, entries] of groups) {
         const share = entries.reduce((total, stock) => total + stock.weight, 0) / totalWeight;
         if (name !== UNCLASSIFIED_INDUSTRY && share >= MIN_INDUSTRY_CAP_SHARE && share * area >= MIN_INDUSTRY_AREA) {
-            const stocks = sortPreviewStocks(entries, false, SECTOR_MAP_STOCK_LIMIT);
+            const stocks = sortPreviewStocks(entries, false, stockLimit);
             result.push({industry: {name, sector, stocks}, children: stockNodes(stocks)});
         } else remaining.push(...entries);
     }
-    if (!result.length) return [sectorNode(sector, sector.stocks)];
-    if (remaining.length) result.push(sectorNode(sector, remaining, true));
+    if (!result.length) return [sectorNode(sector, sector.stocks, stockLimit)];
+    if (remaining.length) result.push(sectorNode(sector, remaining, stockLimit, true));
     return result;
 }
 
 export function buildSectorMapTree(sectors: MarketSector[], selected: MarketSector | undefined, withIndustries: boolean,
-    viewport = DEFAULT_VIEWPORT, fixedGroups = false): MapNode {
+    viewport = DEFAULT_VIEWPORT, fixedGroups = false, stockLimit = SECTOR_MAP_STOCK_LIMIT): MapNode {
     const sector = selected && sectors.find(item => item.name === selected.name);
     const visible = sector ? [sector] : sectors;
     const totalWeight = (fixedGroups ? sectors : visible).reduce((sum, item) => sum + item.stocks.reduce((total, stock) => total + stock.weight, 0), 0);
-    const children = visible.flatMap(item => displayGroups(item, withIndustries, totalWeight, viewport.width * viewport.height));
+    const children = visible.flatMap(item => displayGroups(item, withIndustries, totalWeight, viewport.width * viewport.height, stockLimit));
     // A sector that has not been split already has its name in the page heading when zoomed.
     return {children: sector && children.length === 1 && children[0].sector && !children[0].remainder
         ? children[0].children : children};

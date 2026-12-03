@@ -2083,7 +2083,6 @@
 
       "deleteDescription": "グループを削除すると、このグループの登録銘柄もすべて解除されます。",
       "noResults": "該当する銘柄がありません。",
-      "missingCaps": "時価総額のない{{count}}銘柄はマップから除外されます。",
       "duplicateName": "このグループ名は使用中です。",
       "tab": "グループ",
       "create": "グループ作成",
@@ -2463,7 +2462,6 @@
     "exchangeBadgeKosdaq": "Q",
     "preferredShare": "優先株",
     "sectorNames": {"Technology": "情報技術", "Financial Services": "金融", "Consumer Cyclical": "一般消費財", "Communication Services": "通信サービス", "Healthcare": "ヘルスケア", "Consumer Defensive": "生活必需品", "Industrials": "資本財", "Energy": "エネルギー", "Basic Materials": "素材", "Utilities": "公益事業", "Real Estate": "不動産"},
-    "mapTrendDays": "直近{{count}}営業日 · 通常取引終値",
     "mapRefreshInterval": "更新間隔",
     "mapRefreshSeconds": "{{count}}秒",
     "mapRefreshMinutes": "{{count}}分",

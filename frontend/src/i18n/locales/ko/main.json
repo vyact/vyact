@@ -2093,7 +2093,6 @@
 
       "deleteDescription": "그룹을 삭제하면 그룹에 포함된 종목 목록도 모두 제거됩니다.",
       "noResults": "검색 결과가 없습니다.",
-      "missingCaps": "시가총액이 없는 {{count}}개 종목은 지도에서 제외됩니다.",
       "duplicateName": "이미 사용 중인 그룹명입니다.",
       "tab": "그룹",
       "create": "그룹 만들기",
@@ -2473,7 +2472,6 @@
     "exchangeBadgeKosdaq": "코",
     "preferredShare": "우선주",
     "sectorNames": {"Technology": "정보기술", "Financial Services": "금융", "Consumer Cyclical": "경기소비재", "Communication Services": "통신서비스", "Healthcare": "헬스케어", "Consumer Defensive": "필수소비재", "Industrials": "산업재", "Energy": "에너지", "Basic Materials": "기초소재", "Utilities": "유틸리티", "Real Estate": "부동산"},
-    "mapTrendDays": "최근 {{count}}거래일 · 정규장 종가",
     "mapRefreshInterval": "갱신 주기",
     "mapRefreshSeconds": "{{count}}초",
     "mapRefreshMinutes": "{{count}}분",
