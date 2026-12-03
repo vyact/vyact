@@ -2093,6 +2093,7 @@
       "limit": "最多{{count}}只股票",
       "removeStock": "移除{{name}}",
       "all": "全部分组",
+      "mapDetail": "{{name}}热力图详情",
       "editNamed": "编辑分组{{name}}",
       "deleteNamed": "删除分组{{name}}",
       "mapTitle": "我的分组热力图",

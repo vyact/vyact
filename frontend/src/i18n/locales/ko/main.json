@@ -2103,6 +2103,7 @@
       "limit": "최대 {{count}}개 종목",
       "removeStock": "{{name}} 제거",
       "all": "전체 그룹",
+      "mapDetail": "{{name}} 히트맵 상세",
       "editNamed": "{{name}} 그룹 편집",
       "deleteNamed": "{{name}} 그룹 삭제",
       "mapTitle": "내 그룹 히트맵",

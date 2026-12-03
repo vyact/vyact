@@ -98,7 +98,7 @@ export function SectorPreview({sector, focused, market, day, premarket = false, 
     </div>;
 }
 
-export default function StockSectorMap({market, onOpen, directory = [], stockGroups, onSectorsChange, onCaptureChange, onAttachMarketSummary}: {onAttachMarketSummary?: MarketSummaryAttachmentAction | null; onCaptureChange?: (capture: (() => HTMLCanvasElement | null) | null) => void; onSectorsChange?: (sectors: MarketSector[]) => void;market: StockMarket; onOpen: (item: StockSymbol) => void; directory?: StockSymbol[]; stockGroups?: StockGroup[]}) {
+export default function StockSectorMap({market, onOpen, directory = [], stockGroups, selectedGroupId, onSelectedGroupChange, onSectorsChange, onCaptureChange, onAttachMarketSummary}: {onAttachMarketSummary?: MarketSummaryAttachmentAction | null; onCaptureChange?: (capture: (() => HTMLCanvasElement | null) | null) => void; onSectorsChange?: (sectors: MarketSector[]) => void;market: StockMarket; onOpen: (item: StockSymbol) => void; directory?: StockSymbol[]; stockGroups?: StockGroup[]; selectedGroupId?: string; onSelectedGroupChange: (id: string | undefined) => void}) {
     const {t, i18n} = useTranslation('main');
     const [snapshot, setSnapshot] = useState<MarketSectorMap | undefined>(() => stockSnapshotCache.readMap(market, i18n.resolvedLanguage));
     const [dailyLayout, setDailyLayout] = useState(snapshot);
@@ -110,7 +110,9 @@ export default function StockSectorMap({market, onOpen, directory = [], stockGro
         ? nextRegularOpen - US_PREMARKET_LEAD_SECONDS : undefined, market);
     const openingRefreshVersion = regularOpeningRefresh + premarketOpeningRefresh;
     const [refreshSeconds, setRefreshSeconds] = useState<number>(DEFAULT_REFRESH_SECONDS);
-    const [selectedScope, setSelectedScope] = useState<string>();
+    const [selectedMarketSector, setSelectedMarketSector] = useState<string>();
+    const selectedScope = stockGroups ? selectedGroupId : selectedMarketSector;
+    const setSelectedScope = stockGroups ? onSelectedGroupChange : setSelectedMarketSector;
     const [selectedIndustry, setSelectedIndustry] = useState<string>();
     const {sortByChange, trackSortModifier} = usePreviewSortModifier();
     const [preview, setPreview] = useState<{sectorName: string; industryName?: string; remainder?: boolean; symbol?: string}>();
@@ -123,6 +125,10 @@ export default function StockSectorMap({market, onOpen, directory = [], stockGro
     const previewPanel = useRef<HTMLElement>(null);
     const previewTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     useEffect(() => () => clearTimeout(previewTimer.current), []);
+    useEffect(() => {
+        clearTimeout(previewTimer.current);
+        setPreview(undefined);
+    }, [selectedScope]);
     const {width, height} = size;
     const format = new Intl.NumberFormat(i18n.resolvedLanguage, {
         style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero',
@@ -134,7 +140,7 @@ export default function StockSectorMap({market, onOpen, directory = [], stockGro
         const cached = stockSnapshotCache.readMap(market, i18n.resolvedLanguage);
         setSnapshot(cached);
         setDailyLayout(cached);
-        setSelectedScope(undefined);
+        setSelectedMarketSector(undefined);
         setSelectedIndustry(undefined);
         setFailed(false);
     }, [market, attempt, i18n.resolvedLanguage]);

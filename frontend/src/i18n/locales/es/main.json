@@ -2095,6 +2095,7 @@
       "limit": "Máximo {{count}} acciones",
       "removeStock": "Quitar {{name}}",
       "all": "Todos los grupos",
+      "mapDetail": "Detalle del mapa de calor de {{name}}",
       "editNamed": "Editar {{name}}",
       "deleteNamed": "Eliminar {{name}}",
       "mapTitle": "Mapa de mis grupos",

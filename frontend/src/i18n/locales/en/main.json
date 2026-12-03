@@ -2095,6 +2095,7 @@
       "limit": "Up to {{count}} stocks",
       "removeStock": "Remove {{name}}",
       "all": "All groups",
+      "mapDetail": "{{name}} heatmap detail",
       "editNamed": "Edit group {{name}}",
       "deleteNamed": "Delete group {{name}}",
       "mapTitle": "My groups heatmap",

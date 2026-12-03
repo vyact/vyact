@@ -2093,6 +2093,7 @@
       "limit": "最大{{count}}銘柄",
       "removeStock": "{{name}}を削除",
       "all": "全グループ",
+      "mapDetail": "{{name}}のヒートマップ詳細",
       "editNamed": "{{name}}を編集",
       "deleteNamed": "{{name}}を削除",
       "mapTitle": "マイグループのヒートマップ",

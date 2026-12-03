@@ -2093,6 +2093,7 @@
       "limit": "Tối đa {{count}} cổ phiếu",
       "removeStock": "Xóa {{name}}",
       "all": "Tất cả nhóm",
+      "mapDetail": "Chi tiết bản đồ nhiệt của {{name}}",
       "editNamed": "Sửa nhóm {{name}}",
       "deleteNamed": "Xóa nhóm {{name}}",
       "mapTitle": "Bản đồ nhiệt nhóm của tôi",

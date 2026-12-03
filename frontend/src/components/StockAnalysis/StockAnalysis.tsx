@@ -22,7 +22,7 @@ import './StockSymbolLabel.css';
 import type {ChartSnapshot} from './chartSnapshot';
 import {useCallback, useContext, useEffect, useId, useMemo, useRef, useState} from 'react';
 import {localizeStockName} from '../../utils/stockDisplayName';
-import {ArrowLeft, ChartLine, RefreshCw, Search, Settings, Star, Plus, Pencil, Trash2, LayoutGrid, Folders, ChevronDown} from 'lucide-react';
+import {ArrowLeft, ChartLine, RefreshCw, Search, Settings, Star, Plus, Pencil, Trash2, LayoutGrid, Folders, ChevronDown, Maximize2, Minimize2} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import {stockSnapshotCache} from '../../services/stockSnapshotCache';
 import {stockAnalysis, STOCK_ANALYSIS_SHORTCUT_KEY, STOCK_MARKETS, type BankCreditHistory, type BankCreditSeries, type MarketSector, type DailyPrice, type StockMarket, type StockSymbol} from '../../services/stockAnalysis';
@@ -142,6 +142,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     }, []);
     const captureChart = useRef<(() => ChartSnapshot) | null>(null);
     const [comparisonTarget, setComparisonTarget] = useState<HTMLDivElement | null>(null);
+    const [mapGroupId, setMapGroupId] = useState<string>();
     const [listView, setListView] = useState<'all' | 'watchlist' | 'groups'>('all');
     const stockGroups = useStockGroups();
     const [selectedGroupId, setSelectedGroupId] = useState<string>('');
@@ -230,6 +231,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     const {activeIndex, activeOption, moveSelection, selectSymbol, selectedResult, resetSelection} = useStockSearchNavigation(visibleStocks);
     const changeListView = (view: typeof listView) => {
         if (view === 'groups' && listView !== 'groups') setSelectedGroupId('');
+        if (view !== listView) setMapGroupId(undefined);
         resetSelection();
         setListView(view);
         setActive(null);
@@ -283,6 +285,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
         if (value === market) return;
         if (!STOCK_MARKETS.includes(value as StockMarket)) return;
         setSelectedGroupId('');
+        setMapGroupId(undefined);
         setMarket(value as StockMarket);
         saveMarketPreference(value as StockMarket);
         setSymbols([]);
@@ -351,40 +354,53 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
             onClick={() => {if (stockGroups.failed) stockGroups.retry(); if (watchlist.failed) watchlist.retry();}}>{tr('preferencesSyncFailed')}</button>}
         {listView === 'groups' && <div className="stock-group-list">
             <button type="button" className="modal-action-cancel stock-group-create" onClick={() => setEditingGroup('new')}><Plus size={14} aria-hidden="true"/>{tr('groups.create')}</button>
-            {marketGroups.map(group => <div className="stock-group-entry" key={group.id}>
-                <div className="stock-group-list-row" data-selected={selectedGroup?.id === group.id} {...dragProps({groupId: group.id})}>
-                    <button type="button" className="stock-group-toggle" aria-pressed={selectedGroup?.id === group.id}
-                        aria-expanded={selectedGroup?.id === group.id && !collapsedGroups[group.id]} aria-controls={`stock-group-members-${group.id}`}
-                        onClick={() => {
-                            setCollapsedGroups(current => ({...current, [group.id]: selectedGroup?.id === group.id ? !current[group.id] : false}));
-                            setSelectedGroupId(group.id);
-                            setActive(null);
-                            setBankCredit(null);
-                        }}><ChevronDown size={14} aria-hidden="true"/><span>{group.name}</span></button>
-                    <button type="button" className="stock-group-delete" aria-label={tr('groups.deleteNamed', {name: group.name})} onClick={() => setDeletingGroup(group)}><Trash2 size={13}/></button>
-                    <button type="button" className="stock-group-edit" aria-label={tr('groups.editNamed', {name: group.name})} onClick={() => setEditingGroup(group)}><Pencil size={13}/></button>
-                </div>
-                <div className="stock-group-members-collapse" data-expanded={selectedGroup?.id === group.id && !collapsedGroups[group.id]}
-                    inert={selectedGroup?.id !== group.id || !!collapsedGroups[group.id]} aria-hidden={selectedGroup?.id !== group.id || !!collapsedGroups[group.id]}
-                    id={`stock-group-members-${group.id}`}>
-                    <div className="stock-group-members-clip"><ul className="stock-group-members">
-                    {group.symbols.map(symbol => {
-                        const stock = directory.find(item => item.symbol === symbol) ?? {symbol, name: symbol};
-                        return <li key={symbol} data-selected={activeSymbol === symbol} {...dragProps({groupId: group.id, symbol})}>
-                            <button type="button" className="stock-group-member-open" aria-pressed={activeSymbol === symbol} onClick={() => openSymbol(stock)}>
-                                <strong>{stock.name}</strong><small>{symbol}</small>
-                            </button>
-                            <button type="button" className="stock-group-member-remove" aria-label={tr('groups.removeStock', {name: stock.name})}
-                                onClick={() => stockGroups.removeStock(group.id, symbol)}><Trash2 size={13} aria-hidden="true"/></button>
-                            <button type="button" className="stock-watchlist-star" aria-pressed={watchlist.contains(market, symbol)}
-                                aria-label={tr(watchlist.contains(market, symbol) ? 'removeFromRadar' : 'addToRadar', {name: stock.name})}
-                                onClick={() => watchlist.toggle(market, symbol)}><Star size={15} strokeWidth={1.5} aria-hidden="true"/></button>
-                        </li>;
-                    })}
-                    {!group.symbols.length && <li className="stock-group-members-empty">{tr('groups.stocks', {count: 0})}</li>}
-                    </ul></div>
-                </div>
-            </div>)}
+            {marketGroups.map(group => {
+                const mapDetailOpen = overview && mapGroupId === group.id;
+                return <div className="stock-group-entry" key={group.id}>
+                    <div className="stock-group-list-row" data-selected={selectedGroup?.id === group.id} {...dragProps({groupId: group.id})}>
+                        <button type="button" className="stock-group-toggle" aria-pressed={selectedGroup?.id === group.id}
+                            aria-expanded={selectedGroup?.id === group.id && !collapsedGroups[group.id]} aria-controls={`stock-group-members-${group.id}`}
+                            onClick={() => {
+                                setCollapsedGroups(current => ({...current, [group.id]: selectedGroup?.id === group.id ? !current[group.id] : false}));
+                                setSelectedGroupId(group.id);
+                                setActive(null);
+                                setBankCredit(null);
+                            }}><ChevronDown size={14} aria-hidden="true"/><span>{group.name}</span></button>
+                        <button type="button" className="stock-group-delete" aria-label={tr('groups.deleteNamed', {name: group.name})} onClick={() => setDeletingGroup(group)}><Trash2 size={13}/></button>
+                        <button type="button" className="stock-group-edit" aria-label={tr('groups.editNamed', {name: group.name})} onClick={() => setEditingGroup(group)}><Pencil size={13}/></button>
+                        {!!group.symbols.length && <button type="button" className="stock-group-map-toggle"
+                            aria-pressed={mapDetailOpen} aria-label={tr('groups.mapDetail', {name: group.name})}
+                            data-tooltip-disabled=""
+                            onClick={() => {
+                                setMapGroupId(mapDetailOpen ? undefined : group.id);
+                                setActive(null);
+                                setBankCredit(null);
+                            }}>
+                            {mapDetailOpen ? <Minimize2 size={13} aria-hidden="true"/> : <Maximize2 size={13} aria-hidden="true"/>}
+                        </button>}
+                    </div>
+                    <div className="stock-group-members-collapse" data-expanded={selectedGroup?.id === group.id && !collapsedGroups[group.id]}
+                        inert={selectedGroup?.id !== group.id || !!collapsedGroups[group.id]} aria-hidden={selectedGroup?.id !== group.id || !!collapsedGroups[group.id]}
+                        id={`stock-group-members-${group.id}`}>
+                        <div className="stock-group-members-clip"><ul className="stock-group-members">
+                        {group.symbols.map(symbol => {
+                            const stock = directory.find(item => item.symbol === symbol) ?? {symbol, name: symbol};
+                            return <li key={symbol} data-selected={activeSymbol === symbol} {...dragProps({groupId: group.id, symbol})}>
+                                <button type="button" className="stock-group-member-open" aria-pressed={activeSymbol === symbol} onClick={() => openSymbol(stock)}>
+                                    <strong>{stock.name}</strong><small>{symbol}</small>
+                                </button>
+                                <button type="button" className="stock-group-member-remove" aria-label={tr('groups.removeStock', {name: stock.name})}
+                                    onClick={() => stockGroups.removeStock(group.id, symbol)}><Trash2 size={13} aria-hidden="true"/></button>
+                                <button type="button" className="stock-watchlist-star" aria-pressed={watchlist.contains(market, symbol)}
+                                    aria-label={tr(watchlist.contains(market, symbol) ? 'removeFromRadar' : 'addToRadar', {name: stock.name})}
+                                    onClick={() => watchlist.toggle(market, symbol)}><Star size={15} strokeWidth={1.5} aria-hidden="true"/></button>
+                            </li>;
+                        })}
+                        {!group.symbols.length && <li className="stock-group-members-empty">{tr('groups.stocks', {count: 0})}</li>}
+                        </ul></div>
+                    </div>
+                </div>;
+            })}
         </div>}
         {listView !== 'groups' && <label className="stock-analysis-search">
             <Search size={16} aria-hidden="true"/>
@@ -449,7 +465,11 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
         description={tr('groups.deleteDescription')} actionLayout="horizontal"
         options={[{value: 'cancel', label: t('common:cancel')}, {value: 'delete', label: t('common:delete'), variant: 'danger'}]}
         onClose={() => setDeletingGroup(null)} onSelect={value => {
-            if (value === 'delete') {stockGroups.remove(deletingGroup.id); if (selectedGroupId === deletingGroup.id) setSelectedGroupId('');}
+            if (value === 'delete') {
+                stockGroups.remove(deletingGroup.id);
+                if (selectedGroupId === deletingGroup.id) setSelectedGroupId('');
+                if (mapGroupId === deletingGroup.id) setMapGroupId(undefined);
+            }
             setDeletingGroup(null);
         }}/>}
     {apiSettingsOpen && <StockApiSettings market={market} onClose={() => setApiSettingsOpen(false)} onSaved={onApiSaved}/>}
@@ -459,7 +479,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
             {overview && (showEmptyGroups
                 ? <div className="stock-watchlist-empty"><strong>{tr('groups.empty')}</strong><p>{tr('groups.emptyHint')}</p>
                     <button type="button" className="modal-action-cancel" onClick={() => setEditingGroup(marketGroups.length === 1 ? marketGroups[0] : 'new')}>{tr(marketGroups.length === 1 ? 'groups.edit' : 'groups.create')}</button></div>
-                : <StockSectorMap key={`${market}:${i18n.resolvedLanguage}:${listView === 'groups' ? 'groups' : 'market'}`} market={market} onOpen={openSymbol} directory={symbols} onCaptureChange={registerMapCapture} onAttachMarketSummary={attachMarketSummary} onSectorsChange={listView === 'groups' ? updateGroupSectors : updateMarketSectors} stockGroups={listView === 'groups' ? marketGroups : undefined}/>)}
+                : <StockSectorMap key={`${market}:${i18n.resolvedLanguage}:${listView === 'groups' ? 'groups' : 'market'}`} market={market} onOpen={openSymbol} directory={symbols} onCaptureChange={registerMapCapture} onAttachMarketSummary={attachMarketSummary} onSectorsChange={listView === 'groups' ? updateGroupSectors : updateMarketSectors} stockGroups={listView === 'groups' ? marketGroups : undefined} selectedGroupId={mapGroupId} onSelectedGroupChange={setMapGroupId}/>)}
             {bankCredit && <BankCreditDetail market={market} series={bankCredit} history={bankCreditHistory} directory={symbols} captureChart={captureChart} onBack={returnToOverview}/>}
             {active && <div className="stock-analysis-heading">
                 <div className="stock-analysis-chart-title"><button type="button" className="stock-analysis-back" aria-label={tr('sectorMap')} aria-keyshortcuts="Meta+ArrowLeft Control+ArrowLeft" onClick={returnToOverview}><ArrowLeft size={16} aria-hidden="true"/></button>

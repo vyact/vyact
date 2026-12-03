@@ -2096,6 +2096,7 @@
       "limit": "{{count}} actions maximum",
       "removeStock": "Retirer {{name}}",
       "all": "Tous les groupes",
+      "mapDetail": "Détail de la carte thermique de {{name}}",
       "editNamed": "Modifier {{name}}",
       "deleteNamed": "Supprimer {{name}}",
       "mapTitle": "Carte de mes groupes",

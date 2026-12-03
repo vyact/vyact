@@ -2093,6 +2093,7 @@
       "limit": "สูงสุด {{count}} หุ้น",
       "removeStock": "นำ {{name}} ออก",
       "all": "ทุกกลุ่ม",
+      "mapDetail": "รายละเอียดฮีตแมปของ {{name}}",
       "editNamed": "แก้ไขกลุ่ม {{name}}",
       "deleteNamed": "ลบกลุ่ม {{name}}",
       "mapTitle": "แผนที่ความร้อนกลุ่มของฉัน",
