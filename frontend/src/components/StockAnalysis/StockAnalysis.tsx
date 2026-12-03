@@ -142,7 +142,10 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     }, []);
     const captureChart = useRef<(() => ChartSnapshot) | null>(null);
     const [comparisonTarget, setComparisonTarget] = useState<HTMLDivElement | null>(null);
-    const [mapGroupId, setMapGroupId] = useState<string>();
+    const [mapGroupByMarket, setMapGroupByMarket] = useState<Partial<Record<StockMarket, string>>>({});
+    const setMapGroupId = useCallback((id: string | undefined) => {
+        setMapGroupByMarket(current => current[market] === id ? current : {...current, [market]: id});
+    }, [market]);
     const [listView, setListView] = useState<'all' | 'watchlist' | 'groups'>('all');
     const stockGroups = useStockGroups();
     const [selectedGroupId, setSelectedGroupId] = useState<string>('');
@@ -150,6 +153,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     const [editingGroup, setEditingGroup] = useState<StockGroup | 'new' | null>(null);
     const [deletingGroup, setDeletingGroup] = useState<StockGroup | null>(null);
     const marketGroups = useMemo(() => stockGroups.groups.filter(group => group.market === market), [stockGroups.groups, market]);
+    const mapGroupId = marketGroups.find(group => group.id === mapGroupByMarket[market] && group.symbols.length > 0)?.id;
     const selectedGroup = marketGroups.find(group => group.id === selectedGroupId);
     const groupSymbols = new Set(marketGroups.flatMap(group => group.symbols));
     const showEmptyGroups = listView === 'groups' && !groupSymbols.size;
@@ -231,7 +235,6 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     const {activeIndex, activeOption, moveSelection, selectSymbol, selectedResult, resetSelection} = useStockSearchNavigation(visibleStocks);
     const changeListView = (view: typeof listView) => {
         if (view === 'groups' && listView !== 'groups') setSelectedGroupId('');
-        if (view !== listView) setMapGroupId(undefined);
         resetSelection();
         setListView(view);
         setActive(null);
@@ -285,7 +288,6 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
         if (value === market) return;
         if (!STOCK_MARKETS.includes(value as StockMarket)) return;
         setSelectedGroupId('');
-        setMapGroupId(undefined);
         setMarket(value as StockMarket);
         saveMarketPreference(value as StockMarket);
         setSymbols([]);
@@ -468,7 +470,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
             if (value === 'delete') {
                 stockGroups.remove(deletingGroup.id);
                 if (selectedGroupId === deletingGroup.id) setSelectedGroupId('');
-                if (mapGroupId === deletingGroup.id) setMapGroupId(undefined);
+                if (mapGroupByMarket[market] === deletingGroup.id) setMapGroupId(undefined);
             }
             setDeletingGroup(null);
         }}/>}

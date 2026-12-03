@@ -1,11 +1,11 @@
 .stock-watchlist-switch.stock-list-tabs {grid-template-columns: repeat(3, minmax(0, 1fr));}
-.stock-group-list {display: grid; gap: 5px; padding-block-end: 4px;}
+.stock-group-list {display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; padding-block-end: 4px;}
 .stock-list-tabs + .stock-group-list {margin-block-start: -6px;}
-.stock-group-list-row {display: flex; min-width: 0; align-items: center; gap: 0;}
+.stock-group-list-row {--stock-group-action-width: 22px; display: flex; min-width: 0; align-items: center; gap: 0;}
 .stock-group-list-row > button:first-child {flex: 1; min-width: 0; text-align: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 8px;}
 .stock-group-list-row > button {border: 0; border-radius: 7px; background: transparent; color: var(--text-muted); cursor: pointer;}
 .stock-group-list-row > button[aria-pressed="true"], .stock-group-list-row > button:hover {background: var(--surface2); color: var(--text);}
-.stock-group-list-row > button:not(:first-child) {display: grid; place-items: center; flex: 0 0 22px; width: 22px; height: 26px; padding: 2px;}
+.stock-group-list-row > button:not(:first-child) {display: grid; place-items: center; flex: 0 0 0; width: 0; min-width: 0; height: 26px; padding: 0;}
 .stock-group-list > .stock-group-create {display: inline-flex; align-items: center; justify-content: center; justify-self: stretch; gap: 5px; width: 100%; box-sizing: border-box; min-height: 34px; padding: 5px 9px; border: 0; border-radius: 6px; background: transparent; color: var(--text-muted); font-size: 13px; font-weight: 500; line-height: 1.4; cursor: pointer; transition: color .15s ease, background .15s ease;}
 .stock-group-list > .stock-group-create svg {width: 12px; height: 12px; flex-shrink: 0; color: currentColor; stroke-width: 1.75;}
 .stock-group-list > .stock-group-create:hover {background: var(--surface2); color: var(--text);}
@@ -67,10 +67,16 @@
 .stock-group-list-row[data-selected="true"]:hover, .stock-group-members > li[data-selected="true"]:hover {background: color-mix(in srgb, var(--accent) 16%, var(--surface));}
 .stock-group-list-row > button[aria-pressed="true"], .stock-group-list-row > button:first-child:hover,
 .stock-group-member-open:hover, .stock-group-member-open[aria-pressed="true"] {background: transparent;}
-.stock-group-list-row > button:not(:first-child), .stock-group-member-remove {opacity: 0; pointer-events: none; transform: translateX(3px); transition: opacity 160ms ease, transform 160ms ease, color 160ms ease;}
-.stock-group-list-row:hover > button:not(:first-child),
+.stock-group-list-row > button:not(:first-child) {opacity: 0; pointer-events: none; transition: color 160ms ease;}
+.stock-group-member-remove {opacity: 0; pointer-events: none; transform: translateX(3px); transition: opacity 160ms ease, transform 160ms ease, color 160ms ease;}
+.stock-group-list-row:is(:hover, :has(> button:focus-visible)) > button:not(:first-child),
+.stock-group-list-row > .stock-group-map-toggle[aria-pressed="true"] {
+    flex-basis: var(--stock-group-action-width); width: var(--stock-group-action-width);
+    opacity: 1; pointer-events: auto;
+}
 .stock-group-members > li:hover .stock-group-member-remove {opacity: 1; pointer-events: auto; transform: translateX(0);}
 @media (hover: none) {
+    .stock-group-list-row > button:not(:first-child) {flex-basis: var(--stock-group-action-width); width: var(--stock-group-action-width);}
     .stock-group-list-row > button:not(:first-child), .stock-group-member-remove {opacity: 1; pointer-events: auto; transform: none;}
 }
 @media (prefers-reduced-motion: reduce) {
@@ -79,7 +85,7 @@
 
 .stock-group-list-row > button:not(:first-child):focus-visible, .stock-group-member-remove:focus-visible {opacity: 1; pointer-events: auto; transform: none; outline: 2px solid var(--accent); outline-offset: 1px;}
 
-.stock-group-list-row > .stock-group-map-toggle[aria-pressed="true"] {opacity: 1; pointer-events: auto; transform: none; color: var(--accent);}
+.stock-group-list-row > .stock-group-map-toggle[aria-pressed="true"] {color: var(--accent);}
 .stock-group-list-row > button.stock-group-edit:hover {background: color-mix(in srgb, var(--info) 12%, transparent); color: var(--info);}
 .stock-group-list-row > button.stock-group-delete:hover,
 .stock-group-member-remove:hover {background: color-mix(in srgb, var(--action-delete) 12%, transparent); color: var(--action-delete);}
