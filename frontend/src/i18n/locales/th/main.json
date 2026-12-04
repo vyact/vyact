@@ -1971,6 +1971,16 @@
       "error": "ไม่สามารถโหลดหรือบันทึกคำถามได้",
       "deleteConfirm": "ลบคำถามที่บันทึกนี้หรือไม่?"
     },
+    "overnightOpensIn": "ช่วงซื้อขายข้ามคืนเปิดใน {{time}}",
+    "overnightPremarketOpensIn": "ช่วงซื้อขายข้ามคืน · ก่อนเปิดตลาดใน {{time}}",
+    "usMarketHours": {
+      "title": "เวลาซื้อขาย Nasdaq (เวลานิวยอร์ก)",
+      "overnight": "ช่วงซื้อขายข้ามคืน",
+      "premarket": "ก่อนเปิดตลาด",
+      "regular": "ช่วงปกติ",
+      "afterHours": "หลังปิดตลาด",
+      "pause": "พักการซื้อขาย"
+    },
     "premarketOpensIn": "ก่อนเปิดตลาดใน {{time}}",
     "premarketRegularOpensIn": "ช่วงก่อนเปิดตลาด · ตลาดปกติเปิดใน {{time}}",
     "preferencesSyncFailed": "ซิงค์กลุ่มหรือรายการโปรดไม่สำเร็จ · ลองอีกครั้ง",

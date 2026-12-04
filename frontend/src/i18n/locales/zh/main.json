@@ -1971,6 +1971,16 @@
       "error": "无法加载或保存问题。",
       "deleteConfirm": "删除此问题？"
     },
+    "overnightOpensIn": "夜盘还有 {{time}} 开始",
+    "overnightPremarketOpensIn": "夜盘交易中 · 距盘前开盘 {{time}}",
+    "usMarketHours": {
+      "title": "Nasdaq 交易时间（纽约时间）",
+      "overnight": "夜盘",
+      "premarket": "盘前交易",
+      "regular": "常规交易",
+      "afterHours": "盘后交易",
+      "pause": "暂停交易"
+    },
     "premarketOpensIn": "盘前交易还有 {{time}} 开始",
     "premarketRegularOpensIn": "盘前交易中 · 距正常开盘 {{time}}",
     "preferencesSyncFailed": "分组或自选股同步失败 · 重试",

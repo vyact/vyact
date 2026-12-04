@@ -1971,6 +1971,16 @@
       "error": "質問の読み込みまたは保存に失敗しました。",
       "deleteConfirm": "保存した質問を削除しますか？"
     },
+    "overnightOpensIn": "夜間取引開始まで {{time}}",
+    "overnightPremarketOpensIn": "夜間取引 · プレマーケット開始まで {{time}}",
+    "usMarketHours": {
+      "title": "Nasdaqの取引時間（ニューヨーク時間）",
+      "overnight": "夜間取引",
+      "premarket": "プレマーケット",
+      "regular": "通常取引",
+      "afterHours": "アフターマーケット",
+      "pause": "取引休止"
+    },
     "premarketOpensIn": "プレマーケット開始まで {{time}}",
     "premarketRegularOpensIn": "プレマーケット · 通常取引開始まで {{time}}",
     "preferencesSyncFailed": "グループ・お気に入りの同期に失敗 · 再試行",

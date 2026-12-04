@@ -1972,6 +1972,16 @@
       "error": "Could not load or save questions.",
       "deleteConfirm": "Delete this saved question?"
     },
+    "overnightOpensIn": "Overnight session opens in {{time}}",
+    "overnightPremarketOpensIn": "Overnight · Premarket opens in {{time}}",
+    "usMarketHours": {
+      "title": "Nasdaq trading hours (New York time)",
+      "overnight": "Overnight",
+      "premarket": "Premarket",
+      "regular": "Regular session",
+      "afterHours": "After-hours",
+      "pause": "Trading pause"
+    },
     "premarketOpensIn": "Premarket opens in {{time}}",
     "premarketRegularOpensIn": "Premarket · Regular open in {{time}}",
     "preferencesSyncFailed": "Groups or watchlist sync failed · Retry",

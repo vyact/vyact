@@ -1981,6 +1981,16 @@
       "error": "질문 목록을 불러오거나 저장하지 못했습니다.",
       "deleteConfirm": "저장된 질문을 삭제할까요?"
     },
+    "overnightOpensIn": "야간장 개장까지 {{time}}",
+    "overnightPremarketOpensIn": "야간장 · 프리마켓까지 {{time}}",
+    "usMarketHours": {
+      "title": "Nasdaq 거래 시간 (뉴욕시간)",
+      "overnight": "야간장",
+      "premarket": "프리마켓",
+      "regular": "정규장",
+      "afterHours": "애프터마켓",
+      "pause": "거래 중단"
+    },
     "premarketOpensIn": "프리마켓 개장까지 {{time}}",
     "premarketRegularOpensIn": "프리마켓 · 정규장까지 {{time}}",
     "preferencesSyncFailed": "그룹·관심종목 동기화 실패 · 재시도",

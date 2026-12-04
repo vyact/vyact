@@ -1971,6 +1971,16 @@
       "error": "Không thể tải hoặc lưu câu hỏi.",
       "deleteConfirm": "Xóa câu hỏi đã lưu này?"
     },
+    "overnightOpensIn": "Phiên qua đêm mở sau {{time}}",
+    "overnightPremarketOpensIn": "Phiên qua đêm · Tiền thị trường mở sau {{time}}",
+    "usMarketHours": {
+      "title": "Giờ giao dịch Nasdaq (giờ New York)",
+      "overnight": "Phiên qua đêm",
+      "premarket": "Tiền thị trường",
+      "regular": "Phiên chính",
+      "afterHours": "Sau giờ giao dịch",
+      "pause": "Tạm ngừng giao dịch"
+    },
     "premarketOpensIn": "Tiền thị trường mở sau {{time}}",
     "premarketRegularOpensIn": "Tiền thị trường · Phiên chính sau {{time}}",
     "preferencesSyncFailed": "Đồng bộ nhóm hoặc danh sách theo dõi thất bại · Thử lại",

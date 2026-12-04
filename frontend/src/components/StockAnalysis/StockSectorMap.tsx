@@ -8,7 +8,7 @@ import {stockAnalysis, type MarketSector, type MarketSectorMap, type SectorStock
 import StockLoadingIndicator from './StockLoadingIndicator';
 import MarketIndexSummary from './MarketIndexSummary';
 import {US_PREMARKET_LEAD_SECONDS} from './marketOpeningCountdown';
-import MarketOpenCountdown from './MarketOpenCountdown';
+import MarketOpenCountdown, {UsMarketHoursHelp} from './MarketOpenCountdown';
 import NewYorkClock from './NewYorkClock';
 import StockSparkline from './StockSparkline';
 import useSectorSparklines, {usePrefetchSectorSparklines} from './useSectorSparklines';
@@ -358,7 +358,7 @@ export default function StockSectorMap({market, onOpen, directory = [], stockGro
             <h1>{overviewTitle}</h1>
             <div className="stock-sector-map-session">
                 <MarketOpenCountdown opening={nextRegularOpen} includePremarket={market === 'US'}/>
-                {market === 'US' && <NewYorkClock/>}
+                {market === 'US' && <><NewYorkClock/><UsMarketHoursHelp/></>}
             </div>
             <div className="stock-sector-map-controls">
             {quoteDateLabel && <div className="stock-sector-map-dates">

@@ -170,6 +170,18 @@ button.stock-market-index:focus-visible {outline: 2px solid var(--accent); outli
 }
 .stock-market-open-countdown svg {flex-shrink: 0;}
 
+.stock-market-hours-help {display: grid; place-items: center; width: 20px; height: 20px; margin-block: -2px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: inherit; cursor: help;}
+.stock-market-hours-help:hover, .stock-market-hours-help:focus-visible {background: color-mix(in srgb, var(--accent) 16%, transparent);}
+.instant-tooltip.multiline.size-medium:has(.stock-market-hours-card) {width: max-content; padding: 10px;}
+.stock-market-hours-title {display: flex; align-items: center; gap: 7px; padding: 0 5px 8px; border-bottom: 1px solid var(--border); font-weight: 600;}
+.stock-market-hours-title svg {flex-shrink: 0; color: var(--accent);}
+.stock-market-hours-list {display: grid; gap: 2px; margin: 7px 0 0;}
+.stock-market-hours-list > div {display: flex; justify-content: space-between; gap: 16px; padding: 3px 6px; border-radius: 5px;}
+.stock-market-hours-list dt {display: flex; align-items: center; gap: 5px;}
+.stock-market-hours-list dd {margin: 0; white-space: nowrap; font-variant-numeric: tabular-nums;}
+.stock-market-hours-list [data-session="overnight"] {background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); font-weight: 600;}
+.stock-market-hours-list [data-session="pause"] {color: var(--text-secondary);}
+
 .stock-market-index-card {position: relative; min-width: 0; container: stock-market-index-card / inline-size;}
 .stock-market-index-card > .stock-market-index {width: 100%; height: 100%;}
 @container stock-market-index-card (max-width: 340px) {
