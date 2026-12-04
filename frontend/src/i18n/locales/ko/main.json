@@ -189,6 +189,7 @@
     "loadingMail": "메일 조회 중…",
     "loadingSentReply": "전송 후 메일 조회 중…",
     "deletingSelectedMail": "선택한 메일 삭제 중…",
+    "movingSelectedMail": "선택한 메일 이동 중…",
     "loadingMore": "메일을 더 불러오는 중...",
     "loadMore": "메일 더 보기",
     "emptyMailbox": "표시할 메일이 없습니다.",

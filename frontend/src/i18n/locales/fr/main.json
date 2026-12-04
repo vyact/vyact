@@ -154,6 +154,7 @@
     "loadingMail": "Chargement de l’e-mail…",
     "loadingSentReply": "Chargement de la réponse envoyée…",
     "deletingSelectedMail": "Suppression de l’e-mail sélectionné…",
+    "movingSelectedMail": "Déplacement des e-mails sélectionnés…",
     "loadingMore": "Chargement d'autres e-mails...",
     "loadMore": "Afficher plus d'e-mails",
     "emptyMailbox": "Aucun e-mail à afficher.",

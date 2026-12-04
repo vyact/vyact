@@ -154,6 +154,7 @@
     "loadingMail": "กำลังโหลดอีเมล…",
     "loadingSentReply": "กำลังโหลดข้อความตอบกลับที่ส่งแล้ว…",
     "deletingSelectedMail": "กำลังลบอีเมลที่เลือก…",
+    "movingSelectedMail": "กำลังย้ายอีเมลที่เลือก…",
     "loadingMore": "กำลังโหลดอีเมลเพิ่มเติม...",
     "loadMore": "โหลดอีเมลเพิ่มเติม",
     "emptyMailbox": "ไม่มีอีเมลให้แสดง",

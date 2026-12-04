@@ -361,6 +361,12 @@
 .gwp-mail-attachment-attach:hover { color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .gwp-mail-attachment-download:hover { color: var(--action-download); background: var(--action-download-bg-hover); }
 .gwp-mail-activity, .gwp-send-feedback { position: absolute; top: 50%; left: 50%; z-index: 12; display: flex; align-items: center; gap: 9px; padding: 13px 17px; border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--border)); border-radius: 10px; transform: translate(-50%, -50%); background: color-mix(in srgb, var(--surface2) 92%, #000); box-shadow: 0 14px 34px rgba(0, 0, 0, .52); color: var(--text); font-size: 13px; font-weight: 750; }
+.gwp-mail-activity--progress { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; width: max-content; max-width: calc(100% - 32px); box-sizing: border-box; }
+.gwp-mail-activity-count { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gwp-mail-activity-track { grid-column: 1 / -1; width: 100%; height: 5px; appearance: none; overflow: hidden; border: 0; border-radius: 999px; background: var(--border); }
+.gwp-mail-activity-track::-webkit-progress-bar { background: var(--border); }
+.gwp-mail-activity-track::-webkit-progress-value { border-radius: 999px; background: var(--accent); transition: width 160ms ease-out; }
+
 .gwp-attachment-preview-backdrop { position: fixed; inset: 0; z-index: var(--z-modal); display: grid; place-items: center; background: rgba(0, 0, 0, .55); }
 .gwp-attachment-preview { display: flex; width: 80vw; height: 80vh; flex-direction: column; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: 0 20px 50px rgba(0, 0, 0, .45); }
 .gwp-attachment-preview-close { position: absolute; top: calc(10vh + 12px); right: calc(10vw + 12px); z-index: 10001; display: grid; width: 40px; height: 40px; place-items: center; border: 1px solid rgba(255, 255, 255, .28); border-radius: 9px; background: rgba(20, 20, 20, .86); color: var(--on-accent); cursor: pointer; box-shadow: 0 4px 16px rgba(0, 0, 0, .42); }

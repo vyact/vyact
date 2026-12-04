@@ -154,6 +154,7 @@
     "loadingMail": "メールを読み込み中…",
     "loadingSentReply": "送信した返信を読み込み中…",
     "deletingSelectedMail": "選択したメールを削除中…",
+    "movingSelectedMail": "選択したメールを移動中…",
     "loadingMore": "メールをさらに読み込み中...",
     "loadMore": "メールをさらに表示",
     "emptyMailbox": "表示するメールはありません。",

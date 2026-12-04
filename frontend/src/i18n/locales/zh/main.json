@@ -154,6 +154,7 @@
     "loadingMail": "正在加载邮件…",
     "loadingSentReply": "正在加载已发送的回复…",
     "deletingSelectedMail": "正在删除所选邮件…",
+    "movingSelectedMail": "正在移动选中的邮件…",
     "loadingMore": "正在加载更多邮件...",
     "loadMore": "加载更多邮件",
     "emptyMailbox": "没有可显示的邮件。",

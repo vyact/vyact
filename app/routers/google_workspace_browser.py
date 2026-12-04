@@ -9,7 +9,9 @@ import logging
 import re
 import secrets
 import shutil
+import time
 import zipfile
+from collections.abc import Iterator
 from contextvars import ContextVar
 from datetime import datetime as _dt
 from io import BytesIO
@@ -26,7 +28,7 @@ from pathlib import Path, PurePosixPath
 from services.mail_recipient_groups import RecipientGroupsRequest, read_groups, save_groups
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
-from fastapi.responses import Response
+from fastapi.responses import Response, StreamingResponse
 from googleapiclient.errors import HttpError
 from googleapiclient.http import MediaIoBaseDownload, MediaInMemoryUpload
 from pydantic import BaseModel, Field
@@ -105,7 +107,8 @@ DRIVE_EXPORT_TYPES = {
 }
 DRIVE_DOWNLOAD_JOBS: dict[str, dict] = {}
 DRIVE_FOLDER_PATH_MAX_DEPTH = 100
-GMAIL_BATCH_SIZE = 50
+GMAIL_BATCH_SIZE = 5
+GMAIL_THREAD_RETRY_DELAYS = (1, 2)
 logger = logging.getLogger(__name__)
 KNOWLEDGE_MAIL_IMAGES_DIR = INSTALL_DIR / "uploads" / "knowledge_mail_images"
 INLINE_IMAGE_DATA_URL_PATTERN = re.compile(r"data:(image/[a-zA-Z0-9.+-]+);base64,([A-Za-z0-9+/=_-]+)")
@@ -1223,35 +1226,84 @@ async def trash_mail_messages(request: MailBulkDeleteRequest):
     return {"ok": True, "trashed": len(request.message_ids)}
 
 
-def _execute_gmail_thread_batch(service, thread_ids: list[str], action: str) -> None:
-    """Run a Gmail thread action in HTTP batches and surface partial failures."""
+def _gmail_thread_batch_progress(service, thread_ids: list[str], action: str) -> Iterator[int]:
+    """Yield the confirmed success count after each batch and its retries."""
+    completed = 0
     failed_thread_ids: list[str] = []
     rate_limited = False
-
-    def collect_result(
-        request_id: str,
-        _response: dict | None,
-        exception: Exception | None,
-    ) -> None:
-        nonlocal rate_limited
-        if exception is not None:
-            logger.warning("[gmail] batch thread %s failed for %s: %s", action, request_id, exception)
-            failed_thread_ids.append(request_id)
-            rate_limited = rate_limited or is_google_rate_limited(exception)
+    thread_action = getattr(service.users().threads(), action)
 
     for start in range(0, len(thread_ids), GMAIL_BATCH_SIZE):
+        thread_batch = thread_ids[start:start + GMAIL_BATCH_SIZE]
+        failures: dict[str, Exception] = {}
+
+        def collect_result(request_id, _response, exception):
+            if exception is not None:
+                failures[request_id] = exception
+
         batch = service.new_batch_http_request(callback=collect_result)
-        for thread_id in thread_ids[start:start + GMAIL_BATCH_SIZE]:
-            thread_resource = service.users().threads()
-            request = getattr(thread_resource, action)(userId="me", id=thread_id)
-            batch.add(request, request_id=thread_id)
+        for thread_id in thread_batch:
+            batch.add(thread_action(userId="me", id=thread_id), request_id=thread_id)
         batch.execute()
+
+        completed += len(thread_batch) - len(failures)
+        yield completed
+
+        for thread_id, failure in list(failures.items()):
+            for delay in GMAIL_THREAD_RETRY_DELAYS:
+                if not is_google_rate_limited(failure):
+                    break
+                time.sleep(delay)
+                try:
+                    thread_action(userId="me", id=thread_id).execute()
+                except HttpError as error:
+                    failure = error
+                    failures[thread_id] = error
+                else:
+                    del failures[thread_id]
+                    completed += 1
+                    yield completed
+                    break
+
+        for thread_id, failure in failures.items():
+            logger.warning("[gmail] batch thread %s failed for %s: %s", action, thread_id, failure)
+            failed_thread_ids.append(thread_id)
+            rate_limited = rate_limited or is_google_rate_limited(failure)
 
     if failed_thread_ids:
         raise HTTPException(
             status_code=429 if rate_limited else 502,
             detail="google_rate_limited" if rate_limited else "upstream_error",
         )
+
+
+def _execute_gmail_thread_batch(service, thread_ids: list[str], action: str) -> None:
+    for _ in _gmail_thread_batch_progress(service, thread_ids, action):
+        pass
+
+
+def _gmail_thread_progress_response(progress: Iterator[int]) -> StreamingResponse:
+    def events():
+        try:
+            for completed in progress:
+                yield json.dumps({"type": "progress", "completed": completed}) + "\n"
+        except HTTPException as error:
+            yield json.dumps({"type": "error", "status": error.status_code, "code": error.detail}) + "\n"
+        except HttpError as error:
+            rate_limited = is_google_rate_limited(error)
+            yield json.dumps({
+                "type": "error",
+                "status": 429 if rate_limited else 502,
+                "code": "google_rate_limited" if rate_limited else "upstream_error",
+            }) + "\n"
+        else:
+            yield '{"type":"done"}\n'
+
+    return StreamingResponse(
+        events(),
+        media_type="application/x-ndjson",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
 
 
 @router.post("/google-workspace/mail/messages/delete")
@@ -1268,39 +1320,51 @@ async def permanently_delete_mail_messages(request: MailBulkDeleteRequest):
 
 
 @router.post("/google-workspace/mail/threads/trash")
-async def trash_mail_threads(request: MailBulkTrashThreadsRequest):
+async def trash_mail_threads(request: MailBulkTrashThreadsRequest, progress: bool = False):
     await _require_connection()
     thread_ids = list(dict.fromkeys(request.thread_ids))
     if not thread_ids:
         return {"ok": True, "trashed": 0}
     service = await _build_service("gmail", "v1")
-    _execute_gmail_thread_batch(service, thread_ids, "trash")
+    if progress:
+        return _gmail_thread_progress_response(_gmail_thread_batch_progress(service, thread_ids, "trash"))
+    await asyncio.to_thread(_execute_gmail_thread_batch, service, thread_ids, "trash")
     return {"ok": True, "trashed": len(thread_ids)}
 
 
 @router.post("/google-workspace/mail/threads/delete")
-async def permanently_delete_mail_threads(request: MailBulkTrashThreadsRequest):
+async def permanently_delete_mail_threads(request: MailBulkTrashThreadsRequest, progress: bool = False):
     await _require_connection()
     await _require_permanent_mail_delete_scope()
     thread_ids = list(dict.fromkeys(request.thread_ids))
     if not thread_ids:
         return {"ok": True, "deleted": 0}
     service = await _build_service("gmail", "v1")
-    _execute_gmail_thread_batch(service, thread_ids, "delete")
+    if progress:
+        return _gmail_thread_progress_response(_gmail_thread_batch_progress(service, thread_ids, "delete"))
+    await asyncio.to_thread(_execute_gmail_thread_batch, service, thread_ids, "delete")
     return {"ok": True, "deleted": len(thread_ids)}
 
 
 @router.post("/google-workspace/mail/threads/move")
-async def move_mail_threads(request: MailBulkMoveRequest):
+async def move_mail_threads(request: MailBulkMoveRequest, progress: bool = False):
     await _require_connection()
     if not request.thread_ids:
         return {"ok": True, "moved": 0}
 
     service = await _build_service("gmail", "v1")
+    if progress:
+        return _gmail_thread_progress_response(_move_gmail_thread_progress(service, request))
+    moved = await asyncio.to_thread(lambda: max(_move_gmail_thread_progress(service, request), default=0))
+    return {"ok": True, "moved": moved}
+
+
+def _move_gmail_thread_progress(service, request: MailBulkMoveRequest) -> Iterator[int]:
     target_label_id = request.target_label_id
-    for thread_id in dict.fromkeys(request.thread_ids):
+    for completed, thread_id in enumerate(dict.fromkeys(request.thread_ids), start=1):
         if target_label_id == GMAIL_TRASH_LABEL_ID:
             service.users().threads().trash(userId="me", id=thread_id).execute()
+            yield completed
             continue
 
         if request.source_label_id == GMAIL_TRASH_LABEL_ID:
@@ -1318,7 +1382,7 @@ async def move_mail_threads(request: MailBulkMoveRequest):
                 "removeLabelIds": remove_label_ids,
             },
         ).execute()
-    return {"ok": True, "moved": len(set(request.thread_ids))}
+        yield completed
 
 
 @router.post("/google-workspace/mail/threads/labels")

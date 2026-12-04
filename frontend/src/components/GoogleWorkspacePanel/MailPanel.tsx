@@ -7,7 +7,7 @@ import {mergeGroupRecipients, type MailRecipientGroup} from './mailRecipientGrou
 import WorkspaceLoadError from './WorkspaceLoadError';
 import {notifyWorkspaceError, workspaceLoadErrorMessage} from '../../utils/workspaceError';
 import {formatLocalizedNumber} from '../../utils/localizedNumber';
-import {memo, type CSSProperties, type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react';
+import {memo, type CSSProperties, type ReactNode, useCallback, useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 import {useTranslation} from 'react-i18next';
 import {Archive, CheckCircle2, ChevronDown, ChevronLeft, ChevronUp, CircleAlert, Clock3, Download, FileText, Folder, FolderInput, Forward, Inbox, LoaderCircle, Mail, MessageSquarePlus, MoreVertical, Paperclip, Pencil, PenLine, Plus, RefreshCw, Reply, Save, Send, Settings, ShoppingBag, Sparkles, Star, Tag, Trash2, TriangleAlert, X} from 'lucide-react';
@@ -670,6 +670,11 @@ function MailPanel({accountId, selectedMessageId, onAttachFilesToChat, navigatio
     const [isSending, setIsSending] = useState(false);
     const [isTrashingMails, setIsTrashingMails] = useState(false);
     const [isMovingMails, setIsMovingMails] = useState(false);
+    const bulkMailProgressLabelId = useId();
+    const [bulkMailProgress, setBulkMailProgress] = useState<{completed: number; total: number} | null>(null);
+    const updateBulkMailProgress = (completed: number) => {
+        setBulkMailProgress(progress => progress && {...progress, completed});
+    };
     const [isApplyingLabel, setIsApplyingLabel] = useState(false);
     const [selectionMenu, setSelectionMenu] = useState<'move' | 'label' | null>(null);
     const selectionActionsRef = useRef<HTMLDivElement>(null);
@@ -1328,8 +1333,8 @@ function MailPanel({accountId, selectedMessageId, onAttachFilesToChat, navigatio
         ? api.permanentlyDeleteGoogleMailMessages(messageIds)
         : api.trashGoogleMailMessages(messageIds);
     const deleteGoogleMailThreads = (threadIds: string[]) => label === 'TRASH'
-        ? api.permanentlyDeleteGoogleMailThreads(threadIds)
-        : api.trashGoogleMailThreads(threadIds);
+        ? api.permanentlyDeleteGoogleMailThreads(threadIds, updateBulkMailProgress)
+        : api.trashGoogleMailThreads(threadIds, updateBulkMailProgress);
     const showMailDeleteError = (error: unknown) => {
         if (error instanceof ApiError && error.feedbackHandled) return;
         const message = error instanceof ApiError && error.status === 403 && label === 'TRASH'
@@ -1380,30 +1385,37 @@ function MailPanel({accountId, selectedMessageId, onAttachFilesToChat, navigatio
         if (!threadIds.length) return;
         trashingMailsRef.current = true;
         setIsTrashingMails(true);
+        const uniqueThreadIds = [...new Set(threadIds)];
+        if (provider === 'google') setBulkMailProgress({completed: 0, total: uniqueThreadIds.length});
         try {
-            const uniqueThreadIds = [...new Set(threadIds)];
             await deleteGoogleMailThreads(uniqueThreadIds);
-            setSelectedMailIds(new Set());
-            await loadMails();
         } catch (error) {
             showMailDeleteError(error);
         } finally {
+            setSelectedMailIds(new Set());
+            await loadMails();
+            setBulkMailProgress(null);
             trashingMailsRef.current = false;
             setIsTrashingMails(false);
         }
     };
     const moveSelectedMails = async (targetLabelId: string) => {
         if (!selectedMailIds.size || isMovingMails) return;
-        const selectedThreads = mails
+        const selectedThreads = [...new Set(mails
             .filter(mail => selectedMailIds.has(mail.id))
-            .map(mail => mail.threadId || mail.id);
+            .map(mail => mail.threadId || mail.id))];
+        if (!selectedThreads.length) return;
         setSelectionMenu(null);
         setIsMovingMails(true);
+        if (provider === 'google') setBulkMailProgress({completed: 0, total: selectedThreads.length});
         try {
-            await api.moveGoogleMailThreads(selectedThreads, targetLabelId, label, labels.some(item => item.type === 'user' && item.id === label));
+            await api.moveGoogleMailThreads(selectedThreads, targetLabelId, label, labels.some(item => item.type === 'user' && item.id === label), updateBulkMailProgress);
+        } catch (error) {
+            notifyWorkspaceError(error);
+        } finally {
             setSelectedMailIds(new Set());
             await loadMails();
-        } finally {
+            setBulkMailProgress(null);
             setIsMovingMails(false);
         }
     };
@@ -2542,7 +2554,23 @@ function MailPanel({accountId, selectedMessageId, onAttachFilesToChat, navigatio
             actionLayout="horizontal"
         />}
         {sendFeedback && <div className={`gwp-send-feedback gwp-send-feedback--${sendFeedback}`} role="status">{sendFeedback === 'success' ? <CheckCircle2 aria-hidden="true" size={18}/> : <CircleAlert aria-hidden="true" size={18}/>}<span>{t(sendFeedback === 'success' ? 'googleWorkspace.mailSent' : 'googleWorkspace.mailSendFailed')}</span></div>}
-        {(isOpeningMail || isRefreshingSentReply || isTrashingMails || knowledgeCollectionAction) && <div className="gwp-mail-activity" role="status"><LoaderCircle aria-hidden="true" size={18} className="gwp-spin"/><span>{knowledgeCollectionAction === 'add' ? t('knowledgeCollectionSources.addingEmail') : knowledgeCollectionAction === 'remove' ? t('knowledgeCollectionSources.removingEmail') : isOpeningMail ? t('googleWorkspace.loadingMail') : isRefreshingSentReply ? t('googleWorkspace.loadingSentReply') : t(isDiscardingDraft ? 'googleWorkspace.deletingDraft' : 'googleWorkspace.deletingSelectedMail')}</span></div>}
+        {(isOpeningMail || isRefreshingSentReply || isTrashingMails || isMovingMails || knowledgeCollectionAction) && (
+            <div className={`gwp-mail-activity${bulkMailProgress ? ' gwp-mail-activity--progress' : ''}`} role="status">
+                <LoaderCircle aria-hidden="true" size={18} className="gwp-spin"/>
+                <span id={bulkMailProgress ? bulkMailProgressLabelId : undefined}>
+                    {knowledgeCollectionAction === 'add' ? t('knowledgeCollectionSources.addingEmail')
+                        : knowledgeCollectionAction === 'remove' ? t('knowledgeCollectionSources.removingEmail')
+                        : isOpeningMail ? t('googleWorkspace.loadingMail')
+                        : isRefreshingSentReply ? t('googleWorkspace.loadingSentReply')
+                        : isMovingMails ? t('googleWorkspace.movingSelectedMail')
+                        : t(isDiscardingDraft ? 'googleWorkspace.deletingDraft' : 'googleWorkspace.deletingSelectedMail')}
+                </span>
+                {bulkMailProgress && <>
+                    <span className="gwp-mail-activity-count">{formatLocalizedNumber(bulkMailProgress.completed, 0)} / {formatLocalizedNumber(bulkMailProgress.total, 0)}</span>
+                    <progress className="gwp-mail-activity-track" aria-labelledby={bulkMailProgressLabelId} value={bulkMailProgress.completed} max={bulkMailProgress.total}/>
+                </>}
+            </div>
+        )}
         {attachmentPreview?.mimeType.startsWith('image/') && attachmentPreview.url && createPortal(
             <ImageViewer images={[{src: attachmentPreview.url, alt: attachmentPreview.filename}]} currentIndex={0} onClose={closeAttachmentPreview} onIndexChange={() => {}}/>,
             document.body,

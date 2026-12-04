@@ -14,7 +14,7 @@ import type {
     WebSearchUsage,
     InstalledPlugin,
 } from '../types';
-import { assertOk, ApiError } from '../utils/apiError';
+import { assertOk, ApiError, translateBackendError } from '../utils/apiError';
 import i18n from '../i18n';
 import {microsoftFetch} from './microsoftFetch';
 import type {MicrosoftErrorFeedback} from '../utils/microsoftErrorToast';
@@ -431,6 +431,42 @@ export const createWorkspaceApi = (workspace = 'google-workspace', accountId = '
         const response = await fetch(input, init, feedback);
         await assertOk(response);
         return response.json();
+    };
+    const runMailThreadAction = async (
+        action: 'trash' | 'delete' | 'move',
+        body: object,
+        onProgress?: (completed: number) => void,
+    ) => {
+        const url = `${API_BASE}/${workspace}/mail/threads/${action}`;
+        const init = {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)};
+        if (!onProgress || workspace !== 'google-workspace') return fetchJson(url, init);
+
+        const response = await fetch(`${url}?progress=true`, init);
+        await assertOk(response);
+        const reader = response.body?.pipeThrough(new TextDecoderStream()).getReader();
+        let buffer = '';
+        try {
+            while (reader) {
+                const {done, value} = await reader.read();
+                if (done) break;
+                buffer += value;
+                const lines = buffer.split('\n');
+                buffer = lines.pop() ?? '';
+                for (const line of lines) {
+                    if (!line) continue;
+                    const event = JSON.parse(line);
+                    if (event.type === 'done') return;
+                    if (event.type === 'error') {
+                        const message = translateBackendError(event.code);
+                        throw new ApiError(message, event.status, message, event.code);
+                    }
+                    if (event.type === 'progress') onProgress(event.completed);
+                }
+            }
+            throw new ApiError(translateBackendError('request_failed'));
+        } finally {
+            reader?.releaseLock();
+        }
     };
     return ({
     getVyvowTokenStatus: (): Promise<{has_token: boolean}> => fetchJson(`${API_BASE}/vyvow/token`),
@@ -1042,32 +1078,16 @@ export const createWorkspaceApi = (workspace = 'google-workspace', accountId = '
         await assertOk(response);
         return response.json();
     },
-    async trashGoogleMailThreads(threadIds: string[]) {
-        const response = await fetch(`${API_BASE}/${workspace}/mail/threads/trash`, {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({thread_ids: threadIds}),
-        });
-        await assertOk(response);
-        return response.json();
+    trashGoogleMailThreads(threadIds: string[], onProgress?: (completed: number) => void) {
+        return runMailThreadAction('trash', {thread_ids: threadIds}, onProgress);
     },
-    async permanentlyDeleteGoogleMailThreads(threadIds: string[]) {
-        const response = await fetch(`${API_BASE}/${workspace}/mail/threads/delete`, {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({thread_ids: threadIds}),
-        });
-        await assertOk(response);
-        return response.json();
+    permanentlyDeleteGoogleMailThreads(threadIds: string[], onProgress?: (completed: number) => void) {
+        return runMailThreadAction('delete', {thread_ids: threadIds}, onProgress);
     },
-    async moveGoogleMailThreads(threadIds: string[], targetLabelId: string, sourceLabelId: string, sourceIsUserLabel: boolean) {
-        const response = await fetch(`${API_BASE}/${workspace}/mail/threads/move`, {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({thread_ids: threadIds, target_label_id: targetLabelId, source_label_id: sourceLabelId, source_is_user_label: sourceIsUserLabel}),
-        });
-        await assertOk(response);
-        return response.json();
+    moveGoogleMailThreads(threadIds: string[], targetLabelId: string, sourceLabelId: string, sourceIsUserLabel: boolean, onProgress?: (completed: number) => void) {
+        return runMailThreadAction('move', {
+            thread_ids: threadIds, target_label_id: targetLabelId, source_label_id: sourceLabelId, source_is_user_label: sourceIsUserLabel,
+        }, onProgress);
     },
     async applyGoogleMailThreadLabel(threadIds: string[], labelId: string) {
         const response = await fetch(`${API_BASE}/${workspace}/mail/threads/labels`, {

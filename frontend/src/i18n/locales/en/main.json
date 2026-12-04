@@ -189,6 +189,7 @@
     "loadingMail": "Loading email…",
     "loadingSentReply": "Loading the sent reply…",
     "deletingSelectedMail": "Deleting selected email…",
+    "movingSelectedMail": "Moving selected mail…",
     "loadingMore": "Loading more mail...",
     "loadMore": "Load more mail",
     "emptyMailbox": "There are no emails to display.",

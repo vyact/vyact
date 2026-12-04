@@ -189,6 +189,7 @@
     "loadingMail": "Cargando correo…",
     "loadingSentReply": "Cargando la respuesta enviada…",
     "deletingSelectedMail": "Eliminando el correo seleccionado…",
+    "movingSelectedMail": "Moviendo los correos seleccionados…",
     "loadingMore": "Cargando más correos...",
     "loadMore": "Cargar más correos",
     "emptyMailbox": "No hay correos para mostrar.",

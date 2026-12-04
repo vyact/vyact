@@ -154,6 +154,7 @@
     "loadingMail": "Đang tải email…",
     "loadingSentReply": "Đang tải thư trả lời đã gửi…",
     "deletingSelectedMail": "Đang xóa email đã chọn…",
+    "movingSelectedMail": "Đang di chuyển email đã chọn…",
     "loadingMore": "Đang tải thêm thư...",
     "loadMore": "Tải thêm thư",
     "emptyMailbox": "Không có email để hiển thị.",
