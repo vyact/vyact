@@ -1,4 +1,4 @@
-import {useEffect, useRef, useState} from 'react';
+import {useEffect, useRef, useState, type ClipboardEvent} from 'react';
 import {useTranslation} from 'react-i18next';
 import {LoaderCircle, Pencil, Save, NotebookPen} from 'lucide-react';
 import ModalOverlay from '../common/ModalOverlay/ModalOverlay';
@@ -7,6 +7,7 @@ import '../common/ModalOverlay/ModalActions.css';
 import ConfirmModal from '../common/ConfirmModal/ConfirmModal';
 import {useWorkspace} from './WorkspaceContext';
 import {notifyWorkspaceError} from '../../utils/workspaceError';
+import {readMailNoteClipboardList} from './mailNoteClipboard';
 import './mailNotes.css';
 
 type Note = {content: string; updated_at: string};
@@ -70,6 +71,18 @@ export function useMailNotes(ids: string[]) {
         const key = email.toLowerCase();
         if (key && key !== ownEmail && !participantEmails.has(key)) participantEmails.set(key, email);
     }
+    const pasteList = (event: ClipboardEvent<HTMLTextAreaElement>) => {
+        const text = readMailNoteClipboardList(event.clipboardData.getData('text/html'));
+        if (!text) return;
+
+        event.preventDefault();
+        const input = event.currentTarget;
+        const {selectionStart, selectionEnd, value} = input;
+        const available = Math.max(0, MAX_NOTE_LENGTH - value.length + selectionEnd - selectionStart);
+        if (available === 0) return;
+        input.setRangeText(text.slice(0, available), selectionStart, selectionEnd, 'end');
+        setDraft(input.value);
+    };
     const close = () => {
         if (saving) return;
         if (draft !== (stored?.content || '')) setDiscardOpen(true);
@@ -108,10 +121,10 @@ export function useMailNotes(ids: string[]) {
                 </div>
                 <ModalCloseButton onClick={close} disabled={saving}/>
             </header>
-            <div className="gwp-note-body">{editing ? <><label htmlFor="mail-note-content">{t('googleWorkspace.mailNote.label')}</label><textarea id="mail-note-content" autoFocus value={draft} maxLength={MAX_NOTE_LENGTH} disabled={saving} onChange={event => setDraft(event.target.value)} placeholder={t('googleWorkspace.mailNote.placeholder')}/></> : <NoteContent content={stored?.content || ''}/>}</div>
+            <div className="gwp-note-body">{editing ? <><label htmlFor="mail-note-content">{t('googleWorkspace.mailNote.label')}</label><textarea id="mail-note-content" autoFocus value={draft} maxLength={MAX_NOTE_LENGTH} disabled={saving} onChange={event => setDraft(event.target.value)} onPaste={pasteList} placeholder={t('googleWorkspace.mailNote.placeholder')}/></> : <NoteContent content={stored?.content || ''}/>}</div>
             <footer className="modal-action-footer"><small>{stored?.updated_at ? t('googleWorkspace.mailNote.updated', {date: new Date(stored.updated_at).toLocaleString(i18n.resolvedLanguage || i18n.language)}) : null}</small><div className="gwp-note-actions"><button type="button" className="modal-action-cancel" onClick={close} disabled={saving}>{t(editing ? 'common:cancel' : 'common:close')}</button>{editing ? <button type="button" className="modal-action-submit" disabled={saving || draft === (stored?.content || '')} onClick={() => void save()}>{saving ? <LoaderCircle className="gwp-spin" size={16}/> : <Save size={16}/>} {t('googleWorkspace.mailNote.save')}</button> : <button type="button" className="modal-action-submit" onClick={() => setEditing(true)}><Pencil size={16}/>{t('googleWorkspace.mailNote.edit')}</button>}</div></footer>
         </section>
-        {discardOpen && <ConfirmModal title={t('googleWorkspace.mailNote.discard')} options={[{label: t('googleWorkspace.mailNote.keep'), value: 'keep'}, {label: t('googleWorkspace.mailNote.discardAction'), value: 'discard', variant: 'danger'}]} onClose={() => setDiscardOpen(false)} onSelect={value => { setDiscardOpen(false); if (value === 'discard') setTarget(null); }}/>}
+        {discardOpen && <ConfirmModal actionLayout="horizontal" title={t('googleWorkspace.mailNote.discard')} options={[{label: t('googleWorkspace.mailNote.keep'), value: 'keep'}, {label: t('googleWorkspace.mailNote.discardAction'), value: 'discard', variant: 'danger'}]} onClose={() => setDiscardOpen(false)} onSelect={value => { setDiscardOpen(false); if (value === 'discard') setTarget(null); }}/>}
     </ModalOverlay>;
     return {button, modal};
 }

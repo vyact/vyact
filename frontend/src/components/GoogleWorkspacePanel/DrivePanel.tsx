@@ -662,9 +662,19 @@ export default function DrivePanel({initialFolder, onAttachToChat, onIndexDocume
                 <button type="button" onClick={() => { setSearchValue(''); setDebouncedSearch(''); }} aria-label={t('googleWorkspace.clearSearch')}>
                     <X size={17}/></button>}
         </div>
-        <div className="gwp-toolbar">
-            <div className="gwp-breadcrumb">{folders.map((item, index) => <button key={item.id}
-                                                                                  onClick={() => goFolder(index)}>{index ? ` / ${item.name}` : item.name}</button>)}</div>
+        <div className="gwp-toolbar gwp-drive-toolbar">
+            <nav className="gwp-breadcrumb" aria-label={t('googleWorkspace.drive')}>
+                <ol>
+                    {folders.map((item, index) => <li key={item.id}>
+                        {index > 0 && <ChevronRight className="gwp-breadcrumb-separator" aria-hidden="true" size={14}/>}
+                        <button type="button" aria-current={index === folders.length - 1 ? 'location' : undefined}
+                                onClick={() => goFolder(index)}>
+                            {index === 0 && <FolderIcon aria-hidden="true" size={16}/>}
+                            <span>{item.name}</span>
+                        </button>
+                    </li>)}
+                </ol>
+            </nav>
             {isSearching && !busy && <div className="gwp-drive-search-caption">
                 <Search aria-hidden="true" size={14}/>
                 <strong>{debouncedSearch}</strong>
