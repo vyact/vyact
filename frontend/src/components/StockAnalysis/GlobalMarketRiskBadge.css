@@ -1,3 +1,5 @@
 .stock-global-signal {--signal-color: #65d694; flex-shrink: 0; padding: 1px 5px; border-radius: 4px; color: var(--signal-color); background: color-mix(in srgb, var(--signal-color) 15%, transparent); font-size: 10px; font-weight: 600; line-height: 1.2; white-space: nowrap;}
 .stock-global-signal[data-signal="riskOff"] {--signal-color: #ff818a;}
 .stock-global-signal[data-signal="riskNeutral"] {--signal-color: color-mix(in srgb, var(--muted) 65%, var(--text));}
+:root[data-theme='light'] .stock-global-signal[data-signal="riskOn"] {--signal-color: #08764c;}
+:root[data-theme='light'] .stock-global-signal[data-signal="riskOff"] {--signal-color: #b4233c;}

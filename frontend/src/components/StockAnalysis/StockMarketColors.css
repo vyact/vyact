@@ -20,5 +20,11 @@
     --stock-map-down: #ab2537;
 }
 
+:root[data-theme='light'] .stock-market-colors {
+    --stock-market-red: #b4233c;
+    --stock-market-green: #08764c;
+}
+:root[data-theme='light'] .stock-market-colors[data-market="KR"] {--stock-market-down: #235fa6;}
+
 .stock-market-colors .stock-sparkline[data-direction="up"] {color: var(--stock-market-up);}
 .stock-market-colors .stock-sparkline[data-direction="down"] {color: var(--stock-market-down);}
