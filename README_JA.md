@@ -266,6 +266,15 @@ Additional headers: (none)
 
 カスタム接続の設定はバックアップと復元に含まれます。ストリーミング、ツール呼び出し、画像入力は、接続先サーバーとモデルの機能および OpenAI 互換性によって異なります。
 
+<details>
+<summary><strong>Gmail API の割り当てを増やす</strong></summary>
+
+Gmail の操作中に Vyact で「Google サービスのリクエスト回数の上限に達しました。しばらくしてから再試行してください。」と繰り返し表示される場合は、`.gauth.json` を発行した Google Cloud プロジェクトで [割り当てとシステム上限](https://console.cloud.google.com/iam-admin/quotas) を開きます。**Gmail API** の **Units per minute per user** を選び、たとえば 6,000 から 15,000 への引き上げを申請します。
+
+コンソールで Scaled Tier が必要と表示されたら、Cloud Billing アカウントをリンクして有効にしてから申請します。新しい上限は Google の承認後に適用されます。Gmail REST API では、1 日あたりの無料枠を超えたリクエストに料金がかかります。[割り当てと料金の詳細](https://developers.google.com/workspace/guides/quota-pricing)
+
+</details>
+
 ### Chrome 拡張機能を使う
 
 1. [Chrome ウェブストアから Vyact をインストール](https://chromewebstore.google.com/detail/vyact/opfbakfhoojmdkbbhcglolkpgmenjbib)します。

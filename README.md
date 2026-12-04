@@ -262,6 +262,15 @@ Additional headers: (none)
 
 Custom connection settings are included in Vyact backup and restore. Streaming, tool calling, and image input depend on the capabilities and OpenAI compatibility of the connected server and model.
 
+<details>
+<summary><strong>Increase the Gmail API quota</strong></summary>
+
+If Vyact repeatedly shows “Google Workspace has temporarily exceeded its request limit. Please wait a moment and try again.” during Gmail operations, open [Quotas & System Limits](https://console.cloud.google.com/iam-admin/quotas) in the Google Cloud project that issued your `.gauth.json`. Under **Gmail API**, select **Units per minute per user** and request an increase, for example from 6,000 to 15,000.
+
+If the console requires Scaled Tier, link a Cloud Billing account and enable it before submitting. The new limit takes effect after Google approves the request. Gmail REST API charges apply above the daily no-charge allowance. [Quota and pricing details](https://developers.google.com/workspace/guides/quota-pricing)
+
+</details>
+
 ### Use the Chrome extension
 
 1. Install [Vyact from the Chrome Web Store](https://chromewebstore.google.com/detail/vyact/opfbakfhoojmdkbbhcglolkpgmenjbib).

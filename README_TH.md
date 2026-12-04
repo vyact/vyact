@@ -266,6 +266,15 @@ Additional headers: (none)
 
 ค่าการเชื่อมต่อแบบกำหนดเองรวมอยู่ในการสำรองและกู้คืนข้อมูล การส่งคำตอบแบบต่อเนื่อง การเรียกเครื่องมือ และการรับภาพขึ้นกับความสามารถและความเข้ากันได้กับ OpenAI ของเซิร์ฟเวอร์และโมเดล
 
+<details>
+<summary><strong>เพิ่มโควตา Gmail API</strong></summary>
+
+หาก Vyact แสดงข้อความ “คำขอ Google Workspace เกินขีดจำกัดชั่วคราว โปรดรอสักครู่แล้วลองอีกครั้ง” ซ้ำขณะใช้งาน Gmail ให้เปิด [โควตาและขีดจำกัดของระบบ](https://console.cloud.google.com/iam-admin/quotas) ในโปรเจ็กต์ Google Cloud ที่ออกไฟล์ `.gauth.json` จากนั้นเลือก **Units per minute per user** ใน **Gmail API** แล้วส่งคำขอเพิ่มโควตา เช่น จาก 6,000 เป็น 15,000
+
+หากคอนโซลกำหนดให้ใช้ Scaled Tier ให้เชื่อมโยงบัญชี Cloud Billing และเปิดใช้ระดับนี้ก่อนส่งคำขอ โควตาใหม่จะมีผลเมื่อ Google อนุมัติ คำขอ Gmail REST API ที่เกินปริมาณใช้งานฟรีต่อวันจะมีค่าใช้จ่าย [รายละเอียดโควตาและราคา](https://developers.google.com/workspace/guides/quota-pricing)
+
+</details>
+
 ### ใช้ส่วนขยาย Chrome
 
 1. [ติดตั้ง Vyact จาก Chrome Web Store](https://chromewebstore.google.com/detail/vyact/opfbakfhoojmdkbbhcglolkpgmenjbib)

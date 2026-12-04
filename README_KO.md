@@ -265,6 +265,15 @@ API 키: (비워 두기)
 
 사용자 지정 연결 설정은 Vyact 백업·복원에 포함됩니다. 스트리밍, 도구 호출, 이미지 입력은 연결한 서버와 모델의 기능 및 OpenAI API 호환성에 따라 달라집니다.
 
+<details>
+<summary><strong>Gmail API 할당량 늘리기</strong></summary>
+
+Gmail 작업 중 Vyact에 “Google 서비스 호출 횟수 한도를 초과했습니다. 잠시 후 다시 시도해 주세요.”라는 메시지가 반복해서 표시되면 `.gauth.json`을 발급한 Google Cloud 프로젝트에서 [할당량 및 시스템 한도](https://console.cloud.google.com/iam-admin/quotas)를 엽니다. **Gmail API**의 **Units per minute per user**를 선택하고 증설을 요청합니다. 예를 들어 6,000에서 15,000으로 올릴 수 있습니다.
+
+콘솔에서 확장 등급(Scaled Tier)을 요구하면 Cloud Billing 계정을 연결하고 확장 등급을 켠 뒤 제출합니다. 새 한도는 Google 승인 후 적용됩니다. Gmail REST API는 일일 무료 사용량을 초과한 요청에 요금이 부과됩니다. [할당량 및 요금 안내](https://developers.google.com/workspace/guides/quota-pricing)
+
+</details>
+
 ### 크롬 확장 사용
 
 1. [크롬 웹스토어에서 Vyact](https://chromewebstore.google.com/detail/vyact/opfbakfhoojmdkbbhcglolkpgmenjbib)를 설치하세요.

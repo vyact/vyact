@@ -268,6 +268,15 @@ API 密钥：（留空）
 
 自定义连接设置包含在 Vyact 的备份与恢复范围内。流式输出、工具调用和图片输入取决于所连接服务器及模型的能力和 OpenAI 兼容程度。
 
+<details>
+<summary><strong>提高 Gmail API 配额</strong></summary>
+
+如果在 Vyact 中操作 Gmail 时反复看到“Google 服务请求次数已达到上限。请稍后重试。”，请在签发 `.gauth.json` 的 Google Cloud 项目中打开[配额和系统限制](https://console.cloud.google.com/iam-admin/quotas)。在 **Gmail API** 下选择 **Units per minute per user**，然后申请提高配额，例如从 6,000 提高到 15,000。
+
+如果控制台要求使用扩展层级（Scaled Tier），请先关联 Cloud Billing 账号并启用该层级，再提交申请。新配额在 Google 批准后生效。Gmail REST API 超出每日免费额度的请求会产生费用。[配额与价格说明](https://developers.google.com/workspace/guides/quota-pricing)
+
+</details>
+
 ### 使用 Chrome 扩展
 
 1. 从 [Chrome 应用商店安装 Vyact](https://chromewebstore.google.com/detail/vyact/opfbakfhoojmdkbbhcglolkpgmenjbib)。
