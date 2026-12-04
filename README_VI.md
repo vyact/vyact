@@ -90,11 +90,22 @@ Giữ tài liệu, hội thoại và công cụ trong cùng một nơi. Bắt đ
 | --- | --- |
 | **AI chat** | Trò chuyện với mô hình cục bộ hoặc đám mây, đính kèm tệp và hình ảnh được hỗ trợ, rồi xem lại hội thoại cũ. |
 | **Tài liệu và tri thức** | Hỏi về tệp, kiểm tra đoạn gốc làm căn cứ và nhóm tài liệu thường dùng thành bộ sưu tập tri thức. |
-| **Email, tệp đám mây và lịch** | Kết nối Gmail, Outlook, Drive, OneDrive và lịch để soạn bản nháp trả lời, đưa tệp vào chat và quản lý sự kiện. |
+| **Email, tệp đám mây và lịch** | Kết nối Gmail, Outlook, Drive, OneDrive và lịch để soạn bản nháp trả lời, đưa tệp vào chat và quản lý sự kiện. [Tăng hạn mức Gmail API](#gmail-api-quota) |
 | **Mã nguồn và xem xét thay đổi** | Kết nối thư mục dự án để AI tìm và sửa tệp, chạy kiểm tra, xem xét hoặc hoàn tác các chỉnh sửa được theo dõi. |
 | **Chọn mô hình cục bộ** | Tìm mô hình GGUF hoặc MLX cho Apple Silicon, so sánh bộ nhớ ước tính và kiểm tra hiệu năng các cài đặt được hỗ trợ trên máy của bạn. |
 | **Xưởng tiểu thuyết** | Xây dựng bối cảnh, nhân vật và thế giới, viết và chỉnh sửa chương với AI, rồi xuất tác phẩm. |
 | **[Phân tích chứng khoán và trò chuyện cộng đồng](#phân-tích-chứng-khoán-và-trò-chuyện-cộng-đồng)** | Khám phá thị trường Hàn Quốc và Mỹ, so sánh biểu đồ và báo cáo tài chính, nghiên cứu cổ phiếu với AI. Tham gia phòng trò chuyện theo thị trường ngay bên cạnh biểu đồ. |
+
+<a name="gmail-api-quota"></a>
+
+<details>
+<summary><strong>Tăng hạn mức Gmail API</strong></summary>
+
+Nếu Vyact liên tục hiển thị “Google Workspace đã tạm thời vượt quá giới hạn số lần gọi. Vui lòng đợi một lát rồi thử lại.” khi thao tác với Gmail, hãy mở [Hạn mức và giới hạn hệ thống](https://console.cloud.google.com/iam-admin/quotas) trong dự án Google Cloud đã cấp tệp `.gauth.json`. Trong **Gmail API**, chọn **Units per minute per user** rồi yêu cầu tăng hạn mức, ví dụ từ 6.000 lên 15.000.
+
+Nếu bảng điều khiển yêu cầu Scaled Tier, hãy liên kết tài khoản Cloud Billing và bật cấp này trước khi gửi yêu cầu. Hạn mức mới có hiệu lực sau khi Google phê duyệt. Các yêu cầu Gmail REST API vượt mức miễn phí hằng ngày sẽ bị tính phí. [Thông tin về hạn mức và giá](https://developers.google.com/workspace/guides/quota-pricing)
+
+</details>
 
 <details>
 <summary><strong>Xem thêm tính năng trên máy tính</strong></summary>
@@ -265,15 +276,6 @@ Additional headers: (none)
 ```
 
 Cài đặt kết nối tùy chỉnh được đưa vào sao lưu và khôi phục. Truyền phản hồi từng phần, gọi công cụ và đầu vào hình ảnh phụ thuộc vào khả năng và độ tương thích OpenAI của máy chủ, mô hình được kết nối.
-
-<details>
-<summary><strong>Tăng hạn mức Gmail API</strong></summary>
-
-Nếu Vyact liên tục hiển thị “Google Workspace đã tạm thời vượt quá giới hạn số lần gọi. Vui lòng đợi một lát rồi thử lại.” khi thao tác với Gmail, hãy mở [Hạn mức và giới hạn hệ thống](https://console.cloud.google.com/iam-admin/quotas) trong dự án Google Cloud đã cấp tệp `.gauth.json`. Trong **Gmail API**, chọn **Units per minute per user** rồi yêu cầu tăng hạn mức, ví dụ từ 6.000 lên 15.000.
-
-Nếu bảng điều khiển yêu cầu Scaled Tier, hãy liên kết tài khoản Cloud Billing và bật cấp này trước khi gửi yêu cầu. Hạn mức mới có hiệu lực sau khi Google phê duyệt. Các yêu cầu Gmail REST API vượt mức miễn phí hằng ngày sẽ bị tính phí. [Thông tin về hạn mức và giá](https://developers.google.com/workspace/guides/quota-pricing)
-
-</details>
 
 ### Dùng tiện ích Chrome
 

@@ -3,7 +3,7 @@ import {createPortal} from 'react-dom';
 import './Tooltip.css';
 
 type TooltipSize = 'small' | 'medium';
-type TooltipProps = {content: ReactNode; multiline?: boolean; size?: TooltipSize; hoverOnly?: boolean; placement?: 'above' | 'below'; children: ReactElement};
+type TooltipProps = {content: ReactNode; multiline?: boolean; size?: TooltipSize; hoverOnly?: boolean; placement?: 'above' | 'below'; align?: 'center' | 'start'; anchorWithinParent?: string; interactive?: boolean; children: ReactElement};
 const tooltipContentRegistry = new Map<string, ReactNode>();
 const copiedTooltipEvent = 'vyact:show-copied-tooltip';
 
@@ -13,7 +13,7 @@ export function showCopiedTooltip(target: HTMLElement, content: string) {
     });
 }
 
-export function Tooltip({content, multiline, size = 'small', hoverOnly = false, placement = 'above', children}: TooltipProps) {
+export function Tooltip({content, multiline, size = 'small', hoverOnly = false, placement = 'above', align = 'center', anchorWithinParent, interactive = true, children}: TooltipProps) {
     const tooltipId = useId();
     useEffect(() => {
         tooltipContentRegistry.set(tooltipId, content);
@@ -26,12 +26,15 @@ export function Tooltip({content, multiline, size = 'small', hoverOnly = false, 
         ...(multiline ? {'data-instant-tooltip-multiline': ''} : {}),
         'data-instant-tooltip-size': size,
         'data-instant-tooltip-placement': placement,
+        'data-instant-tooltip-align': align,
+        'data-instant-tooltip-anchor': anchorWithinParent,
+        'data-instant-tooltip-passive': interactive ? undefined : '',
         'data-instant-tooltip-hover-only': hoverOnly ? '' : undefined,
         title: undefined,
     } as never);
 }
 
-type TooltipState = {content: ReactNode; x: number; y: number; targetTop: number; targetBottom: number; placement: 'above' | 'below'; multiline: boolean; size: TooltipSize} | null;
+type TooltipState = {content: ReactNode; x: number; y: number; targetTop: number; targetBottom: number; placement: 'above' | 'below'; multiline: boolean; size: TooltipSize; alignStart: boolean; passive: boolean} | null;
 
 const getTooltipTarget = (target: EventTarget | null) => {
     if (!(target instanceof Element) || target.closest('[data-tooltip-disabled]')) return null;
@@ -61,7 +64,15 @@ export function TooltipProvider({children}: {children: ReactNode}) {
         const isLongNativeTitle = Boolean(target.dataset.vyactTooltipTitle && target.dataset.vyactTooltipTitle.length > 48);
         const multiline = target.hasAttribute('data-instant-tooltip-multiline') || isLongNativeTitle;
         const size = target.dataset.instantTooltipSize === 'medium' ? 'medium' : 'small';
-        const x = rect.left + rect.width / 2;
+        const alignStart = target.dataset.instantTooltipAlign === 'start';
+        const anchorSelector = target.dataset.instantTooltipAnchor;
+        const anchor = anchorSelector ? target.parentElement?.querySelector(anchorSelector) : null;
+        const anchorRect = anchor?.getBoundingClientRect() ?? rect;
+        const x = alignStart ? anchorRect.left : anchorRect.left + anchorRect.width / 2;
+        if (!content && activeTargetRef.current === target) {
+            activeTargetRef.current = null;
+            setTooltip(null);
+        }
         if (content) {
             const wasActive = activeTargetRef.current === target;
             activeTargetRef.current = target;
@@ -74,6 +85,8 @@ export function TooltipProvider({children}: {children: ReactNode}) {
                 placement: target.dataset.instantTooltipPlacement === 'below' ? 'below' : 'above',
                 multiline,
                 size,
+                alignStart,
+                passive: target.hasAttribute('data-instant-tooltip-passive'),
             };
             setTooltip(current => current && wasActive
                 && current.content === content && current.x === x && current.targetTop === rect.top
@@ -120,6 +133,7 @@ export function TooltipProvider({children}: {children: ReactNode}) {
                     if (record.attributeName === 'data-instant-tooltip'
                         && record.target instanceof HTMLElement
                         && (document.activeElement === record.target || clickedTargetRef.current === record.target
+                            || (record.target.dataset.instantTooltipAlign === 'start' && record.target.matches(':hover'))
                             || record.target.hasAttribute('data-tooltip-show-on-change'))) {
                         show(record.target);
                         if (record.target.hasAttribute('data-tooltip-show-on-change')) {
@@ -224,7 +238,7 @@ export function TooltipProvider({children}: {children: ReactNode}) {
                      if (clickedTargetRef.current === target) clickedTargetRef.current = null;
                      setTooltip(null);
                  };
-                 if (target.dataset.instantTooltipSize === 'medium') window.setTimeout(hide, 150);
+                 if (target.dataset.instantTooltipSize === 'medium' && !target.hasAttribute('data-instant-tooltip-passive')) window.setTimeout(hide, 150);
                  else hide();
              } }}
              onFocusCapture={event => { const target = getTooltipTarget(event.target); if (target && !target.hasAttribute('data-instant-tooltip-hover-only')) show(target); }}
@@ -238,10 +252,10 @@ export function TooltipProvider({children}: {children: ReactNode}) {
         </div>
         {tooltip && createPortal(
             tooltip.multiline
-                ? <div ref={tooltipRef} className={`instant-tooltip ${tooltip.placement} multiline size-${tooltip.size}`} role="tooltip" style={{left: tooltip.x, top: tooltip.y}}
+                ? <div ref={tooltipRef} className={`instant-tooltip ${tooltip.placement} multiline size-${tooltip.size}${tooltip.alignStart ? ' align-start' : ''}${tooltip.passive ? ' passive' : ''}`} role="tooltip" style={{left: tooltip.x, top: tooltip.y}}
                     onPointerLeave={() => {if (!activeTargetRef.current?.matches(':hover') && document.activeElement !== activeTargetRef.current) {activeTargetRef.current = null; setTooltip(null);}}}
                 >{tooltip.content}</div>
-                : <div ref={tooltipRef} className={`instant-tooltip ${tooltip.placement} size-${tooltip.size}`} role="tooltip" style={{left: tooltip.x, top: tooltip.y}}>{tooltip.content}</div>,
+                : <div ref={tooltipRef} className={`instant-tooltip ${tooltip.placement} size-${tooltip.size}${tooltip.alignStart ? ' align-start' : ''}`} role="tooltip" style={{left: tooltip.x, top: tooltip.y}}>{tooltip.content}</div>,
             document.body,
         )}
     </>;

@@ -21,6 +21,7 @@ import CustomSelect from '../CustomSelect/CustomSelect';
 import ImageViewer from '../ImageViewer/ImageViewer';
 import ModalOverlay from '../common/ModalOverlay/ModalOverlay';
 import ConfirmModal from '../common/ConfirmModal/ConfirmModal';
+import OverflowTooltipText from '../common/OverflowTooltipText/OverflowTooltipText';
 import ActionMenu from '../common/ActionMenu/ActionMenu';
 import AttachmentItem from '../common/AttachmentItem/AttachmentItem';
 import KnowledgeCollectionAttachSelect from '../KnowledgeCollectionsModal/KnowledgeCollectionAttachSelect';
@@ -49,9 +50,10 @@ const RECENT_MAIL_RECIPIENTS_STORAGE_KEY = 'vyact-google-mail-recipients';
 const MAX_RECENT_MAIL_RECIPIENTS = 100;
 const EMAIL_BODY_INTERACTION_EVENT = 'vyact:email-body-interaction';
 
-const PRIMARY_SYSTEM_LABEL_IDS = ['INBOX', 'STARRED', 'SNOOZED', 'SENT', 'DRAFT', 'CATEGORY_PURCHASES'];
+const GMAIL_SYSTEM_LABEL_IDS = [
+    'INBOX', 'STARRED', 'SNOOZED', 'SENT', 'DRAFT', 'CATEGORY_PURCHASES', 'IMPORTANT', 'SCHEDULED', 'SPAM', 'TRASH',
+] as const;
 const MICROSOFT_FOLDER_IDS = ['INBOX', 'SPAM', 'DRAFT', 'SENT', 'TRASH', 'ARCHIVE'];
-const COLLAPSIBLE_SYSTEM_LABEL_IDS = ['IMPORTANT', 'SCHEDULED', 'SPAM', 'TRASH'];
 const SYSTEM_LABELS = {
     INBOX: {icon: Inbox, nameKey: 'inbox'},
     STARRED: {icon: Star, nameKey: 'starred'},
@@ -625,7 +627,6 @@ function MailPanel({accountId, selectedMessageId, onAttachFilesToChat, navigatio
         setMailSearch({scope: searchScope, query: ''});
     }, [searchScope]);
     const notificationLocationRef = useRef<string | null>(null);
-    const [showAllSystemLabels, setShowAllSystemLabels] = useState(false);
     const [isLabelCreateOpen, setIsLabelCreateOpen] = useState(false);
     const [newLabelName, setNewLabelName] = useState('');
     const [isCreatingLabel, setIsCreatingLabel] = useState(false);
@@ -750,7 +751,6 @@ function MailPanel({accountId, selectedMessageId, onAttachFilesToChat, navigatio
     const [selectedMacroId, setSelectedMacroId] = useState('');
     const [isMacroMenuOpen, setIsMacroMenuOpen] = useState(false);
     const macroMenuRef = useRef<HTMLDivElement>(null);
-    const labelMenuRef = useRef<HTMLDivElement>(null);
     const attachmentRef = useRef<HTMLInputElement>(null);
     const composeAttachmentDetailsRef = useRef<HTMLDetailsElement>(null);
     const mailOpenRequestIdRef = useRef(0);
@@ -774,14 +774,6 @@ function MailPanel({accountId, selectedMessageId, onAttachFilesToChat, navigatio
         document.addEventListener('pointerdown', closeMacroMenu);
         return () => document.removeEventListener('pointerdown', closeMacroMenu);
     }, [isMacroMenuOpen]);
-    useEffect(() => {
-        if (!labelMenuId) return;
-        const closeLabelMenu = (event: PointerEvent) => {
-            if (!labelMenuRef.current?.contains(event.target as Node)) setLabelMenuId(null);
-        };
-        document.addEventListener('pointerdown', closeLabelMenu);
-        return () => document.removeEventListener('pointerdown', closeLabelMenu);
-    }, [labelMenuId]);
     const [aiGenerating, setAiGenerating] = useState(false);
     const [aiGeneratedSubject, setAiGeneratedSubject] = useState('');
     const [aiGeneratedText, setAiGeneratedText] = useState<string | null>(null);
@@ -987,7 +979,6 @@ function MailPanel({accountId, selectedMessageId, onAttachFilesToChat, navigatio
                 if (message.locationLabel !== label) {
                     setLabel(message.locationLabel);
                 }
-                if (COLLAPSIBLE_SYSTEM_LABEL_IDS.includes(message.locationLabel)) setShowAllSystemLabels(true);
             }
             setSelected(message);
             const messageRecipients = [
@@ -1861,8 +1852,7 @@ function MailPanel({accountId, selectedMessageId, onAttachFilesToChat, navigatio
         if (bytes >= 1024) return `${formatLocalizedNumber(bytes / 1024, bytes >= 10 * 1024 ? 0 : 1)} KB`;
         return `${bytes} B`;
     };
-    const primarySystemLabels = PRIMARY_SYSTEM_LABEL_IDS.filter(id => labelsById.has(id));
-    const collapsibleSystemLabels = COLLAPSIBLE_SYSTEM_LABEL_IDS.filter(id => labelsById.has(id));
+    const gmailSystemLabels = GMAIL_SYSTEM_LABEL_IDS.filter(id => labelsById.has(id));
     const userLabels = labels.filter(item => item.type === 'user');
     const renderAppliedLabels = (labelIds?: string[]) => {
         const appliedLabels = (labelIds || [])
@@ -2436,25 +2426,29 @@ function MailPanel({accountId, selectedMessageId, onAttachFilesToChat, navigatio
                 }) : <>
                 <SystemLabelButton id="ALL_MAIL" active={!isOpeningNotification && label === 'ALL_MAIL'} onClick={() => selectLabel('ALL_MAIL')}/>
                 <div className="gwp-mail-nav-separator" aria-hidden="true"/>
-                {primarySystemLabels.map(id => <SystemLabelButton key={id} id={id as keyof typeof SYSTEM_LABELS} active={!isOpeningNotification && label === id} onClick={() => selectLabel(id)}/>) }
-                {collapsibleSystemLabels.length > 0 && <button className="gwp-more-labels" onClick={() => setShowAllSystemLabels(current => !current)}>{showAllSystemLabels ? <ChevronUp size={18}/> : <ChevronDown size={18}/>}<span>{t(showAllSystemLabels ? 'googleWorkspace.less' : 'googleWorkspace.more')}</span></button>}
-                {showAllSystemLabels && collapsibleSystemLabels.map(id => <SystemLabelButton key={id} id={id as keyof typeof SYSTEM_LABELS} active={!isOpeningNotification && label === id} onClick={() => selectLabel(id)}/>) }
+                {gmailSystemLabels.map(id => <SystemLabelButton key={id} id={id} active={!isOpeningNotification && label === id} onClick={() => selectLabel(id)}/>) }
                 </>}
                 <div className="gwp-user-labels">
                     <div className="gwp-label-section-header">
                         <span className="gwp-label-section-title">{t(provider === 'microsoft' ? 'settings:microsoft.folders' : 'googleWorkspace.labels')}</span>
                         <button className="gwp-label-add-button" aria-label={t(provider === 'microsoft' ? 'settings:microsoft.newFolder' : 'googleWorkspace.addLabel')} onClick={() => setIsLabelCreateOpen(true)}><Plus aria-hidden="true" size={18}/></button>
                     </div>
-                    {userLabels.map(item => <div className="gwp-user-label-row" key={item.id}>
-                        <button className={`gwp-user-label-select${!isOpeningNotification && label === item.id ? ' active' : ''}`} onClick={() => selectLabel(item.id)}><>{provider === 'microsoft' ? <Folder aria-hidden="true" size={18}/> : <Tag aria-hidden="true" size={18}/>}</><span>{item.name}</span>{item.unreadCount > 0 && <strong className="gwp-label-unread-count" aria-label={String(item.unreadCount)}>{item.unreadCount}</strong>}</button>
-                        <div className="gwp-label-menu" ref={labelMenuId === item.id ? labelMenuRef : undefined}>
-                            <button className="gwp-label-menu-button" aria-label={t(provider === 'microsoft' ? 'settings:microsoft.folderActions' : 'googleWorkspace.labelActions', {name: item.name})} aria-expanded={labelMenuId === item.id} onClick={() => setLabelMenuId(current => current === item.id ? null : item.id)}><MoreVertical aria-hidden="true" size={17}/></button>
-                            {labelMenuId === item.id && <div className="gwp-label-menu-popover" role="menu">
-                                <button role="menuitem" onClick={() => openLabelRename(item)}><Pencil aria-hidden="true" size={15}/>{t(provider === 'microsoft' ? 'settings:microsoft.renameFolder' : 'googleWorkspace.renameLabel')}</button>
-                                <button className="danger" role="menuitem" onClick={() => { setLabelMenuId(null); setLabelToDelete(item); }}><Trash2 aria-hidden="true" size={15}/>{t('googleWorkspace.delete')}</button>
-                            </div>}
-                        </div>
-                    </div>)}
+                    <div className="gwp-user-label-list" onScroll={() => setLabelMenuId(null)}>
+                        {userLabels.map(item => <div className="gwp-user-label-row" key={item.id}>
+                            <button className={`gwp-user-label-select${!isOpeningNotification && label === item.id ? ' active' : ''}`} onClick={() => selectLabel(item.id)}>
+                                {provider === 'microsoft' ? <Folder aria-hidden="true" size={18}/> : <Tag aria-hidden="true" size={18}/>}
+                                <OverflowTooltipText as="span" text={item.name} align="start" anchorWithinParent=":scope > svg" interactive={false} focusable={false}/>
+                                {item.unreadCount > 0 && <strong className="gwp-label-unread-count" aria-label={String(item.unreadCount)}>{item.unreadCount}</strong>}
+                            </button>
+                            <ActionMenu className="gwp-label-menu" triggerClassName="gwp-label-menu-button" menuClassName="hist-menu-popup"
+                                        ariaLabel={t(provider === 'microsoft' ? 'settings:microsoft.folderActions' : 'googleWorkspace.labelActions', {name: item.name})}
+                                        isOpen={labelMenuId === item.id} onOpenChange={open => setLabelMenuId(current => open ? item.id : current === item.id ? null : current)}
+                                        trigger={<MoreVertical aria-hidden="true" size={17}/>}>
+                                <button type="button" className="hist-menu-item" onClick={() => openLabelRename(item)}><Pencil aria-hidden="true" size={15}/>{t(provider === 'microsoft' ? 'settings:microsoft.renameFolder' : 'googleWorkspace.renameLabel')}</button>
+                                <button type="button" className="hist-menu-item danger" onClick={() => { setLabelMenuId(null); setLabelToDelete(item); }}><Trash2 aria-hidden="true" size={15}/>{t('googleWorkspace.delete')}</button>
+                            </ActionMenu>
+                        </div>)}
+                    </div>
                 </div>
             </nav>
             <main className="gwp-content">

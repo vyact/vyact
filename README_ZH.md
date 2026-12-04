@@ -90,11 +90,22 @@ Google 和 Microsoft 连接为可选功能，需要配置 OAuth 应用。如果�
 | --- | --- |
 | **AI 聊天** | 与本地或云端模型对话，添加文件及支持的图片，并回看历史对话。 |
 | **文档与知识管理** | 针对文件提问，核验原文依据，并将常用资料整理为知识集合。 |
-| **邮件、云端文件与日历** | 连接 Gmail、Outlook、Drive、OneDrive 和日历，起草回复、将文件加入聊天并管理日程。 |
+| **邮件、云端文件与日历** | 连接 Gmail、Outlook、Drive、OneDrive 和日历，起草回复、将文件加入聊天并管理日程。 [提高 Gmail API 配额](#gmail-api-quota) |
 | **代码工作与审查** | 连接项目文件夹，让 AI 搜索和编辑文件、运行项目检查，并审查或撤销已跟踪的修改。 |
 | **本地模型选择** | 查找 GGUF 或 Apple Silicon MLX 模型，对比预计内存用量，并在自己的电脑上测试支持的设置。 |
 | **小说工作室** | 构思设定、人物与世界观，与 AI 一起撰写和修改章节，并导出作品。 |
 | **[股票分析与社区聊天](#股票分析与社区聊天)** | 浏览韩国和美国市场，比较图表与财务报表，并与 AI 一起研究股票。 还可以一边看图表，一边在市场聊天室交流。 |
+
+<a name="gmail-api-quota"></a>
+
+<details>
+<summary><strong>提高 Gmail API 配额</strong></summary>
+
+如果在 Vyact 中操作 Gmail 时反复看到“Google 服务请求次数已达到上限。请稍后重试。”，请在签发 `.gauth.json` 的 Google Cloud 项目中打开[配额和系统限制](https://console.cloud.google.com/iam-admin/quotas)。在 **Gmail API** 下选择 **Units per minute per user**，然后申请提高配额，例如从 6,000 提高到 15,000。
+
+如果控制台要求使用扩展层级（Scaled Tier），请先关联 Cloud Billing 账号并启用该层级，再提交申请。新配额在 Google 批准后生效。Gmail REST API 超出每日免费额度的请求会产生费用。[配额与价格说明](https://developers.google.com/workspace/guides/quota-pricing)
+
+</details>
 
 <details>
 <summary><strong>查看更多桌面功能</strong></summary>
@@ -267,15 +278,6 @@ API 密钥：（留空）
 ```
 
 自定义连接设置包含在 Vyact 的备份与恢复范围内。流式输出、工具调用和图片输入取决于所连接服务器及模型的能力和 OpenAI 兼容程度。
-
-<details>
-<summary><strong>提高 Gmail API 配额</strong></summary>
-
-如果在 Vyact 中操作 Gmail 时反复看到“Google 服务请求次数已达到上限。请稍后重试。”，请在签发 `.gauth.json` 的 Google Cloud 项目中打开[配额和系统限制](https://console.cloud.google.com/iam-admin/quotas)。在 **Gmail API** 下选择 **Units per minute per user**，然后申请提高配额，例如从 6,000 提高到 15,000。
-
-如果控制台要求使用扩展层级（Scaled Tier），请先关联 Cloud Billing 账号并启用该层级，再提交申请。新配额在 Google 批准后生效。Gmail REST API 超出每日免费额度的请求会产生费用。[配额与价格说明](https://developers.google.com/workspace/guides/quota-pricing)
-
-</details>
 
 ### 使用 Chrome 扩展
 

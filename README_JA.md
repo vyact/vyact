@@ -90,11 +90,22 @@ Google・Microsoft 連携は任意で、OAuth アプリの事前設定が必要�
 | --- | --- |
 | **AI チャット** | ローカル・クラウドのモデルと会話し、ファイルや対応する画像を添付して、過去の会話を振り返れます。 |
 | **文書と知識管理** | ファイルについて質問し、根拠となる原文を確認できます。よく使う資料は知識コレクションにまとめられます。 |
-| **メール・クラウドファイル・予定** | Gmail、Outlook、Drive、OneDrive、カレンダーを接続し、返信の下書き、チャットへのファイル添付、予定の管理を行えます。 |
+| **メール・クラウドファイル・予定** | Gmail、Outlook、Drive、OneDrive、カレンダーを接続し、返信の下書き、チャットへのファイル添付、予定の管理を行えます。 [Gmail API の割り当てを増やす](#gmail-api-quota) |
 | **コード作業とレビュー** | プロジェクトフォルダーを接続し、AI でファイルを検索・編集して検査を実行できます。変更を確認し、追跡された編集を元に戻せます。 |
 | **ローカルモデルの選択** | GGUF・Apple Silicon 用 MLX モデルを探し、メモリ使用量の見積もりを比較して、自分のパソコンで対応設定の性能を測定できます。 |
 | **小説スタジオ** | 設定・登場人物・世界観を構想し、AIと章を執筆・推敲して作品を書き出せます。 |
 | **[株式分析とコミュニティチャット](#株式分析とコミュニティチャット)** | 韓国・米国市場を調べ、チャートや財務諸表を比較し、AIで銘柄を分析できます。 チャートを見ながら市場別のルームで会話できます。 |
+
+<a name="gmail-api-quota"></a>
+
+<details>
+<summary><strong>Gmail API の割り当てを増やす</strong></summary>
+
+Gmail の操作中に Vyact で「Google サービスのリクエスト回数の上限に達しました。しばらくしてから再試行してください。」と繰り返し表示される場合は、`.gauth.json` を発行した Google Cloud プロジェクトで [割り当てとシステム上限](https://console.cloud.google.com/iam-admin/quotas) を開きます。**Gmail API** の **Units per minute per user** を選び、たとえば 6,000 から 15,000 への引き上げを申請します。
+
+コンソールで Scaled Tier が必要と表示されたら、Cloud Billing アカウントをリンクして有効にしてから申請します。新しい上限は Google の承認後に適用されます。Gmail REST API では、1 日あたりの無料枠を超えたリクエストに料金がかかります。[割り当てと料金の詳細](https://developers.google.com/workspace/guides/quota-pricing)
+
+</details>
 
 <details>
 <summary><strong>デスクトップの機能をもっと見る</strong></summary>
@@ -265,15 +276,6 @@ Additional headers: (none)
 ```
 
 カスタム接続の設定はバックアップと復元に含まれます。ストリーミング、ツール呼び出し、画像入力は、接続先サーバーとモデルの機能および OpenAI 互換性によって異なります。
-
-<details>
-<summary><strong>Gmail API の割り当てを増やす</strong></summary>
-
-Gmail の操作中に Vyact で「Google サービスのリクエスト回数の上限に達しました。しばらくしてから再試行してください。」と繰り返し表示される場合は、`.gauth.json` を発行した Google Cloud プロジェクトで [割り当てとシステム上限](https://console.cloud.google.com/iam-admin/quotas) を開きます。**Gmail API** の **Units per minute per user** を選び、たとえば 6,000 から 15,000 への引き上げを申請します。
-
-コンソールで Scaled Tier が必要と表示されたら、Cloud Billing アカウントをリンクして有効にしてから申請します。新しい上限は Google の承認後に適用されます。Gmail REST API では、1 日あたりの無料枠を超えたリクエストに料金がかかります。[割り当てと料金の詳細](https://developers.google.com/workspace/guides/quota-pricing)
-
-</details>
 
 ### Chrome 拡張機能を使う
 

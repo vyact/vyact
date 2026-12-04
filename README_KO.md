@@ -90,11 +90,22 @@ Google·Microsoft 연결은 선택 사항이며 OAuth 앱 설정이 필요합니
 | --- | --- |
 | **AI 대화** | 로컬·외부 모델과 대화하고, 파일과 지원되는 이미지를 첨부하며, 이전 대화를 다시 확인하세요. |
 | **문서와 지식 관리** | 파일에 대해 질문하고 원문 근거를 확인하세요. 자주 쓰는 자료는 지식 컬렉션으로 모아 활용할 수 있습니다. |
-| **메일·클라우드 파일·일정** | Gmail·Outlook, Drive·OneDrive, 캘린더를 연결해 답장 초안을 만들고, 파일을 대화에 첨부하고, 일정을 관리하세요. |
+| **메일·클라우드 파일·일정** | Gmail·Outlook, Drive·OneDrive, 캘린더를 연결해 답장 초안을 만들고, 파일을 대화에 첨부하고, 일정을 관리하세요. [Gmail API 할당량 늘리기](#gmail-api-quota) |
 | **코드 작업과 리뷰** | 프로젝트 폴더를 연결해 AI로 파일을 검색·편집하고, 프로젝트 검사를 실행하며, 변경사항을 검토하거나 추적한 수정을 되돌리세요. |
 | **로컬 모델 선택** | GGUF·Apple Silicon용 MLX 모델을 찾고 예상 메모리 사용량을 비교하세요. 내 컴퓨터에서 지원되는 설정별 성능을 테스트할 수 있습니다. |
 | **소설 스튜디오** | 이야기 설정·인물·세계관을 구상하고 AI와 회차를 집필·수정하며 작품을 내보내세요. |
 | **[증시 분석과 커뮤니티 채팅](#증시-분석과-커뮤니티-채팅)** | 한국·미국 시장을 살펴보고 차트·재무제표를 비교하며 AI와 종목을 분석하세요. 차트를 보면서 시장별 채팅방에서 대화할 수 있습니다. |
+
+<a name="gmail-api-quota"></a>
+
+<details>
+<summary><strong>Gmail API 할당량 늘리기</strong></summary>
+
+Gmail 작업 중 Vyact에 “Google 서비스 호출 횟수 한도를 초과했습니다. 잠시 후 다시 시도해 주세요.”라는 메시지가 반복해서 표시되면 `.gauth.json`을 발급한 Google Cloud 프로젝트에서 [할당량 및 시스템 한도](https://console.cloud.google.com/iam-admin/quotas)를 엽니다. **Gmail API**의 **Units per minute per user**를 선택하고 증설을 요청합니다. 예를 들어 6,000에서 15,000으로 올릴 수 있습니다.
+
+콘솔에서 확장 등급(Scaled Tier)을 요구하면 Cloud Billing 계정을 연결하고 확장 등급을 켠 뒤 제출합니다. 새 한도는 Google 승인 후 적용됩니다. Gmail REST API는 일일 무료 사용량을 초과한 요청에 요금이 부과됩니다. [할당량 및 요금 안내](https://developers.google.com/workspace/guides/quota-pricing)
+
+</details>
 
 <details>
 <summary><strong>데스크톱 기능 더 보기</strong></summary>
@@ -264,15 +275,6 @@ API 키: (비워 두기)
 ```
 
 사용자 지정 연결 설정은 Vyact 백업·복원에 포함됩니다. 스트리밍, 도구 호출, 이미지 입력은 연결한 서버와 모델의 기능 및 OpenAI API 호환성에 따라 달라집니다.
-
-<details>
-<summary><strong>Gmail API 할당량 늘리기</strong></summary>
-
-Gmail 작업 중 Vyact에 “Google 서비스 호출 횟수 한도를 초과했습니다. 잠시 후 다시 시도해 주세요.”라는 메시지가 반복해서 표시되면 `.gauth.json`을 발급한 Google Cloud 프로젝트에서 [할당량 및 시스템 한도](https://console.cloud.google.com/iam-admin/quotas)를 엽니다. **Gmail API**의 **Units per minute per user**를 선택하고 증설을 요청합니다. 예를 들어 6,000에서 15,000으로 올릴 수 있습니다.
-
-콘솔에서 확장 등급(Scaled Tier)을 요구하면 Cloud Billing 계정을 연결하고 확장 등급을 켠 뒤 제출합니다. 새 한도는 Google 승인 후 적용됩니다. Gmail REST API는 일일 무료 사용량을 초과한 요청에 요금이 부과됩니다. [할당량 및 요금 안내](https://developers.google.com/workspace/guides/quota-pricing)
-
-</details>
 
 ### 크롬 확장 사용
 
