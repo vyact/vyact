@@ -23,9 +23,9 @@ export function normalizeStockGroups(value: unknown): StockGroup[] {
 export default function useStockGroups() {
     const {items: groups, setItems: setGroups, loaded, failed, retry} = useCachedStockPreferences('groups', STORAGE_KEY, normalizeStockGroups);
     return {groups, setGroups, loaded, failed, retry,
-        reorder: (market: StockMarket, source: string, target: string, after: boolean) => setGroups(current => reorderGroups(current, market, source, target, after)),
-        reorderStock: (groupId: string, source: string, target: string, after: boolean) => setGroups(current => current.map(group => group.id === groupId
-            ? {...group, symbols: reorderItems(group.symbols, source, target, after)} : group)),
+        reorder: (market: StockMarket, source: string, target: string) => setGroups(current => reorderGroups(current, market, source, target)),
+        reorderStock: (groupId: string, source: string, target: string) => setGroups(current => current.map(group => group.id === groupId
+            ? {...group, symbols: reorderItems(group.symbols, source, target)} : group)),
         save: (group: StockGroup) => setGroups(current => normalizeStockGroups(current.some(item => item.id === group.id)
             ? current.map(item => item.id === group.id ? group : item) : [...current, group])),
         removeStock: (id: string, symbol: string) => setGroups(current => current.map(group => group.id === id

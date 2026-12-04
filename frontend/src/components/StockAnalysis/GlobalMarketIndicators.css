@@ -20,7 +20,7 @@
 @media (prefers-reduced-motion: reduce) {
     .stock-global-toggle-chevron {transition: none;}
 }
-.stock-global-grid {display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr)); gap: 10px;}
+.stock-global-grid {display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 225px), 1fr)); gap: var(--stock-market-card-gap);}
 .stock-global-card {min-width: 0; padding: 7px 12px; border: 1px solid var(--border); border-radius: 9px; background: linear-gradient(145deg, color-mix(in srgb, var(--indicator-accent) 7%, var(--bg-secondary)), var(--bg-secondary));}
 :is(.stock-global-card, .stock-global-add-menu .hist-menu-item)[data-indicator="oil"] {--indicator-accent: #60a5fa;}
 :is(.stock-global-card, .stock-global-add-menu .hist-menu-item)[data-indicator="gold"] {--indicator-accent: #d6ad55;}
@@ -66,7 +66,7 @@
 :is(.stock-global-card, .stock-global-add-menu .hist-menu-item)[data-indicator="bankCredit"] {--indicator-accent: #6eabce;}
 .stock-global-bank-meta {display: flex; flex-wrap: wrap; gap: 2px 6px; margin-top: 3px; font-size: 10px; color: var(--text-muted);}
 
-.stock-global-heading {display: flex; align-items: center; gap: 4px; margin-bottom: 5px;}
+.stock-global-heading {display: flex; align-items: center; gap: 4px; margin-bottom: var(--stock-market-heading-gap);}
 .stock-global:has(> .stock-global-heading > .stock-global-toggle[aria-expanded="false"]):has(+ .stock-sector-map),
 .stock-global:has(+ .stock-sector-map) > .stock-global-heading:has(> .stock-global-toggle[aria-expanded="false"]) {
     margin-bottom: 0;
@@ -87,11 +87,11 @@
 .stock-global-add-menu > span {display: block; padding: 7px 10px; color: var(--text-muted); font-size: 12px;}
 .stock-global-card-slot {position: relative; display: flex; min-width: 0; cursor: grab;}
 .stock-global-card-slot > .stock-global-card {width: 100%; cursor: inherit;}
-.stock-global-card-slot .stock-global-label {padding-inline-end: 14px;}
 .stock-global-card-slot[data-dragging="true"] {opacity: .5;}
 .stock-global-card-slot[data-drop-target="true"] > .stock-global-card {border-color: var(--accent);}
 .stock-global-card-slot .stock-global-remove {
-    position: absolute; inset-block-start: 3px; inset-inline-end: 3px;
+    position: absolute; inset-block-start: -4px; inset-inline-end: -4px;
+    z-index: 1; background: var(--surface2);
     width: 16px; height: 16px; min-height: 16px; opacity: 0; pointer-events: none;
 }
 .stock-global-card-slot .stock-global-remove svg {width: 11px; height: 11px;}

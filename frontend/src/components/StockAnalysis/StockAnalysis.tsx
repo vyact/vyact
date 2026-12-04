@@ -1,6 +1,6 @@
 import {toast} from '../common/ToastNotifications/ToastNotifications';
 import type {MarketSummaryAttachmentAction} from '../common/CommunityChat/CommunityChat';
-import {isGlobalIndicator, supportsStockFinancials} from '../../utils/stockSymbols';
+import {isGlobalIndicator, stockWatchlistKey, supportsStockFinancials} from '../../utils/stockSymbols';
 import {captureMarketSummary} from './marketSummarySnapshot';
 import {captureFinancialStatement} from './financialStatementSnapshot';
 import BankCreditDetail from './BankCreditDetail';
@@ -158,8 +158,8 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     const groupSymbols = new Set(marketGroups.flatMap(group => group.symbols));
     const showEmptyGroups = listView === 'groups' && !groupSymbols.size;
     const dragProps = useStockGroupDrag((source, target) => {
-        if (source.symbol && target.symbol) stockGroups.reorderStock(source.groupId, source.symbol, target.symbol, target.after);
-        else stockGroups.reorder(market, source.groupId, target.groupId, target.after);
+        if (source.symbol && target.symbol) stockGroups.reorderStock(source.groupId, source.symbol, target.symbol);
+        else stockGroups.reorder(market, source.groupId, target.groupId);
     });
     const watchlistOnly = listView === 'watchlist';
     const watchlist = useStockWatchlist();
@@ -226,13 +226,24 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     const supportsFinancials = !!activeSymbol && supportsStockFinancials(activeSymbol);
     const instrumentMarket = globalIndicator ? 'US' : market;
     const directory = withMarketIndices(market, symbols, tr);
-    const watchlistCount = directory.filter(item => watchlist.contains(market, item.symbol)).length;
-    const filtered = directory.filter(({symbol, name}) => (!watchlistOnly || watchlist.contains(market, symbol))
-        && `${symbol} ${name}`.toLowerCase().includes(query.trim().toLowerCase()));
+    const directoryByWatchlistKey = new Map(directory.map(item => [stockWatchlistKey(market, item.symbol), item]));
+    const favoriteStocks = watchlist.entries.flatMap(entry => {
+        const item = directoryByWatchlistKey.get(entry);
+        return item ? [item] : [];
+    });
+    const watchlistCount = favoriteStocks.length;
+    const filtered = (watchlistOnly ? favoriteStocks : directory).filter(({symbol, name}) =>
+        `${symbol} ${name}`.toLowerCase().includes(query.trim().toLowerCase()));
     const resultsId = useId();
     const showStockResults = listView !== 'groups' && directoryState === 'ready';
     const visibleStocks = showStockResults ? filtered.slice(0, VISIBLE_SYMBOLS) : [];
     const {activeIndex, activeOption, moveSelection, selectSymbol, selectedResult, resetSelection} = useStockSearchNavigation(visibleStocks);
+    const watchlistDragProps = useStockGroupDrag((source, target) => {
+        if (!source.symbol || !target.symbol) return;
+        activeOption.current?.blur();
+        resetSelection();
+        watchlist.reorder(market, source.symbol, target.symbol);
+    });
     const changeListView = (view: typeof listView) => {
         if (view === 'groups' && listView !== 'groups') setSelectedGroupId('');
         resetSelection();
@@ -434,7 +445,8 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                 {activeIndex >= 0 && selectedResult && `${selectedResult.symbol} · ${selectedResult.name}`}
             </span>
             <ul id={resultsId} className="stock-analysis-symbols">
-                {visibleStocks.map((item, index) => <li key={item.symbol} data-keyboard-active={index === activeIndex || undefined}>
+                {visibleStocks.map((item, index) => <li key={item.symbol} data-keyboard-active={index === activeIndex || undefined}
+                    {...(watchlistOnly ? watchlistDragProps({groupId: market, symbol: item.symbol}) : {})}>
                     <button type="button" ref={index === activeIndex ? activeOption : undefined} aria-pressed={item.symbol === activeSymbol}
                         onFocus={() => selectSymbol(item.symbol)} onKeyDown={moveSelection} onClick={event => {
                             event.currentTarget.focus({preventScroll: true});

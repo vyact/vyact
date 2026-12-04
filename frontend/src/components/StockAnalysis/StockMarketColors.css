@@ -1,4 +1,6 @@
 .stock-market-colors {
+    --stock-market-card-gap: 10px;
+    --stock-market-heading-gap: 5px;
     --stock-market-red: #ff818a;
     --stock-market-green: #65d694;
     --stock-market-up: var(--stock-market-red);

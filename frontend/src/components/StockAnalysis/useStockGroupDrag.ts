@@ -1,17 +1,16 @@
 import {useState, type DragEvent} from 'react';
 
 type DragItem = {groupId: string; symbol?: string};
-type DropItem = DragItem & {after: boolean};
 const sameItem = (a: DragItem | null, b: DragItem) => a?.groupId === b.groupId && a.symbol === b.symbol;
 
-export default function useStockGroupDrag(onMove: (source: DragItem, target: DropItem) => void) {
+export default function useStockGroupDrag(onMove: (source: DragItem, target: DragItem) => void) {
     const [dragged, setDragged] = useState<DragItem | null>(null);
-    const [target, setTarget] = useState<DropItem | null>(null);
+    const [target, setTarget] = useState<DragItem | null>(null);
     const finish = () => {setDragged(null); setTarget(null);};
     return (item: DragItem) => ({
         draggable: true,
         'data-dragging': sameItem(dragged, item),
-        'data-drop': sameItem(target, item) ? target?.after ? 'after' : 'before' : undefined,
+        'data-drop-target': sameItem(target, item) || undefined,
         onDragStart: (event: DragEvent<HTMLElement>) => {
             event.stopPropagation();
             event.dataTransfer.effectAllowed = 'move';
@@ -24,8 +23,7 @@ export default function useStockGroupDrag(onMove: (source: DragItem, target: Dro
             event.preventDefault();
             event.stopPropagation();
             event.dataTransfer.dropEffect = 'move';
-            const bounds = event.currentTarget.getBoundingClientRect();
-            setTarget({...item, after: event.clientY > bounds.top + bounds.height / 2});
+            setTarget(item);
         },
         onDragLeave: (event: DragEvent<HTMLElement>) => {
             if (!event.currentTarget.contains(event.relatedTarget as Node | null) && sameItem(target, item)) setTarget(null);

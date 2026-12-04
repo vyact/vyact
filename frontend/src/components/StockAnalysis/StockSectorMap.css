@@ -1,9 +1,9 @@
 .stock-sector-map {
     container: stock-sector-map / inline-size;
     --stock-map-neutral: #313642;
-    display: flex; flex: 1; flex-direction: column; gap: 9px; min-height: 0; min-width: 0;
+    display: flex; flex: 1; flex-direction: column; gap: var(--stock-market-heading-gap); min-height: 0; min-width: 0;
 }
-.stock-sector-map-heading {display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding-block: 4px; flex-shrink: 0;}
+.stock-sector-map-heading {display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding-block-start: 4px; flex-shrink: 0;}
 .stock-sector-map-heading-icon {color: #b8a4ec;}
 :root[data-theme='light'] .stock-sector-map-heading-icon {color: #7353bc;}
 .stock-sector-map-disclosure {
@@ -28,9 +28,11 @@
 .stock-sector-map-back:hover svg {color: var(--text);}
 .stock-sector-map-back:focus-visible {outline: 2px solid var(--accent); outline-offset: -2px;}
 .stock-sector-map-frame {
+    margin-block-start: 4px;
     display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden;
     outline: 1px solid var(--border); border-radius: 7px;
 }
+.stock-sector-map > [hidden] + .stock-sector-map-frame {margin-block-start: 8px;}
 .stock-sector-map-surface {
     position: relative; isolation: isolate; flex: 1; min-height: 0; overflow: hidden;
     background: var(--bg-secondary);
@@ -127,7 +129,7 @@
 .stock-sector-preview-selected-quote .stock-sparkline {height: 26px;}
 
 .stock-market-indices {
-    display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; max-width: 100%; flex-shrink: 0;
+    display: flex; flex-wrap: wrap; gap: var(--stock-market-card-gap); min-width: 0; max-width: 100%; flex-shrink: 0;
 }
 .stock-market-index {
     display: flex; align-items: center; gap: 10px; min-width: 0;

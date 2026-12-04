@@ -1,6 +1,7 @@
 import {stockWatchlistKey} from '../../utils/stockSymbols';
 import useCachedStockPreferences from './useCachedStockPreferences';
 import type {StockMarket} from '../../services/stockAnalysis';
+import {reorderItems} from './groupOrdering';
 
 const WATCHLIST_STORAGE_KEY = 'vyact:stock-analysis:watchlist:v1';
 const watchlistKey = stockWatchlistKey;
@@ -20,5 +21,7 @@ export default function useStockWatchlist() {
         const key = watchlistKey(market, symbol);
         setEntries(previous => previous.includes(key) ? previous.filter(entry => entry !== key) : [...previous, key]);
     };
-    return {entries, setEntries, loaded, contains, toggle, failed, retry};
+    const reorder = (market: StockMarket, source: string, target: string) =>
+        setEntries(previous => reorderItems(previous, watchlistKey(market, source), watchlistKey(market, target), false));
+    return {entries, setEntries, loaded, contains, toggle, reorder, failed, retry};
 }

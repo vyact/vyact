@@ -92,9 +92,11 @@
 .stock-group-member-remove:hover {background: color-mix(in srgb, var(--action-delete) 12%, transparent); color: var(--action-delete);}
 
 .stock-group-list-row[draggable="true"], .stock-group-members > li[draggable="true"] {cursor: grab;}
-.stock-group-list-row[data-dragging="true"], .stock-group-members > li[data-dragging="true"] {opacity: .45;}
-.stock-group-list-row[data-drop="before"], .stock-group-members > li[data-drop="before"] {box-shadow: 0 -2px 0 var(--accent);}
-.stock-group-list-row[data-drop="after"], .stock-group-members > li[data-drop="after"] {box-shadow: 0 2px 0 var(--accent);}
+:is(.stock-group-list-row, .stock-group-members > li, .stock-analysis-symbols > li)[data-dragging="true"] {opacity: .45;}
+:is(.stock-group-list-row, .stock-group-members > li, .stock-analysis-symbols > li)[data-drop-target="true"] {
+    background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+    box-shadow: inset 0 0 0 1px var(--accent);
+}
 
 .stock-list-share-preview {
     display: grid;
