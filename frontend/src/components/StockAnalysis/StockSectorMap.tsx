@@ -1,7 +1,7 @@
 import type {MarketSummaryAttachmentAction} from '../common/CommunityChat/CommunityChat';
-import {useEffect, useMemo, useRef, useState, type CSSProperties} from 'react';
+import {useEffect, useId, useMemo, useRef, useState, type CSSProperties} from 'react';
 import {hierarchy, treemap, type HierarchyRectangularNode} from 'd3-hierarchy';
-import {ArrowLeft} from 'lucide-react';
+import {ArrowLeft, ChevronDown, Folders, LayoutGrid} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import {stockSnapshotCache} from '../../services/stockSnapshotCache';
 import {stockAnalysis, type MarketSector, type MarketSectorMap, type SectorStock, type StockMarket, type StockSymbol} from '../../services/stockAnalysis';
@@ -14,7 +14,7 @@ import StockSparkline from './StockSparkline';
 import useSectorSparklines, {usePrefetchSectorSparklines} from './useSectorSparklines';
 import {isMarketWeekend} from './marketRefresh';
 import StockRefreshInterval from './StockRefreshInterval';
-import {DEFAULT_REFRESH_SECONDS} from './chartRefreshPreference';
+import {readMapRefreshSeconds, saveMapRefreshSeconds} from './chartRefreshPreference';
 import type {StockGroup} from './useStockGroups';
 import useStockGroupQuotes from './useStockGroupQuotes';
 import {buildGroupSectors} from './groupMapData';
@@ -44,6 +44,7 @@ function tileColor(change: number | null, market: StockMarket) {
 
 const PREVIEW_PANEL_WIDTH = 440;
 const PREVIEW_PANEL_MARGIN = 8;
+const MARKET_INDICES_COLLAPSED_STORAGE_KEY = 'vyact:stock-analysis:market-indices-collapsed';
 
 export function SectorPreview({sector, focused, market, day, premarket = false, customName = false, sortByChange = false}: {sortByChange?: boolean; sector: MarketSector; focused?: SectorStock; market: StockMarket; day: string; premarket?: boolean; customName?: boolean}) {
     const {t, i18n} = useTranslation('main');
@@ -109,7 +110,12 @@ export default function StockSectorMap({market, onOpen, directory = [], stockGro
     const premarketOpeningRefresh = useMarketOpeningRefresh(market === 'US' && nextRegularOpen
         ? nextRegularOpen - US_PREMARKET_LEAD_SECONDS : undefined, market);
     const openingRefreshVersion = regularOpeningRefresh + premarketOpeningRefresh;
-    const [refreshSeconds, setRefreshSeconds] = useState<number>(DEFAULT_REFRESH_SECONDS);
+    const [refreshSeconds, setRefreshSeconds] = useState(readMapRefreshSeconds);
+    const [marketIndicesExpanded, setMarketIndicesExpanded] = useState(() => {
+        try {return localStorage.getItem(MARKET_INDICES_COLLAPSED_STORAGE_KEY) !== 'true';}
+        catch {return true;}
+    });
+    const marketIndicesId = useId();
     const [selectedMarketSector, setSelectedMarketSector] = useState<string>();
     const selectedScope = stockGroups ? selectedGroupId : selectedMarketSector;
     const setSelectedScope = stockGroups ? onSelectedGroupChange : setSelectedMarketSector;
@@ -319,6 +325,7 @@ export default function StockSectorMap({market, onOpen, directory = [], stockGro
     const quoteTime = stockGroups ? groupQuoteState.quotes.map(quote => quote.quoteTime ?? '').sort().slice(-1)[0] : snapshot?.quoteTime;
     const marketTitle = t({KR: 'stockAnalysis.mapKorea', US: 'stockAnalysis.mapUs', JP: 'stockAnalysis.mapJapan', TW: 'stockAnalysis.mapTaiwan', HK: 'stockAnalysis.mapHongKong', CN: 'stockAnalysis.mapChina'}[market]);
     const overviewTitle = stockGroups ? t('stockAnalysis.groups.all') : marketTitle;
+    const OverviewIcon = stockGroups ? Folders : LayoutGrid;
     const selectionTitle = industrySector && selectedIndustry ? industryName(selectedIndustry)
         : selectedSector ? sectorName(selectedSector.name) : undefined;
     const title = selectionTitle ?? overviewTitle;
@@ -355,22 +362,40 @@ export default function StockSectorMap({market, onOpen, directory = [], stockGro
             setLocatedStock(current => ({symbol, version: (current?.version ?? 0) + 1}));
         }}/>}
         <header className="stock-sector-map-heading">
-            <h1>{overviewTitle}</h1>
-            <div className="stock-sector-map-session">
-                <MarketOpenCountdown opening={nextRegularOpen} includePremarket={market === 'US'}/>
-                {market === 'US' && <><NewYorkClock/><UsMarketHoursHelp/></>}
+            <div className="stock-sector-map-disclosure">
+                <h1>
+                    <OverviewIcon className="stock-sector-map-heading-icon" size={15} aria-hidden="true"/>
+                    {overviewTitle}
+                </h1>
+                <button type="button" className="stock-global-toggle stock-sector-map-index-toggle"
+                    aria-label={t('stockAnalysis.marketIndices')}
+                    aria-expanded={marketIndicesExpanded} aria-controls={marketIndicesId}
+                    onClick={() => {
+                        setMarketIndicesExpanded(!marketIndicesExpanded);
+                        try {localStorage.setItem(MARKET_INDICES_COLLAPSED_STORAGE_KEY, String(marketIndicesExpanded));}
+                        catch { /* Keep the current view preference. */ }
+                    }}>
+                    <ChevronDown className="stock-global-toggle-chevron" size={16} aria-hidden="true"/>
+                </button>
+                <div className="stock-sector-map-session">
+                    <MarketOpenCountdown opening={nextRegularOpen} includePremarket={market === 'US'}/>
+                    {market === 'US' && <><NewYorkClock/><UsMarketHoursHelp/></>}
+                </div>
+                {quoteDateLabel && <span className="stock-sector-map-dates">{quoteDateLabel}</span>}
             </div>
             <div className="stock-sector-map-controls">
-                {quoteDateLabel && <div className="stock-sector-map-dates">
-                    <span>{quoteDateLabel}</span>
-                </div>}
-                <StockRefreshInterval seconds={refreshSeconds} onChange={setRefreshSeconds}/>
+                <StockRefreshInterval seconds={refreshSeconds} onChange={seconds => {
+                    setRefreshSeconds(seconds);
+                    saveMapRefreshSeconds(seconds);
+                }}/>
                 {onAttachMarketSummary && <StockChatAttachmentButton
                     label={t('stockAnalysis.community.attachMarketSummary')}
                     disabled={onAttachMarketSummary.disabled} capturing={onAttachMarketSummary.capturing} onClick={() => onAttachMarketSummary.capture()}/>}
             </div>
         </header>
-        <MarketIndexSummary key={market} refreshVersion={openingRefreshVersion} market={market} refreshSeconds={refreshSeconds} onOpen={onOpen} onOpeningChange={setNextRegularOpen}/>
+        <div id={marketIndicesId} hidden={!marketIndicesExpanded}>
+            <MarketIndexSummary key={market} refreshVersion={openingRefreshVersion} market={market} refreshSeconds={refreshSeconds} onOpen={onOpen} onOpeningChange={setNextRegularOpen}/>
+        </div>
         <div className="stock-sector-map-frame">
         {selectedSector && <header className="stock-sector-map-selection">
             <h2>

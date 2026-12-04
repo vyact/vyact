@@ -109,9 +109,9 @@ export default function GlobalMarketIndicators({market, hidden = false, onOpen, 
     return <section className="stock-global stock-market-colors" data-market={market} hidden={hidden} aria-label={tr('title')}>
         <div className="stock-global-heading">
             <button type="button" className="stock-global-toggle" aria-expanded={!collapsed} aria-controls={panelId} onClick={toggleCollapsed}>
-                <Globe className="stock-global-toggle-icon" size={14} aria-hidden="true"/>
+                <Globe className="stock-global-toggle-icon" size={15} aria-hidden="true"/>
                 <span>{tr('title')}</span>
-                <ChevronDown className="stock-global-toggle-chevron" size={14} aria-hidden="true"/>
+                <ChevronDown className="stock-global-toggle-chevron" size={16} aria-hidden="true"/>
             </button>
             <button type="button" className="stock-global-reset" onClick={() => {
                 setLayout(normalizeGlobalIndicatorLayout([]));

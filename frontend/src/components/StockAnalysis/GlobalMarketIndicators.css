@@ -3,7 +3,7 @@
 .stock-global-toggle {
     display: flex; align-items: center; gap: 8px; width: 100%; padding: 2px 4px;
     border: 1px solid var(--border); border-radius: 8px; background: var(--bg-secondary);
-    color: var(--text); font: inherit; font-size: 12px; font-weight: 650;
+    color: var(--text); font: inherit; font-size: 13px; font-weight: 650;
     text-align: start; cursor: pointer;
 }
 .stock-global-toggle:hover {background: color-mix(in srgb, var(--text) 5%, var(--bg-secondary));}
@@ -13,8 +13,9 @@
     border-color: transparent; background: transparent;
 }
 .stock-global-toggle[aria-expanded="true"]:hover {background: color-mix(in srgb, var(--text) 5%, transparent);}
-.stock-global-toggle-icon {color: var(--accent);}
-.stock-global-toggle-chevron {margin-inline-start: auto; color: var(--text-secondary); transition: transform .15s;}
+.stock-global-toggle-icon {color: #66c9b6;}
+:root[data-theme='light'] .stock-global-toggle-icon {color: #087f73;}
+.stock-global-toggle-chevron {margin-inline-start: auto; color: var(--text); transition: transform .15s;}
 .stock-global-toggle[aria-expanded="true"] .stock-global-toggle-chevron {transform: rotate(180deg);}
 @media (prefers-reduced-motion: reduce) {
     .stock-global-toggle-chevron {transition: none;}
@@ -66,6 +67,10 @@
 .stock-global-bank-meta {display: flex; flex-wrap: wrap; gap: 2px 6px; margin-top: 3px; font-size: 10px; color: var(--text-muted);}
 
 .stock-global-heading {display: flex; align-items: center; gap: 4px; margin-bottom: 5px;}
+.stock-global:has(> .stock-global-heading > .stock-global-toggle[aria-expanded="false"]):has(+ .stock-sector-map),
+.stock-global:has(+ .stock-sector-map) > .stock-global-heading:has(> .stock-global-toggle[aria-expanded="false"]) {
+    margin-bottom: 0;
+}
 .stock-global-heading .stock-global-toggle {flex: 1; min-width: 0; margin-bottom: 0;}
 .stock-global-add, .stock-global-reset {
     display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; padding: 0;

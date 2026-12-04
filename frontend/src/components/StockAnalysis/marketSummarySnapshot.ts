@@ -102,13 +102,12 @@ function drawCard(context: CanvasRenderingContext2D, card: HTMLElement) {
 
 export async function captureMarketSummary(content: HTMLElement): Promise<Blob | null> {
     const indicators = content.querySelector<HTMLElement>('.stock-global:not([hidden]) > :not([hidden]) > .stock-global-grid');
-    const indices = content.querySelector<HTMLElement>('.stock-market-indices');
-    if (!indices) return null;
-    const sections = (indicators ? [indicators, indices] : [indices]).map(section => ({
+    const indices = content.querySelector<HTMLElement>(':not([hidden]) > .stock-market-indices');
+    const sections = [indicators, indices].filter(section => section !== null).map(section => ({
         bounds: section.getBoundingClientRect(),
         cards: [...section.querySelectorAll<HTMLElement>(CARD_SELECTOR)],
     }));
-    if (sections.some(({bounds, cards}) => !bounds.width || !bounds.height || !cards.length)) return null;
+    if (!sections.length || sections.some(({bounds, cards}) => !bounds.width || !bounds.height || !cards.length)) return null;
 
     const width = Math.max(...sections.map(({bounds}) => bounds.width)) + PANEL_PADDING * 2;
     const height = sections.reduce((total, {bounds}) => total + bounds.height, PANEL_PADDING * 2 + PANEL_GAP * (sections.length - 1));
