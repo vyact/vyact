@@ -67,14 +67,14 @@
     opacity: .75;
 }
 
-.sidebar-app-update-progress {
+.app-update-progress {
     height: 3px;
     overflow: hidden;
     border-radius: 999px;
     background: color-mix(in srgb, var(--accent) 15%, var(--border));
 }
 
-.sidebar-app-update-progress span {
+.app-update-progress span {
     display: block;
     height: 100%;
     border-radius: inherit;
@@ -84,4 +84,34 @@
 
 :root[data-theme='light'] .sidebar-app-update {
     background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+}
+
+.app-update-tooltip {
+    display: grid;
+    gap: 3px;
+    padding: 3px 4px;
+}
+
+.app-update-tooltip strong {
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.app-update-tooltip-detail {
+    color: var(--text-secondary);
+}
+
+.app-update-tooltip-action {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 3px;
+    padding-top: 6px;
+    border-top: 1px solid var(--border);
+    color: var(--accent);
+    font-weight: 600;
+}
+
+.app-update-tooltip-action svg {
+    flex-shrink: 0;
 }

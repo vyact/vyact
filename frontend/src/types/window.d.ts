@@ -19,7 +19,7 @@ interface Window {
         onShutdownBlocked?: (callback: (reasons: string[]) => void) => () => void;
         openScreenAudioSettings?: () => Promise<void>;
         openExternal?: (url: string) => Promise<void>;
-        checkAppUpdate?: () => Promise<AppUpdateState>;
+        getAppUpdateState?: () => Promise<AppUpdateState>;
         downloadAppUpdate?: () => Promise<AppUpdateState>;
         installAppUpdate?: () => Promise<boolean>;
         onAppUpdateState?: (callback: (state: AppUpdateState) => void) => () => void;

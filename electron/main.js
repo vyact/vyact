@@ -55,6 +55,8 @@ let appUpdateState = {
     releaseUrl: GITHUB_RELEASES_URL,
 };
 
+const APP_UPDATE_CHECK_INTERVAL_MS = 30 * 60 * 1000;
+
 autoUpdater.autoDownload = false;
 autoUpdater.autoInstallOnAppQuit = false;
 
@@ -1203,6 +1205,10 @@ if (hasSingleInstanceLock) app.whenReady().then(() => {
     if (!fs.existsSync(LOGS_DIR)) fs.mkdirSync(LOGS_DIR, {recursive: true});
     cleanupOldLogs();
     log("App started");
+    if (app.isPackaged) {
+        void checkAppUpdate();
+        setInterval(() => void checkAppUpdate(), APP_UPDATE_CHECK_INTERVAL_MS).unref();
+    }
 
     const startupDelayMs = app.getLoginItemSettings().wasOpenedAtLogin
         ? AUTO_START_DELAY_SECONDS * 1000
@@ -1457,10 +1463,11 @@ ipcMain.handle("retry-startup", () => {
     app.relaunch();
     app.quit();
 });
-ipcMain.handle("check-app-update", async () => {
+async function checkAppUpdate() {
+    if (isQuitting || ["checking", "downloading", "downloaded", "installing"].includes(appUpdateState.status)) return;
+    updateAppUpdateState({status: "checking", error: undefined});
     const currentVersion = app.getVersion();
-    if (app.isPackaged && APP_UPDATE_SUPPORTED) {
-        updateAppUpdateState({status: "checking", error: undefined});
+    if (APP_UPDATE_SUPPORTED) {
         try {
             await autoUpdater.checkForUpdates();
         } catch (error) {
@@ -1475,7 +1482,7 @@ ipcMain.handle("check-app-update", async () => {
             signal: AbortSignal.timeout(8000),
         });
         if (!response.ok) {
-            return updateAppUpdateState({status: "error", available: false, currentVersion});
+            return updateAppUpdateState({status: "error"});
         }
         const release = await response.json();
         const latestVersion = String(release.tag_name || "").trim().replace(/^v/i, "");
@@ -1502,11 +1509,13 @@ ipcMain.handle("check-app-update", async () => {
             releaseUrl,
         });
     } catch {
-        return updateAppUpdateState({status: "error", available: false, currentVersion});
+        return updateAppUpdateState({status: "error"});
     }
-});
+}
+ipcMain.handle("get-app-update-state", () => appUpdateState);
 ipcMain.handle("download-app-update", async () => {
-    if (!app.isPackaged || !APP_UPDATE_SUPPORTED || !appUpdateState.available) return appUpdateState;
+    if (isQuitting || !APP_UPDATE_SUPPORTED || !appUpdateState.available
+        || !["available", "error"].includes(appUpdateState.status)) return appUpdateState;
     updateAppUpdateState({status: "downloading", progress: 0, error: undefined});
     try {
         await autoUpdater.downloadUpdate();

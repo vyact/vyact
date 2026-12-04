@@ -24,7 +24,7 @@ import ProjectInstructionsModal from './ProjectInstructionsModal';
 import ProjectCreateModal from './ProjectCreateModal';
 import ProjectMemoryModal from './ProjectMemoryModal';
 import {getProjectDisplayColor} from './projectColors';
-import AppUpdateNotice from './AppUpdateNotice';
+import AppUpdateNotice from '../common/AppUpdateNotice/AppUpdateNotice';
 
 const ProviderSettingsModal = React.lazy(() => import('../ProviderSettingsModal/ProviderSettingsModal'));
 const CustomProviderModal = React.lazy(() => import('../CustomProviderModal/CustomProviderModal'));
@@ -68,6 +68,7 @@ interface SidebarProps {
     onNewConversation: () => void;
     onDeleteAllConversations: () => void;
     onDeleteProjectConversations: (projectId: string) => Promise<void> | void;
+    appUpdate: AppUpdateState | null;
     collapsed?: boolean;
     hoverOpen?: boolean;
     onHoverEnter?: () => void;
@@ -267,6 +268,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                                              onDeleteAllConversations, onDeleteProjectConversations,
                                              onConversationRename, onConversationFavoriteChange, onNewConversation,
                                              onShowSummary = () => {},
+                                             appUpdate,
                                              collapsed: collapsedProp,
                                              hoverOpen: hoverOpenProp,
                                              onHoverEnter,
@@ -995,7 +997,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                         </div>
                     </div>
                     </>}
-                    <AppUpdateNotice/>
+                    <AppUpdateNotice update={appUpdate}/>
                 </>
             )}
 

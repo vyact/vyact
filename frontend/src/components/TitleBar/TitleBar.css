@@ -53,6 +53,32 @@
     background: var(--surface2);
 }
 
+.titlebar-btn.titlebar-app-update {
+    position: relative;
+    flex-shrink: 0;
+    color: var(--accent);
+}
+
+.titlebar-btn.titlebar-app-update:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--accent) 14%, var(--surface));
+    color: var(--accent);
+}
+
+.titlebar-app-update > * {
+    pointer-events: none;
+}
+
+.titlebar-app-update .app-update-progress {
+    position: absolute;
+    inset: auto 5px 2px;
+    height: 2px;
+}
+
+.titlebar-app-update:disabled {
+    cursor: wait;
+    opacity: .75;
+}
+
 /* 드래그 영역 */
 .titlebar-drag {
     flex: 1;

@@ -237,6 +237,24 @@ const MainPage: React.FC<MainPageProps> = ({onModelChange}) => {
     const [workspaceRightSidebar, setWorkspaceRightSidebar] = useState<WorkspaceRightSidebarControl | null>(null);
     const [sidebarCollapsed, setSidebarCollapsed] = useState(getStoredSidebarCollapsed);
     const [sidebarHover, setSidebarHover] = useState(false);
+    const [appUpdate, setAppUpdate] = useState<AppUpdateState | null>(null);
+
+    useEffect(() => {
+        let active = true;
+        let receivedUpdate = false;
+        const unsubscribe = window.ragAPI?.onAppUpdateState?.(state => {
+            receivedUpdate = true;
+            setAppUpdate(state);
+        });
+        void window.ragAPI?.getAppUpdateState?.().then(state => {
+            if (active && !receivedUpdate) setAppUpdate(state);
+        }).catch(() => {});
+        return () => {
+            active = false;
+            unsubscribe?.();
+        };
+    }, []);
+
     const hoverTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const handleSidebarHoverEnter = () => {
         if (!sidebarCollapsed) return;
@@ -685,6 +703,7 @@ const MainPage: React.FC<MainPageProps> = ({onModelChange}) => {
                 <div className="main-page-wrapper">
                     <TitleBar
                         sidebarCollapsed={workspaceSidebar?.collapsed ?? sidebarCollapsed}
+                        appUpdate={(workspaceSidebar?.collapsed ?? (sidebarCollapsed && !sidebarHover)) ? appUpdate : null}
                         onToggleSidebar={workspaceSidebar?.toggle ?? toggleSidebar}
                         onScreenshot={handleScreenshot}
                         rightSidebar={workspaceRightSidebar}
@@ -767,6 +786,7 @@ const MainPage: React.FC<MainPageProps> = ({onModelChange}) => {
                                 conv.setActiveProjectId(projectId);
                             }}
                             onActiveProjectNameChange={setActiveProjectName}
+                            appUpdate={appUpdate}
                             collapsed={sidebarCollapsed}
                             hoverOpen={sidebarHover}
                             onHoverEnter={handleSidebarHoverEnter}

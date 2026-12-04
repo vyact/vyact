@@ -5,11 +5,13 @@ import {useTranslation} from 'react-i18next';
 import './TitleBar.css';
 import NotificationCenter from './NotificationCenter';
 import QuickMenu from './QuickMenu';
+import AppUpdateNotice from '../common/AppUpdateNotice/AppUpdateNotice';
 import type {ShortcutDialogOptions} from '../MainPage/ShortcutModal';
 import CustomSelect from '../CustomSelect/CustomSelect';
 
 interface TitleBarProps {
     sidebarCollapsed: boolean;
+    appUpdate?: AppUpdateState | null;
     onToggleSidebar: () => void;
     onScreenshot: () => void;
     rightSidebar?: WorkspaceRightSidebarControl | null;
@@ -32,7 +34,7 @@ function SidebarIcon({collapsed, side = 'left'}: {collapsed: boolean; side?: 'le
 
 const isMac = navigator.platform.toUpperCase().includes('MAC');
 const SCREENSHOT_ASPECT_RATIOS = ['16:9', '4:3', '1:1'] as const;
-const TitleBar: React.FC<TitleBarProps> = ({sidebarCollapsed, onToggleSidebar, onScreenshot, rightSidebar, onSidebarHoverEnter, onSidebarHoverLeave, notificationCenterOpen, onNotificationCenterOpenChange, shortcutDialog}) => {
+const TitleBar: React.FC<TitleBarProps> = ({sidebarCollapsed, appUpdate, onToggleSidebar, onScreenshot, rightSidebar, onSidebarHoverEnter, onSidebarHoverLeave, notificationCenterOpen, onNotificationCenterOpenChange, shortcutDialog}) => {
     const {t} = useTranslation('main');
     const [maximized, setMaximized] = useState(false);
     const [isFullscreen, setIsFullscreen] = useState(false);
@@ -92,6 +94,7 @@ const TitleBar: React.FC<TitleBarProps> = ({sidebarCollapsed, onToggleSidebar, o
                 >
                     <SidebarIcon collapsed={sidebarCollapsed}/>
                 </button>
+                {appUpdate && <AppUpdateNotice update={appUpdate} compact/>}
             </div>
 
             {/* 중앙: 드래그 영역 */}

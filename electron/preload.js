@@ -13,7 +13,7 @@ contextBridge.exposeInMainWorld("ragAPI", {
     copyChartImage: (bytes) => ipcRenderer.invoke("copy-chart-image", bytes),
     openScreenAudioSettings: () => ipcRenderer.invoke("open-screen-audio-settings"),
     openExternal: (url) => ipcRenderer.invoke("open-external", url),
-    checkAppUpdate: () => ipcRenderer.invoke("check-app-update"),
+    getAppUpdateState: () => ipcRenderer.invoke("get-app-update-state"),
     downloadAppUpdate: () => ipcRenderer.invoke("download-app-update"),
     installAppUpdate: () => ipcRenderer.invoke("install-app-update"),
     onAppUpdateState: (callback) => {
