@@ -23,8 +23,7 @@ async function drawCardIcon(context: CanvasRenderingContext2D, icon: SVGSVGEleme
 
 function drawCard(context: CanvasRenderingContext2D, card: HTMLElement) {
     const bounds = card.getBoundingClientRect();
-    const surface = card.querySelector<HTMLElement>('.stock-market-index') ?? card;
-    const style = getComputedStyle(surface);
+    const style = getComputedStyle(card);
     context.save();
     context.translate(bounds.left, bounds.top);
     context.beginPath();

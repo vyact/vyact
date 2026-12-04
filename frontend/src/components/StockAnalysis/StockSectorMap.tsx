@@ -361,13 +361,13 @@ export default function StockSectorMap({market, onOpen, directory = [], stockGro
                 {market === 'US' && <><NewYorkClock/><UsMarketHoursHelp/></>}
             </div>
             <div className="stock-sector-map-controls">
-            {quoteDateLabel && <div className="stock-sector-map-dates">
-                <span>{quoteDateLabel}</span>
-            </div>}
-            <StockRefreshInterval seconds={refreshSeconds} onChange={setRefreshSeconds}/>
-            {onAttachMarketSummary && <StockChatAttachmentButton
-                label={t('stockAnalysis.community.attachMarketSummary')}
-                disabled={onAttachMarketSummary.disabled} capturing={onAttachMarketSummary.capturing} onClick={() => onAttachMarketSummary.capture()}/>}
+                {quoteDateLabel && <div className="stock-sector-map-dates">
+                    <span>{quoteDateLabel}</span>
+                </div>}
+                <StockRefreshInterval seconds={refreshSeconds} onChange={setRefreshSeconds}/>
+                {onAttachMarketSummary && <StockChatAttachmentButton
+                    label={t('stockAnalysis.community.attachMarketSummary')}
+                    disabled={onAttachMarketSummary.disabled} capturing={onAttachMarketSummary.capturing} onClick={() => onAttachMarketSummary.capture()}/>}
             </div>
         </header>
         <MarketIndexSummary key={market} refreshVersion={openingRefreshVersion} market={market} refreshSeconds={refreshSeconds} onOpen={onOpen} onOpeningChange={setNextRegularOpen}/>

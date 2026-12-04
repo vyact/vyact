@@ -86,6 +86,7 @@
 .stock-group-list-row > button:not(:first-child):focus-visible, .stock-group-member-remove:focus-visible {opacity: 1; pointer-events: auto; transform: none; outline: 2px solid var(--accent); outline-offset: 1px;}
 
 .stock-group-list-row > .stock-group-map-toggle[aria-pressed="true"] {color: var(--accent);}
+.stock-group-list-row > button.stock-group-map-toggle:hover {background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent);}
 .stock-group-list-row > button.stock-group-edit:hover {background: color-mix(in srgb, var(--info) 12%, transparent); color: var(--info);}
 .stock-group-list-row > button.stock-group-delete:hover,
 .stock-group-member-remove:hover {background: color-mix(in srgb, var(--action-delete) 12%, transparent); color: var(--action-delete);}

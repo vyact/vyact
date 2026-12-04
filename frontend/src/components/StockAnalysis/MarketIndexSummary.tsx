@@ -25,6 +25,9 @@ export default function MarketIndexSummary({market, refreshSeconds, onOpen, onOp
             const displayKey = INDEX_FUTURE_LABELS[displaySymbol] ?? key;
             const direction = !index?.change ? 'flat' : index.change > 0 ? 'up' : 'down';
             const closes = index?.closes?.slice(-INDEX_CHART_DAYS);
+            const chartPeriod = closes && closes.length >= 2
+                ? t('stockAnalysis.indexChartPeriod', {count: closes.length})
+                : undefined;
             return <div className="stock-market-index-card" key={symbol} draggable
                 onDragStart={event => {
                     event.dataTransfer.effectAllowed = 'copyMove';
@@ -33,12 +36,7 @@ export default function MarketIndexSummary({market, refreshSeconds, onOpen, onOp
                 <button type="button" className="stock-market-index" data-direction={direction}
                 onClick={() => onOpen({symbol: displaySymbol, name: t(`stockAnalysis.${displayKey}`)})}>
                 <span className="stock-market-index-values">
-                    <span className="stock-market-index-title">
-                        <strong className="stock-market-index-name">{t(`stockAnalysis.${displayKey}`)}</strong>
-                        {closes && closes.length >= 2 && <small className="stock-market-index-chart-period">
-                            {t('stockAnalysis.indexChartPeriod', {count: closes.length})}
-                        </small>}
-                    </span>
+                    <strong className="stock-market-index-name">{t(`stockAnalysis.${displayKey}`)}</strong>
                     <span className="stock-market-index-quote">
                         <span className="stock-market-index-price">{index?.price == null ? '—' : price.format(index.price)}</span>
                         <span className="stock-market-index-change">
@@ -47,7 +45,8 @@ export default function MarketIndexSummary({market, refreshSeconds, onOpen, onOp
                         </span>
                     </span>
                 </span>
-                <span className="stock-market-index-chart">
+                <span className="stock-market-index-chart" title={chartPeriod} aria-label={chartPeriod}
+                    role={chartPeriod ? 'img' : undefined}>
                     <StockSparkline closes={closes} change={index?.change}/>
                 </span>
                 </button>
