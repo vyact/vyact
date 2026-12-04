@@ -671,18 +671,20 @@ function MailPanel({accountId, selectedMessageId, onAttachFilesToChat, navigatio
     const [isTrashingMails, setIsTrashingMails] = useState(false);
     const [isMovingMails, setIsMovingMails] = useState(false);
     const [isApplyingLabel, setIsApplyingLabel] = useState(false);
-    const [moveMenuOpen, setMoveMenuOpen] = useState(false);
-    const moveMenuRef = useRef<HTMLDivElement>(null);
-    useEffect(() => {
-        if (!moveMenuOpen) return;
-        const closeMoveMenuOutside = (event: PointerEvent) => {
-            if (!moveMenuRef.current?.contains(event.target as Node)) setMoveMenuOpen(false);
-        };
-        document.addEventListener('pointerdown', closeMoveMenuOutside, true);
-        return () => document.removeEventListener('pointerdown', closeMoveMenuOutside, true);
-    }, [moveMenuOpen]);
+    const [selectionMenu, setSelectionMenu] = useState<'move' | 'label' | null>(null);
+    const selectionActionsRef = useRef<HTMLDivElement>(null);
+    const moveMenuOpen = selectionMenu === 'move';
+    const labelApplyMenuOpen = selectionMenu === 'label';
 
-    const [labelApplyMenuOpen, setLabelApplyMenuOpen] = useState(false);
+    useEffect(() => {
+        if (!selectionMenu) return;
+        const closeSelectionMenuOutside = (event: PointerEvent) => {
+            if (!selectionActionsRef.current?.contains(event.target as Node)) setSelectionMenu(null);
+        };
+        document.addEventListener('pointerdown', closeSelectionMenuOutside, true);
+        return () => document.removeEventListener('pointerdown', closeSelectionMenuOutside, true);
+    }, [selectionMenu]);
+
     const [updatingStarMailIds, setUpdatingStarMailIds] = useState<Set<string>>(new Set());
     const [isOpeningMail, setIsOpeningMail] = useState(false);
     const [isRefreshingSentReply, setIsRefreshingSentReply] = useState(false);
@@ -1314,8 +1316,7 @@ function MailPanel({accountId, selectedMessageId, onAttachFilesToChat, navigatio
         setSelected(null);
         setExpandedThreadMessageIds(new Set());
         setMailAttachMenuId(null);
-        setMoveMenuOpen(false);
-        setLabelApplyMenuOpen(false);
+        setSelectionMenu(null);
         if (labelId === label) {
             void loadMails();
             return;
@@ -1396,7 +1397,7 @@ function MailPanel({accountId, selectedMessageId, onAttachFilesToChat, navigatio
         const selectedThreads = mails
             .filter(mail => selectedMailIds.has(mail.id))
             .map(mail => mail.threadId || mail.id);
-        setMoveMenuOpen(false);
+        setSelectionMenu(null);
         setIsMovingMails(true);
         try {
             await api.moveGoogleMailThreads(selectedThreads, targetLabelId, label, labels.some(item => item.type === 'user' && item.id === label));
@@ -1412,7 +1413,7 @@ function MailPanel({accountId, selectedMessageId, onAttachFilesToChat, navigatio
             .filter(mail => selectedMailIds.has(mail.id))
             .map(mail => mail.threadId || mail.id);
         if (!selectedThreads.length) return;
-        setLabelApplyMenuOpen(false);
+        setSelectionMenu(null);
         setIsApplyingLabel(true);
         try {
             await api.applyGoogleMailThreadLabel([...new Set(selectedThreads)], targetLabelId);
@@ -1898,15 +1899,12 @@ function MailPanel({accountId, selectedMessageId, onAttachFilesToChat, navigatio
             {(id === 'INBOX' || id === 'SPAM') && unreadCount > 0 && <strong className="gwp-label-unread-count" aria-label={String(unreadCount)}>{unreadCount}</strong>}
         </button>;
     };
-    const SelectedMailLabelAction = () => <div className="gwp-label-apply-wrap">
+    const renderSelectedMailLabelAction = () => <div className="gwp-label-apply-wrap">
         <button
             className="gwp-label-apply-button"
             aria-label={t('googleWorkspace.applyLabel')}
             aria-expanded={labelApplyMenuOpen}
-            onClick={() => {
-                setMoveMenuOpen(false);
-                setLabelApplyMenuOpen(current => !current);
-            }}
+            onClick={() => setSelectionMenu(current => current === 'label' ? null : 'label')}
             disabled={isMailActionBusy}
         >
             {isApplyingLabel ? <LoaderCircle aria-hidden="true" size={17} className="gwp-spin"/> : <Tag aria-hidden="true" size={17}/>}
@@ -2448,7 +2446,7 @@ function MailPanel({accountId, selectedMessageId, onAttachFilesToChat, navigatio
                 </div>
             </nav>
             <main className="gwp-content">
-                {isOpeningNotification ? <div className="gwp-mail-empty" role="status"><LoaderCircle aria-hidden="true" size={30} className="gwp-spin"/><p>{t('googleWorkspace.loadingMail')}</p></div> : selected ? renderMailThread() : <><div className="gwp-toolbar gwp-mail-toolbar"><div className="gwp-mail-selection-actions"><label className="gwp-select-all"><input className="common-checkbox" type="checkbox" checked={mails.length > 0 && selectedMailIds.size === mails.length} onChange={toggleAllMailSelection} disabled={isMailActionBusy}/><span className={selectedMailIds.size ? 'gwp-selected-count' : undefined} aria-label={selectedMailIds.size ? t('googleWorkspace.selected', {count: selectedMailIds.size}) : undefined}>{selectedMailIds.size || null}</span></label>{selectedMailIds.size > 0 && <>{provider === 'google' && <SelectedMailLabelAction/>}<div className="gwp-move-selected-wrap" ref={moveMenuRef}><button className="gwp-move-selected" aria-label={t('googleWorkspace.moveTo')} aria-expanded={moveMenuOpen} onClick={() => { setLabelApplyMenuOpen(false); setMoveMenuOpen(current => !current); }} disabled={isMailActionBusy}>{isMovingMails ? <LoaderCircle aria-hidden="true" size={17} className="gwp-spin"/> : <FolderInput aria-hidden="true" size={18}/>}</button>{moveMenuOpen && <div className="gwp-move-menu"><strong>{t('googleWorkspace.moveTo')}</strong>{moveTargetLabels.map(target => <button key={target.id} onClick={() => void moveSelectedMails(target.id)}><Tag aria-hidden="true" size={16}/><span>{target.name}</span>{target.unreadCount > 0 && <strong className="gwp-move-label-unread-count" aria-label={String(target.unreadCount)}>{target.unreadCount}</strong>}</button>)}</div>}</div><button className="gwp-trash-selected" aria-label={t('googleWorkspace.delete')} onClick={trashSelectedMails} disabled={isMailActionBusy}>{isTrashingMails ? <LoaderCircle aria-hidden="true" size={17} className="gwp-spin"/> : <Trash2 aria-hidden="true" size={17}/>}</button></>}
+                {isOpeningNotification ? <div className="gwp-mail-empty" role="status"><LoaderCircle aria-hidden="true" size={30} className="gwp-spin"/><p>{t('googleWorkspace.loadingMail')}</p></div> : selected ? renderMailThread() : <><div className="gwp-toolbar gwp-mail-toolbar"><div className="gwp-mail-selection-actions" ref={selectionActionsRef}><label className="gwp-select-all"><input className="common-checkbox" type="checkbox" checked={mails.length > 0 && selectedMailIds.size === mails.length} onChange={toggleAllMailSelection} disabled={isMailActionBusy}/><span className={selectedMailIds.size ? 'gwp-selected-count' : undefined} aria-label={selectedMailIds.size ? t('googleWorkspace.selected', {count: selectedMailIds.size}) : undefined}>{selectedMailIds.size || null}</span></label>{selectedMailIds.size > 0 && <>{provider === 'google' && renderSelectedMailLabelAction()}<div className="gwp-move-selected-wrap"><button className="gwp-move-selected" aria-label={t('googleWorkspace.moveTo')} aria-expanded={moveMenuOpen} onClick={() => setSelectionMenu(current => current === 'move' ? null : 'move')} disabled={isMailActionBusy}>{isMovingMails ? <LoaderCircle aria-hidden="true" size={17} className="gwp-spin"/> : <FolderInput aria-hidden="true" size={18}/>}</button>{moveMenuOpen && <div className="gwp-move-menu"><strong>{t('googleWorkspace.moveTo')}</strong>{moveTargetLabels.map(target => <button key={target.id} onClick={() => void moveSelectedMails(target.id)}><Tag aria-hidden="true" size={16}/><span>{target.name}</span>{target.unreadCount > 0 && <strong className="gwp-move-label-unread-count" aria-label={String(target.unreadCount)}>{target.unreadCount}</strong>}</button>)}</div>}</div><button className="gwp-trash-selected" aria-label={t('googleWorkspace.delete')} onClick={trashSelectedMails} disabled={isMailActionBusy}>{isTrashingMails ? <LoaderCircle aria-hidden="true" size={17} className="gwp-spin"/> : <Trash2 aria-hidden="true" size={17}/>}</button></>}
                     </div>
                     <div className="gwp-mail-search-actions">
                     <MailSearch key={searchScope} query={mailQuery} disabled={isMailActionBusy}

@@ -132,21 +132,20 @@
 .gwp-drive-upload-menu button { display: flex; align-items: center; gap: 9px; width: 100%; padding: 9px 10px; border-radius: 6px; color: var(--text); font-size: 13px; text-align: left; white-space: nowrap; }
 .gwp-drive-upload-menu button:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .gwp-drive-upload-menu button svg { color: var(--muted); }
-.gwp-mail-toolbar { box-sizing: border-box; flex: 0 0 auto; flex-wrap: wrap; min-height: 66px; margin: 0; padding: 8px 10px; background: var(--surface); color: var(--muted); font-size: 13px; font-weight: 700; }
+.gwp-mail-toolbar { position: relative; box-sizing: border-box; flex: 0 0 auto; flex-wrap: wrap; min-height: 66px; margin: 0; padding: 8px 10px; background: var(--surface); color: var(--muted); font-size: 13px; font-weight: 700; }
 :root[data-theme='light'] .gwp-mail-toolbar { background: var(--gwp-content-surface); }
-.gwp-mail-toolbar > div { display: flex; align-items: center; gap: 4px; }
+.gwp-mail-toolbar > div { display: flex; align-items: center; gap: 2px; }
 .gwp-select-all { display: flex; align-items: center; gap: 8px; cursor: pointer; }
 .gwp-trash-selected { display: grid; width: 32px; height: 32px; place-items: center; border-radius: 50% !important; color: var(--muted) !important; }
 .gwp-trash-selected:hover { color: var(--action-delete) !important; background: var(--action-delete-bg-hover) !important; }
-.gwp-move-selected-wrap { position: relative; }
 .gwp-move-selected { display: grid; width: 32px; height: 32px; place-items: center; border-radius: 50% !important; color: var(--muted) !important; }
 .gwp-move-selected:hover:not(:disabled), .gwp-move-selected[aria-expanded="true"] { background: color-mix(in srgb, var(--accent) 12%, transparent) !important; color: var(--accent) !important; }
-.gwp-label-apply-wrap { position: relative; }
 .gwp-label-apply-button { display: grid; width: 32px; height: 32px; place-items: center; border-radius: 50% !important; color: var(--muted) !important; }
 .gwp-label-apply-button:hover:not(:disabled), .gwp-label-apply-button[aria-expanded="true"] { background: color-mix(in srgb, var(--accent) 12%, transparent) !important; color: var(--accent) !important; }
-.gwp-move-menu, .gwp-label-apply-menu { position: absolute; z-index: 30; top: calc(100% + 7px); right: 0; display: grid; min-width: 210px; max-height: 360px; overflow-y: auto; padding: 6px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface2); box-shadow: 0 12px 30px rgba(0, 0, 0, .32); }
+.gwp-move-menu, .gwp-label-apply-menu { position: absolute; z-index: 30; top: 100%; left: 10px; display: grid; box-sizing: border-box; width: max-content; min-width: min(210px, calc(100% - 20px)); max-width: calc(100% - 20px); max-height: 360px; overflow-y: auto; padding: 6px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface2); box-shadow: 0 12px 30px rgba(0, 0, 0, .32); }
 .gwp-move-menu > strong, .gwp-label-apply-menu > strong { padding: 8px 9px 7px; color: var(--text); font-size: 13px; }
-.gwp-move-menu > button, .gwp-label-apply-menu > button { display: flex; align-items: center; gap: 9px; width: 100%; padding: 9px; border-radius: 7px; color: var(--text); font-size: 13px; text-align: left; white-space: nowrap; }
+.gwp-move-menu > button, .gwp-label-apply-menu > button { display: flex; align-items: center; gap: 9px; width: 100%; padding: 9px; border-radius: 7px; color: var(--text); font-size: 13px; text-align: left; }
+.gwp-move-menu > button span, .gwp-label-apply-menu > button span { min-width: 0; overflow-wrap: anywhere; }
 .gwp-move-menu > button:hover, .gwp-label-apply-menu > button:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .gwp-move-menu > button svg, .gwp-label-apply-menu > button svg { flex: none; color: var(--muted); }
 .gwp-move-menu > button .gwp-move-label-unread-count { flex: 0 0 auto; margin-left: auto; font-size: 12px; }
