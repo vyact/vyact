@@ -78,7 +78,7 @@ const Message: React.FC<MessageProps> = ({
                                              messageId, role, content, timestamp, sources, model, attachments, userFooterAction, disableActionTooltips = false,
                                              isError, errorTitle, errorCode, onRetry, onOpenModelSettings, retryDisabled = false, isGeneratedImage, articleSources,
                                              pdfFile, pdfParams, onPdfEdit, injectedContext, onShowInjectedContext, onOpenMemo, onOpenQuickMemo,
-                                             isStreaming = false, conversationId, requestStartedAt, toolStatus, activityLog, memoryUpdates, progressMessages, stats,
+                                             isStreaming = false, pendingToolApproval, requestStartedAt, toolStatus, activityLog, memoryUpdates, progressMessages, stats,
                                              truncated,
                                              codeChanges,
                                          }) => {
@@ -476,9 +476,6 @@ const Message: React.FC<MessageProps> = ({
                                 <span className="msg-request-elapsed">{requestElapsedLabel}</span>
                             </div>
                         )}
-                        {isStreaming && !content.trim() && (
-                            <InlineToolApproval conversationId={conversationId}/>
-                        )}
                         {renderGroups.map((group, idx) => {
                             if (group.type === 'project') {
                                 // xml:vyproject 블록 → 다운로드 버튼
@@ -611,6 +608,9 @@ const Message: React.FC<MessageProps> = ({
                                 return <CodeBlock key={idx} code={group.value ?? ''} language={group.lang}/>;
                             }
                         })}
+                        {isStreaming && pendingToolApproval && (
+                            <InlineToolApproval key={pendingToolApproval.id} request={pendingToolApproval}/>
+                        )}
                         {/* 스트리밍 중 아직 닫히지 않은 코드/프로젝트 블록은 플레이스홀더로 표시 */}
                         {isStreaming && streamPending && (
                             <div className="msg-stream-pending">

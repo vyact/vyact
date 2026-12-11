@@ -28,7 +28,7 @@ export interface MessageProps {
     onOpenMemo?: (memoId: string) => void;
     onOpenQuickMemo?: (quickNoteId: string) => void;
     isStreaming?: boolean;
-    conversationId?: string;
+    pendingToolApproval?: Message['pendingToolApproval'];
     requestStartedAt?: number | null;
     toolStatus?: ToolActivity;
     activityLog?: ToolActivity[];

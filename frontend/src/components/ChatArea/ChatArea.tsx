@@ -533,7 +533,7 @@ const ChatArea: React.FC<ChatAreaProps> = ({selectedModel = '',
                                 pdfParams={msg.pdfParams}
                                 onPdfEdit={onPdfEdit}
                                 isStreaming={!!streamingMessageId && (msg.id === streamingMessageId)}
-                                conversationId={convId}
+                                pendingToolApproval={msg.pendingToolApproval}
                                 requestStartedAt={msg.id === streamingMessageId ? responseStartedAt : null}
                                 toolStatus={msg.toolStatus}
                                 activityLog={msg.activityLog}

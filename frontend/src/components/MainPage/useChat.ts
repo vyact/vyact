@@ -8,7 +8,7 @@ import {api} from '../../services/api';
 import {generateUUID} from '../../utils/helpers';
 import {toast} from '../common/ToastNotifications/ToastNotifications';
 import {showDecisionWarning} from '../../utils/decisionWarning';
-import type {Message, ArticleAttachment, InjectedContextItem, ResponseProgressMessage, ToolActivity} from '../../types';
+import type {Message, ArticleAttachment, InjectedContextItem, ResponseProgressMessage, ToolActivity, ToolApprovalRequest} from '../../types';
 import {IMAGE_MODEL_IDS} from './useModels';
 import {streamSSE} from '../../utils/streamClient';
 import {parseFollowups} from '../../utils/markdownUtils';
@@ -455,7 +455,7 @@ export function useChat(deps: UseChatDeps) {
         // 이전 메시지의 첨부는 화면 기록으로만 유지하고 다음 요청에는 다시 보내지 않는다.
         // 파일·ZIP은 별도의 chat_file_chunks 대화방 검색을 통해 관련 청크만 조회된다.
         const sanitizedHistory = prevMessagesSnapshot.map(msg => {
-            const {toolStatus: _toolStatus, activityLog: _activityLog, progressMessages: _progressMessages, ...persistentMessage} = msg;
+            const {toolStatus: _toolStatus, activityLog: _activityLog, progressMessages: _progressMessages, pendingToolApproval: _pendingToolApproval, ...persistentMessage} = msg;
             if (!persistentMessage.attachments?.length) return persistentMessage;
             return {...persistentMessage, attachments: undefined};
         });
@@ -550,13 +550,14 @@ export function useChat(deps: UseChatDeps) {
 
                 // (onReset 제거됨 — 판정이 비스트리밍이므로 reset 불필요)
 
-                const setToolStatus = (status: ToolActivity | undefined) => {
+                const setToolStatus = (status: ToolActivity | undefined, approval?: ToolApprovalRequest | null) => {
                     flushStreamText();
                     setMessagesForConversation(requestConvId, prev => prev.map(m =>
                         m.id === streamId
                             ? {
                                 ...m,
                                 toolStatus: status,
+                                pendingToolApproval: approval === undefined ? m.pendingToolApproval : approval ?? undefined,
                                 activityLog: status
                                     ? appendCompactActivity(m.activityLog || [], status)
                                     : m.activityLog,
@@ -620,21 +621,21 @@ export function useChat(deps: UseChatDeps) {
                                 : undefined);
                         },
                         onTool: (data) => {
-                            if (data.phase === 'approval_required') {
-                                window.dispatchEvent(new CustomEvent('vyact:tool-approval-required', {detail: data}));
+                            if (data.phase === 'approval_required' && data.approval_id && data.name) {
                                 const browserApprovalTool = data.name?.split('__').slice(-1)[0];
                                 const isBrowserUserAction = browserApprovalTool === 'browser_wait_for_user' || browserApprovalTool === 'browser_ask_user';
                                 const pendingActionLabel = getToolActivityLabel(data.name, t);
                                 setToolStatus({phase: 'running', name: data.name, group: toolGroup(data.name), label: isBrowserUserAction
                                     ? t('toolActivity.waitingBrowserUser')
-                                    : t('toolActivity.waitingApprovalForAction', {action: pendingActionLabel}), detail: getToolActivityDetail(data.args), awaitingApproval: true});
+                                    : t('toolActivity.waitingApprovalForAction', {action: pendingActionLabel}), detail: getToolActivityDetail(data.args), awaitingApproval: true},
+                                    {id: data.approval_id, name: data.name, args: data.args ?? {}});
                             } else if (data.phase === 'approval_rejected') {
-                                setToolStatus({phase: 'completed', outcome: 'rejected', name: data.name, group: toolGroup(data.name), label: t('toolActivity.approvalRejected'), detail: getToolActivityDetail(data.args)});
+                                setToolStatus({phase: 'completed', outcome: 'rejected', name: data.name, group: toolGroup(data.name), label: t('toolActivity.approvalRejected'), detail: getToolActivityDetail(data.args)}, null);
                                 setToolStatus({phase: 'judging', group: 'analysis', label: t('toolActivity.approvalRejectedPreparingResponse')});
                             } else if (data.phase === 'judging') {
                                 setToolStatus({phase: 'judging', group: 'analysis', label: t((data.round ?? 0) > 0 ? 'toolActivity.additionalAnalysis' : 'toolActivity.analyzing')});
                             } else if (data.phase === 'start') {
-                                setToolStatus({phase: 'running', name: data.name, group: toolGroup(data.name), label: getToolActivityLabel(data.name, t), detail: getToolActivityDetail(data.args), links: getToolActivityLinks(data.args)});
+                                setToolStatus({phase: 'running', name: data.name, group: toolGroup(data.name), label: getToolActivityLabel(data.name, t), detail: getToolActivityDetail(data.args), links: getToolActivityLinks(data.args)}, null);
                             } else if (data.phase === 'end') {
                                 const toolResult = data.result ?? '';
                                 const failed = isToolActivityResultFailed(toolResult);
@@ -847,6 +848,8 @@ export function useChat(deps: UseChatDeps) {
                     }
                 } finally {
                     flushStreamText();
+                    setMessagesForConversation(requestConvId, prev => prev.map(m =>
+                        m.id === streamId && m.pendingToolApproval ? {...m, pendingToolApproval: undefined} : m));
                     setConversationRequestState(requestConvId, {streamingMessageId: null});
                     abortControllerRef.current = null;
                 }
