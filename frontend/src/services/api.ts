@@ -881,6 +881,17 @@ export const createWorkspaceApi = (workspace = 'google-workspace', accountId = '
         return res.json();
     },
 
+    async getMcpRememberedApprovals(serverId: string): Promise<{count: number}> {
+        const res = await fetch(`${API_BASE}/mcp/servers/${encodeURIComponent(serverId)}/remembered-approvals`, {cache: 'no-store'});
+        await assertOk(res);
+        return res.json();
+    },
+
+    async clearMcpRememberedApprovals(serverId: string): Promise<void> {
+        const res = await fetch(`${API_BASE}/mcp/servers/${encodeURIComponent(serverId)}/remembered-approvals`, {method: 'DELETE'});
+        await assertOk(res);
+    },
+
     async testMcpConnection(serverId: string, config: Record<string, unknown>): Promise<{
         status: 'connected' | 'failed' | 'timeout' | 'invalid_config';
         tools: {name: string; description?: string | null; input_schema: Record<string, unknown>}[];
@@ -1400,7 +1411,7 @@ export const createWorkspaceApi = (workspace = 'google-workspace', accountId = '
     async updateProjectMemoryItem(projectId: string, itemType: 'decision' | 'action_item', itemId: string, updates: {status?: 'active' | 'completed'; text?: string}): Promise<import('../types').ProjectMemory> { return fetchJson(`${API_BASE}/projects/${projectId}/memory/${itemType}/${itemId}`, {method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(updates)}); },
     async deleteProjectMemoryItem(projectId: string, itemType: 'decision' | 'action_item', itemId: string): Promise<import('../types').ProjectMemory> { return fetchJson(`${API_BASE}/projects/${projectId}/memory/${itemType}/${itemId}`, {method: 'DELETE'}); },
     async setConversationProject(convId: string, projectId: string | null): Promise<void> { await fetch(`${API_BASE}/history/${convId}/project`, {method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({project_id: projectId})}); },
-    async resolveToolApproval(approvalId: string, approved: boolean, userResponse = ''): Promise<void> { const response = await fetch(`${API_BASE}/tool-approvals/${encodeURIComponent(approvalId)}`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({approved, response: userResponse})}); await assertOk(response); },
+    async resolveToolApproval(approvalId: string, approved: boolean, userResponse = '', remember = false): Promise<void> { const response = await fetch(`${API_BASE}/tool-approvals/${encodeURIComponent(approvalId)}`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({approved, response: userResponse, remember})}); await assertOk(response); },
     async getKnowledgeCollections(): Promise<{collections: import('../types').KnowledgeCollection[]}> { return fetchJson(`${API_BASE}/knowledge-collections`); },
     async createKnowledgeCollection(data: Omit<import('../types').KnowledgeCollection, 'id' | 'created_at' | 'updated_at'>): Promise<import('../types').KnowledgeCollection> { return fetchJson(`${API_BASE}/knowledge-collections`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)}); },
     async updateKnowledgeCollection(id: string, data: Omit<import('../types').KnowledgeCollection, 'id' | 'created_at' | 'updated_at'>): Promise<import('../types').KnowledgeCollection> { return fetchJson(`${API_BASE}/knowledge-collections/${encodeURIComponent(id)}`, {method: 'PATCH', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data)}); },

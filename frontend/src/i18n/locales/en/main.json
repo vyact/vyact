@@ -1094,6 +1094,8 @@
     "unsupportedAudioFormat": "Use an M4A / MP3, WAV, or FLAC audio file."
   },
   "approval": {
+    "rememberCall": "Remember this call",
+    "rememberCallDescription": "The same call can run without asking again in “Confirm risky actions only” mode, even after restarting Vyact.",
     "title": "Approval mode",
     "description": "Choose when AI tool changes require approval.",
     "requestTitle": "Execution approval required",

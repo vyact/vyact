@@ -1,9 +1,15 @@
 """Interactive approval gate for state-changing tool calls."""
 import asyncio
+import sqlite3
 import uuid
 from contextvars import ContextVar
 from dataclasses import dataclass
 from typing import Awaitable, Callable
+
+from logger import get_logger
+from services import mcp_approval_store
+
+logger = get_logger(__name__)
 
 
 ApprovalEmitter = Callable[[dict], Awaitable[None]]
@@ -52,6 +58,7 @@ class PendingApproval:
     future: asyncio.Future[bool]
     tool_name: str
     arguments: dict
+    remembered_call: tuple[str, str] | None = None
 
 
 current_approval_context: ContextVar[ApprovalContext] = ContextVar(
@@ -140,21 +147,38 @@ def requires_approval(tool_name: str, mode: str, annotations: dict | None = None
 
 async def await_tool_approval(tool_name: str, arguments: dict, emit: ApprovalEmitter,
                               annotations: dict | None = None,
-                              annotations_trusted: bool = False) -> bool:
+                              annotations_trusted: bool = False,
+                              approval_server_id: str | None = None,
+                              approval_scope: str | None = None) -> bool:
     context = current_approval_context.get()
     if not requires_approval(tool_name, context.mode, annotations, annotations_trusted):
         return True
     if not context.interactive:
         return False
+    risk = get_tool_risk(tool_name, annotations, annotations_trusted)
+    remembered_call = None
+    if (context.mode == "risky_only" and risk == "sensitive" and approval_server_id and approval_scope
+            and _base_tool_name(tool_name) not in {"browser_wait_for_user", "browser_ask_user"}):
+        call_hash = mcp_approval_store.fingerprint([approval_scope, tool_name, arguments])
+        if call_hash:
+            remembered_call = approval_server_id, call_hash
+            try:
+                if mcp_approval_store.is_remembered(*remembered_call):
+                    return True
+            except sqlite3.Error:
+                logger.warning("Could not read remembered MCP approvals", exc_info=True)
+                remembered_call = None
+
     approval_id = str(uuid.uuid4())
     future = asyncio.get_running_loop().create_future()
-    _pending_approvals[approval_id] = PendingApproval(future, tool_name, arguments)
-    await emit({
-        "phase": "approval_required", "approval_id": approval_id,
-        "name": tool_name, "args": arguments, "risk": get_tool_risk(tool_name, annotations, annotations_trusted),
-        "conversation_id": context.conversation_id, "project_id": context.project_id,
-    })
+    _pending_approvals[approval_id] = PendingApproval(future, tool_name, arguments, remembered_call)
     try:
+        await emit({
+            "phase": "approval_required", "approval_id": approval_id,
+            "name": tool_name, "args": arguments, "risk": risk,
+            "can_remember": remembered_call is not None,
+            "conversation_id": context.conversation_id, "project_id": context.project_id,
+        })
         timeout_seconds = 900 if _base_tool_name(tool_name) in {"browser_wait_for_user", "browser_ask_user"} else 300
         return await asyncio.wait_for(future, timeout=timeout_seconds)
     except asyncio.TimeoutError:
@@ -163,10 +187,14 @@ async def await_tool_approval(tool_name: str, arguments: dict, emit: ApprovalEmi
         _pending_approvals.pop(approval_id, None)
 
 
-def resolve_tool_approval(approval_id: str, approved: bool, response: str = "") -> bool:
+def resolve_tool_approval(approval_id: str, approved: bool, response: str = "", *, remember: bool = False) -> bool:
     pending = _pending_approvals.get(approval_id)
     if not pending or pending.future.done():
         return False
+    if remember:
+        if not approved or pending.remembered_call is None:
+            raise ValueError("This approval cannot be remembered.")
+        mcp_approval_store.remember(*pending.remembered_call)
     if approved and _base_tool_name(pending.tool_name) == "browser_ask_user":
         pending.arguments["_user_response"] = response.strip()
     pending.future.set_result(approved)

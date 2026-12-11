@@ -15,7 +15,7 @@ export interface StreamHandlers {
     onToken?: (text: string) => void;
     /** 판정 스트림이 서두를 relay한 뒤 tool 호출로 전환된 케이스 — 표시 중인 답변 초기화 */
     onReset?: (data: {content?: string}) => void;
-    onTool?: (data: { phase?: string; name?: string; args?: Record<string, unknown>; round?: number; result?: string; approval_id?: string; risk?: string; conversation_id?: string; project_id?: string }) => void;
+    onTool?: (data: { phase?: string; name?: string; args?: Record<string, unknown>; round?: number; result?: string; approval_id?: string; can_remember?: boolean; risk?: string; conversation_id?: string; project_id?: string }) => void;
     onIndexProgress?: (data: { source_name?: string; done?: number; total?: number }) => void;
     onDone?: (data: { error_code?: import('../types').Message['errorCode']; conv_id?: string; answer?: string; stats?: Record<string, number | null>; truncated?: boolean; code_changes?: import('../types').CodeChanges; memory_updates?: import('../types').MemoryUpdate[]; conversation_title?: string }) => void;
     onWarning?: (warning: {code?: string; message?: string}) => void;

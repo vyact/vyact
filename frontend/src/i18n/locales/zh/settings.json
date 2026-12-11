@@ -423,6 +423,8 @@
     "show": "显示"
   },
   "mcp": {
+    "clearRememberedApprovals": "清除已保存的批准（{{count}} 项）",
+    "clearRememberedApprovalsDescription": "清除此服务器保存的所有批准？",
     "connectionTest": {
       "button": "测试连接",
       "pending": "正在使用当前设置测试连接…",

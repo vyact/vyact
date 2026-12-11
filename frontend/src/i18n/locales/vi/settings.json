@@ -423,6 +423,8 @@
     "show": "Hiện"
   },
   "mcp": {
+    "clearRememberedApprovals": "Xóa phê duyệt đã lưu ({{count}})",
+    "clearRememberedApprovalsDescription": "Xóa tất cả phê duyệt đã lưu cho máy chủ này?",
     "connectionTest": {
       "button": "Kiểm tra kết nối",
       "pending": "Đang kiểm tra bằng cấu hình hiện tại…",

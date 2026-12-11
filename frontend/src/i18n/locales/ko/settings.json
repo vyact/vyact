@@ -488,6 +488,8 @@
     "show": "보기"
   },
   "mcp": {
+    "clearRememberedApprovals": "저장된 승인 삭제 ({{count}}개)",
+    "clearRememberedApprovalsDescription": "이 서버에 저장된 승인을 모두 삭제할까요?",
     "connectionTest": {
       "button": "연결 테스트",
       "pending": "현재 설정으로 연결 확인 중…",

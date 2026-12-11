@@ -33,6 +33,7 @@ function orderedArguments(args: Record<string, unknown>): Array<[string, unknown
 const InlineToolApproval = ({request}: {request: ToolApprovalRequest}) => {
     const {t} = useTranslation('main');
     const [answer, setAnswer] = useState('');
+    const [remember, setRemember] = useState(false);
     const [submitting, setSubmitting] = useState(false);
     const [resolved, setResolved] = useState(false);
     const inFlight = useRef(false);
@@ -42,7 +43,7 @@ const InlineToolApproval = ({request}: {request: ToolApprovalRequest}) => {
         inFlight.current = true;
         setSubmitting(true);
         try {
-            await api.resolveToolApproval(request.id, approved, answer);
+            await api.resolveToolApproval(request.id, approved, answer, approved && remember);
             setResolved(true);
         } catch (error) {
             toast.error(formatApiErrorForUser(error));
@@ -84,6 +85,14 @@ const InlineToolApproval = ({request}: {request: ToolApprovalRequest}) => {
                         </div>;
                     })}
                 </dl>}
+                {request.canRemember && <label className="inline-tool-approval-card__remember">
+                    <input type="checkbox" checked={remember} disabled={submitting}
+                           onChange={event => setRemember(event.target.checked)}/>
+                    <div>
+                        <strong>{t('approval.rememberCall')}</strong>
+                        <small>{t('approval.rememberCallDescription')}</small>
+                    </div>
+                </label>}
             </div>
             <div className="inline-tool-approval-card__actions">
                 <button type="button" disabled={submitting} onClick={() => resolve(false)}>

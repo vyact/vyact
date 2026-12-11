@@ -423,6 +423,8 @@
     "show": "แสดง"
   },
   "mcp": {
+    "clearRememberedApprovals": "ลบการอนุมัติที่บันทึกไว้ ({{count}})",
+    "clearRememberedApprovalsDescription": "ลบการอนุมัติทั้งหมดที่บันทึกไว้สำหรับเซิร์ฟเวอร์นี้หรือไม่",
     "connectionTest": {
       "button": "ทดสอบการเชื่อมต่อ",
       "pending": "กำลังทดสอบด้วยการตั้งค่าปัจจุบัน…",

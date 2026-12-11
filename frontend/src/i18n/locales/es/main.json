@@ -1094,6 +1094,8 @@
     "unsupportedAudioFormat": "Usa un archivo de audio M4A / MP3, WAV o FLAC."
   },
   "approval": {
+    "rememberCall": "Recordar esta llamada",
+    "rememberCallDescription": "En el modo de confirmar solo acciones de riesgo, la misma llamada puede ejecutarse sin volver a preguntar, incluso después de reiniciar Vyact.",
     "title": "Modo de aprobación",
     "description": "Elige cuándo los cambios de las herramientas de IA requieren aprobación.",
     "requestTitle": "Se requiere aprobación",

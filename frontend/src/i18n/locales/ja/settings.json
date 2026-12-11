@@ -423,6 +423,8 @@
     "show": "表示"
   },
   "mcp": {
+    "clearRememberedApprovals": "保存した承認を削除（{{count}} 件）",
+    "clearRememberedApprovalsDescription": "このサーバーに保存した承認をすべて削除しますか？",
     "connectionTest": {
       "button": "接続テスト",
       "pending": "現在の設定で接続を確認中…",

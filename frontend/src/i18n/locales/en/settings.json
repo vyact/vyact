@@ -459,6 +459,8 @@
     "show": "Show"
   },
   "mcp": {
+    "clearRememberedApprovals": "Clear remembered approvals ({{count}})",
+    "clearRememberedApprovalsDescription": "Clear every remembered approval for this server?",
     "connectionTest": {
       "button": "Test connection",
       "pending": "Testing the current settings…",

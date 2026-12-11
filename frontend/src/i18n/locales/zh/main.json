@@ -1095,6 +1095,8 @@
     "unsupportedAudioFormat": "请使用 M4A / MP3、WAV 或 FLAC 音频文件。"
   },
   "approval": {
+    "rememberCall": "记住此调用",
+    "rememberCallDescription": "即使重启 Vyact，在“仅确认高风险操作”模式下，相同的调用也可以直接执行。",
     "title": "审批模式",
     "description": "选择 AI 工具执行更改时的审批规则。",
     "requestTitle": "需要执行审批",

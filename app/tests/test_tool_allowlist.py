@@ -96,7 +96,7 @@ class ToolAllowlistTests(unittest.IsolatedAsyncioTestCase):
                 return {'content': [{'type': 'tool_use', 'id': 'list',
                                      'name': 'user_memory_list', 'input': {}}]}
 
-        async def execute(_name, _args):
+        async def execute(_name, _args, *, approval_scope=None):
             memory_write_stage.set(True)
             return '{}'
 
@@ -151,7 +151,7 @@ class ToolAllowlistTests(unittest.IsolatedAsyncioTestCase):
                                      'name': name, 'input': {}}
                                     for index, name in enumerate(round_names)]}
 
-        async def execute(name, _args):
+        async def execute(name, _args, *, approval_scope=None):
             if name == 'user_memory_list':
                 memory_write_stage.set(True)
             return '{}'
@@ -202,9 +202,9 @@ class ToolAllowlistTests(unittest.IsolatedAsyncioTestCase):
                 execute = stack.enter_context(patch('services.mcp_client.mcp_manager.call_tool', AsyncMock(return_value='read result')))
                 client = Client(provider)
                 _ = [piece async for piece in streamer(client, 'test', 'key', 'system', 'question', [], [], [], 30)]
-                lookup.assert_called_once_with('allowed__read_file')
+                lookup.assert_called_once_with('allowed__read_file', include_scope=True)
                 self.assertEqual(approve.call_args.kwargs, metadata)
                 approve.assert_awaited_once()
                 self.assertEqual(approve.call_args.args[0], 'allowed__read_file')
-                execute.assert_awaited_once_with('allowed__read_file', {})
+                execute.assert_awaited_once_with('allowed__read_file', {}, approval_scope=None)
                 self.assertIn('Tool not offered in this request', json.dumps(client.calls[1:]))

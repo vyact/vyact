@@ -1095,6 +1095,8 @@
     "unsupportedAudioFormat": "Hãy dùng tệp âm thanh M4A / MP3, WAV hoặc FLAC."
   },
   "approval": {
+    "rememberCall": "Ghi nhớ lần gọi này",
+    "rememberCallDescription": "Ở chế độ chỉ xác nhận thao tác rủi ro, lần gọi giống hệt có thể chạy mà không hỏi lại, kể cả sau khi khởi động lại Vyact.",
     "title": "Chế độ phê duyệt",
     "description": "Chọn khi nào thay đổi của công cụ AI cần phê duyệt.",
     "requestTitle": "Cần phê duyệt thực thi",

@@ -345,9 +345,19 @@ def _selected_knowledge_collection_ids(request: QueryRequest) -> list[str]:
     ]))
 
 
+class ToolApprovalRequest(BaseModel):
+    approved: bool
+    response: str = ""
+    remember: bool = False
+
+
 @router.post("/tool-approvals/{approval_id}")
-async def resolve_pending_tool_approval(approval_id: str, body: dict):
-    if not resolve_tool_approval(approval_id, bool(body.get("approved")), str(body.get("response") or "")):
+async def resolve_pending_tool_approval(approval_id: str, req: ToolApprovalRequest):
+    try:
+        resolved = resolve_tool_approval(approval_id, req.approved, req.response, remember=req.remember)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if not resolved:
         raise HTTPException(status_code=404, detail="Approval request is no longer active.")
     return {"ok": True}
 

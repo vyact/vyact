@@ -22,3 +22,19 @@
 .inline-tool-approval-card__actions button.approve:hover:not(:disabled) { border-color:var(--button-primary-hover); background:var(--button-primary-hover); }
 .inline-tool-approval-card__actions button:disabled { opacity:.5; cursor:not-allowed; }
 @media (max-width:760px) { .inline-tool-approval-card { grid-template-columns:auto 1fr; } .inline-tool-approval-card__actions { grid-column:1/-1; justify-content:flex-end; } }
+
+.inline-tool-approval-card__remember {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    margin-top: 8px;
+    cursor: pointer;
+}
+.inline-tool-approval-card__remember input { accent-color: var(--accent); }
+.inline-tool-approval-card__remember small {
+    display: block;
+    margin-top: 3px;
+    line-height: 1.4;
+    color: var(--muted);
+    font-size: 11px;
+}

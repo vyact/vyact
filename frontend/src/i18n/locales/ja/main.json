@@ -1095,6 +1095,8 @@
     "unsupportedAudioFormat": "M4A / MP3、WAV、またはFLACの音声ファイルを使用してください。"
   },
   "approval": {
+    "rememberCall": "この呼び出しを記憶",
+    "rememberCallDescription": "Vyact を再起動した後も、「危険な操作のみ確認」モードでは同じ呼び出しを確認なしで実行できます。",
     "title": "承認モード",
     "description": "AIツールの変更を承認する基準を選択します。",
     "requestTitle": "実行の承認が必要です",

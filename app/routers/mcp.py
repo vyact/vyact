@@ -11,6 +11,7 @@ GET    /api/mcp/status           → 연결 상태 + 활성 tool 목록
 변경 시 외부 MCP 서버를 재연결한다.
 """
 import asyncio
+import sqlite3
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse
@@ -21,6 +22,7 @@ from services.mcp_config import (
     build_server_connections, build_servers_config, reorder_servers,
 )
 from services.mcp_client import mcp_manager
+from services import mcp_approval_store
 from services.web_search_credits import get_stored_web_search_usage, refresh_web_search_usage
 from logger import get_logger
 
@@ -129,7 +131,8 @@ def _mask(servers: list[dict]) -> list[dict]:
                 conf[k] = "********"
         # 내부 전용/파생 필드는 프론트에 노출하지 않음 (_로 시작하는 것 + username)
         conf = {k: v for k, v in conf.items() if not k.startswith("_") and k != "username"}
-        out.append({**s, "config": conf})
+        public_server = {key: value for key, value in s.items() if key != "_approval_revision"}
+        out.append({**public_server, "config": conf})
     return out
 
 
@@ -189,6 +192,17 @@ async def test_server_tool(request: Request, server_id: str, req: TestToolReq):
     if connection is None:
         return {"status": "invalid_config"}
     return await mcp_manager.test_tool(*connection, req.tool, req.arguments)
+
+
+@router.get("/mcp/servers/{server_id}/remembered-approvals")
+async def get_remembered_approvals(server_id: str):
+    return {"count": mcp_approval_store.count_for_server(server_id)}
+
+
+@router.delete("/mcp/servers/{server_id}/remembered-approvals")
+async def clear_remembered_approvals(server_id: str):
+    mcp_approval_store.clear_server(server_id)
+    return {"count": 0}
 
 
 @router.get("/mcp/servers/{server_id}/usage")
@@ -251,6 +265,10 @@ async def delete_server(server_id: str):
         from services.google_workspace import revoke_all_tokens
         await revoke_all_tokens()
     servers = await remove_server(server_id)
+    try:
+        mcp_approval_store.clear_server(server_id)
+    except sqlite3.Error:
+        logger.warning("Could not clear remembered approvals for removed MCP server", exc_info=True)
     _reconnect_bg()
     if existing and existing.get("type") == "google_workspace":
         _request_notification_poll()

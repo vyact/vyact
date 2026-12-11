@@ -423,6 +423,8 @@
     "show": "Mostrar"
   },
   "mcp": {
+    "clearRememberedApprovals": "Borrar aprobaciones guardadas ({{count}})",
+    "clearRememberedApprovalsDescription": "¿Borrar todas las aprobaciones guardadas de este servidor?",
     "connectionTest": {
       "button": "Probar conexión",
       "pending": "Probando la configuración actual…",

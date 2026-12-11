@@ -168,6 +168,7 @@ export interface CodeChanges {
 }
 
 export interface ToolApprovalRequest {
+    canRemember?: boolean;
     id: string;
     name: string;
     args: Record<string, unknown>;

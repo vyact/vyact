@@ -14,6 +14,7 @@ import {Tooltip} from '../common/Tooltip/Tooltip';
 import WorkspaceMailSettingsFields from './WorkspaceMailSettingsFields';
 import WorkspaceSetupGuide from './WorkspaceSetupGuide';
 import {WebSearchSetupGuide, WebSearchCredentials} from './WebSearchSettings';
+import McpRememberedApprovals from './McpRememberedApprovals';
 import McpConnectionTest from './McpConnectionTest';
 import McpPromptField from './McpPromptField';
 import McpFieldInput, {type McpField as Field} from './McpFieldInput';
@@ -775,7 +776,10 @@ function ServerForm({
             <McpPromptField value={prompt} defaultValue={defaultPrompt} separated={isGoogle}
                             onChange={value => { markChanged(); setPrompt(value); }}/>
             <McpApprovalSetting fields={fields} values={values} onChange={setV}/>
-            {supportsConnectionTest && serverId && <McpConnectionTest serverId={serverId} config={values}/>}
+            {supportsConnectionTest && serverId && <>
+                <McpRememberedApprovals key={serverId} serverId={serverId}/>
+                <McpConnectionTest serverId={serverId} config={values}/>
+            </>}
             <div className="mcp-form-actions">
                 {!isGoogle && <button className="mcp-btn-ghost" onClick={onCancel}>{t('mcp.cancel')}</button>}
                 <SettingsSaveButton state={saveState} disabled={savingWebSearchKey}

@@ -25,6 +25,7 @@ from services.keenable_tools import compact_keenable_tool
 from services.microsoft_workspace.auth import status as microsoft_auth_status
 from services.web_search_credits import web_search_available
 from services.tool_lifecycle import ToolExecution, ToolLifecycle, run_tool_execution
+from services.mcp_approval_store import fingerprint
 from services.mcp_runtime import resolve_stdio_runtime
 from services.mcp_sources import extract_mcp_sources
 from services.tool_messages import get_tool_language, tool_message, tool_error
@@ -62,6 +63,8 @@ def _cfg_key(cfg: dict) -> str:
             "args": cfg.get("args", []),
             "env": cfg.get("env", {}),
             "url": cfg.get("url"),
+            "headers": cfg.get("headers", {}),
+            "_approval_revision": cfg.get("_approval_revision"),
             "transport": cfg.get("transport"),
             "tool_whitelist": cfg.get("tool_whitelist"),
             "trust_tool_annotations": cfg.get("trust_tool_annotations", False),
@@ -443,7 +446,7 @@ class MCPManager:
                 "result": result.model_dump(mode="json", exclude_none=True),
             }
 
-    def get_tool_approval_metadata(self, tool_name: str) -> dict:
+    def get_tool_approval_metadata(self, tool_name: str, *, include_scope: bool = False) -> dict:
         """Use metadata from the connected server, never model-supplied arguments."""
         if _SEP not in tool_name:
             return {}
@@ -457,10 +460,16 @@ class MCPManager:
             annotations = getattr(tool, "annotations", None)
             if annotations is not None and hasattr(annotations, "model_dump"):
                 annotations = annotations.model_dump(exclude_unset=True)
-            return {
+            metadata = {
                 "annotations": annotations if isinstance(annotations, dict) else None,
                 "annotations_trusted": worker.cfg.get("trust_tool_annotations") is True,
             }
+            server_id = worker.cfg.get("_server_id")
+            if include_scope and server_id:
+                scope = fingerprint([worker.cfg, local_name, getattr(tool, "inputSchema", None), annotations])
+                if scope:
+                    metadata.update(approval_server_id=server_id, approval_scope=scope)
+            return metadata
         return {}
 
     def exposed_server_scopes(self, tool_names: list[str]) -> tuple[set[str], set[str]]:
@@ -617,7 +626,7 @@ class MCPManager:
             w.server and w.server.tools for w in self._workers.values()
         )
 
-    async def call_tool(self, prefixed_name: str, arguments: dict | None) -> str:
+    async def call_tool(self, prefixed_name: str, arguments: dict | None, *, approval_scope: str | None = None) -> str:
         """tool 이름을 라우팅해 실행하고 결과를 텍스트로 반환.
 
         내부 tool 핸들러가 {"text":..., "sources":[...]} 형태의 dict를 반환하면
@@ -661,9 +670,15 @@ class MCPManager:
         worker = self._workers.get(server_name)
         if not worker or worker.server is None:
             return tool_error(tool_message("unknown_server", language, server=server_name))
+        if approval_scope is not None and self.get_tool_approval_metadata(
+            prefixed_name, include_scope=True,
+        ).get("approval_scope") != approval_scope:
+            return tool_error(tool_message("unknown_server", language, server=server_name))
 
         try:
             async def invoke_external(**tool_arguments):
+                if approval_scope is not None and self._workers.get(server_name) is not worker:
+                    raise RuntimeError(tool_message("unknown_server", language, server=server_name))
                 return await worker.server.session.call_tool(tool_name, tool_arguments)
 
             result = await self._execute_with_lifecycle(prefixed_name, arguments, invoke_external)

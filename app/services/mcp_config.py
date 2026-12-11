@@ -398,6 +398,8 @@ async def update_server(server_id: str, *, config: dict | None = None,
     for s in cfg.get("servers", []):
         if s.get("id") == server_id:
             if config is not None:
+                if config != (s.get("config") or {}):
+                    s["_approval_revision"] = uuid.uuid4().hex
                 s["config"] = config
             if enabled is not None:
                 s["enabled"] = enabled
@@ -622,6 +624,8 @@ def build_server_connections(records: list[dict]) -> dict[str, dict]:
         if key in servers:
             servers[key]["_server_id"] = s.get("id")
             servers[key]["_server_type"] = type_
+            if s.get("_approval_revision"):
+                servers[key]["_approval_revision"] = s["_approval_revision"]
             servers[key]["trust_tool_annotations"] = type_ == "keenable" or conf.get("trust_tool_annotations") is True
         if key in servers and type_ in TOOL_WHITELIST:
             servers[key]["tool_whitelist"] = TOOL_WHITELIST[type_]

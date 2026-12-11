@@ -608,9 +608,9 @@ async def openai_stream(client, model, api_key, system_message, user_prompt,
                         "content": _FAILED_TOOL_SKIPPED_RESULT,
                     })
                     continue
+                approval_metadata = mcp_manager.get_tool_approval_metadata(name, include_scope=True)
                 approved = await await_tool_approval(
-                    name, args, lambda event: _emit(on_event, event),
-                    **mcp_manager.get_tool_approval_metadata(name),
+                    name, args, lambda event: _emit(on_event, event), **approval_metadata,
                 )
                 if not approved:
                     result_text = "[실행 미승인] 필요한 실행 승인을 받지 못해 이 도구를 실행하지 않았습니다."
@@ -621,7 +621,7 @@ async def openai_stream(client, model, api_key, system_message, user_prompt,
                     continue
                 await _emit(on_event, {"phase": "start", "name": name, "args": args})
                 await _budget_memory_list_result(name, messages, provider_config, output_token_limit)
-                result_text = await mcp_manager.call_tool(name, args)
+                result_text = await mcp_manager.call_tool(name, args, approval_scope=approval_metadata.get("approval_scope"))
                 if call_reason == "novel_studio:generate":
                     executed_tool_calls += 1
                 tool_guard.record(name, fingerprint, result_text)
@@ -867,9 +867,9 @@ async def gemini_stream(client, model, api_key, system_message, user_prompt,
                         "response": {"result": _FAILED_TOOL_SKIPPED_RESULT},
                     }})
                     continue
+                approval_metadata = mcp_manager.get_tool_approval_metadata(name, include_scope=True)
                 approved = await await_tool_approval(
-                    name, args, lambda event: _emit(on_event, event),
-                    **mcp_manager.get_tool_approval_metadata(name),
+                    name, args, lambda event: _emit(on_event, event), **approval_metadata,
                 )
                 if not approved:
                     result_text = "[실행 미승인] 필요한 실행 승인을 받지 못해 이 도구를 실행하지 않았습니다."
@@ -880,7 +880,7 @@ async def gemini_stream(client, model, api_key, system_message, user_prompt,
                     continue
                 await _emit(on_event, {"phase": "start", "name": name, "args": args})
                 await _budget_memory_list_result(name, contents, provider_config)
-                result_text = await mcp_manager.call_tool(name, args)
+                result_text = await mcp_manager.call_tool(name, args, approval_scope=approval_metadata.get("approval_scope"))
                 tool_guard.record(name, fingerprint, result_text)
                 consecutive_tool_failures = _next_consecutive_tool_failures(
                     consecutive_tool_failures, result_text,
@@ -1051,9 +1051,9 @@ async def claude_stream(client, model, api_key, system_message, user_prompt,
                         "content": _FAILED_TOOL_SKIPPED_RESULT,
                     })
                     continue
+                approval_metadata = mcp_manager.get_tool_approval_metadata(name, include_scope=True)
                 approved = await await_tool_approval(
-                    name, args, lambda event: _emit(on_event, event),
-                    **mcp_manager.get_tool_approval_metadata(name),
+                    name, args, lambda event: _emit(on_event, event), **approval_metadata,
                 )
                 if not approved:
                     result_text = "[실행 미승인] 필요한 실행 승인을 받지 못해 이 도구를 실행하지 않았습니다."
@@ -1064,7 +1064,7 @@ async def claude_stream(client, model, api_key, system_message, user_prompt,
                     continue
                 await _emit(on_event, {"phase": "start", "name": name, "args": args})
                 await _budget_memory_list_result(name, messages, provider_config)
-                result_text = await mcp_manager.call_tool(name, args)
+                result_text = await mcp_manager.call_tool(name, args, approval_scope=approval_metadata.get("approval_scope"))
                 tool_guard.record(name, fingerprint, result_text)
                 consecutive_tool_failures = _next_consecutive_tool_failures(
                     consecutive_tool_failures, result_text,

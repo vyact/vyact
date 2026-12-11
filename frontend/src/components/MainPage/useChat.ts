@@ -628,7 +628,7 @@ export function useChat(deps: UseChatDeps) {
                                 setToolStatus({phase: 'running', name: data.name, group: toolGroup(data.name), label: isBrowserUserAction
                                     ? t('toolActivity.waitingBrowserUser')
                                     : t('toolActivity.waitingApprovalForAction', {action: pendingActionLabel}), detail: getToolActivityDetail(data.args), awaitingApproval: true},
-                                    {id: data.approval_id, name: data.name, args: data.args ?? {}});
+                                    {id: data.approval_id, name: data.name, args: data.args ?? {}, canRemember: data.can_remember});
                             } else if (data.phase === 'approval_rejected') {
                                 setToolStatus({phase: 'completed', outcome: 'rejected', name: data.name, group: toolGroup(data.name), label: t('toolActivity.approvalRejected'), detail: getToolActivityDetail(data.args)}, null);
                                 setToolStatus({phase: 'judging', group: 'analysis', label: t('toolActivity.approvalRejectedPreparingResponse')});
