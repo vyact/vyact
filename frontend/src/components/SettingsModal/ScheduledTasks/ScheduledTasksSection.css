@@ -40,7 +40,7 @@
     align-content: start;
     gap: 8px;
     min-height: 0;
-    padding: 2px 2px 2px 3px;
+    padding-block: 2px;
     overflow-y: auto;
     overscroll-behavior: contain;
 }
