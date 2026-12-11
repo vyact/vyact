@@ -1154,6 +1154,11 @@
     background: var(--surface);
 }
 
+.gwp-mail-search-field-dropdown {
+    width: 156px;
+    min-width: 156px;
+}
+
 .gwp-mail-search-field-label {
     display: grid;
 }

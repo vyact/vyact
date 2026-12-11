@@ -31,6 +31,8 @@ export default function MailSearch({query, disabled, onSearch}: {
         <CustomSelect
             value={field}
             alignRight
+            portal
+            dropdownClassName="gwp-mail-search-field-dropdown"
             ariaLabel={t('googleWorkspace.mailSearch.field')}
             options={options}
             renderTriggerLabel={() => <span className="gwp-mail-search-field-label">
