@@ -1973,15 +1973,10 @@
       "error": "Impossible de charger ou enregistrer les questions.",
       "deleteConfirm": "Supprimer cette question ?"
     },
-    "overnightOpensIn": "Séance de nuit dans {{time}}",
-    "overnightPremarketOpensIn": "Séance de nuit · Préouverture dans {{time}}",
     "usMarketHours": {
       "title": "Horaires du Nasdaq (heure de New York)",
-      "overnight": "Séance de nuit",
       "premarket": "Préouverture",
-      "regular": "Séance normale",
-      "afterHours": "Après-clôture",
-      "pause": "Pause de négociation"
+      "regular": "Séance normale"
     },
     "premarketOpensIn": "Préouverture dans {{time}}",
     "premarketRegularOpensIn": "Préouverture · Séance normale dans {{time}}",
@@ -2038,7 +2033,6 @@
       "progress": "Progression de la collecte",
       "failed": "Échecs",
       "empty": "Aucune donnée reçue",
-      "pause": "Mettre en pause",
       "resume": "Reprendre",
       "start": "Mettre à jour toutes les actions",
       "retry": "Réessayer les actions en échec",

@@ -22,6 +22,27 @@ class MarketIndexTests(unittest.TestCase):
         self.assertEqual(data.return_value.get_raw_json.call_args.kwargs['params'],
                          {'range': '6mo', 'interval': '1d', 'includePrePost': 'false'})
 
+    @patch.object(market_indices, 'yf')
+    @patch.object(market_indices, 'YfData')
+    def test_futures_change_uses_fast_info_regular_previous_close(self, data, yfinance):
+        timestamp = int(datetime(2026, 12, 11, 5, tzinfo=timezone.utc).timestamp())
+        data.return_value.get_raw_json.return_value = {'chart': {'result': [{
+            'meta': {'regularMarketPrice': 7029.5, 'previousClose': 7264.25, 'regularMarketTime': timestamp},
+            'timestamp': [timestamp - 86400, timestamp],
+            'indicators': {'quote': [{'close': [7264.25, 7029.5]}]},
+        }]}}
+        yfinance.Ticker.return_value.fast_info = {
+            'lastPrice': 7029.5,
+            'regularMarketPreviousClose': 7053.0,
+        }
+
+        quote = market_indices._fetch_index('ES=F')
+
+        self.assertEqual(quote['price'], 7029.5)
+        self.assertEqual(quote['change'], -23.5)
+        self.assertAlmostEqual(quote['changePercent'], (7029.5 / 7053.0 - 1) * 100)
+        self.assertEqual(quote['closes'], [7264.25, 7029.5])
+
     @patch.object(market_indices, 'YfData')
     def test_opening_quote_keeps_sixty_daily_points(self, data):
         timestamp = int(datetime(2026, 11, 6, 14, 31, tzinfo=timezone.utc).timestamp())

@@ -6,6 +6,7 @@ from functools import lru_cache
 from time import time
 from zoneinfo import ZoneInfo
 
+import yfinance as yf
 from yfinance.data import YfData
 
 from services.stock_analysis.market_sessions import CASH_CALENDAR, FUTURES_CALENDAR, active_session, next_regular_open, JAPAN_CASH_CALENDAR, is_session_break
@@ -52,6 +53,12 @@ def _fetch_index(symbol: str) -> dict:
     price = meta.get("regularMarketPrice")
     # chartPreviousClose is the close before the entire requested range.
     previous = meta.get("previousClose")
+    if symbol in INDEX_FUTURE_SYMBOLS:
+        # The chart endpoint's previousClose can refer to the prior futures
+        # settlement session. Match Yahoo's futures quote card via fast_info.
+        fast_info = yf.Ticker(symbol).fast_info
+        price = fast_info.get("lastPrice") or price
+        previous = fast_info.get("regularMarketPreviousClose") or previous
     timestamp = meta.get("regularMarketTime")
     if not _positive(price) or not timestamp:
         raise ValueError(f"Missing index quote: {symbol}")

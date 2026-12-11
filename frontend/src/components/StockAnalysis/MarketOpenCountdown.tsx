@@ -1,20 +1,15 @@
 import {useEffect, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {marketOpeningCountdown} from './marketOpeningCountdown';
-import {CircleHelp, Clock3, Moon} from 'lucide-react';
+import {CircleHelp, Clock3} from 'lucide-react';
 import {Tooltip} from '../common/Tooltip/Tooltip';
 
 const US_SESSION_HOURS = [
-    ['overnight', '21:00–04:00'],
     ['premarket', '04:00–09:30'],
     ['regular', '09:30–16:00'],
-    ['afterHours', '16:00–20:00'],
-    ['pause', '20:00–21:00'],
 ] as const;
 
 const COUNTDOWN_LABELS = {
-    overnightUpcoming: 'overnightOpensIn',
-    overnightActive: 'overnightPremarketOpensIn',
     premarketUpcoming: 'premarketOpensIn',
     premarketActive: 'premarketRegularOpensIn',
     regularUpcoming: 'regularMarketOpensIn',
@@ -27,7 +22,7 @@ export function UsMarketHoursHelp() {
         <strong className="stock-market-hours-title"><Clock3 size={14} aria-hidden="true"/>{heading}</strong>
         <dl className="stock-market-hours-list">
             {US_SESSION_HOURS.map(([session, hours]) => <div key={session} data-session={session}>
-                <dt>{session === 'overnight' && <Moon size={12} aria-hidden="true"/>}{t(`stockAnalysis.usMarketHours.${session}`)}</dt>
+                <dt>{t(`stockAnalysis.usMarketHours.${session}`)}</dt>
                 <dd>{hours}</dd>
             </div>)}
         </dl>

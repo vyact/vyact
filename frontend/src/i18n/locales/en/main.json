@@ -1972,15 +1972,10 @@
       "error": "Could not load or save questions.",
       "deleteConfirm": "Delete this saved question?"
     },
-    "overnightOpensIn": "Overnight session opens in {{time}}",
-    "overnightPremarketOpensIn": "Overnight · Premarket opens in {{time}}",
     "usMarketHours": {
       "title": "Nasdaq trading hours (New York time)",
-      "overnight": "Overnight",
       "premarket": "Premarket",
-      "regular": "Regular session",
-      "afterHours": "After-hours",
-      "pause": "Trading pause"
+      "regular": "Regular session"
     },
     "premarketOpensIn": "Premarket opens in {{time}}",
     "premarketRegularOpensIn": "Premarket · Regular open in {{time}}",
@@ -2037,7 +2032,6 @@
       "progress": "Collection progress",
       "failed": "Failed",
       "empty": "No data returned",
-      "pause": "Pause",
       "resume": "Resume",
       "start": "Update all stocks",
       "retry": "Retry failed stocks",

@@ -155,19 +155,19 @@ button.stock-market-index:focus-visible {outline: 2px solid var(--accent); outli
 .stock-sector-preview li {overflow: hidden;}
 .stock-sector-preview li .stock-sparkline {height: calc(100% - 8px); max-height: 24px; min-height: 0; align-self: center; overflow: hidden;}
 
-.stock-sector-map-session:has(> .stock-market-open-countdown, > .stock-market-clock) {
+.stock-sector-map-session:has(> .stock-market-clock) {
     display: inline-flex; align-items: center; gap: 8px 12px; padding: 3px 6px;
     border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 5px;
     background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent);
     font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;
 }
-.stock-market-open-countdown {display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;}
 .stock-sector-map-session > .stock-market-clock {font-size: inherit; color: inherit;}
+.stock-market-open-countdown {display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;}
+.stock-market-open-countdown svg {flex: 0 0 auto;}
 .stock-market-open-countdown + .stock-market-clock {
     border-inline-start: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
     padding-inline-start: 12px;
 }
-.stock-market-open-countdown svg {flex-shrink: 0;}
 
 .stock-market-hours-help {display: grid; place-items: center; width: 20px; height: 20px; margin-block: -2px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: inherit; cursor: help;}
 .stock-market-hours-help:hover, .stock-market-hours-help:focus-visible {background: color-mix(in srgb, var(--accent) 16%, transparent);}

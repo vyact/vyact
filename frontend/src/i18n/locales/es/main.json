@@ -1972,15 +1972,10 @@
       "error": "No se pudieron cargar o guardar las preguntas.",
       "deleteConfirm": "¿Eliminar esta pregunta?"
     },
-    "overnightOpensIn": "La sesión nocturna abre en {{time}}",
-    "overnightPremarketOpensIn": "Sesión nocturna · Premercado en {{time}}",
     "usMarketHours": {
       "title": "Horario de Nasdaq (hora de Nueva York)",
-      "overnight": "Sesión nocturna",
       "premarket": "Premercado",
-      "regular": "Sesión regular",
-      "afterHours": "Posmercado",
-      "pause": "Pausa de negociación"
+      "regular": "Sesión regular"
     },
     "premarketOpensIn": "Premercado en {{time}}",
     "premarketRegularOpensIn": "Premercado · Apertura regular en {{time}}",
@@ -2037,7 +2032,6 @@
       "progress": "Progreso de recopilación",
       "failed": "Fallos",
       "empty": "Sin datos recibidos",
-      "pause": "Pausar",
       "resume": "Reanudar",
       "start": "Actualizar todas las acciones",
       "retry": "Reintentar acciones fallidas",
