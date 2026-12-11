@@ -1,5 +1,5 @@
 import {useEffect, useId, useRef, useState} from 'react';
-import {ArrowLeft, CalendarClock, Check, CircleX, Clock3, FlaskConical, AlignLeft, Play, Plus, Trash2} from 'lucide-react';
+import {ArrowLeft, CalendarClock, Check, ChevronDown, CircleX, Clock3, FlaskConical, AlignLeft, Package, Play, Plus, Trash2} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import {scheduledTasks} from '../../../services/scheduledTasks';
 import type {ScheduledTask, ScheduledTaskInput} from '../../../services/scheduledTasks';
@@ -259,6 +259,20 @@ export default function ScheduledTasksSection() {
                     </div>
                     <small>{label('cronHint')}</small>
                     {scheduleValidated && validation?.valid === false && <p role="alert">{label('invalidSchedule')}</p>}
+                    <details className="scheduled-tasks-packages">
+                        <summary>
+                            <Package size={16} aria-hidden="true"/>
+                            <span id={`${formId}-requirements`}>{label('requirements')}</span>
+                            <ChevronDown size={16} className="scheduled-tasks-packages-chevron" aria-hidden="true"/>
+                        </summary>
+                        <div className="scheduled-tasks-packages-body">
+                            <textarea className="scheduled-tasks-requirements" rows={3} maxLength={8192}
+                                aria-labelledby={`${formId}-requirements`} aria-describedby={`${formId}-requirements-hint`}
+                                placeholder={'packaging==26.4\nhttpx'} spellCheck={false}
+                                value={draft.requirements} onChange={e => change('requirements', e.target.value)}/>
+                            <small id={`${formId}-requirements-hint`}>{label('requirementsHint')}</small>
+                        </div>
+                    </details>
                     <div className="scheduled-tasks-toolbar scheduled-tasks-code-header">
                         <span id={`${formId}-python`}>{label('pythonCode')}</span>
                         <button className="settings-save-btn scheduled-tasks-action scheduled-tasks-action--neutral"
@@ -272,11 +286,6 @@ export default function ScheduledTasksSection() {
                             change('python_code', code);
                         }}/>
                     {formatError && <small role="alert">{label(formatError)}</small>}
-                    <label>{label('requirements')}
-                        <textarea className="scheduled-tasks-requirements" rows={3} maxLength={8192}
-                            value={draft.requirements} onChange={e => change('requirements', e.target.value)}/>
-                        <small>{label('requirementsHint')}</small>
-                    </label>
                     <small>{label('testHint')}</small>
                     <div className="scheduled-tasks-actions">
                         <button className="settings-save-btn scheduled-tasks-action scheduled-tasks-action--info"

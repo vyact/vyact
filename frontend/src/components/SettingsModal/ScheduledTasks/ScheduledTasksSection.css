@@ -72,7 +72,8 @@
 }
 
 .scheduled-tasks-list-row,
-.scheduled-tasks form label > :is(input:not([type="checkbox"]), textarea) {
+.scheduled-tasks form label > input:not([type="checkbox"]),
+.scheduled-tasks form .scheduled-tasks-requirements {
     box-sizing: border-box;
     width: 100%;
     padding: 8px 10px;
@@ -329,6 +330,58 @@
 
 .scheduled-tasks-schedule :is(.scheduled-tasks-cron, .custom-select-trigger) {
     min-height: 38px;
+}
+
+.scheduled-tasks-packages {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--modal-inset);
+}
+
+.scheduled-tasks-packages summary {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
+    border-radius: 7px;
+    cursor: pointer;
+    list-style: none;
+}
+
+.scheduled-tasks-packages summary::-webkit-details-marker {
+    display: none;
+}
+
+.scheduled-tasks-packages summary:hover {
+    background: var(--interactive-hover);
+}
+
+.scheduled-tasks-packages summary svg {
+    flex-shrink: 0;
+    color: var(--muted);
+}
+
+.scheduled-tasks-packages-chevron {
+    margin-inline-start: auto;
+}
+
+.scheduled-tasks-packages[open] .scheduled-tasks-packages-chevron {
+    transform: rotate(180deg);
+}
+
+.scheduled-tasks-packages-body {
+    display: grid;
+    gap: 7px;
+    padding: 10px 12px 12px;
+    border-top: 1px solid var(--border);
+}
+
+.scheduled-tasks-packages-body small {
+    color: var(--muted);
+}
+
+.scheduled-tasks-packages-body textarea {
+    resize: vertical;
 }
 
 .scheduled-tasks-editor {
