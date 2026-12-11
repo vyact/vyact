@@ -10,27 +10,30 @@
 .inline-tool-approval-card__choices button { padding:6px 10px; border:1px solid var(--accent); border-radius:8px; background:color-mix(in srgb,var(--accent) 12%,var(--surface2)); color:var(--text); cursor:pointer; }
 .inline-tool-approval-card__input { box-sizing:border-box; width:100%; margin-top:7px; padding:8px 10px; border:1px solid var(--border); border-radius:8px; outline:none; background:var(--surface2); color:var(--text); }
 .inline-tool-approval-card__input:focus { border-color:var(--accent); }
-.inline-tool-approval-card__arguments { display:grid; gap:5px; margin:5px 0 0; }
+.inline-tool-approval-card__arguments { grid-column:2/-1; display:grid; gap:5px; margin:5px 0 0; }
 .inline-tool-approval-card__arguments>div { display:grid; grid-template-columns:92px minmax(0,1fr); align-items:start; gap:8px; }
 .inline-tool-approval-card__arguments dt { color:var(--muted); font-size:11px; line-height:1.5; }
 .inline-tool-approval-card__arguments dd { min-width:0; margin:0; }
 .inline-tool-approval-card__arguments code { display:block; color:var(--text); font-size:12px; line-height:1.45; white-space:normal; overflow-wrap:anywhere; }
 .inline-tool-approval-card__arguments pre { box-sizing:border-box; max-height:180px; margin:0; padding:8px 10px; overflow:auto; border:1px solid var(--border); border-radius:7px; background:color-mix(in srgb,var(--surface2) 80%,transparent); color:var(--text); font:11px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace; white-space:pre-wrap; overflow-wrap:anywhere; }
-.inline-tool-approval-card__actions { display:flex; gap:6px; }
+.inline-tool-approval-card__actions { grid-column:3; grid-row:1; display:flex; gap:6px; justify-self:end; }
 .inline-tool-approval-card__actions button { display:flex; align-items:center; gap:4px; padding:7px 10px; border:1px solid var(--border); border-radius:8px; background:var(--surface2); color:var(--text); font-size:12px; cursor:pointer; }
 .inline-tool-approval-card__actions button.approve { border-color:var(--accent); background:var(--accent); color: var(--on-accent); }
 .inline-tool-approval-card__actions button.approve:hover:not(:disabled) { border-color:var(--button-primary-hover); background:var(--button-primary-hover); }
 .inline-tool-approval-card__actions button:disabled { opacity:.5; cursor:not-allowed; }
-@media (max-width:760px) { .inline-tool-approval-card { grid-template-columns:auto 1fr; } .inline-tool-approval-card__actions { grid-column:1/-1; justify-content:flex-end; } }
+@media (max-width:760px) { .inline-tool-approval-card { grid-template-columns:auto 1fr; } .inline-tool-approval-card__actions { grid-column:2/-1; grid-row:auto; } }
 
 .inline-tool-approval-card__remember {
+    grid-column: 2 / -1;
     display: flex;
     align-items: flex-start;
-    gap: 7px;
-    margin-top: 8px;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
     cursor: pointer;
 }
-.inline-tool-approval-card__remember input { accent-color: var(--accent); }
+.inline-tool-approval-card__remember strong { color: var(--text); font-size: 13px; }
 .inline-tool-approval-card__remember small {
     display: block;
     margin-top: 3px;

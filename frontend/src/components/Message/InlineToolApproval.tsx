@@ -5,6 +5,7 @@ import {api} from '../../services/api';
 import type {ToolApprovalRequest} from '../../types';
 import {formatApiErrorForUser} from '../../utils/apiError';
 import {toast} from '../common/ToastNotifications/ToastNotifications';
+import '../common/Checkbox/Checkbox.css';
 import './InlineToolApproval.css';
 
 const MULTILINE_ARGUMENT_KEYS = new Set(['content', 'patch', 'old_string', 'new_string']);
@@ -72,28 +73,28 @@ const InlineToolApproval = ({request}: {request: ToolApprovalRequest}) => {
                 {isBrowserQuestion && (options.length > 0
                     ? <div className="inline-tool-approval-card__choices">{options.map(option => <button type="button" key={option} disabled={submitting} onClick={() => resolve(true, option)}>{option}</button>)}</div>
                     : <input className="inline-tool-approval-card__input" value={answer} autoFocus placeholder={t('approval.browserQuestionPlaceholder')} onChange={event => setAnswer(event.target.value)} disabled={submitting} onKeyDown={event => { if (event.key === 'Enter' && answer.trim()) void resolve(true, answer); }}/>) }
-                {!isBrowserInteraction && <dl className="inline-tool-approval-card__arguments">
-                    {orderedArguments(request.args).map(([key, value]) => {
-                        const formattedValue = formatArgumentValue(value);
-                        const multiline = MULTILINE_ARGUMENT_KEYS.has(key) || formattedValue.includes('\n');
-                        return <div className={multiline ? 'multiline' : ''} key={key}>
-                            <dt>{t(`approval.argumentLabels.${key}`, {defaultValue: key})}</dt>
-                            <dd>{multiline
-                                ? <pre>{formattedValue}</pre>
-                                : <code>{formattedValue}</code>}
-                            </dd>
-                        </div>;
-                    })}
-                </dl>}
-                {request.canRemember && <label className="inline-tool-approval-card__remember">
-                    <input type="checkbox" checked={remember} disabled={submitting}
-                           onChange={event => setRemember(event.target.checked)}/>
-                    <div>
-                        <strong>{t('approval.rememberCall')}</strong>
-                        <small>{t('approval.rememberCallDescription')}</small>
-                    </div>
-                </label>}
             </div>
+            {!isBrowserInteraction && <dl className="inline-tool-approval-card__arguments">
+                {orderedArguments(request.args).map(([key, value]) => {
+                    const formattedValue = formatArgumentValue(value);
+                    const multiline = MULTILINE_ARGUMENT_KEYS.has(key) || formattedValue.includes('\n');
+                    return <div className={multiline ? 'multiline' : ''} key={key}>
+                        <dt>{t(`approval.argumentLabels.${key}`, {defaultValue: key})}</dt>
+                        <dd>{multiline
+                            ? <pre>{formattedValue}</pre>
+                            : <code>{formattedValue}</code>}
+                        </dd>
+                    </div>;
+                })}
+            </dl>}
+            {request.canRemember && <label className="inline-tool-approval-card__remember">
+                <div>
+                    <strong>{t('approval.rememberCall')}</strong>
+                    <small>{t('approval.rememberCallDescription')}</small>
+                </div>
+                <input className="common-checkbox" type="checkbox" checked={remember} disabled={submitting}
+                       onChange={event => setRemember(event.target.checked)}/>
+            </label>}
             <div className="inline-tool-approval-card__actions">
                 <button type="button" disabled={submitting} onClick={() => resolve(false)}>
                     <X size={15}/>{t(isBrowserInteraction ? 'approval.stopBrowserTask' : 'approval.reject')}
