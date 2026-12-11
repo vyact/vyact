@@ -37,7 +37,10 @@
     "neverRun": "実行履歴なし",
     "toggleTask": "{{name}} を有効にする",
     "requirements": "追加の Python パッケージ",
-    "requirementsHint": "1行に1パッケージを入力してください。タスク専用環境で必要なパッケージをすべて指定してください。"
+    "requirementsHint": "1行に1パッケージを入力してください。タスク専用環境で必要なパッケージをすべて指定してください。",
+    "executionMode": "実行方法",
+    "manualMode": "手動実行",
+    "scheduledMode": "予約実行"
   },
   "vyvow": {
     "title": "Vyvow連携",

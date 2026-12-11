@@ -33,7 +33,7 @@ def now() -> datetime:
 
 class TaskDefinition(BaseModel):
     name: str = Field(min_length=1, max_length=120)
-    cron: str = Field(max_length=120)
+    cron: str | None = Field(max_length=120)
     timezone: str | None = Field(default=None, max_length=100)
     enabled: bool = False
     python_code: str = Field(default="", max_length=65536)
@@ -58,7 +58,9 @@ class TaskDefinition(BaseModel):
 
     @field_validator("cron")
     @classmethod
-    def validate_cron(cls, value: str) -> str:
+    def validate_cron(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
         fields = value.split()
         expression = " ".join(fields)
         if (len(fields) != 6 or not re.fullmatch(r"[0-9a-zA-Z*?,/\- ]+", expression)
@@ -78,7 +80,11 @@ class TaskDefinition(BaseModel):
 
     @model_validator(mode="after")
     def validate_schedule(self):
-        next(occurrences(self, now()))
+        if self.cron is None:
+            self.timezone = None
+            self.enabled = False
+        else:
+            next(occurrences(self, now()))
         return self
 
 
@@ -202,13 +208,16 @@ async def tick(task_id: str):
         return True
 
     manual = source.get("manual")
-    if not manual and not task.enabled:
-        return False
-    scheduled = next(occurrences(task, datetime.fromisoformat(source["cursor"])))
-    if not manual and scheduled > now():
-        return False
+    if manual:
+        scheduled_at = manual
+    else:
+        if not task.enabled or task.cron is None:
+            return False
+        scheduled = next(occurrences(task, datetime.fromisoformat(source["cursor"])))
+        if scheduled > now():
+            return False
+        scheduled_at = scheduled.isoformat()
 
-    scheduled_at = manual or scheduled.isoformat()
     run = {
         "id": f"{task_id}:{scheduled_at}",
         "scheduled_at": scheduled_at,

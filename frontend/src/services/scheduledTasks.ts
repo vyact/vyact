@@ -2,7 +2,7 @@ import {assertOk} from '../utils/apiError';
 
 export interface ScheduledTaskInput {
     name: string;
-    cron: string;
+    cron: string | null;
     timezone: string | null;
     enabled: boolean;
     python_code: string;

@@ -190,3 +190,34 @@ async def test_package_dependencies_are_installed_and_reused_by_test_and_schedul
     )
     await scheduled_tasks.execute(task, "fixture:slot")
     assert await scheduled_task_packages.task_python("") == sys.executable
+
+
+@pytest.mark.asyncio
+async def test_task_without_cron_runs_only_when_manually_queued(monkeypatch):
+    definition = task_routes.validate_task(task_routes.TaskInput(
+        name="Manual", python_code="print(1)", enabled=True,
+    ))
+    assert definition.cron is None
+    assert definition.timezone is None
+    assert not definition.enabled
+
+    state = scheduled_tasks.new_task_state(definition)
+    hit = {"_id": "task", "_source": state, "_seq_no": 1, "_primary_term": 1}
+    es = AsyncMock()
+    es.get.return_value = hit
+
+    async def write(**kwargs):
+        state.update(kwargs["document"])
+
+    es.index.side_effect = write
+    monkeypatch.setattr(scheduled_tasks, "get_es", lambda: es)
+    execute = AsyncMock()
+    monkeypatch.setattr(scheduled_tasks, "execute", execute)
+
+    assert not await scheduled_tasks.tick("task")
+    execute.assert_not_awaited()
+    state["manual"] = scheduled_tasks.now().isoformat()
+    assert await scheduled_tasks.tick("task")
+    assert state["history"][0]["status"] == "succeeded"
+    assert not await scheduled_tasks.tick("task")
+    assert execute.await_count == 1

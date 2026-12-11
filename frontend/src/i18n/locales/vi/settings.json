@@ -37,7 +37,10 @@
     "neverRun": "Chưa chạy",
     "toggleTask": "Bật {{name}}",
     "requirements": "Gói Python bổ sung",
-    "requirementsHint": "Nhập một gói trên mỗi dòng. Liệt kê mọi gói mà mã cần trong môi trường riêng của tác vụ."
+    "requirementsHint": "Nhập một gói trên mỗi dòng. Liệt kê mọi gói mà mã cần trong môi trường riêng của tác vụ.",
+    "executionMode": "Chế độ chạy",
+    "manualMode": "Chạy thủ công",
+    "scheduledMode": "Chạy theo lịch"
   },
   "vyvow": {
     "title": "Kết nối Vyvow",

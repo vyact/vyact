@@ -37,7 +37,10 @@
     "neverRun": "Never",
     "toggleTask": "Enable {{name}}",
     "requirements": "Additional Python packages",
-    "requirementsHint": "Enter one package per line. List all packages your code needs in its own environment."
+    "requirementsHint": "Enter one package per line. List all packages your code needs in its own environment.",
+    "executionMode": "Run mode",
+    "manualMode": "Manual",
+    "scheduledMode": "Scheduled"
   },
   "vyvow": {
     "title": "Vyvow integration",

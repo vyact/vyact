@@ -37,7 +37,10 @@
     "neverRun": "Jamais exécutée",
     "toggleTask": "Activer {{name}}",
     "requirements": "Paquets Python supplémentaires",
-    "requirementsHint": "Saisissez un paquet par ligne. Indiquez tous les paquets dont le code a besoin dans son propre environnement."
+    "requirementsHint": "Saisissez un paquet par ligne. Indiquez tous les paquets dont le code a besoin dans son propre environnement.",
+    "executionMode": "Mode d’exécution",
+    "manualMode": "Exécution manuelle",
+    "scheduledMode": "Exécution planifiée"
   },
   "vyvow": {
     "title": "Intégration Vyvow",

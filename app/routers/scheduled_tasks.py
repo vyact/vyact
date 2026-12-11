@@ -43,8 +43,10 @@ class PythonRunInput(PythonTestInput):
     requirements: str = Field(default="", max_length=8192)
 
 
-class TaskInput(ScheduleInput, PythonRunInput):
+class TaskInput(PythonRunInput):
     name: str
+    cron: str | None = None
+    timezone: str | None = None
     enabled: bool
 
 
@@ -204,6 +206,8 @@ class EnabledInput(BaseModel):
 async def set_enabled(task_id: str, payload: EnabledInput):
     hit = await get_task(task_id)
     source = hit["_source"]
+    if payload.enabled and source.get("cron") is None:
+        raise HTTPException(422, "manual_task_has_no_schedule")
     if source["enabled"] != payload.enabled:
         if source.get("active") or source.get("manual"):
             raise HTTPException(409, "scheduled_task_busy")

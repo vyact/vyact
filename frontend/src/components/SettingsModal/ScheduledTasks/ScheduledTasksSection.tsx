@@ -1,5 +1,5 @@
 import {useEffect, useId, useRef, useState} from 'react';
-import {ArrowLeft, CalendarClock, Check, ChevronDown, CircleX, Clock3, FlaskConical, AlignLeft, Package, Play, Plus, Trash2} from 'lucide-react';
+import {ArrowLeft, CalendarClock, Check, ChevronDown, CircleX, Clock3, FlaskConical, LoaderCircle, AlignLeft, Package, Play, Plus, Trash2} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import {scheduledTasks} from '../../../services/scheduledTasks';
 import type {ScheduledTask, ScheduledTaskInput} from '../../../services/scheduledTasks';
@@ -11,13 +11,15 @@ import ScheduledPythonEditor from './ScheduledPythonEditor';
 import '../../common/SettingsIconButton/SettingsIconButton.css';
 import './ScheduledTasksSection.css';
 
-const NEW_TASK: ScheduledTaskInput = {name: '', cron: '0 0 9 * * *', timezone: null, enabled: true, python_code: '', requirements: ''};
+const DEFAULT_CRON = '0 0 9 * * *';
+const NEW_TASK: ScheduledTaskInput = {name: '', cron: DEFAULT_CRON, timezone: null, enabled: true, python_code: '', requirements: ''};
 
 export default function ScheduledTasksSection() {
     const {t, i18n} = useTranslation('settings');
     const formId = useId();
     const [tasks, setTasks] = useState<ScheduledTask[] | null>(null);
     const [selected, setSelected] = useState<string | null>(null);
+    const [scheduleMode, setScheduleMode] = useState(true);
     const [draft, setDraft] = useState<ScheduledTaskInput | null>(null);
     const [zones, setZones] = useState<{local: string; options: string[]} | null>(null);
     const [validation, setValidation] = useState<{cron: string; timezone: string; valid: boolean} | null>(null);
@@ -41,13 +43,13 @@ export default function ScheduledTasksSection() {
         ? completedRun.status === 'succeeded' ? 'succeeded' : 'failed'
         : manualRun ? 'running' : null;
     const running = Boolean(current?.active || current?.manual || manualStatus === 'running');
-    const cron = draft?.cron;
+    const cron = scheduleMode ? draft?.cron : null;
     const timezone = draft?.timezone ?? zones?.local ?? '';
     const scheduleValidated = validation?.cron === cron && validation?.timezone === timezone;
     const editorLocked = busy || running || formatting || testStatus === 'running';
     const pythonCode = draft?.python_code ?? '';
     const canSave = Boolean(draft?.name.trim() && draft.python_code.trim()
-        && scheduleValidated && validation?.valid && !editorLocked);
+        && (!scheduleMode || (scheduleValidated && validation?.valid)) && !editorLocked);
 
     useEffect(() => {
         let cancelled = false;
@@ -73,7 +75,7 @@ export default function ScheduledTasksSection() {
     }, []);
 
     useEffect(() => {
-        if (cron === undefined || !timezone) return;
+        if (typeof cron !== 'string' || !timezone) return;
         let cancelled = false;
         const timer = window.setTimeout(() => {
             const validate = (valid: boolean) => {
@@ -99,8 +101,9 @@ export default function ScheduledTasksSection() {
         setManualRun(null);
         setFormatError(null);
         setSelected(task?.id ?? null);
+        setScheduleMode(task?.cron !== null);
         setDraft(task ? {
-            name: task.name, cron: task.cron, timezone: task.timezone ?? null, enabled: task.enabled, python_code: task.python_code ?? '', requirements: task.requirements ?? '',
+            name: task.name, cron: task.cron ?? DEFAULT_CRON, timezone: task.timezone ?? null, enabled: task.cron === null || task.enabled, python_code: task.python_code ?? '', requirements: task.requirements ?? '',
         } : NEW_TASK);
         setError(false);
     };
@@ -170,7 +173,7 @@ export default function ScheduledTasksSection() {
     }).format(new Date(value));
 
     return (
-        <div className={draft ? "scheduled-tasks" : "scheduled-tasks scheduled-tasks--list"}>
+        <div className="scheduled-tasks">
             <div className="scheduled-tasks-toolbar scheduled-tasks-header">
                 <div className="scheduled-tasks-heading">
                     {draft && <button className="settings-icon-button scheduled-tasks-back"
@@ -197,12 +200,13 @@ export default function ScheduledTasksSection() {
                 tasks?.length ? <div className="scheduled-tasks-list">
                     {tasks.map(task => {
                         const lastRun = task.active ?? task.history[0];
+                        const taskRunning = Boolean(task.active || task.manual);
                         return <div className="scheduled-tasks-list-row" key={task.id}>
                             <button type="button" disabled={busy} onClick={() => select(task)}>
                                 <span className="scheduled-tasks-list-details">
                                     <strong>{task.name}</strong>
                                     <span className="scheduled-tasks-list-meta">
-                                        <code>{task.cron}</code>
+                                        <code>{task.cron ?? label('manualMode')}</code>
                                         <small>
                                             <Clock3 size={13} aria-hidden="true"/>
                                             {lastRun ? <span>{label('lastRun')} <time dateTime={lastRun.started_at}>
@@ -212,11 +216,21 @@ export default function ScheduledTasksSection() {
                                     </span>
                                 </span>
                             </button>
-                            <ToggleSwitch checked={task.enabled} disabled={busy || Boolean(task.active || task.manual)}
-                                label={t('scheduledTasks.toggleTask', {name: task.name})}
-                                onChange={enabled => void perform(async () => {
-                                    await scheduledTasks.setEnabled(task.id, enabled);
-                                })}/>
+                            <div className="scheduled-tasks-list-actions">
+                                {task.cron !== null && <ToggleSwitch checked={task.enabled} disabled={busy || taskRunning}
+                                    label={t('scheduledTasks.toggleTask', {name: task.name})}
+                                    onChange={enabled => void perform(async () => {
+                                        await scheduledTasks.setEnabled(task.id, enabled);
+                                    })}/>}
+                                <button className="settings-icon-button scheduled-tasks-list-run" type="button"
+                                    aria-label={`${label(taskRunning ? 'running' : 'run')} · ${task.name}`}
+                                    title={label(taskRunning ? 'running' : 'run')} disabled={busy || taskRunning}
+                                    onClick={() => void perform(async () => {
+                                        await scheduledTasks.run(task.id);
+                                    })}>
+                                    {taskRunning ? <LoaderCircle size={16} aria-hidden="true"/> : <Play size={15} aria-hidden="true"/>}
+                                </button>
+                            </div>
                         </div>;
                     })}
                 </div> : <div className="scheduled-tasks-empty">
@@ -224,41 +238,59 @@ export default function ScheduledTasksSection() {
                     {tasks ? <p>{label('empty')}</p> : !error && <p role="status">{t('common:loading')}</p>}
                 </div>
             )}
-            {draft && <form id={formId} onSubmit={event => {
+            {draft && <form id={formId} className="scheduled-tasks-editor-scroll" onSubmit={event => {
                 event.preventDefault();
                 if (!canSave) return;
                 void perform(async () => {
-                    await scheduledTasks.save(selected, {...draft, timezone, name: draft.name.trim()});
+                    await scheduledTasks.save(selected, {
+                        ...draft,
+                        name: draft.name.trim(),
+                        cron: scheduleMode ? draft.cron : null,
+                        timezone: scheduleMode ? timezone : null,
+                        enabled: scheduleMode && draft.enabled,
+                    });
                     closeEditor();
                 });
             }}>
                 <fieldset disabled={editorLocked}>
-                    <div className="scheduled-tasks-name-row">
-                        <label>{label('name')}
-                            <input required maxLength={120} value={draft.name} onChange={e => change('name', e.target.value)}/>
-                        </label>
-                        <div className="scheduled-tasks-enabled">
-                            <span>{label('enabled')}</span>
-                            <ToggleSwitch checked={draft.enabled} label={label('enabled')}
-                                onChange={value => change('enabled', value)}/>
+                    <div className="scheduled-tasks-config">
+                        <div className="scheduled-tasks-name-row">
+                            <label>{label('name')}
+                                <input required maxLength={120} value={draft.name} onChange={e => change('name', e.target.value)}/>
+                            </label>
+                            <div className="scheduled-tasks-config-field">
+                                <span>{label('executionMode')}</span>
+                                <CustomSelect options={[
+                                    {value: 'scheduled', label: label('scheduledMode')},
+                                    {value: 'manual', label: label('manualMode')},
+                                ]} value={scheduleMode ? 'scheduled' : 'manual'} ariaLabel={label('executionMode')}
+                                    onChange={value => setScheduleMode(value === 'scheduled')} disabled={editorLocked} portal/>
+                            </div>
                         </div>
+                        {scheduleMode && <>
+                            <div className="scheduled-tasks-schedule">
+                                <label>{label('cron')}
+                                    <input className="scheduled-tasks-cron" required maxLength={120} value={draft.cron ?? DEFAULT_CRON}
+                                        aria-describedby={`${formId}-cron-hint`}
+                                        aria-invalid={scheduleValidated && validation?.valid === false}
+                                        onChange={e => change('cron', e.target.value)}/>
+                                </label>
+                                <div className="scheduled-tasks-config-field">
+                                    <span>{label('timezone')}</span>
+                                    <CustomSelect options={(zones?.options ?? []).map(zone => ({value: zone, label: zone}))}
+                                        value={timezone} onChange={zone => change('timezone', zone)}
+                                        ariaLabel={label('timezone')} searchable portal disabled={!zones || editorLocked}/>
+                                </div>
+                                <div className="scheduled-tasks-enabled">
+                                    <span>{label('enabled')}</span>
+                                    <ToggleSwitch checked={draft.enabled} label={label('enabled')}
+                                        onChange={value => change('enabled', value)}/>
+                                </div>
+                            </div>
+                            <small id={`${formId}-cron-hint`}>{label('cronHint')}</small>
+                            {scheduleValidated && validation?.valid === false && <small role="alert">{label('invalidSchedule')}</small>}
+                        </>}
                     </div>
-                    <div className="scheduled-tasks-schedule">
-                        <label>{label('cron')}
-                            <input className="scheduled-tasks-cron" required maxLength={120} value={draft.cron}
-                                aria-invalid={scheduleValidated && validation?.valid === false}
-                                onChange={e => change('cron', e.target.value)}/>
-                        </label>
-                        <div className="scheduled-tasks-zone">
-                            <span>{label('timezone')}</span>
-                            <CustomSelect options={(zones?.options ?? []).map(zone => ({value: zone, label: zone}))}
-                                value={timezone} onChange={zone => change('timezone', zone)}
-                                ariaLabel={label('timezone')} searchable portal
-                                disabled={!zones || busy || running || testStatus === 'running'}/>
-                        </div>
-                    </div>
-                    <small>{label('cronHint')}</small>
-                    {scheduleValidated && validation?.valid === false && <p role="alert">{label('invalidSchedule')}</p>}
                     <details className="scheduled-tasks-packages">
                         <summary>
                             <Package size={16} aria-hidden="true"/>
@@ -321,8 +353,9 @@ export default function ScheduledTasksSection() {
                         {testTruncated && <small>{label('truncated')}</small>}
                     </section>}
                 </fieldset>
+                {error && <p role="alert">{label('error')}</p>}
             </form>}
-            {error && <p role="alert">{label('error')}</p>}
+            {!draft && error && <p role="alert">{label('error')}</p>}
             {confirmDelete && selected && <ConfirmModal title={label('deleteTitle')} actionLayout="horizontal" onClose={() => setConfirmDelete(false)}
                 options={[{label: t('common:cancel'), value: 'cancel'}, {label: t('common:delete'), value: 'delete', variant: 'danger'}]}
                 onSelect={option => {

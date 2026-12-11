@@ -37,7 +37,10 @@
     "neverRun": "尚未执行",
     "toggleTask": "启用 {{name}}",
     "requirements": "附加 Python 软件包",
-    "requirementsHint": "每行输入一个软件包，并列出代码在任务独立环境中需要的所有软件包。"
+    "requirementsHint": "每行输入一个软件包，并列出代码在任务独立环境中需要的所有软件包。",
+    "executionMode": "执行方式",
+    "manualMode": "手动执行",
+    "scheduledMode": "定时执行"
   },
   "vyvow": {
     "title": "Vyvow 集成",

@@ -37,7 +37,10 @@
     "neverRun": "실행 기록 없음",
     "toggleTask": "{{name}} 활성화",
     "requirements": "추가 Python 패키지",
-    "requirementsHint": "패키지를 한 줄에 하나씩 입력하세요. 작업 전용 환경을 사용하므로 코드에 필요한 패키지를 모두 적어주세요."
+    "requirementsHint": "패키지를 한 줄에 하나씩 입력하세요. 작업 전용 환경을 사용하므로 코드에 필요한 패키지를 모두 적어주세요.",
+    "executionMode": "실행 방식",
+    "manualMode": "수동 실행",
+    "scheduledMode": "예약 실행"
   },
   "vyvow": {
     "title": "Vyvow 연동",
