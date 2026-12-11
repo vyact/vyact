@@ -35,7 +35,9 @@
     "formatUnavailable": "The running Vyact server does not support code formatting. Restart Vyact.",
     "lastRun": "Last run",
     "neverRun": "Never",
-    "toggleTask": "Enable {{name}}"
+    "toggleTask": "Enable {{name}}",
+    "requirements": "Additional Python packages",
+    "requirementsHint": "Enter one package per line. List all packages your code needs in its own environment."
   },
   "vyvow": {
     "title": "Vyvow integration",

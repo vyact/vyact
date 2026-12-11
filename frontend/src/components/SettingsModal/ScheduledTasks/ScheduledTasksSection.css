@@ -150,6 +150,7 @@
 }
 
 .scheduled-tasks .scheduled-tasks-cron,
+.scheduled-tasks .scheduled-tasks-requirements,
 .scheduled-tasks-output pre {
     font-family: ui-monospace, monospace;
 }

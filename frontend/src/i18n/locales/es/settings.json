@@ -35,7 +35,9 @@
     "formatUnavailable": "El servidor de Vyact en ejecución no admite el formato de código. Reinicia Vyact.",
     "lastRun": "Última ejecución",
     "neverRun": "Sin ejecuciones",
-    "toggleTask": "Activar {{name}}"
+    "toggleTask": "Activar {{name}}",
+    "requirements": "Paquetes de Python adicionales",
+    "requirementsHint": "Introduce un paquete por línea. Enumera todos los paquetes que el código necesita en su propio entorno."
   },
   "vyvow": {
     "title": "Integración con Vyvow",

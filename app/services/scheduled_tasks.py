@@ -4,7 +4,6 @@ import asyncio
 import json
 import os
 import re
-import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
@@ -20,6 +19,7 @@ from tzlocal import get_localzone
 from config import INSTALL_DIR
 from logger import get_logger
 from services.db import SCHEDULED_TASKS_INDEX, get_es
+from services.scheduled_task_packages import normalize_requirements, task_python
 
 logger = get_logger(__name__)
 POLL_SECONDS = 2
@@ -37,11 +37,17 @@ class TaskDefinition(BaseModel):
     timezone: str | None = Field(default=None, max_length=100)
     enabled: bool = False
     python_code: str = Field(default="", max_length=65536)
+    requirements: str = Field(default="", max_length=8192)
     # Keep existing saved tasks executable until the user replaces their action.
     executable: str = Field(default="", max_length=4096)
     arguments: list[str] = Field(default_factory=list, max_length=100)
     upload_url: HttpUrl | None = None
     bearer_env: str = Field(default="", pattern=r"^(|[a-zA-Z_][a-zA-Z0-9_]*)$", max_length=128)
+
+    @field_validator("requirements")
+    @classmethod
+    def validate_requirements(cls, value: str) -> str:
+        return normalize_requirements(value)
 
     @field_validator("upload_url")
     @classmethod
@@ -113,9 +119,9 @@ def validate_python_code(code: str):
     compile(code, "<scheduled-task>", "exec")
 
 
-async def start_python(run_id: str, *, capture: bool):
+async def start_python(run_id: str, *, capture: bool, requirements: str = ""):
     return await asyncio.create_subprocess_exec(
-        sys.executable, "-I", "-B", "-u", "-", cwd=INSTALL_DIR,
+        await task_python(requirements), "-I", "-B", "-u", "-", cwd=INSTALL_DIR,
         stdin=asyncio.subprocess.PIPE,
         stdout=asyncio.subprocess.PIPE if capture else asyncio.subprocess.DEVNULL,
         stderr=asyncio.subprocess.STDOUT if capture else asyncio.subprocess.DEVNULL,
@@ -131,7 +137,7 @@ async def stop_python(process):
 
 async def execute(task: TaskDefinition, run_id: str):
     if task.python_code:
-        process = await start_python(run_id, capture=False)
+        process = await start_python(run_id, capture=False, requirements=task.requirements)
         try:
             await process.communicate(task.python_code.encode("utf-8"))
             if process.returncode:

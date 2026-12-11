@@ -11,7 +11,7 @@ import ScheduledPythonEditor from './ScheduledPythonEditor';
 import '../../common/SettingsIconButton/SettingsIconButton.css';
 import './ScheduledTasksSection.css';
 
-const NEW_TASK: ScheduledTaskInput = {name: '', cron: '0 0 9 * * *', timezone: null, enabled: true, python_code: ''};
+const NEW_TASK: ScheduledTaskInput = {name: '', cron: '0 0 9 * * *', timezone: null, enabled: true, python_code: '', requirements: ''};
 
 export default function ScheduledTasksSection() {
     const {t, i18n} = useTranslation('settings');
@@ -100,7 +100,7 @@ export default function ScheduledTasksSection() {
         setFormatError(null);
         setSelected(task?.id ?? null);
         setDraft(task ? {
-            name: task.name, cron: task.cron, timezone: task.timezone ?? null, enabled: task.enabled, python_code: task.python_code ?? '',
+            name: task.name, cron: task.cron, timezone: task.timezone ?? null, enabled: task.enabled, python_code: task.python_code ?? '', requirements: task.requirements ?? '',
         } : NEW_TASK);
         setError(false);
     };
@@ -148,13 +148,13 @@ export default function ScheduledTasksSection() {
         }
     };
 
-    const testCode = async (code: string) => {
+    const testCode = async (code: string, requirements: string) => {
         resetTest();
         const controller = new AbortController();
         testAbort.current = controller;
         setTestStatus('running');
         try {
-            await scheduledTasks.test(code, event => {
+            await scheduledTasks.test(code, requirements, event => {
                 if (controller.signal.aborted) return;
                 if (event.output) setTestOutput(output => output + event.output);
                 if (event.status) setTestStatus(event.status);
@@ -272,10 +272,15 @@ export default function ScheduledTasksSection() {
                             change('python_code', code);
                         }}/>
                     {formatError && <small role="alert">{label(formatError)}</small>}
+                    <label>{label('requirements')}
+                        <textarea className="scheduled-tasks-requirements" rows={3} maxLength={8192}
+                            value={draft.requirements} onChange={e => change('requirements', e.target.value)}/>
+                        <small>{label('requirementsHint')}</small>
+                    </label>
                     <small>{label('testHint')}</small>
                     <div className="scheduled-tasks-actions">
                         <button className="settings-save-btn scheduled-tasks-action scheduled-tasks-action--info"
-                            type="button" disabled={!draft.python_code.trim()} onClick={() => void testCode(draft.python_code)}>
+                            type="button" disabled={!draft.python_code.trim()} onClick={() => void testCode(draft.python_code, draft.requirements)}>
                             <FlaskConical size={15} aria-hidden="true"/>{label('test')}
                         </button>
                         {selected && <button className="settings-save-btn scheduled-tasks-action scheduled-tasks-action--success"

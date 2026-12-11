@@ -4,6 +4,7 @@ from copy import deepcopy
 from datetime import datetime, timezone
 from unittest.mock import AsyncMock
 from zoneinfo import ZoneInfo
+from zipfile import ZipFile
 
 import httpx
 import pytest
@@ -11,7 +12,7 @@ from fastapi import FastAPI
 
 from routers import scheduled_tasks as task_routes
 from routers.scheduled_tasks import router
-from services import scheduled_tasks
+from services import scheduled_task_packages, scheduled_tasks
 
 
 @pytest.mark.asyncio
@@ -156,3 +157,36 @@ async def test_manual_run_returns_the_timestamp_used_to_track_its_result(monkeyp
     assert result.status_code == 202
     assert result.json() == {"id": "task", "scheduled_at": "2026-12-11T12:00:00+00:00"}
     write.assert_awaited_once_with(hit, {"enabled": True, "manual": result.json()["scheduled_at"]})
+
+
+@pytest.mark.asyncio
+async def test_package_dependencies_are_installed_and_reused_by_test_and_scheduled_runs(monkeypatch, tmp_path):
+    monkeypatch.setattr(scheduled_task_packages, "INSTALL_DIR", tmp_path)
+    monkeypatch.setattr(scheduled_tasks, "INSTALL_DIR", tmp_path)
+    dist_info = "vyact_fixture_dependency-1.0.dist-info"
+    wheel = tmp_path / "vyact_fixture_dependency-1.0-py3-none-any.whl"
+    with ZipFile(wheel, "w") as archive:
+        archive.writestr("vyact_fixture_dependency.py", "VALUE = 'task package loaded'\n")
+        archive.writestr(f"{dist_info}/METADATA", "Metadata-Version: 2.1\nName: vyact-fixture-dependency\nVersion: 1.0\n")
+        archive.writestr(f"{dist_info}/WHEEL", "Wheel-Version: 1.0\nRoot-Is-Purelib: true\nTag: py3-none-any\n")
+        archive.writestr(f"{dist_info}/RECORD", "")
+
+    requirements = f"vyact-fixture-dependency @ {wheel.as_uri()}"
+    code = "from vyact_fixture_dependency import VALUE; print(VALUE)"
+    app = FastAPI()
+    app.include_router(router)
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://localhost") as client:
+        response = await client.post(
+            "/scheduled-tasks/test", json={"python_code": code, "requirements": requirements},
+            headers={"X-Vyact-Settings": "scheduled-tasks"},
+        )
+    events = [json.loads(line) for line in response.raise_for_status().text.splitlines()]
+    assert events[-1] == {"status": "succeeded"}
+    assert "task package loaded" in "".join(event.get("output", "") for event in events)
+
+    wheel.unlink()
+    task = scheduled_tasks.TaskDefinition(
+        name="Fixture", cron="0 0 9 * * *", python_code=code, requirements=requirements,
+    )
+    await scheduled_tasks.execute(task, "fixture:slot")
+    assert await scheduled_task_packages.task_python("") == sys.executable

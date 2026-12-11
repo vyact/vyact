@@ -35,7 +35,9 @@
     "formatUnavailable": "正在运行的 Vyact 服务不支持代码格式化。请重启 Vyact。",
     "lastRun": "上次执行",
     "neverRun": "尚未执行",
-    "toggleTask": "启用 {{name}}"
+    "toggleTask": "启用 {{name}}",
+    "requirements": "附加 Python 软件包",
+    "requirementsHint": "每行输入一个软件包，并列出代码在任务独立环境中需要的所有软件包。"
   },
   "vyvow": {
     "title": "Vyvow 集成",

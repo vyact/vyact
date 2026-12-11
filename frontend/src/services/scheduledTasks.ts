@@ -6,6 +6,7 @@ export interface ScheduledTaskInput {
     timezone: string | null;
     enabled: boolean;
     python_code: string;
+    requirements: string;
 }
 
 export interface ScheduledRun {
@@ -36,8 +37,8 @@ async function request<T>(path = '', method = 'GET', body?: unknown): Promise<T>
     return (await response(path, method, body)).json();
 }
 
-async function test(pythonCode: string, onEvent: (event: TestEvent) => void, signal: AbortSignal) {
-    const stream = (await response('/test', 'POST', {python_code: pythonCode}, signal)).body;
+async function test(pythonCode: string, requirements: string, onEvent: (event: TestEvent) => void, signal: AbortSignal) {
+    const stream = (await response('/test', 'POST', {python_code: pythonCode, requirements}, signal)).body;
     if (!stream) throw new Error('missing_test_output');
     const reader = stream.pipeThrough(new TextDecoderStream()).getReader();
     try {

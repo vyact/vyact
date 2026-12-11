@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 from tzlocal import get_localzone
 
 from services.db import SCHEDULED_TASKS_INDEX, get_es
+from services.scheduled_task_packages import PackageInstallError, normalize_requirements
 from services.scheduled_tasks import (
     RUN_TIMEOUT_SECONDS, TaskDefinition, ensure_index, new_task_id, new_task_state, now,
     save_state, start_python, stop_python, task_documents, validate_python_code,
@@ -38,7 +39,11 @@ class PythonTestInput(BaseModel):
     python_code: str = Field(max_length=65536)
 
 
-class TaskInput(ScheduleInput, PythonTestInput):
+class PythonRunInput(PythonTestInput):
+    requirements: str = Field(default="", max_length=8192)
+
+
+class TaskInput(ScheduleInput, PythonRunInput):
     name: str
     enabled: bool
 
@@ -60,7 +65,7 @@ async def update_task(hit: dict, source: dict):
 @router.get("")
 async def list_tasks():
     await ensure_index()
-    visible_fields = ("name", "cron", "timezone", "enabled", "python_code", "active", "manual", "history")
+    visible_fields = ("name", "cron", "timezone", "enabled", "python_code", "requirements", "active", "manual", "history")
     tasks = [
         {"id": hit["_id"], **{key: hit["_source"][key] for key in visible_fields if key in hit["_source"]}}
         async for hit in task_documents()
@@ -90,11 +95,11 @@ def test_event(**payload) -> str:
     return json.dumps(payload) + "\n"
 
 
-async def stream_python_test(code: str):
+async def stream_python_test(code: str, requirements: str):
     process = None
     try:
         async with asyncio.timeout(RUN_TIMEOUT_SECONDS):
-            process = await start_python(f"test:{new_task_id()}", capture=True)
+            process = await start_python(f"test:{new_task_id()}", capture=True, requirements=requirements)
             process.stdin.write(code.encode("utf-8"))
             await process.stdin.drain()
             process.stdin.close()
@@ -114,6 +119,8 @@ async def stream_python_test(code: str):
             yield test_event(status="succeeded" if await process.wait() == 0 else "failed")
     except TimeoutError:
         yield test_event(status="timedOut")
+    except PackageInstallError as error:
+        yield test_event(output=str(error), status="failed")
     except (OSError, ValueError):
         yield test_event(status="failed")
     finally:
@@ -135,15 +142,17 @@ async def format_code(payload: PythonTestInput):
 
 
 @router.post("/test")
-async def test_code(payload: PythonTestInput):
+async def test_code(payload: PythonRunInput):
     try:
         validate_python_code(payload.python_code)
+        requirements = normalize_requirements(payload.requirements)
     except SyntaxError as error:
         return StreamingResponse(iter([test_event(output=str(error)), test_event(status="failed")]),
                                  media_type="application/x-ndjson")
     except ValueError as error:
-        raise HTTPException(422, "invalid_scheduled_task") from error
-    return StreamingResponse(stream_python_test(payload.python_code), media_type="application/x-ndjson",
+        return StreamingResponse(iter([test_event(output=str(error), status="failed")]),
+                                 media_type="application/x-ndjson")
+    return StreamingResponse(stream_python_test(payload.python_code, requirements), media_type="application/x-ndjson",
                              headers={"Cache-Control": "no-store"})
 
 
