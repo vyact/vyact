@@ -3,16 +3,19 @@
 import asyncio
 import codecs
 import json
+from zoneinfo import available_timezones
 
+from black import InvalidInput, Mode, NothingChanged, format_file_contents
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from elasticsearch import ConflictError
 from pydantic import BaseModel, Field
+from tzlocal import get_localzone
 
 from services.db import SCHEDULED_TASKS_INDEX, get_es
 from services.scheduled_tasks import (
     RUN_TIMEOUT_SECONDS, TaskDefinition, ensure_index, new_task_id, new_task_state, now,
-    occurrences, save_state, start_python, stop_python, task_documents, validate_python_code,
+    save_state, start_python, stop_python, task_documents, validate_python_code,
 )
 
 
@@ -26,15 +29,16 @@ def require_local_settings(request: Request):
 router = APIRouter(prefix="/scheduled-tasks", dependencies=[Depends(require_local_settings)])
 
 
-class SchedulePreview(BaseModel):
+class ScheduleInput(BaseModel):
     cron: str
+    timezone: str | None = None
 
 
 class PythonTestInput(BaseModel):
     python_code: str = Field(max_length=65536)
 
 
-class TaskInput(SchedulePreview, PythonTestInput):
+class TaskInput(ScheduleInput, PythonTestInput):
     name: str
     enabled: bool
 
@@ -56,7 +60,7 @@ async def update_task(hit: dict, source: dict):
 @router.get("")
 async def list_tasks():
     await ensure_index()
-    visible_fields = ("name", "cron", "enabled", "python_code", "active", "manual", "history")
+    visible_fields = ("name", "cron", "timezone", "enabled", "python_code", "active", "manual", "history")
     tasks = [
         {"id": hit["_id"], **{key: hit["_source"][key] for key in visible_fields if key in hit["_source"]}}
         async for hit in task_documents()
@@ -64,14 +68,19 @@ async def list_tasks():
     return sorted(tasks, key=lambda task: task["name"].casefold())
 
 
-@router.post("/preview")
-async def preview(payload: SchedulePreview):
+@router.get("/timezones")
+async def timezones():
+    local = get_localzone().key
+    return {"local": local, "options": sorted(available_timezones() | {local})}
+
+
+@router.post("/validate")
+async def validate_schedule(payload: ScheduleInput):
     try:
-        task = TaskDefinition(name="preview", **payload.model_dump())
-        iterator = occurrences(task, now())
-        return [next(iterator).isoformat() for _ in range(5)]
+        TaskDefinition(name="schedule", **payload.model_dump())
     except ValueError as error:
         raise HTTPException(422, "invalid_cron_schedule") from error
+    return {"valid": True}
 
 
 TEST_OUTPUT_LIMIT = 65536
@@ -110,6 +119,19 @@ async def stream_python_test(code: str):
     finally:
         if process is not None:
             await stop_python(process)
+
+
+@router.post("/format")
+async def format_code(payload: PythonTestInput):
+    code = payload.python_code
+    try:
+        validate_python_code(code)
+        code = await asyncio.to_thread(format_file_contents, code, fast=False, mode=Mode())
+    except NothingChanged:
+        pass
+    except (InvalidInput, SyntaxError, ValueError) as error:
+        raise HTTPException(422, "invalid_python_code") from error
+    return {"python_code": code}
 
 
 @router.post("/test")
@@ -153,7 +175,12 @@ async def update(task_id: str, payload: TaskInput):
     if source.get("active") or source.get("manual"):
         raise HTTPException(409, "scheduled_task_busy")
     settings = task.model_dump(mode="json")
-    schedule_changed = any(source[key] != settings[key] for key in ("cron", "enabled"))
+    local_zone = get_localzone().key
+    schedule_changed = (
+        source["cron"] != task.cron
+        or source["enabled"] != task.enabled
+        or (source.get("timezone") or local_zone) != (task.timezone or local_zone)
+    )
     await update_task(hit, {
         **source, **settings, "cursor": now().isoformat() if schedule_changed else source["cursor"],
     })

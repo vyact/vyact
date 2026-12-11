@@ -1,22 +1,31 @@
-import {useEffect, useRef, useState} from 'react';
+import {useEffect, useId, useMemo, useRef, useState} from 'react';
+import {ArrowLeft, CalendarClock, Check, FlaskConical, AlignLeft, Play, Plus, Trash2} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import {scheduledTasks} from '../../../services/scheduledTasks';
 import type {ScheduledTask, ScheduledTaskInput} from '../../../services/scheduledTasks';
+import CustomSelect from '../../CustomSelect/CustomSelect';
 import ConfirmModal from '../../common/ConfirmModal/ConfirmModal';
 import ToggleSwitch from '../../common/ToggleSwitch/ToggleSwitch';
+import hljs from '../../../utils/syntaxHighlighter';
+import {ApiError} from '../../../utils/apiError';
+import 'highlight.js/styles/github-dark.css';
 import './ScheduledTasksSection.css';
 
-const NEW_TASK: ScheduledTaskInput = {name: '', cron: '0 9 * * *', enabled: true, python_code: ''};
+const NEW_TASK: ScheduledTaskInput = {name: '', cron: '0 0 9 * * *', timezone: null, enabled: true, python_code: ''};
 
 export default function ScheduledTasksSection() {
     const {t, i18n} = useTranslation('settings');
-    const [tasks, setTasks] = useState<ScheduledTask[]>([]);
+    const formId = useId();
+    const [tasks, setTasks] = useState<ScheduledTask[] | null>(null);
     const [selected, setSelected] = useState<string | null>(null);
     const [draft, setDraft] = useState<ScheduledTaskInput | null>(null);
-    const [preview, setPreview] = useState<string[]>([]);
-    const [invalidSchedule, setInvalidSchedule] = useState(false);
+    const [zones, setZones] = useState<{local: string; options: string[]} | null>(null);
+    const [validation, setValidation] = useState<{cron: string; timezone: string; valid: boolean} | null>(null);
     const [error, setError] = useState(false);
     const [busy, setBusy] = useState(false);
+    const [formatting, setFormatting] = useState(false);
+    const [formatError, setFormatError] = useState<'formatError' | 'formatSyntaxError' | 'formatUnavailable' | null>(null);
+    const highlightedCode = useRef<HTMLPreElement>(null);
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [testStatus, setTestStatus] = useState<string | null>(null);
     const [testOutput, setTestOutput] = useState('');
@@ -24,9 +33,16 @@ export default function ScheduledTasksSection() {
     const testAbort = useRef<AbortController | null>(null);
 
     const label = (key: string) => t(`scheduledTasks.${key}`);
-    const current = tasks.find(task => task.id === selected);
+    const current = tasks?.find(task => task.id === selected);
     const running = Boolean(current?.active || current?.manual);
     const cron = draft?.cron;
+    const timezone = draft?.timezone ?? zones?.local ?? '';
+    const scheduleValidated = validation?.cron === cron && validation?.timezone === timezone;
+    const editorLocked = busy || running || formatting || testStatus === 'running';
+    const pythonCode = draft?.python_code ?? '';
+    const highlighted = useMemo(() => hljs.highlight(pythonCode, {language: 'python'}).value, [pythonCode]);
+    const canSave = Boolean(draft?.name.trim() && draft.python_code.trim()
+        && scheduleValidated && validation?.valid && !editorLocked);
 
     useEffect(() => {
         let cancelled = false;
@@ -38,6 +54,11 @@ export default function ScheduledTasksSection() {
             });
         };
         refresh();
+        void scheduledTasks.timezones().then(data => {
+            if (!cancelled) setZones(data);
+        }).catch(() => {
+            if (!cancelled) setError(true);
+        });
         const timer = window.setInterval(refresh, 3000);
         return () => {
             cancelled = true;
@@ -47,26 +68,19 @@ export default function ScheduledTasksSection() {
     }, []);
 
     useEffect(() => {
-        if (cron === undefined) return;
+        if (cron === undefined || !timezone) return;
         let cancelled = false;
         const timer = window.setTimeout(() => {
-            void scheduledTasks.preview(cron).then(dates => {
-                if (!cancelled) {
-                    setPreview(dates);
-                    setInvalidSchedule(false);
-                }
-            }).catch(() => {
-                if (!cancelled) {
-                    setPreview([]);
-                    setInvalidSchedule(true);
-                }
-            });
+            const validate = (valid: boolean) => {
+                if (!cancelled) setValidation({cron, timezone, valid});
+            };
+            void scheduledTasks.validate(cron, timezone).then(result => validate(result.valid)).catch(() => validate(false));
         }, 300);
         return () => {
             cancelled = true;
             window.clearTimeout(timer);
         };
-    }, [cron]);
+    }, [cron, timezone]);
 
     const resetTest = () => {
         testAbort.current?.abort();
@@ -77,12 +91,11 @@ export default function ScheduledTasksSection() {
 
     const select = (task?: ScheduledTask) => {
         resetTest();
+        setFormatError(null);
         setSelected(task?.id ?? null);
         setDraft(task ? {
-            name: task.name, cron: task.cron, enabled: task.enabled, python_code: task.python_code ?? '',
+            name: task.name, cron: task.cron, timezone: task.timezone ?? null, enabled: task.enabled, python_code: task.python_code ?? '',
         } : NEW_TASK);
-        setPreview([]);
-        setInvalidSchedule(false);
         setError(false);
     };
 
@@ -109,6 +122,25 @@ export default function ScheduledTasksSection() {
         }
     };
 
+    const formatCode = async () => {
+        setFormatting(true);
+        setFormatError(null);
+        try {
+            const result = await scheduledTasks.format(pythonCode);
+            change('python_code', result.python_code);
+        } catch (error) {
+            if (error instanceof ApiError && error.status === 422) {
+                setFormatError('formatSyntaxError');
+            } else if (error instanceof ApiError && (error.status === 404 || error.status === 405)) {
+                setFormatError('formatUnavailable');
+            } else {
+                setFormatError('formatError');
+            }
+        } finally {
+            setFormatting(false);
+        }
+    };
+
     const testCode = async (code: string) => {
         resetTest();
         const controller = new AbortController();
@@ -127,51 +159,112 @@ export default function ScheduledTasksSection() {
     };
 
     const date = (value: string) => new Intl.DateTimeFormat(i18n.language, {
-        dateStyle: 'short', timeStyle: 'short',
+        dateStyle: 'short', timeStyle: 'short', timeZone: timezone || undefined,
     }).format(new Date(value));
 
     return (
-        <div className="scheduled-tasks">
-            <div className="scheduled-tasks-toolbar">
+        <div className={draft ? "scheduled-tasks" : "scheduled-tasks scheduled-tasks--list"}>
+            <div className="scheduled-tasks-toolbar scheduled-tasks-header">
                 <h3>{label('title')}</h3>
-                {draft
-                    ? <button className="settings-save-btn" type="button" disabled={busy} onClick={closeEditor}>{label('back')}</button>
-                    : <button className="settings-save-btn" type="button" onClick={() => select()}>{label('add')}</button>}
+                <div className="scheduled-tasks-actions">
+                    {draft ? <>
+                        {selected && <button className="settings-save-btn scheduled-tasks-action scheduled-tasks-action--danger"
+                            type="button" disabled={editorLocked} onClick={() => setConfirmDelete(true)}>
+                            <Trash2 size={15} aria-hidden="true"/>{t('common:delete')}
+                        </button>}
+                        <button className="settings-save-btn scheduled-tasks-action scheduled-tasks-action--neutral"
+                            type="button" disabled={busy || formatting} onClick={closeEditor}>
+                            <ArrowLeft size={15} aria-hidden="true"/>{label('back')}
+                        </button>
+                        <button className="settings-save-btn scheduled-tasks-action" type="submit" form={formId} disabled={!canSave}>
+                            <Check size={15} aria-hidden="true"/>{t('common:save')}
+                        </button>
+                    </> : <button className="settings-save-btn scheduled-tasks-action" type="button" onClick={() => select()}>
+                        <Plus size={15} aria-hidden="true"/>{label('add')}
+                    </button>}
+                </div>
             </div>
             {!draft && (
-                tasks.length ? <div className="scheduled-tasks-list">
+                tasks?.length ? <div className="scheduled-tasks-list">
                     {tasks.map(task => <button type="button" key={task.id} onClick={() => select(task)}>
                         <span><strong>{task.name}</strong><code>{task.cron}</code></span>
                         <small>{label(task.active || task.manual ? 'running' : task.enabled ? 'enabled' : 'paused')}</small>
                     </button>)}
-                </div> : <p>{label('empty')}</p>
+                </div> : <div className="scheduled-tasks-empty">
+                    {tasks && <span className="scheduled-tasks-empty-icon"><CalendarClock size={27} strokeWidth={1.6} aria-hidden="true"/></span>}
+                    {tasks ? <p>{label('empty')}</p> : !error && <p role="status">{t('common:loading')}</p>}
+                </div>
             )}
-            {draft && <form onSubmit={event => {
+            {draft && <form id={formId} onSubmit={event => {
                 event.preventDefault();
+                if (!canSave) return;
                 void perform(async () => {
-                    await scheduledTasks.save(selected, {...draft, name: draft.name.trim()});
+                    await scheduledTasks.save(selected, {...draft, timezone, name: draft.name.trim()});
                     closeEditor();
                 });
             }}>
-                <fieldset disabled={busy || running || testStatus === 'running'}>
-                    <label>{label('name')}<input required maxLength={120} value={draft.name} onChange={e => change('name', e.target.value)}/></label>
-                    <label>{label('cron')}<input required maxLength={120} value={draft.cron} onChange={e => {
-                        change('cron', e.target.value);
-                        setPreview([]);
-                    }}/></label>
+                <fieldset disabled={editorLocked}>
+                    <div className="scheduled-tasks-name-row">
+                        <label>{label('name')}
+                            <input required maxLength={120} value={draft.name} onChange={e => change('name', e.target.value)}/>
+                        </label>
+                        <div className="scheduled-tasks-enabled">
+                            <span>{label('enabled')}</span>
+                            <ToggleSwitch checked={draft.enabled} label={label('enabled')}
+                                onChange={value => change('enabled', value)}/>
+                        </div>
+                    </div>
+                    <div className="scheduled-tasks-schedule">
+                        <label>{label('cron')}
+                            <input className="scheduled-tasks-cron" required maxLength={120} value={draft.cron}
+                                aria-invalid={scheduleValidated && validation?.valid === false}
+                                onChange={e => change('cron', e.target.value)}/>
+                        </label>
+                        <div className="scheduled-tasks-zone">
+                            <span>{label('timezone')}</span>
+                            <CustomSelect options={(zones?.options ?? []).map(zone => ({value: zone, label: zone}))}
+                                value={timezone} onChange={zone => change('timezone', zone)}
+                                ariaLabel={label('timezone')} searchable portal
+                                disabled={!zones || busy || running || testStatus === 'running'}/>
+                        </div>
+                    </div>
                     <small>{label('cronHint')}</small>
-                    {invalidSchedule && <p role="alert">{label('invalidSchedule')}</p>}
-                    {preview.length > 0 && <div className="scheduled-tasks-preview">
-                        <strong>{label('upcoming')}</strong>
-                        <ul>{preview.map(value => <li key={value}>{date(value)}</li>)}</ul>
-                    </div>}
-                    <label>{label('pythonCode')}
-                        <textarea className="scheduled-tasks-code" rows={10} required maxLength={65536}
-                            spellCheck={false} value={draft.python_code} onChange={e => change('python_code', e.target.value)}/>
-                    </label>
+                    {scheduleValidated && validation?.valid === false && <p role="alert">{label('invalidSchedule')}</p>}
+                    <div className="scheduled-tasks-toolbar scheduled-tasks-code-header">
+                        <label htmlFor={`${formId}-python`}>{label('pythonCode')}</label>
+                        <button className="settings-save-btn scheduled-tasks-action scheduled-tasks-action--neutral"
+                            type="button" disabled={!pythonCode.trim() || formatting} onClick={() => void formatCode()}>
+                            <AlignLeft size={15} aria-hidden="true"/>{label(formatting ? 'formatting' : 'formatCode')}
+                        </button>
+                    </div>
+                    <div className="scheduled-tasks-editor">
+                        <pre ref={highlightedCode} aria-hidden="true">
+                            <code dangerouslySetInnerHTML={{__html: highlighted + '\n'}}/>
+                        </pre>
+                        <textarea id={`${formId}-python`} className="scheduled-tasks-code" rows={10}
+                            required maxLength={65536} wrap="off" spellCheck={false} value={pythonCode}
+                            onChange={event => {
+                                setFormatError(null);
+                                change('python_code', event.target.value);
+                            }}
+                            onScroll={event => {
+                                highlightedCode.current?.scrollTo(event.currentTarget.scrollLeft, event.currentTarget.scrollTop);
+                            }}/>
+                    </div>
+                    {formatError && <small role="alert">{label(formatError)}</small>}
                     <small>{label('testHint')}</small>
-                    <button className="settings-save-btn scheduled-tasks-test" type="button" disabled={!draft.python_code.trim()}
-                        onClick={() => void testCode(draft.python_code)}>{label('test')}</button>
+                    <div className="scheduled-tasks-actions">
+                        <button className="settings-save-btn scheduled-tasks-action scheduled-tasks-action--info"
+                            type="button" disabled={!draft.python_code.trim()} onClick={() => void testCode(draft.python_code)}>
+                            <FlaskConical size={15} aria-hidden="true"/>{label('test')}
+                        </button>
+                        {selected && <button className="settings-save-btn scheduled-tasks-action scheduled-tasks-action--success"
+                            type="button" onClick={() => void perform(async () => {
+                                await scheduledTasks.run(selected);
+                            })}>
+                            <Play size={15} aria-hidden="true"/>{label('run')}
+                        </button>}
+                    </div>
                     {testStatus && <section className="scheduled-tasks-output">
                         <div className="scheduled-tasks-toolbar">
                             <h4>{label('testOutput')}</h4>
@@ -180,21 +273,6 @@ export default function ScheduledTasksSection() {
                         {testOutput && <pre>{testOutput}</pre>}
                         {testTruncated && <small>{label('truncated')}</small>}
                     </section>}
-                    <div className="scheduled-tasks-toolbar">
-                        <span>{label('enabled')}</span>
-                        <ToggleSwitch checked={draft.enabled} label={label('enabled')} onChange={value => change('enabled', value)}/>
-                    </div>
-                    <small>{label('catchUp')}</small>
-                    <div className="settings-btn-row">
-                        <button className="settings-save-btn" type="submit"
-                            disabled={!preview.length || !draft.name.trim() || !draft.python_code.trim()}>{t('common:save')}</button>
-                        {selected && <>
-                            <button className="settings-save-btn" type="button" onClick={() => void perform(async () => {
-                                await scheduledTasks.run(selected);
-                            })}>{label('run')}</button>
-                            <button className="settings-save-btn" type="button" onClick={() => setConfirmDelete(true)}>{t('common:delete')}</button>
-                        </>}
-                    </div>
                 </fieldset>
             </form>}
             {error && <p role="alert">{label('error')}</p>}

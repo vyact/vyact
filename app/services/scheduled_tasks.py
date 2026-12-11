@@ -8,6 +8,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import httpx
 from croniter import croniter
@@ -33,6 +34,7 @@ def now() -> datetime:
 class TaskDefinition(BaseModel):
     name: str = Field(min_length=1, max_length=120)
     cron: str = Field(max_length=120)
+    timezone: str | None = Field(default=None, max_length=100)
     enabled: bool = False
     python_code: str = Field(default="", max_length=65536)
     # Keep existing saved tasks executable until the user replaces their action.
@@ -52,10 +54,21 @@ class TaskDefinition(BaseModel):
     @classmethod
     def validate_cron(cls, value: str) -> str:
         fields = value.split()
-        if (len(fields) != 5 or not re.fullmatch(r"[0-9a-zA-Z*,/\- ]+", " ".join(fields))
-                or not croniter.is_valid(value)):
-            raise ValueError("Invalid five-field cron expression")
-        return " ".join(fields)
+        expression = " ".join(fields)
+        if (len(fields) != 6 or not re.fullmatch(r"[0-9a-zA-Z*?,/\- ]+", expression)
+                or not croniter.is_valid(expression, second_at_beginning=True)):
+            raise ValueError("Invalid cron expression")
+        return expression
+
+    @field_validator("timezone")
+    @classmethod
+    def validate_timezone(cls, value: str | None) -> str | None:
+        if value is not None:
+            try:
+                ZoneInfo(value)
+            except (ValueError, ZoneInfoNotFoundError) as error:
+                raise ValueError("Invalid time zone") from error
+        return value
 
     @model_validator(mode="after")
     def validate_schedule(self):
@@ -64,11 +77,12 @@ class TaskDefinition(BaseModel):
 
 
 def occurrences(task: TaskDefinition, after: datetime):
-    iterator = croniter(task.cron, after.astimezone(get_localzone()))
+    zone = ZoneInfo(task.timezone) if task.timezone else get_localzone()
+    iterator = croniter(task.cron, after.astimezone(zone), second_at_beginning=True)
     while True:
         local_time = iterator.get_next(datetime)
         # croniter can shift a nonexistent spring-forward time to the next valid hour.
-        if croniter.match(task.cron, local_time.replace(tzinfo=None)):
+        if croniter.match(task.cron, local_time.replace(tzinfo=None), second_at_beginning=True):
             yield local_time.astimezone(timezone.utc)
 
 

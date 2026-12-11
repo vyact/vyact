@@ -3,6 +3,7 @@ import {assertOk} from '../utils/apiError';
 export interface ScheduledTaskInput {
     name: string;
     cron: string;
+    timezone: string | null;
     enabled: boolean;
     python_code: string;
 }
@@ -61,10 +62,12 @@ async function test(pythonCode: string, onEvent: (event: TestEvent) => void, sig
 
 export const scheduledTasks = {
     list: () => request<ScheduledTask[]>(),
-    preview: (cron: string) => request<string[]>('/preview', 'POST', {cron}),
+    timezones: () => request<{local: string; options: string[]}>('/timezones'),
+    validate: (cron: string, timezone: string) => request<{valid: boolean}>('/validate', 'POST', {cron, timezone}),
     save: (id: string | null, input: ScheduledTaskInput) =>
         id ? request<{id: string}>(`/${encodeURIComponent(id)}`, 'PUT', input) : request<{id: string}>('', 'POST', input),
     run: (id: string) => request(`/${encodeURIComponent(id)}/run`, 'POST'),
     remove: (id: string) => request(`/${encodeURIComponent(id)}`, 'DELETE'),
+    format: (pythonCode: string) => request<{python_code: string}>('/format', 'POST', {python_code: pythonCode}),
     test,
 };

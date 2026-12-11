@@ -18,7 +18,7 @@ async def test_missed_slots_replay_once_in_order_and_manual_run_keeps_cursor(mon
     monkeypatch.setattr(scheduled_tasks, "get_localzone", lambda: ZoneInfo("Asia/Seoul"))
     monkeypatch.setattr(scheduled_tasks, "now", lambda: datetime(2026, 12, 11, 12, tzinfo=timezone.utc))
     definition = scheduled_tasks.TaskDefinition(
-        name="Fixture", cron="0 9,20 * * *", enabled=True,
+        name="Fixture", cron="0 0 9,20 * * *", enabled=True,
     )
     state = scheduled_tasks.new_task_state(definition)
     state["cursor"] = "2026-12-10T23:00:00+00:00"
@@ -59,7 +59,7 @@ async def test_executable_output_is_posted_as_json(monkeypatch):
     client.__aenter__.return_value = response
     monkeypatch.setattr(scheduled_tasks.httpx, "AsyncClient", lambda **kwargs: client)
     definition = scheduled_tasks.TaskDefinition(
-        name="Fixture", cron="0 9 * * *", executable=sys.executable,
+        name="Fixture", cron="0 0 9 * * *", executable=sys.executable,
         arguments=["-c", 'print(\'{"count": 3}\')'], upload_url="https://example.com/task",
     )
 
@@ -73,7 +73,7 @@ async def test_executable_output_is_posted_as_json(monkeypatch):
 def test_spring_forward_does_not_shift_a_cron_slot_to_an_unscheduled_time(monkeypatch):
     monkeypatch.setattr(scheduled_tasks, "get_localzone", lambda: ZoneInfo("America/New_York"))
     definition = scheduled_tasks.TaskDefinition(
-        name="Fixture", cron="30 2 * * *",
+        name="Fixture", cron="0 30 2 * * *",
     )
     start = datetime(2026, 3, 7, 8, tzinfo=timezone.utc)
     assert next(scheduled_tasks.occurrences(definition, start)) == datetime(
@@ -100,3 +100,21 @@ async def test_python_test_api_returns_output_and_status(monkeypatch, tmp_path, 
     events = [json.loads(line) for line in response.text.splitlines()]
     assert message in "".join(event.get("output", "") for event in events)
     assert events[-1] == {"status": status}
+
+
+def test_seconds_first_cron_uses_selected_time_zone(monkeypatch):
+    monkeypatch.setattr(scheduled_tasks, "get_localzone", lambda: ZoneInfo("America/New_York"))
+    definition = scheduled_tasks.TaskDefinition(
+        name="Fixture", cron="15 0 21 * * *", timezone="Asia/Seoul",
+    )
+    start = datetime(2026, 12, 11, 11, tzinfo=timezone.utc)
+    assert next(scheduled_tasks.occurrences(definition, start)) == datetime(
+        2026, 12, 11, 12, 0, 15, tzinfo=timezone.utc,
+    )
+    with pytest.raises(ValueError, match="Invalid time zone"):
+        scheduled_tasks.TaskDefinition(name="Fixture", cron="0 0 21 * * *", timezone="Bad/Zone")
+
+
+def test_cron_requires_seconds_as_the_first_of_six_fields():
+    with pytest.raises(ValueError, match="Invalid cron expression"):
+        scheduled_tasks.TaskDefinition(name="Fixture", cron="0 21 * * *")
