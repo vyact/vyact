@@ -8,6 +8,7 @@ import ConfirmModal from '../../common/ConfirmModal/ConfirmModal';
 import ToggleSwitch from '../../common/ToggleSwitch/ToggleSwitch';
 import {ApiError} from '../../../utils/apiError';
 import ScheduledPythonEditor from './ScheduledPythonEditor';
+import '../../common/SettingsIconButton/SettingsIconButton.css';
 import './ScheduledTasksSection.css';
 
 const NEW_TASK: ScheduledTaskInput = {name: '', cron: '0 0 9 * * *', timezone: null, enabled: true, python_code: ''};
@@ -171,17 +172,19 @@ export default function ScheduledTasksSection() {
     return (
         <div className={draft ? "scheduled-tasks" : "scheduled-tasks scheduled-tasks--list"}>
             <div className="scheduled-tasks-toolbar scheduled-tasks-header">
-                <h3>{label('title')}</h3>
+                <div className="scheduled-tasks-heading">
+                    {draft && <button className="settings-icon-button scheduled-tasks-back"
+                        type="button" aria-label={label('back')} disabled={busy || formatting} onClick={closeEditor}>
+                        <ArrowLeft size={15} aria-hidden="true"/>
+                    </button>}
+                    <h3>{label('title')}</h3>
+                </div>
                 <div className="scheduled-tasks-actions">
                     {draft ? <>
                         {selected && <button className="settings-save-btn scheduled-tasks-action scheduled-tasks-action--danger"
                             type="button" disabled={editorLocked} onClick={() => setConfirmDelete(true)}>
                             <Trash2 size={15} aria-hidden="true"/>{t('common:delete')}
                         </button>}
-                        <button className="settings-save-btn scheduled-tasks-action scheduled-tasks-action--neutral"
-                            type="button" disabled={busy || formatting} onClick={closeEditor}>
-                            <ArrowLeft size={15} aria-hidden="true"/>{label('back')}
-                        </button>
                         <button className="settings-save-btn scheduled-tasks-action" type="submit" form={formId} disabled={!canSave}>
                             <Check size={15} aria-hidden="true"/>{t('common:save')}
                         </button>
@@ -306,7 +309,7 @@ export default function ScheduledTasksSection() {
                 </fieldset>
             </form>}
             {error && <p role="alert">{label('error')}</p>}
-            {confirmDelete && selected && <ConfirmModal title={label('deleteTitle')} onClose={() => setConfirmDelete(false)}
+            {confirmDelete && selected && <ConfirmModal title={label('deleteTitle')} actionLayout="horizontal" onClose={() => setConfirmDelete(false)}
                 options={[{label: t('common:cancel'), value: 'cancel'}, {label: t('common:delete'), value: 'delete', variant: 'danger'}]}
                 onSelect={option => {
                     setConfirmDelete(false);

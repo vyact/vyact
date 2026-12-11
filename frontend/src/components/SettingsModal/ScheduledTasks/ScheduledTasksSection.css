@@ -231,6 +231,23 @@
     flex-wrap: wrap;
 }
 
+.scheduled-tasks-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.scheduled-tasks .scheduled-tasks-back {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+}
+
+.scheduled-tasks-back:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
+
 .scheduled-tasks-header .scheduled-tasks-actions {
     margin-inline-start: auto;
 }
