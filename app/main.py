@@ -56,6 +56,7 @@ from services.external_data.scheduler import (
     stop_external_data_scheduler,
 )
 trace_startup("import:services.external_data.scheduler", "end")
+from services.scheduled_tasks import run_scheduler as run_scheduled_tasks
 from services.stock_analysis.financial_collection import start_scheduler as start_financial_scheduler, stop_scheduler as stop_financial_scheduler
 trace_startup("import:services.model_benchmark", "begin")
 from services.model_benchmark import BenchmarkGuard, shutdown as shutdown_model_benchmark
@@ -320,6 +321,8 @@ async def lifespan(app: FastAPI):
         else:
             logger.warning("Elasticsearch unavailable — RAG features disabled")
 
+    scheduled_tasks_worker = asyncio.create_task(run_scheduled_tasks())
+
     if not is_initial_setup:
         await warmup_optional_voice_models()
 
@@ -424,6 +427,8 @@ async def lifespan(app: FastAPI):
     start_financial_scheduler()
     trace_startup("application.lifespan", "end")
     yield
+    scheduled_tasks_worker.cancel()
+    await asyncio.gather(scheduled_tasks_worker, return_exceptions=True)
     await stop_financial_scheduler()
     await shutdown_model_benchmark()
     await asyncio.to_thread(stop_decision_runtime)
@@ -628,6 +633,7 @@ from routers.knowledge_collections import router as knowledge_collections_router
 trace_startup("import:routers.knowledge_collections", "end")
 trace_startup("import:routers.external_data", "begin")
 from routers.external_data import router as external_data_router
+from routers.scheduled_tasks import router as scheduled_tasks_router
 trace_startup("import:routers.external_data", "end")
 trace_startup("import:routers.language_learning_profile", "begin")
 from routers.language_learning_profile import router as language_learning_profile_router
@@ -666,6 +672,7 @@ app.include_router(notifications_router, prefix="/api")
 app.include_router(plugins_router, prefix="/api")
 app.include_router(knowledge_collections_router, prefix="/api")
 app.include_router(external_data_router, prefix="/api")
+app.include_router(scheduled_tasks_router, prefix="/api")
 app.include_router(language_learning_profile_router, prefix="/api")
 trace_startup("import:services.plugin_manager", "begin")
 from services.plugin_manager import plugin_api_dispatcher

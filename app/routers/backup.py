@@ -37,12 +37,14 @@ from services.db import (
     PLUGIN_STATE_INDEX,
     RUNTIME_STATE_INDEX,
     SETTINGS_INDEX,
+    SCHEDULED_TASKS_INDEX,
     get_es,
     get_language_index,
 )
 from services.google_workspace.auth import revoke_all_tokens
 from services.prompts import load_prompts_cache
 from services.default_skills import SKILLS_INDEX
+from services.scheduled_tasks import TaskDefinition, new_task_state
 from services.skill_restore import filter_restored_skills, filter_skill_backup_documents
 from services.novel_images import NOVEL_IMAGES_DIR
 from logger import get_logger
@@ -547,6 +549,15 @@ async def import_backup(
                 source = doc.get("_source", {})
                 if not doc_id or not source:
                     continue
+                if index == SCHEDULED_TASKS_INDEX:
+                    try:
+                        task = TaskDefinition.model_validate(source).model_copy(update={"enabled": False})
+                    except ValueError:
+                        continue
+                    history = source.get("history")
+                    source = new_task_state(task)
+                    if isinstance(history, list):
+                        source["history"] = history
                 # 설정 및 상태 인덱스는 복원본으로 기존 문서를 갱신한다.
                 if index in _UPSERT_INDICES or index == SKILLS_INDEX:
                     actions.append({"index": {"_index": index, "_id": doc_id}})

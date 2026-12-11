@@ -1,0 +1,102 @@
+import json
+import sys
+from copy import deepcopy
+from datetime import datetime, timezone
+from unittest.mock import AsyncMock
+from zoneinfo import ZoneInfo
+
+import httpx
+import pytest
+from fastapi import FastAPI
+
+from routers.scheduled_tasks import router
+from services import scheduled_tasks
+
+
+@pytest.mark.asyncio
+async def test_missed_slots_replay_once_in_order_and_manual_run_keeps_cursor(monkeypatch):
+    monkeypatch.setattr(scheduled_tasks, "get_localzone", lambda: ZoneInfo("Asia/Seoul"))
+    monkeypatch.setattr(scheduled_tasks, "now", lambda: datetime(2026, 12, 11, 12, tzinfo=timezone.utc))
+    definition = scheduled_tasks.TaskDefinition(
+        name="Fixture", cron="0 9,20 * * *", enabled=True,
+    )
+    state = scheduled_tasks.new_task_state(definition)
+    state["cursor"] = "2026-12-10T23:00:00+00:00"
+    es = AsyncMock()
+
+    async def read(**kwargs):
+        return {"_id": "task", "_source": deepcopy(state), "_seq_no": 1, "_primary_term": 1}
+
+    async def write(**kwargs):
+        state.update(kwargs["document"])
+
+    es.get.side_effect = read
+    es.index.side_effect = write
+    monkeypatch.setattr(scheduled_tasks, "get_es", lambda: es)
+    execute = AsyncMock()
+    monkeypatch.setattr(scheduled_tasks, "execute", execute)
+
+    assert await scheduled_tasks.tick("task")
+    assert await scheduled_tasks.tick("task")
+    assert not await scheduled_tasks.tick("task")
+    assert [entry["scheduled_at"] for entry in reversed(state["history"])] == [
+        "2026-12-11T00:00:00+00:00", "2026-12-11T11:00:00+00:00",
+    ]
+
+    cursor = state["cursor"]
+    state["manual"] = scheduled_tasks.now().isoformat()
+    assert await scheduled_tasks.tick("task")
+    assert not await scheduled_tasks.tick("task")
+    assert state["cursor"] == cursor
+    assert execute.await_count == 3
+
+
+@pytest.mark.asyncio
+async def test_executable_output_is_posted_as_json(monkeypatch):
+    response = AsyncMock()
+    response.post.return_value.raise_for_status = lambda: None
+    client = AsyncMock()
+    client.__aenter__.return_value = response
+    monkeypatch.setattr(scheduled_tasks.httpx, "AsyncClient", lambda **kwargs: client)
+    definition = scheduled_tasks.TaskDefinition(
+        name="Fixture", cron="0 9 * * *", executable=sys.executable,
+        arguments=["-c", 'print(\'{"count": 3}\')'], upload_url="https://example.com/task",
+    )
+
+    await scheduled_tasks.execute(definition, "task:slot")
+
+    response.post.assert_awaited_once_with(
+        "https://example.com/task", headers={"Idempotency-Key": "task:slot"}, json={"count": 3},
+    )
+
+
+def test_spring_forward_does_not_shift_a_cron_slot_to_an_unscheduled_time(monkeypatch):
+    monkeypatch.setattr(scheduled_tasks, "get_localzone", lambda: ZoneInfo("America/New_York"))
+    definition = scheduled_tasks.TaskDefinition(
+        name="Fixture", cron="30 2 * * *",
+    )
+    start = datetime(2026, 3, 7, 8, tzinfo=timezone.utc)
+    assert next(scheduled_tasks.occurrences(definition, start)) == datetime(
+        2026, 3, 9, 6, 30, tzinfo=timezone.utc,
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("code", "status", "message"), [
+    ("print('출력', flush=True)", "succeeded", "출력"),
+    ("raise RuntimeError('failed fixture')", "failed", "RuntimeError: failed fixture"),
+    ("print(", "failed", "never closed"),
+])
+async def test_python_test_api_returns_output_and_status(monkeypatch, tmp_path, code, status, message):
+    monkeypatch.setattr(scheduled_tasks, "INSTALL_DIR", tmp_path)
+    app = FastAPI()
+    app.include_router(router)
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://localhost") as client:
+        response = await client.post(
+            "/scheduled-tasks/test", json={"python_code": code},
+            headers={"X-Vyact-Settings": "scheduled-tasks"},
+        )
+        response.raise_for_status()
+    events = [json.loads(line) for line in response.text.splitlines()]
+    assert message in "".join(event.get("output", "") for event in events)
+    assert events[-1] == {"status": status}

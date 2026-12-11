@@ -1,0 +1,111 @@
+.scheduled-tasks,
+.scheduled-tasks form fieldset {
+    display: grid;
+    gap: 14px;
+    min-width: 0;
+}
+
+.scheduled-tasks form fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.scheduled-tasks-toolbar,
+.scheduled-tasks-list button {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+}
+
+.scheduled-tasks h3,
+.scheduled-tasks h4 {
+    margin: 0;
+}
+
+.scheduled-tasks-list {
+    display: grid;
+    gap: 8px;
+}
+
+.scheduled-tasks-list button,
+.scheduled-tasks form :is(input:not([type="checkbox"]), textarea) {
+    box-sizing: border-box;
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--modal-inset);
+    color: var(--text);
+    font: inherit;
+}
+
+.scheduled-tasks-list button {
+    cursor: pointer;
+    text-align: start;
+    overflow-wrap: anywhere;
+}
+
+.scheduled-tasks-list button:hover {
+    border-color: var(--accent);
+}
+
+.scheduled-tasks-list button span {
+    display: grid;
+    gap: 4px;
+}
+
+.scheduled-tasks .scheduled-tasks-code,
+.scheduled-tasks-output pre {
+    font-family: ui-monospace, monospace;
+}
+
+.scheduled-tasks .scheduled-tasks-test {
+    justify-self: start;
+}
+
+.scheduled-tasks-output pre {
+    max-height: 220px;
+    overflow: auto;
+    padding: 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--modal-inset);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.scheduled-tasks form label:not(.settings-switch) {
+    display: grid;
+    gap: 5px;
+    min-width: 0;
+}
+
+.scheduled-tasks small,
+.scheduled-tasks-preview,
+.scheduled-tasks-history {
+    font-size: 12px;
+}
+
+.scheduled-tasks :is(.scheduled-tasks-preview, .scheduled-tasks-history) ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    list-style: none;
+    padding: 0;
+    margin: 6px 0 0;
+}
+
+.scheduled-tasks :is(.scheduled-tasks-preview, .scheduled-tasks-history) li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    padding: 5px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+}
+
+.scheduled-tasks .settings-btn-row {
+    flex-wrap: wrap;
+}

@@ -7,7 +7,7 @@ import {microsoftRequest} from '../../services/microsoftWorkspace';
 import MicrosoftWorkspaceSection from './MicrosoftWorkspaceSection';
 import React, {useCallback, useEffect, useId, useRef, useState} from 'react';
 import {useTranslation} from 'react-i18next';
-import {Cloud, Server, Volume2, Square, Pencil, SlidersHorizontal} from 'lucide-react';
+import {Cloud, Server, Volume2, Square, Pencil, SlidersHorizontal, CalendarClock} from 'lucide-react';
 import {api, LLM_LOGGING_CHANGED} from '../../services/api';
 import {toast} from '../common/ToastNotifications/ToastNotifications';
 import {fetchTtsSettings, updateTtsCache, DEFAULT_TTS_SETTINGS, loadTtsSettings, TTS_SETTINGS_CHANGED, TTS_RATE_OPTIONS} from '../../services/tts/ttsSettings';
@@ -25,6 +25,7 @@ import SkillsSection from './SkillsSection';
 import PromptProcessingSection, {type PromptNavigationGuard} from './PromptProcessing/PromptProcessingSection';
 import PluginsSection from './PluginsSection';
 import VyvowTokenSection from './VyvowTokenSection';
+import ScheduledTasksSection from './ScheduledTasks/ScheduledTasksSection';
 import ExternalDataSection from './ExternalDataSection';
 import ApiServerSection from './ApiServerSection';
 import UserMemorySection from './UserMemorySection';
@@ -88,7 +89,7 @@ interface SettingsModalProps {
     initialMcpServerId?: string;
 }
 
-type Tab = 'backup' | 'general' | 'runtime' | 'apiServer' | 'google' | 'microsoft' | 'api' | 'externalData' | 'plugins' | 'skills' | 'profile' | 'memory' | 'promptProcessing';
+type Tab = 'scheduledTasks' | 'backup' | 'general' | 'runtime' | 'apiServer' | 'google' | 'microsoft' | 'api' | 'externalData' | 'plugins' | 'skills' | 'profile' | 'memory' | 'promptProcessing';
 
 type RuntimeSettings = Record<string, number | null>;
 const DEFAULT_SETTINGS_TAB: Tab = 'general';
@@ -181,6 +182,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({isOpen, onClose, initialTa
     const toggleIdPrefix = useId();
     const isKoreanLanguage = (i18n.resolvedLanguage || i18n.language).split('-')[0] === 'ko';
     const getBackupIndexHelp = (indexName: string) => {
+        if (indexName === 'scheduled_tasks') return t('scheduledTasks.backupHelp');
         const baseIndexName = indexName
             .replace(/_all$/, '')
             .replace(/_(ko|en|ja|zh|th|vi|es|fr|und)$/, '');
@@ -1030,6 +1032,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({isOpen, onClose, initialTa
                             {key: 'google' as Tab, icon: 'G', label: t('tabs.google')},
                             {key: 'microsoft' as Tab, icon: 'M', label: t('microsoft.title')},
                             {key: 'apiServer' as Tab, icon: <Server size={16} strokeWidth={1.8}/>, label: t('tabs.apiServer')},
+                            {key: 'scheduledTasks' as Tab, icon: <CalendarClock size={16} aria-hidden="true"/>, label: t('scheduledTasks.title')},
                             {key: 'backup' as Tab, icon: '💾', label: t('tabs.backup')},
                         ]).map(item => (
                             <button
@@ -1710,6 +1713,10 @@ const SettingsModal: React.FC<SettingsModalProps> = ({isOpen, onClose, initialTa
                             <div className="settings-general">
                                 <ExternalDataSection/>
                             </div>
+                        )}
+
+                        {tab === 'scheduledTasks' && (
+                            <div className="settings-general"><ScheduledTasksSection/></div>
                         )}
 
                         {tab === 'skills' && (

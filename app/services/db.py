@@ -25,6 +25,7 @@ CHAT_FILE_CHUNKS_INDEX = "chat_file_chunks"   # 채팅 첨부(zip/파일) 청크
 HIST_INDEX = "rag_history"
 PROJECTS_INDEX = "projects"
 PROMPTS_INDEX = "system_prompts"
+SCHEDULED_TASKS_INDEX = "scheduled_tasks"
 SETTINGS_INDEX = "system_settings"
 INTEGRATION_SETTINGS_INDEX = "integration_settings"
 INTEGRATION_CREDENTIALS_INDEX = "integration_credentials"
