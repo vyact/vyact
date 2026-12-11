@@ -18,7 +18,7 @@ from pydantic import BaseModel
 
 from services.mcp_config import (
     MCP_CATALOG, list_servers, add_server, update_server, remove_server,
-    build_servers_config, reorder_servers,
+    build_server_connections, build_servers_config, reorder_servers,
 )
 from services.mcp_client import mcp_manager
 from services.web_search_credits import get_stored_web_search_usage, refresh_web_search_usage
@@ -143,6 +143,54 @@ async def get_servers():
     return {"servers": _mask(await list_servers())}
 
 
+class TestServerReq(BaseModel):
+    config: dict | None = None
+
+
+class TestToolReq(TestServerReq):
+    tool: str
+    arguments: dict
+
+
+def _unmask_config(server: dict, config: dict) -> dict:
+    old_config = server.get("config") or {}
+    return {
+        **config,
+        **{
+            field["key"]: old_config.get(field["key"], "")
+            for field in MCP_CATALOG.get(server.get("type"), {}).get("fields", [])
+            if field["type"] == "secret" and config.get(field["key"]) == "********"
+        },
+    }
+
+
+async def _test_connection_config(request: Request, server_id: str, draft: dict | None):
+    if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "application/json":
+        raise HTTPException(415)
+    server = next((item for item in await list_servers() if item.get("id") == server_id), None)
+    if server is None or MCP_CATALOG.get(server.get("type"), {}).get("kind") in (None, "internal"):
+        raise HTTPException(404)
+    if draft is not None:
+        server = {**server, "config": _unmask_config(server, draft)}
+    return next(iter(build_server_connections([server]).items()), None)
+
+
+@router.post("/mcp/servers/{server_id}/test")
+async def test_server_connection(request: Request, server_id: str, req: TestServerReq):
+    connection = await _test_connection_config(request, server_id, req.config)
+    if connection is None:
+        return {"status": "invalid_config", "tools": []}
+    return await mcp_manager.test_connection(*connection)
+
+
+@router.post("/mcp/servers/{server_id}/test-tool")
+async def test_server_tool(request: Request, server_id: str, req: TestToolReq):
+    connection = await _test_connection_config(request, server_id, req.config)
+    if connection is None:
+        return {"status": "invalid_config"}
+    return await mcp_manager.test_tool(*connection, req.tool, req.arguments)
+
+
 @router.get("/mcp/servers/{server_id}/usage")
 async def get_server_usage(server_id: str, refresh: bool = True):
     server = next((item for item in await list_servers() if item.get("id") == server_id), None)
@@ -182,14 +230,8 @@ async def patch_server(server_id: str, req: UpdateServerReq):
                            and config is not None and "api_key" in config
                            and config["api_key"] != "********")
     if config is not None:
-        # 마스킹된 secret(********)이 그대로 오면 기존 값 유지
         if existing:
-            cat = MCP_CATALOG.get(existing.get("type"), {})
-            secret_keys = {f["key"] for f in cat.get("fields", []) if f["type"] == "secret"}
-            old_conf = existing.get("config") or {}
-            for k in secret_keys:
-                if config.get(k) == "********":
-                    config[k] = old_conf.get(k, "")
+            config = _unmask_config(existing, config)
         # username은 저장하지 않는다 — 토큰 기준으로 필요 시 자동 재조회한다.
         # (토큰이 바뀌었을 수 있으므로 옛 username을 남기지 않는다)
         config.pop("username", None)

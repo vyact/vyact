@@ -14,6 +14,7 @@ import {Tooltip} from '../common/Tooltip/Tooltip';
 import WorkspaceMailSettingsFields from './WorkspaceMailSettingsFields';
 import WorkspaceSetupGuide from './WorkspaceSetupGuide';
 import {WebSearchSetupGuide, WebSearchCredentials} from './WebSearchSettings';
+import McpConnectionTest from './McpConnectionTest';
 import McpPromptField from './McpPromptField';
 import McpFieldInput, {type McpField as Field} from './McpFieldInput';
 import './McpServersSection.css';
@@ -358,6 +359,7 @@ export default function McpServersSection({scope = 'mcp', initialServerId}: {sco
                                     defaultPrompt={getLocalizedDefaultPrompt(t, srv.type, cat.default_prompt)}
                                     serverType={srv.type}
                                     serverId={srv.id}
+                                    supportsConnectionTest={cat.kind !== 'internal'}
                                     onRefresh={setServers}
                                     onGoogleAuthChanged={load}
                                     onGoogleConnected={accountId => {
@@ -693,6 +695,7 @@ function ServerForm({
     defaultPrompt,
     serverType,
     serverId,
+    supportsConnectionTest,
     onSave,
     onCancel,
     onGoogleConfigSave,
@@ -707,6 +710,7 @@ function ServerForm({
     defaultPrompt: string;
     serverType?: string;
     serverId?: string;
+    supportsConnectionTest: boolean;
     onSave: (config: Record<string, any>, prompt: string) => void | Promise<void>;
     onCancel: () => void;
     onRefresh?: (servers: Server[]) => void;
@@ -771,6 +775,7 @@ function ServerForm({
             <McpPromptField value={prompt} defaultValue={defaultPrompt} separated={isGoogle}
                             onChange={value => { markChanged(); setPrompt(value); }}/>
             <McpApprovalSetting fields={fields} values={values} onChange={setV}/>
+            {supportsConnectionTest && serverId && <McpConnectionTest serverId={serverId} config={values}/>}
             <div className="mcp-form-actions">
                 {!isGoogle && <button className="mcp-btn-ghost" onClick={onCancel}>{t('mcp.cancel')}</button>}
                 <SettingsSaveButton state={saveState} disabled={savingWebSearchKey}

@@ -488,6 +488,26 @@
     "show": "보기"
   },
   "mcp": {
+    "connectionTest": {
+      "button": "연결 테스트",
+      "pending": "현재 설정으로 연결 확인 중…",
+      "connected": "연결 성공 (도구 {{count}}개)",
+      "failed": "연결에 실패했습니다. 서버 설정과 앱 로그를 확인하세요.",
+      "timeout": "연결 시간이 초과되었습니다.",
+      "invalid_config": "필수 설정 또는 서버 실행 명령을 확인하세요.",
+      "tool": "도구",
+      "schema": "입력 스키마",
+      "arguments": "인자 (JSON)",
+      "invalidArguments": "인자를 JSON 객체로 입력하세요.",
+      "run": "도구 실행",
+      "running": "서버 응답 대기 중…",
+      "confirm": "{{tool}} 도구를 실행할까요?",
+      "sideEffects": "실제 요청이 전송됩니다. 인자에 따라 외부 데이터가 변경되거나 주문이 제출될 수 있습니다.",
+      "completed": "응답을 받았습니다.",
+      "tool_error": "도구가 오류를 반환했습니다.",
+      "tool_unavailable": "서버에서 이 도구를 사용할 수 없습니다.",
+      "unconfirmed": "실행 결과를 확인할 수 없습니다. 다시 시도하기 전에 외부 서비스에서 결과를 확인하세요."
+    },
     "reorder": "드래그하거나 위·아래 방향키로 순서 변경",
     "browserHelp": {
       "intro": "AI가 내 PC의 Chrome을 직접 조작합니다.",

@@ -423,6 +423,27 @@
     "show": "Afficher"
   },
   "mcp": {
+    "connectionTest": {
+      "button": "Tester la connexion",
+      "pending": "Test des paramètres actuels…",
+      "connected": "Connexion réussie ({{count}} outils)",
+      "failed": "La connexion a échoué. Vérifiez les paramètres du serveur et le journal de l’application.",
+      "timeout": "Le délai de connexion a expiré.",
+      "invalid_config": "Vérifiez les paramètres obligatoires ou la commande du serveur.",
+      "connected_one": "Connexion réussie ({{count}} outil)",
+      "tool": "Outil",
+      "schema": "Schéma de saisie",
+      "arguments": "Arguments (JSON)",
+      "invalidArguments": "Saisissez les arguments sous forme d’objet JSON.",
+      "run": "Exécuter l’outil",
+      "running": "En attente de la réponse du serveur…",
+      "confirm": "Exécuter {{tool}} ?",
+      "sideEffects": "Une requête réelle sera envoyée. Selon les arguments, elle peut modifier des données externes ou passer un ordre.",
+      "completed": "Réponse reçue",
+      "tool_error": "L’outil a renvoyé une erreur.",
+      "tool_unavailable": "Cet outil est indisponible sur le serveur.",
+      "unconfirmed": "Le résultat est inconnu. Vérifiez-le auprès du service externe avant de réessayer."
+    },
     "reorder": "Glissez ou utilisez les flèches haut/bas pour réorganiser",
     "browserHelp": {
       "intro": "L’IA pilote Chrome sur votre ordinateur.",

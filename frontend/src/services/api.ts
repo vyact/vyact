@@ -881,6 +881,33 @@ export const createWorkspaceApi = (workspace = 'google-workspace', accountId = '
         return res.json();
     },
 
+    async testMcpConnection(serverId: string, config: Record<string, unknown>): Promise<{
+        status: 'connected' | 'failed' | 'timeout' | 'invalid_config';
+        tools: {name: string; description?: string | null; input_schema: Record<string, unknown>}[];
+    }> {
+        const res = await fetch(`${API_BASE}/mcp/servers/${encodeURIComponent(serverId)}/test`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({config}),
+        });
+        await assertOk(res, i18n.t('settings:mcp.connectionTest.failed'));
+        return res.json();
+    },
+
+    async testMcpTool(serverId: string, config: Record<string, unknown>, tool: string,
+                      args: Record<string, unknown>): Promise<{
+        status: 'completed' | 'tool_error' | 'tool_unavailable' | 'unconfirmed' | 'failed' | 'timeout' | 'invalid_config';
+        result?: unknown;
+    }> {
+        const res = await fetch(`${API_BASE}/mcp/servers/${encodeURIComponent(serverId)}/test-tool`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({config, tool, arguments: args}),
+        });
+        await assertOk(res, i18n.t('settings:mcp.connectionTest.unconfirmed'));
+        return res.json();
+    },
+
     async getWebSearchUsage(serverId: string, refresh = false): Promise<WebSearchUsage> {
         const res = await fetch(`${API_BASE}/mcp/servers/${encodeURIComponent(serverId)}/usage?refresh=${refresh}`, {cache: 'no-store'});
         await assertOk(res, i18n.t('main:networkError.requestFailed'));

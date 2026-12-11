@@ -17,7 +17,7 @@ from __future__ import annotations
 import asyncio
 import time
 from contextvars import ContextVar
-from contextlib import AsyncExitStack
+from contextlib import AsyncExitStack, asynccontextmanager
 from typing import Any
 
 from logger import DebugLogSettings, get_logger
@@ -32,6 +32,8 @@ logger = get_logger(__name__)
 
 # tool 이름 prefix 구분자 (서버명과 tool명 사이)
 _SEP = "__"
+_CONNECTION_TEST_TIMEOUT = 30.0
+_TOOL_TEST_TIMEOUT = 60.0
 _client_scope: ContextVar[bool] = ContextVar("client_tool_scope", default=False)
 _client_memory_scope: ContextVar[bool] = ContextVar("client_memory_scope", default=False)
 _explicit_scope: ContextVar[bool] = ContextVar("explicit_tool_scope", default=True)
@@ -73,9 +75,10 @@ class _ServerWorker:
     즉시 목표에 맞게 정리한다(on 도중 off가 오면 붙였다가 바로 뗀다).
     """
 
-    def __init__(self, name: str, cfg: dict):
+    def __init__(self, name: str, cfg: dict, *, test_only: bool = False):
         self.name = name
         self.cfg = cfg
+        self.test_only = test_only
         self.cfg_key = _cfg_key(cfg)
         self.server: _Server | None = None      # 연결 성공 시 채워짐
         self._task: asyncio.Task | None = None
@@ -141,7 +144,7 @@ class _ServerWorker:
 
                     # 인증 프로브: 연결 직후 경량 tool을 호출해 OAuth 등 인증을 선제 트리거
                     auth_probe = cfg.get("auth_probe")
-                    if auth_probe:
+                    if auth_probe and not self.test_only:
                         try:
                             await session.call_tool(auth_probe, {})
                             logger.info("[mcp] '%s' auth probe succeeded (%s)", self.name, auth_probe)
@@ -177,6 +180,11 @@ class _ServerWorker:
 
     async def wait_ready(self) -> None:
         await self._ready.wait()
+
+    async def cancel(self) -> None:
+        if self._task is not None:
+            self._task.cancel()
+        await self.stop()
 
     async def stop(self) -> None:
         """이 서버를 정리한다. stack은 워커 자신의 task에서 닫힌다."""
@@ -386,6 +394,49 @@ class MCPManager:
                     await asyncio.wait_for(worker.wait_ready(), timeout=30.0)
                 except asyncio.TimeoutError:
                     logger.warning("[mcp] '%s' connection wait timeout (continuing in background)", worker.name)
+
+    @asynccontextmanager
+    async def _test_session(self, name: str, config: dict):
+        worker = _ServerWorker(name, config, test_only=True)
+        worker.start()
+        try:
+            try:
+                await asyncio.wait_for(worker.wait_ready(), timeout=_CONNECTION_TEST_TIMEOUT)
+            except TimeoutError:
+                yield "timeout", None
+            else:
+                yield ("connected", worker.server) if worker.server else ("failed", None)
+        finally:
+            await worker.cancel()
+
+    async def test_connection(self, name: str, config: dict) -> dict:
+        async with self._test_session(name, config) as (status, server):
+            tools = [
+                {"name": tool.name, "description": tool.description, "input_schema": tool.inputSchema}
+                for tool in server.tools
+            ] if server else []
+            return {"status": status, "tools": tools}
+
+    async def test_tool(self, name: str, config: dict, tool_name: str, arguments: dict) -> dict:
+        async with self._test_session(name, config) as (status, server):
+            if server is None:
+                return {"status": status}
+            if not any(tool.name == tool_name for tool in server.tools):
+                return {"status": "tool_unavailable"}
+
+            try:
+                result = await asyncio.wait_for(
+                    server.session.call_tool(tool_name, arguments), timeout=_TOOL_TEST_TIMEOUT,
+                )
+            except Exception as exc:
+                # The provider may have received the call before the session failed.
+                logger.warning("[mcp] '%s' test call did not return a result (%s)", name, type(exc).__name__)
+                return {"status": "unconfirmed"}
+
+            return {
+                "status": "tool_error" if result.isError else "completed",
+                "result": result.model_dump(mode="json", exclude_none=True),
+            }
 
     def get_tool_approval_metadata(self, tool_name: str) -> dict:
         """Use metadata from the connected server, never model-supplied arguments."""

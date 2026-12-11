@@ -423,6 +423,26 @@
     "show": "表示"
   },
   "mcp": {
+    "connectionTest": {
+      "button": "接続テスト",
+      "pending": "現在の設定で接続を確認中…",
+      "connected": "接続成功（ツール {{count}} 件）",
+      "failed": "接続に失敗しました。サーバー設定とアプリのログを確認してください。",
+      "timeout": "接続がタイムアウトしました。",
+      "invalid_config": "必須設定またはサーバーの起動コマンドを確認してください。",
+      "tool": "ツール",
+      "schema": "入力スキーマ",
+      "arguments": "引数（JSON）",
+      "invalidArguments": "引数を JSON オブジェクトで入力してください。",
+      "run": "ツールを実行",
+      "running": "サーバーの応答を待機中…",
+      "confirm": "{{tool}} を実行しますか？",
+      "sideEffects": "実際のリクエストを送信します。引数によっては外部データが変更されたり、注文が発注されたりします。",
+      "completed": "応答を受信しました。",
+      "tool_error": "ツールがエラーを返しました。",
+      "tool_unavailable": "このツールはサーバーで使用できません。",
+      "unconfirmed": "実行結果を確認できません。再試行する前に外部サービスで結果を確認してください。"
+    },
     "reorder": "ドラッグまたは上下矢印キーで並べ替え",
     "browserHelp": {
       "intro": "AIがPCのChromeを直接操作します。",

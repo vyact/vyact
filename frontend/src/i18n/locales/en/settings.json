@@ -459,6 +459,27 @@
     "show": "Show"
   },
   "mcp": {
+    "connectionTest": {
+      "button": "Test connection",
+      "pending": "Testing the current settings…",
+      "connected": "Connected ({{count}} tools)",
+      "failed": "Connection failed. Check the server settings and app log.",
+      "timeout": "Connection timed out.",
+      "invalid_config": "Check the required settings or server command.",
+      "connected_one": "Connected (1 tool)",
+      "tool": "Tool",
+      "schema": "Input schema",
+      "arguments": "Arguments (JSON)",
+      "invalidArguments": "Enter arguments as a JSON object.",
+      "run": "Run tool",
+      "running": "Waiting for the server response…",
+      "confirm": "Run {{tool}}?",
+      "sideEffects": "This sends a real request. Depending on the arguments, it may change external data or place an order.",
+      "completed": "Response received",
+      "tool_error": "The tool returned an error.",
+      "tool_unavailable": "This tool is unavailable on the server.",
+      "unconfirmed": "The outcome is unknown. Check the external service before trying again."
+    },
     "reorder": "Drag or use the up/down arrow keys to reorder",
     "browserHelp": {
       "intro": "AI operates Chrome on your computer.",

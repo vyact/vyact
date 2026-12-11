@@ -423,6 +423,26 @@
     "show": "Hiện"
   },
   "mcp": {
+    "connectionTest": {
+      "button": "Kiểm tra kết nối",
+      "pending": "Đang kiểm tra bằng cấu hình hiện tại…",
+      "connected": "Đã kết nối ({{count}} công cụ)",
+      "failed": "Kết nối thất bại. Hãy kiểm tra cấu hình máy chủ và nhật ký ứng dụng.",
+      "timeout": "Đã hết thời gian chờ kết nối.",
+      "invalid_config": "Hãy kiểm tra các mục bắt buộc hoặc lệnh khởi chạy máy chủ.",
+      "tool": "Công cụ",
+      "schema": "Lược đồ đầu vào",
+      "arguments": "Tham số (JSON)",
+      "invalidArguments": "Hãy nhập tham số dưới dạng đối tượng JSON.",
+      "run": "Chạy công cụ",
+      "running": "Đang chờ phản hồi từ máy chủ…",
+      "confirm": "Chạy {{tool}}?",
+      "sideEffects": "Yêu cầu thực sẽ được gửi đi. Tùy theo tham số, yêu cầu có thể thay đổi dữ liệu bên ngoài hoặc đặt lệnh giao dịch.",
+      "completed": "Đã nhận phản hồi.",
+      "tool_error": "Công cụ trả về lỗi.",
+      "tool_unavailable": "Công cụ này không khả dụng trên máy chủ.",
+      "unconfirmed": "Chưa xác định được kết quả. Hãy kiểm tra dịch vụ bên ngoài trước khi thử lại."
+    },
     "reorder": "Kéo hoặc dùng phím mũi tên lên/xuống để đổi thứ tự",
     "browserHelp": {
       "intro": "AI trực tiếp điều khiển Chrome trên máy tính của bạn.",

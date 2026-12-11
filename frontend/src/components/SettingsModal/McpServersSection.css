@@ -359,3 +359,29 @@
 .mcp-item-row { background: var(--surface); }
 .mcp-item.dragging { opacity: .85; }
 .mcp-item.drag-over { border-color: var(--accent); }
+
+.mcp-icon-btn:disabled { opacity: .55; cursor: default; }
+
+.mcp-test-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px 0;
+    border-top: 1px solid var(--border);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.mcp-test-header { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.mcp-test-panel summary { cursor: pointer; }
+.mcp-test-panel > [role="status"]:empty { display: none; }
+.mcp-test-json {
+    margin: 6px 0 0;
+    padding: 8px 10px;
+    max-height: 220px;
+    overflow: auto;
+    white-space: pre-wrap;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+}

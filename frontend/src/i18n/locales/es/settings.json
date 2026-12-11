@@ -423,6 +423,27 @@
     "show": "Mostrar"
   },
   "mcp": {
+    "connectionTest": {
+      "button": "Probar conexión",
+      "pending": "Probando la configuración actual…",
+      "connected": "Conexión correcta ({{count}} herramientas)",
+      "failed": "Falló la conexión. Revisa la configuración del servidor y el registro de la aplicación.",
+      "timeout": "Se agotó el tiempo de conexión.",
+      "invalid_config": "Revisa los ajustes obligatorios o el comando del servidor.",
+      "connected_one": "Conexión correcta (1 herramienta)",
+      "tool": "Herramienta",
+      "schema": "Esquema de entrada",
+      "arguments": "Argumentos (JSON)",
+      "invalidArguments": "Introduce los argumentos como objeto JSON.",
+      "run": "Ejecutar herramienta",
+      "running": "Esperando la respuesta del servidor…",
+      "confirm": "¿Ejecutar {{tool}}?",
+      "sideEffects": "Esto envía una solicitud real. Según los argumentos, puede modificar datos externos o cursar una orden.",
+      "completed": "Respuesta recibida",
+      "tool_error": "La herramienta devolvió un error.",
+      "tool_unavailable": "Esta herramienta no está disponible en el servidor.",
+      "unconfirmed": "Se desconoce el resultado. Compruébalo en el servicio externo antes de volver a intentarlo."
+    },
     "reorder": "Arrastra o usa las flechas arriba/abajo para reordenar",
     "browserHelp": {
       "intro": "La IA controla Chrome en tu equipo.",

@@ -545,12 +545,19 @@ async def build_servers_config(include_server_ids: set[str] | None = None) -> di
     """enabled인 외부(stdio/sse/streamable_http) 서버만 mcp_manager.connect_all() 형태로 변환.
     internal 타입은 여기 포함하지 않는다(파이썬 내부 tool).
     """
+    included_ids = include_server_ids or set()
+    return build_server_connections([
+        server for server in await list_servers()
+        if server.get("enabled") or server.get("id") in included_ids
+    ])
+
+
+def build_server_connections(records: list[dict]) -> dict[str, dict]:
+    """Convert server records to transport configurations."""
     servers: dict[str, dict] = {}
     npx = shutil.which("npx")
 
-    for s in await list_servers():
-        if not s.get("enabled") and s.get("id") not in (include_server_ids or set()):
-            continue
+    for s in records:
         type_ = s.get("type")
         cat = MCP_CATALOG.get(type_, {})
         kind = cat.get("kind")

@@ -423,6 +423,26 @@
     "show": "显示"
   },
   "mcp": {
+    "connectionTest": {
+      "button": "测试连接",
+      "pending": "正在使用当前设置测试连接…",
+      "connected": "连接成功（{{count}} 个工具）",
+      "failed": "连接失败。请检查服务器设置和应用日志。",
+      "timeout": "连接超时。",
+      "invalid_config": "请检查必填设置或服务器启动命令。",
+      "tool": "工具",
+      "schema": "输入架构",
+      "arguments": "参数（JSON）",
+      "invalidArguments": "请以 JSON 对象的形式输入参数。",
+      "run": "运行工具",
+      "running": "正在等待服务器响应…",
+      "confirm": "运行 {{tool}}？",
+      "sideEffects": "这将发送真实请求。根据参数，可能会更改外部数据或提交订单。",
+      "completed": "已收到响应。",
+      "tool_error": "工具返回了错误。",
+      "tool_unavailable": "服务器上无法使用此工具。",
+      "unconfirmed": "执行结果未知。请先在外部服务中确认结果，再重试。"
+    },
     "reorder": "拖动或使用上下方向键调整顺序",
     "browserHelp": {
       "intro": "AI 直接操作您电脑上的 Chrome。",
