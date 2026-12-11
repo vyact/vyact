@@ -32,7 +32,10 @@
     "formatting": "整形中",
     "formatError": "コードを整形できませんでした。",
     "formatSyntaxError": "Python の構文を確認してください。",
-    "formatUnavailable": "実行中の Vyact サーバーはコード整形に対応していません。Vyact を再起動してください。"
+    "formatUnavailable": "実行中の Vyact サーバーはコード整形に対応していません。Vyact を再起動してください。",
+    "lastRun": "最終実行",
+    "neverRun": "実行履歴なし",
+    "toggleTask": "{{name}} を有効にする"
   },
   "vyvow": {
     "title": "Vyvow連携",

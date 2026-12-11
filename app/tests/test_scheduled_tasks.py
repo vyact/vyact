@@ -9,6 +9,7 @@ import httpx
 import pytest
 from fastapi import FastAPI
 
+from routers import scheduled_tasks as task_routes
 from routers.scheduled_tasks import router
 from services import scheduled_tasks
 
@@ -118,3 +119,40 @@ def test_seconds_first_cron_uses_selected_time_zone(monkeypatch):
 def test_cron_requires_seconds_as_the_first_of_six_fields():
     with pytest.raises(ValueError, match="Invalid cron expression"):
         scheduled_tasks.TaskDefinition(name="Fixture", cron="0 21 * * *")
+
+
+@pytest.mark.asyncio
+async def test_list_toggle_changes_only_enabled_and_cursor(monkeypatch):
+    source = {
+        "enabled": True, "cursor": "2026-12-11T00:00:00+00:00",
+        "cron": "0 30 9,20 * * *", "python_code": "print(1)", "history": [{"id": "prior_run"}],
+    }
+    hit = {"_id": "task", "_source": source}
+    write = AsyncMock()
+    monkeypatch.setattr(task_routes, "get_task", AsyncMock(return_value=hit))
+    monkeypatch.setattr(task_routes, "save_state", write)
+    monkeypatch.setattr(task_routes, "now", lambda: datetime(2026, 12, 11, 12, tzinfo=timezone.utc))
+    app = FastAPI()
+    app.include_router(router)
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://localhost") as client:
+        result = await client.patch("/scheduled-tasks/task/enabled", json={"enabled": False},
+                                    headers={"X-Vyact-Settings": "scheduled-tasks"})
+    assert result.raise_for_status().json() == {"id": "task", "enabled": False}
+    write.assert_awaited_once_with(hit, {**source, "enabled": False, "cursor": "2026-12-11T12:00:00+00:00"})
+
+
+@pytest.mark.asyncio
+async def test_manual_run_returns_the_timestamp_used_to_track_its_result(monkeypatch):
+    hit = {"_id": "task", "_source": {"enabled": True}}
+    write = AsyncMock()
+    monkeypatch.setattr(task_routes, "get_task", AsyncMock(return_value=hit))
+    monkeypatch.setattr(task_routes, "save_state", write)
+    monkeypatch.setattr(task_routes, "now", lambda: datetime(2026, 12, 11, 12, tzinfo=timezone.utc))
+    app = FastAPI()
+    app.include_router(router)
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://localhost") as client:
+        result = await client.post("/scheduled-tasks/task/run",
+                                   headers={"X-Vyact-Settings": "scheduled-tasks"})
+    assert result.status_code == 202
+    assert result.json() == {"id": "task", "scheduled_at": "2026-12-11T12:00:00+00:00"}
+    write.assert_awaited_once_with(hit, {"enabled": True, "manual": result.json()["scheduled_at"]})

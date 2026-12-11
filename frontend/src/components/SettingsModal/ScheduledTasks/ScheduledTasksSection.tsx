@@ -1,14 +1,13 @@
-import {useEffect, useId, useMemo, useRef, useState} from 'react';
-import {ArrowLeft, CalendarClock, Check, FlaskConical, AlignLeft, Play, Plus, Trash2} from 'lucide-react';
+import {useEffect, useId, useRef, useState} from 'react';
+import {ArrowLeft, CalendarClock, Check, CircleX, FlaskConical, AlignLeft, Play, Plus, Trash2} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import {scheduledTasks} from '../../../services/scheduledTasks';
 import type {ScheduledTask, ScheduledTaskInput} from '../../../services/scheduledTasks';
 import CustomSelect from '../../CustomSelect/CustomSelect';
 import ConfirmModal from '../../common/ConfirmModal/ConfirmModal';
 import ToggleSwitch from '../../common/ToggleSwitch/ToggleSwitch';
-import hljs from '../../../utils/syntaxHighlighter';
 import {ApiError} from '../../../utils/apiError';
-import 'highlight.js/styles/github-dark.css';
+import ScheduledPythonEditor from './ScheduledPythonEditor';
 import './ScheduledTasksSection.css';
 
 const NEW_TASK: ScheduledTaskInput = {name: '', cron: '0 0 9 * * *', timezone: null, enabled: true, python_code: ''};
@@ -25,8 +24,8 @@ export default function ScheduledTasksSection() {
     const [busy, setBusy] = useState(false);
     const [formatting, setFormatting] = useState(false);
     const [formatError, setFormatError] = useState<'formatError' | 'formatSyntaxError' | 'formatUnavailable' | null>(null);
-    const highlightedCode = useRef<HTMLPreElement>(null);
     const [confirmDelete, setConfirmDelete] = useState(false);
+    const [manualRun, setManualRun] = useState<{scheduledAt: string} | 'failed' | null>(null);
     const [testStatus, setTestStatus] = useState<string | null>(null);
     const [testOutput, setTestOutput] = useState('');
     const [testTruncated, setTestTruncated] = useState(false);
@@ -34,13 +33,18 @@ export default function ScheduledTasksSection() {
 
     const label = (key: string) => t(`scheduledTasks.${key}`);
     const current = tasks?.find(task => task.id === selected);
-    const running = Boolean(current?.active || current?.manual);
+    const completedRun = manualRun && manualRun !== 'failed'
+        ? current?.history.find(run => run.scheduled_at === manualRun.scheduledAt)
+        : undefined;
+    const manualStatus = manualRun === 'failed' ? 'failed' : completedRun
+        ? completedRun.status === 'succeeded' ? 'succeeded' : 'failed'
+        : manualRun ? 'running' : null;
+    const running = Boolean(current?.active || current?.manual || manualStatus === 'running');
     const cron = draft?.cron;
     const timezone = draft?.timezone ?? zones?.local ?? '';
     const scheduleValidated = validation?.cron === cron && validation?.timezone === timezone;
     const editorLocked = busy || running || formatting || testStatus === 'running';
     const pythonCode = draft?.python_code ?? '';
-    const highlighted = useMemo(() => hljs.highlight(pythonCode, {language: 'python'}).value, [pythonCode]);
     const canSave = Boolean(draft?.name.trim() && draft.python_code.trim()
         && scheduleValidated && validation?.valid && !editorLocked);
 
@@ -91,6 +95,7 @@ export default function ScheduledTasksSection() {
 
     const select = (task?: ScheduledTask) => {
         resetTest();
+        setManualRun(null);
         setFormatError(null);
         setSelected(task?.id ?? null);
         setDraft(task ? {
@@ -101,6 +106,7 @@ export default function ScheduledTasksSection() {
 
     const closeEditor = () => {
         resetTest();
+        setManualRun(null);
         setDraft(null);
         setSelected(null);
     };
@@ -158,8 +164,8 @@ export default function ScheduledTasksSection() {
         }
     };
 
-    const date = (value: string) => new Intl.DateTimeFormat(i18n.language, {
-        dateStyle: 'short', timeStyle: 'short', timeZone: timezone || undefined,
+    const date = (value: string, zone = timezone) => new Intl.DateTimeFormat(i18n.language, {
+        dateStyle: 'short', timeStyle: 'short', timeZone: zone || undefined,
     }).format(new Date(value));
 
     return (
@@ -179,17 +185,30 @@ export default function ScheduledTasksSection() {
                         <button className="settings-save-btn scheduled-tasks-action" type="submit" form={formId} disabled={!canSave}>
                             <Check size={15} aria-hidden="true"/>{t('common:save')}
                         </button>
-                    </> : <button className="settings-save-btn scheduled-tasks-action" type="button" onClick={() => select()}>
+                    </> : <button className="settings-save-btn scheduled-tasks-action" type="button" disabled={busy} onClick={() => select()}>
                         <Plus size={15} aria-hidden="true"/>{label('add')}
                     </button>}
                 </div>
             </div>
             {!draft && (
                 tasks?.length ? <div className="scheduled-tasks-list">
-                    {tasks.map(task => <button type="button" key={task.id} onClick={() => select(task)}>
-                        <span><strong>{task.name}</strong><code>{task.cron}</code></span>
-                        <small>{label(task.active || task.manual ? 'running' : task.enabled ? 'enabled' : 'paused')}</small>
-                    </button>)}
+                    {tasks.map(task => {
+                        const lastRun = task.active ?? task.history[0];
+                        return <div className="scheduled-tasks-list-row" key={task.id}>
+                            <button type="button" disabled={busy} onClick={() => select(task)}>
+                                <strong>{task.name}</strong>
+                                <code>{task.cron}</code>
+                                <small>{label('lastRun')} · {lastRun
+                                    ? date(lastRun.started_at, task.timezone ?? zones?.local ?? '')
+                                    : label('neverRun')}</small>
+                            </button>
+                            <ToggleSwitch checked={task.enabled} disabled={busy || Boolean(task.active || task.manual)}
+                                label={t('scheduledTasks.toggleTask', {name: task.name})}
+                                onChange={enabled => void perform(async () => {
+                                    await scheduledTasks.setEnabled(task.id, enabled);
+                                })}/>
+                        </div>;
+                    })}
                 </div> : <div className="scheduled-tasks-empty">
                     {tasks && <span className="scheduled-tasks-empty-icon"><CalendarClock size={27} strokeWidth={1.6} aria-hidden="true"/></span>}
                     {tasks ? <p>{label('empty')}</p> : !error && <p role="status">{t('common:loading')}</p>}
@@ -231,26 +250,17 @@ export default function ScheduledTasksSection() {
                     <small>{label('cronHint')}</small>
                     {scheduleValidated && validation?.valid === false && <p role="alert">{label('invalidSchedule')}</p>}
                     <div className="scheduled-tasks-toolbar scheduled-tasks-code-header">
-                        <label htmlFor={`${formId}-python`}>{label('pythonCode')}</label>
+                        <span id={`${formId}-python`}>{label('pythonCode')}</span>
                         <button className="settings-save-btn scheduled-tasks-action scheduled-tasks-action--neutral"
                             type="button" disabled={!pythonCode.trim() || formatting} onClick={() => void formatCode()}>
                             <AlignLeft size={15} aria-hidden="true"/>{label(formatting ? 'formatting' : 'formatCode')}
                         </button>
                     </div>
-                    <div className="scheduled-tasks-editor">
-                        <pre ref={highlightedCode} aria-hidden="true">
-                            <code dangerouslySetInnerHTML={{__html: highlighted + '\n'}}/>
-                        </pre>
-                        <textarea id={`${formId}-python`} className="scheduled-tasks-code" rows={10}
-                            required maxLength={65536} wrap="off" spellCheck={false} value={pythonCode}
-                            onChange={event => {
-                                setFormatError(null);
-                                change('python_code', event.target.value);
-                            }}
-                            onScroll={event => {
-                                highlightedCode.current?.scrollTo(event.currentTarget.scrollLeft, event.currentTarget.scrollTop);
-                            }}/>
-                    </div>
+                    <ScheduledPythonEditor value={pythonCode} labelledBy={`${formId}-python`}
+                        readOnly={editorLocked} onChange={code => {
+                            setFormatError(null);
+                            change('python_code', code);
+                        }}/>
                     {formatError && <small role="alert">{label(formatError)}</small>}
                     <small>{label('testHint')}</small>
                     <div className="scheduled-tasks-actions">
@@ -260,15 +270,28 @@ export default function ScheduledTasksSection() {
                         </button>
                         {selected && <button className="settings-save-btn scheduled-tasks-action scheduled-tasks-action--success"
                             type="button" onClick={() => void perform(async () => {
-                                await scheduledTasks.run(selected);
+                                setManualRun(null);
+                                try {
+                                    const result = await scheduledTasks.run(selected);
+                                    setManualRun(result.scheduled_at ? {scheduledAt: result.scheduled_at} : 'failed');
+                                } catch {
+                                    setManualRun('failed');
+                                }
                             })}>
                             <Play size={15} aria-hidden="true"/>{label('run')}
                         </button>}
+                        {manualStatus && <span className="scheduled-tasks-output-status scheduled-tasks-manual-status"
+                            data-status={manualStatus} role="status">
+                            {manualStatus === 'succeeded' && <Check size={14} aria-hidden="true"/>}
+                            {manualStatus === 'failed' && <CircleX size={14} aria-hidden="true"/>}
+                            {label(manualStatus)}
+                        </span>}
                     </div>
                     {testStatus && <section className="scheduled-tasks-output">
-                        <div className="scheduled-tasks-toolbar">
+                        <div className="scheduled-tasks-toolbar scheduled-tasks-output-header">
                             <h4>{label('testOutput')}</h4>
-                            <span role="status">{label(testStatus)}</span>
+                            <span className="scheduled-tasks-output-status" data-status={testStatus}
+                                role="status">{label(testStatus)}</span>
                         </div>
                         {testOutput && <pre>{testOutput}</pre>}
                         {testTruncated && <small>{label('truncated')}</small>}
@@ -276,14 +299,6 @@ export default function ScheduledTasksSection() {
                 </fieldset>
             </form>}
             {error && <p role="alert">{label('error')}</p>}
-            {draft && current && (current.active || current.history.length > 0) && <section className="scheduled-tasks-history">
-                <h4>{label('history')}</h4>
-                <ul>{(current.active ? [current.active, ...current.history] : current.history).map(run => (
-                    <li key={run.id}><span>{label(run.status)}</span>
-                        <span>{label('scheduledAt')} {date(run.scheduled_at)}</span>
-                        <span>{label('startedAt')} {date(run.started_at)}</span></li>
-                ))}</ul>
-            </section>}
             {confirmDelete && selected && <ConfirmModal title={label('deleteTitle')} onClose={() => setConfirmDelete(false)}
                 options={[{label: t('common:cancel'), value: 'cancel'}, {label: t('common:delete'), value: 'delete', variant: 'danger'}]}
                 onSelect={option => {

@@ -32,7 +32,10 @@
     "formatting": "정렬 중",
     "formatError": "코드를 정렬하지 못했습니다.",
     "formatSyntaxError": "Python 구문을 확인하세요.",
-    "formatUnavailable": "실행 중인 Vyact 서버에 코드 정렬 기능이 없습니다. Vyact를 다시 시작하세요."
+    "formatUnavailable": "실행 중인 Vyact 서버에 코드 정렬 기능이 없습니다. Vyact를 다시 시작하세요.",
+    "lastRun": "마지막 실행",
+    "neverRun": "실행 기록 없음",
+    "toggleTask": "{{name}} 활성화"
   },
   "vyvow": {
     "title": "Vyvow 연동",

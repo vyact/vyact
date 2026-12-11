@@ -32,7 +32,10 @@
     "formatting": "Formateando",
     "formatError": "No se pudo formatear el código.",
     "formatSyntaxError": "Revisa la sintaxis de Python.",
-    "formatUnavailable": "El servidor de Vyact en ejecución no admite el formato de código. Reinicia Vyact."
+    "formatUnavailable": "El servidor de Vyact en ejecución no admite el formato de código. Reinicia Vyact.",
+    "lastRun": "Última ejecución",
+    "neverRun": "Sin ejecuciones",
+    "toggleTask": "Activar {{name}}"
   },
   "vyvow": {
     "title": "Integración con Vyvow",

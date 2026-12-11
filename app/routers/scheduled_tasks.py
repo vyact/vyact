@@ -187,14 +187,30 @@ async def update(task_id: str, payload: TaskInput):
     return {"id": task_id}
 
 
+class EnabledInput(BaseModel):
+    enabled: bool
+
+
+@router.patch("/{task_id}/enabled")
+async def set_enabled(task_id: str, payload: EnabledInput):
+    hit = await get_task(task_id)
+    source = hit["_source"]
+    if source["enabled"] != payload.enabled:
+        if source.get("active") or source.get("manual"):
+            raise HTTPException(409, "scheduled_task_busy")
+        await update_task(hit, {**source, "enabled": payload.enabled, "cursor": now().isoformat()})
+    return {"id": task_id, "enabled": payload.enabled}
+
+
 @router.post("/{task_id}/run", status_code=202)
 async def run(task_id: str):
     hit = await get_task(task_id)
     source = hit["_source"]
     if source.get("active") or source.get("manual"):
         raise HTTPException(409, "scheduled_task_busy")
-    await update_task(hit, {**source, "manual": now().isoformat()})
-    return {"id": task_id}
+    scheduled_at = now().isoformat()
+    await update_task(hit, {**source, "manual": scheduled_at})
+    return {"id": task_id, "scheduled_at": scheduled_at}
 
 
 @router.delete("/{task_id}")

@@ -32,7 +32,10 @@
     "formatting": "Đang định dạng",
     "formatError": "Không thể định dạng mã.",
     "formatSyntaxError": "Hãy kiểm tra cú pháp Python.",
-    "formatUnavailable": "Máy chủ Vyact đang chạy chưa hỗ trợ định dạng mã. Hãy khởi động lại Vyact."
+    "formatUnavailable": "Máy chủ Vyact đang chạy chưa hỗ trợ định dạng mã. Hãy khởi động lại Vyact.",
+    "lastRun": "Lần chạy gần nhất",
+    "neverRun": "Chưa chạy",
+    "toggleTask": "Bật {{name}}"
   },
   "vyvow": {
     "title": "Kết nối Vyvow",

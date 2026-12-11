@@ -32,7 +32,10 @@
     "formatting": "Formatting",
     "formatError": "Could not format the code.",
     "formatSyntaxError": "Check the Python syntax.",
-    "formatUnavailable": "The running Vyact server does not support code formatting. Restart Vyact."
+    "formatUnavailable": "The running Vyact server does not support code formatting. Restart Vyact.",
+    "lastRun": "Last run",
+    "neverRun": "Never",
+    "toggleTask": "Enable {{name}}"
   },
   "vyvow": {
     "title": "Vyvow integration",

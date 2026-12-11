@@ -32,7 +32,10 @@
     "formatting": "กำลังจัดรูปแบบ",
     "formatError": "ไม่สามารถจัดรูปแบบโค้ดได้",
     "formatSyntaxError": "โปรดตรวจสอบไวยากรณ์ Python",
-    "formatUnavailable": "เซิร์ฟเวอร์ Vyact ที่กำลังทำงานไม่รองรับการจัดรูปแบบโค้ด โปรดเปิด Vyact ใหม่"
+    "formatUnavailable": "เซิร์ฟเวอร์ Vyact ที่กำลังทำงานไม่รองรับการจัดรูปแบบโค้ด โปรดเปิด Vyact ใหม่",
+    "lastRun": "รันล่าสุด",
+    "neverRun": "ยังไม่เคยรัน",
+    "toggleTask": "เปิดใช้งาน {{name}}"
   },
   "vyvow": {
     "title": "การเชื่อมต่อ Vyvow",

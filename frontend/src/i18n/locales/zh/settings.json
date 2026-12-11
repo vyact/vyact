@@ -32,7 +32,10 @@
     "formatting": "正在格式化",
     "formatError": "无法格式化代码。",
     "formatSyntaxError": "请检查 Python 语法。",
-    "formatUnavailable": "正在运行的 Vyact 服务不支持代码格式化。请重启 Vyact。"
+    "formatUnavailable": "正在运行的 Vyact 服务不支持代码格式化。请重启 Vyact。",
+    "lastRun": "上次执行",
+    "neverRun": "尚未执行",
+    "toggleTask": "启用 {{name}}"
   },
   "vyvow": {
     "title": "Vyvow 集成",
