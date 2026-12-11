@@ -1,5 +1,5 @@
 import {useEffect, useId, useRef, useState} from 'react';
-import {ArrowLeft, CalendarClock, Check, CircleX, FlaskConical, AlignLeft, Play, Plus, Trash2} from 'lucide-react';
+import {ArrowLeft, CalendarClock, Check, CircleX, Clock3, FlaskConical, AlignLeft, Play, Plus, Trash2} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import {scheduledTasks} from '../../../services/scheduledTasks';
 import type {ScheduledTask, ScheduledTaskInput} from '../../../services/scheduledTasks';
@@ -196,11 +196,18 @@ export default function ScheduledTasksSection() {
                         const lastRun = task.active ?? task.history[0];
                         return <div className="scheduled-tasks-list-row" key={task.id}>
                             <button type="button" disabled={busy} onClick={() => select(task)}>
-                                <strong>{task.name}</strong>
-                                <code>{task.cron}</code>
-                                <small>{label('lastRun')} · {lastRun
-                                    ? date(lastRun.started_at, task.timezone ?? zones?.local ?? '')
-                                    : label('neverRun')}</small>
+                                <span className="scheduled-tasks-list-details">
+                                    <strong>{task.name}</strong>
+                                    <span className="scheduled-tasks-list-meta">
+                                        <code>{task.cron}</code>
+                                        <small>
+                                            <Clock3 size={13} aria-hidden="true"/>
+                                            {lastRun ? <span>{label('lastRun')} <time dateTime={lastRun.started_at}>
+                                                {date(lastRun.started_at, task.timezone ?? zones?.local ?? '')}
+                                            </time></span> : label('neverRun')}
+                                        </small>
+                                    </span>
+                                </span>
                             </button>
                             <ToggleSwitch checked={task.enabled} disabled={busy || Boolean(task.active || task.manual)}
                                 label={t('scheduledTasks.toggleTask', {name: task.name})}

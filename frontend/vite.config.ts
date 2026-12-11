@@ -6,7 +6,20 @@ import {resolve} from 'node:path'
 export default defineConfig({
   plugins: [react()],
   base: './', // 👈 Electron에서 파일을 올바르게 로드하기 위해 필수입니다!
+  optimizeDeps: {
+    // Optimize the lazy editor dependencies together so they share the same state classes.
+    include: [
+      'codemirror',
+      '@codemirror/commands',
+      '@codemirror/lang-python',
+      '@codemirror/language',
+      '@codemirror/state',
+      '@codemirror/view',
+      '@lezer/highlight',
+    ],
+  },
   resolve: {
+    dedupe: ['@codemirror/state', '@codemirror/view', '@codemirror/language'],
     // Official plugin sources live outside frontend/, so pin shared runtime deps.
     alias: {
       react: resolve(import.meta.dirname, 'node_modules/react'),
