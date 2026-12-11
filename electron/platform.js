@@ -51,7 +51,7 @@ module.exports = {
     pythonBootstrapPackages: isWindows
         ? [WINDOWS_LLAMA_CPP_PYTHON_WHEEL]
         : isLinux
-            ? ["llama-cpp-python==0.3.35"]
+            ? ["llama-cpp-python==0.3.38"]
             : [],
     pythonBootstrapExtraArgs: isLinux
         ? ["--extra-index-url", LLAMA_CPP_CPU_WHEEL_INDEX, "--only-binary", "llama-cpp-python"]
