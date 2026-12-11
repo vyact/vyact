@@ -219,13 +219,16 @@ jobs:
           test -n "$(find electron/dist -maxdepth 1 -name '*.deb' -print -quit)"
           test -f electron/dist/latest-linux.yml
 
-      - name: Test Python runtime persistence
+      - name: Test packaged Python and MCP runtimes
         run: |
           appimage_path="$(find "$PWD/electron/dist" -maxdepth 1 -name '*.AppImage' -print -quit)"
           extraction_dir="$(mktemp -d)"
           trap 'rm -rf "$extraction_dir"' EXIT
           (cd "$extraction_dir" && "$appimage_path" --appimage-extract > /dev/null)
           TEST_BUNDLED_PYTHON="$extraction_dir/squashfs-root/resources/python/bin/python3" node --test electron/tests/python-runtime.test.js
+          mcp_runtime="$extraction_dir/squashfs-root/resources/mcp-runtime"
+          "$mcp_runtime/node/bin/node" "$mcp_runtime/node/lib/node_modules/npm/bin/npx-cli.js" --version
+          "$mcp_runtime/uv/uv" --version
 
       - name: Verify clean Ubuntu installation and native dependencies
         run: bash scripts/check_linux_packages.sh

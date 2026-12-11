@@ -749,6 +749,10 @@ async function prepareAndStartServer() {
         VYACT_BROWSER_CONTROL_TOKEN: BROWSER_CONTROL_TOKEN,
     };
 
+    if (app.isPackaged) {
+        env.VYACT_MCP_RUNTIME_DIR = path.join(process.resourcesPath, "mcp-runtime");
+    }
+
     if (DEV_RENDERER_URL && !env.VYACT_COMMUNITY_API_BASE_URL) {
         env.VYACT_COMMUNITY_API_BASE_URL = "http://localhost:5175";
     }

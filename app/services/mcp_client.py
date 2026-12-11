@@ -25,6 +25,7 @@ from services.keenable_tools import compact_keenable_tool
 from services.microsoft_workspace.auth import status as microsoft_auth_status
 from services.web_search_credits import web_search_available
 from services.tool_lifecycle import ToolExecution, ToolLifecycle, run_tool_execution
+from services.mcp_runtime import resolve_stdio_runtime
 from services.mcp_sources import extract_mcp_sources
 from services.tool_messages import get_tool_language, tool_message, tool_error
 
@@ -34,6 +35,8 @@ logger = get_logger(__name__)
 _SEP = "__"
 _CONNECTION_TEST_TIMEOUT = 30.0
 _TOOL_TEST_TIMEOUT = 60.0
+_KIS_BOOTSTRAP_TIMEOUT = 180.0
+_KIS_PACKAGE = "@koreainvestment/kis-trading-mcp"
 _client_scope: ContextVar[bool] = ContextVar("client_tool_scope", default=False)
 _client_memory_scope: ContextVar[bool] = ContextVar("client_memory_scope", default=False)
 _explicit_scope: ContextVar[bool] = ContextVar("explicit_tool_scope", default=True)
@@ -100,11 +103,10 @@ class _ServerWorker:
                 if not command:
                     logger.warning("[mcp] '%s' missing command — skipping", self.name)
                     return
-                params = StdioServerParameters(
-                    command=command,
-                    args=cfg.get("args", []),
-                    env=cfg.get("env") or None,
+                executable, args, env = resolve_stdio_runtime(
+                    command, cfg.get("args", []), cfg.get("env") or {},
                 )
+                params = StdioServerParameters(command=executable, args=args, env=env or None)
 
             url = cfg.get("url", "")
             if transport_kind in ("sse", "streamable_http") and not url:
@@ -398,10 +400,13 @@ class MCPManager:
     @asynccontextmanager
     async def _test_session(self, name: str, config: dict):
         worker = _ServerWorker(name, config, test_only=True)
+        timeout = _KIS_BOOTSTRAP_TIMEOUT if any(
+            arg == _KIS_PACKAGE or arg.startswith(f"{_KIS_PACKAGE}@") for arg in config.get("args", [])
+        ) else _CONNECTION_TEST_TIMEOUT
         worker.start()
         try:
             try:
-                await asyncio.wait_for(worker.wait_ready(), timeout=_CONNECTION_TEST_TIMEOUT)
+                await asyncio.wait_for(worker.wait_ready(), timeout=timeout)
             except TimeoutError:
                 yield "timeout", None
             else:

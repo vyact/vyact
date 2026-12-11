@@ -23,6 +23,13 @@ Vyact desktop distributions include CPython 3.12 produced by the
 Python Software Foundation License. The standalone archive's dependency license
 notices are shipped inside the packaged `resources/python` directory.
 
+### Node.js, npm, and uv
+
+Desktop distributions include Node.js and npm for local MCP servers, along with
+Astral's uv and uvx. Their license notices are included under
+`resources/mcp-runtime`. The bundled versions are pinned in
+`electron/build/prepare-mcp-runtime.js`.
+
 ### Pretendard
 
 The frontend uses Pretendard, distributed under the SIL Open Font License, Version 1.1.

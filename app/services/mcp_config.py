@@ -24,6 +24,7 @@ from pathlib import Path
 from typing import Any
 
 from logger import get_logger
+from services.mcp_runtime import bundled_runtime_bin
 from services.db import INTEGRATION_SETTINGS_INDEX, get_es
 from services.tool_messages import get_tool_language
 from services.filesystem_prompts import get_filesystem_prompt
@@ -555,7 +556,7 @@ async def build_servers_config(include_server_ids: set[str] | None = None) -> di
 def build_server_connections(records: list[dict]) -> dict[str, dict]:
     """Convert server records to transport configurations."""
     servers: dict[str, dict] = {}
-    npx = shutil.which("npx")
+    npx = "npx" if bundled_runtime_bin("npx") else shutil.which("npx")
 
     for s in records:
         type_ = s.get("type")

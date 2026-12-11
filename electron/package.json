@@ -19,6 +19,7 @@
     "appId": "com.vyact.app",
     "productName": "Vyact",
     "asar": true,
+    "beforePack": "build/prepare-mcp-runtime.js",
     "mac": {
       "category": "public.app-category.productivity",
       "icon": "icon.icns",
@@ -104,6 +105,10 @@
       "node_modules/**"
     ],
     "extraResources": [
+      {
+        "from": "mcp-runtime",
+        "to": "mcp-runtime"
+      },
       {
         "from": "python-runtime/python",
         "to": "python"
