@@ -44,11 +44,14 @@ export function availableInvestorGroups(rows: DailyPrice[]) {
     return INVESTOR_GROUPS.filter(group => rows.some(row => Object.values(row.investors?.[group] ?? {}).some(isFiniteValue)));
 }
 
-/** Prefer the provider's rate; derive only from the preceding available session. */
-export function historyChangePercent(row: DailyPrice, previous?: DailyPrice): number | null {
-    if (isFiniteValue(row.changePercent)) return row.changePercent;
-    return previous && isFiniteValue(previous.close) && previous.close > 0
-        ? (row.close / previous.close - 1) * 100 : null;
+/** Prefer the provider's closing rate; derive other rates from the preceding available close. */
+export function historyChangePercent(
+    row: DailyPrice, previous?: DailyPrice, field: 'open' | 'high' | 'low' | 'close' = 'close',
+): number | null {
+    if (field === 'close' && isFiniteValue(row.changePercent)) return row.changePercent;
+    const price = row[field];
+    return isFiniteValue(price) && previous && isFiniteValue(previous.close) && previous.close > 0
+        ? (price / previous.close - 1) * 100 : null;
 }
 
 export const INVESTOR_SUMMARY_PERIODS = [1, ...HISTORY_PERIODS] as const;

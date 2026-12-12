@@ -32,6 +32,14 @@ describe('history daily change', () => {
         expect(historyChangePercent({...row('2026-01-02'), changePercent: -6.35}, row('2026-01-01'))).toBe(-6.35);
         expect(historyChangePercent({...row('2026-01-02'), changePercent: 0})).toBe(0);
     });
+    it('calculates each intraday price against the preceding close', () => {
+        const previous = {...row('2026-12-10'), close: 106000};
+        const current = {...row('2026-12-11'), open: 99700, high: 100200, low: 96400, changePercent: -8.11};
+        expect(historyChangePercent(current, previous, 'open')).toBeCloseTo(-5.94);
+        expect(historyChangePercent(current, previous, 'high')).toBeCloseTo(-5.47);
+        expect(historyChangePercent(current, previous, 'low')).toBeCloseTo(-9.06);
+        expect(historyChangePercent(current, undefined, 'open')).toBeNull();
+    });
     it('derives from the preceding session and leaves the first observation unavailable', () => {
         expect(historyChangePercent({...row('2026-01-02'), close: 121}, {...row('2026-01-01'), close: 110})).toBeCloseTo(10);
         expect(historyChangePercent(row('2026-01-01'))).toBeNull();

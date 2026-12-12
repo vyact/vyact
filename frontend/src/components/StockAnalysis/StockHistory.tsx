@@ -39,7 +39,7 @@ export default function StockHistory({rows, market}: {rows: DailyPrice[]; market
     const formatQuantity = (value: unknown) => isFiniteValue(value)
         ? formatHistoryQuantity(value, i18n.resolvedLanguage ?? i18n.language, key => tr(`numberUnits.${key}`)) : tr('unavailable');
     const date = (day: string) => new Intl.DateTimeFormat(i18n.resolvedLanguage, {timeZone: 'UTC'}).format(new Date(`${day}T00:00:00Z`));
-    const changeByDay = new Map(sorted.map((row, index) => [row.day, historyChangePercent(row, sorted[index - 1])]));
+    const previousByDay = new Map(sorted.map((row, index) => [row.day, sorted[index - 1]]));
     const summaryPeriods = INVESTOR_SUMMARY_PERIODS.filter(value => value <= period && value <= sorted.length);
     const direction = (value: number | null) => value === null || value === 0 ? undefined : value > 0 ? 'up' : 'down';
     return <section className={`stock-history${hasInvestors ? '' : ' stock-history-prices-only'}`} aria-label={tr('tab')} data-market={market}>
@@ -96,7 +96,7 @@ export default function StockHistory({rows, market}: {rows: DailyPrice[]; market
             }
         }} tabIndex={0} role="region" aria-label={tr('daily')}>
             <table className="stock-history-table" aria-label={tr('daily')}><thead><tr>
-                <th scope="col">{t('stockAnalysis.day')}</th>{priceFields.map(field => <th scope="col" key={field}>{hasInvestors && (field === 'close' || field === 'volume') ? <span className="stock-history-pair"><span>{t(`stockAnalysis.${field}`)}</span><span>{tr(field === 'close' ? 'changePercent' : 'tradingValue')}</span></span> : field === 'changePercent' ? tr('changePercent') : t(`stockAnalysis.${field}`)}</th>)}
+                <th scope="col">{t('stockAnalysis.day')}</th>{priceFields.map(field => <th scope="col" key={field}>{hasInvestors ? <span className="stock-history-pair"><span>{t(`stockAnalysis.${field}`)}</span><span>{tr(field === 'volume' ? 'tradingValue' : 'changePercent')}</span></span> : field === 'changePercent' ? tr('changePercent') : t(`stockAnalysis.${field}`)}</th>)}
                 {hasMarketCap && <th scope="col">{tr('marketCap')}</th>}
                 {groups.map(group => <th scope="col" key={group}><span className="stock-history-pair">
                     <span>{tr('investorNetVolume', {name: tr(`groups.${group}`)})}</span><span>{tr('netAmount')}</span>
@@ -105,19 +105,16 @@ export default function StockHistory({rows, market}: {rows: DailyPrice[]; market
             </tr></thead><tbody>{visibleRows.map(row => <tr key={row.day}>
                 <th scope="row">{date(row.day)}</th>{priceFields.map(field => {
                     if (!hasInvestors) {
-                        const change = changeByDay.get(row.day);
+                        const change = historyChangePercent(row, previousByDay.get(row.day));
                         const value = field === 'changePercent' ? change : row[field];
                         return <td key={field} data-direction={field === 'volume' ? undefined : direction(isFiniteValue(change) ? change : null)}>{field === 'changePercent'
                             ? isFiniteValue(value) ? `${number.format(value)}%` : tr('unavailable')
                             : field === 'volume' ? formatQuantity(value) : format(value)}</td>;
                     }
-                    if (field === 'close') {
-                        const change = changeByDay.get(row.day);
-                        const direction = isFiniteValue(change) && change !== 0 ? change > 0 ? 'up' : 'down' : undefined;
-                        return <td key={field} data-direction={direction}><span className="stock-history-pair"><span>{format(row.close)}</span><span>{isFiniteValue(change) ? `${number.format(change)}%` : tr('unavailable')}</span></span></td>;
-                    }
                     if (field === 'volume') return <td key={field}><span className="stock-history-pair"><span>{formatQuantity(row.volume)}</span><span>{formatQuantity(row.tradingValue)}</span></span></td>;
-                    return <td key={field}>{format(row[field])}</td>;
+                    if (field === 'changePercent') return null;
+                    const change = historyChangePercent(row, previousByDay.get(row.day), field);
+                    return <td key={field} data-direction={direction(change)}><span className="stock-history-pair"><span>{format(row[field])}</span><span>{change === null ? tr('unavailable') : `${number.format(change)}%`}</span></span></td>;
                 })}
                 {hasMarketCap && <td>{formatQuantity(row.marketCap)}</td>}
 
