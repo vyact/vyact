@@ -101,7 +101,7 @@ export default function GlobalMarketIndicators({market, hidden = false, onOpen, 
         const isYield = symbol === '^TNX' || isRealYield;
         const change = isYield ? (quote?.change != null ? quote.change * 100 : null) : quote?.changePercent;
         const direction = change == null || change === 0 ? 'flat' : change > 0 ? 'up' : 'down';
-        return <button type="button" className="stock-global-card" data-indicator={key} title={isRealYield ? quote?.date ?? undefined : undefined} onClick={() => onOpen({symbol, name: tr(key)})}>
+        return <button type="button" className="stock-global-card" data-indicator={key} onClick={() => onOpen({symbol, name: tr(key)})}>
             <div className="stock-global-label">
                 <Icon size={14} aria-hidden="true"/>
                 <span className="stock-global-name">{tr(key)}</span>

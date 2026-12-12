@@ -59,7 +59,7 @@ async def _get_observations() -> tuple[list[tuple[str, float]], bool]:
                     delay = REFRESH_SECONDS
                 _stale = False
             except (ApiError, TransportError, httpx.HTTPError, BadZipFile, ValueError, KeyError, CsvError) as exc:
-                logger.warning('FRED 10-year real yield refresh failed: %s', exc)
+                logger.warning('FRED 10-year real yield refresh failed: %r', exc)
                 _stale = True
             _refresh_at = monotonic() + delay
         return sorted(_state.get('history', {}).items()), _stale

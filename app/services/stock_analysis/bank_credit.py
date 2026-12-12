@@ -136,7 +136,7 @@ async def _refresh_state() -> tuple[float, bool]:
         try:
             history.update(await _download_history(history, keys))
         except (httpx.HTTPError, BadZipFile, ValueError, KeyError, csv.Error) as exc:
-            logger.warning('FRED bank credit download failed for %s: %s', ', '.join(groups), exc)
+            logger.warning('FRED bank credit download failed for %s: %r', ', '.join(groups), exc)
             failed = True
             continue
         checked_at.update(dict.fromkeys(groups, time()))
@@ -173,7 +173,7 @@ async def _get_state() -> tuple[dict | None, bool]:
             try:
                 delay, _stale = await _refresh_state()
             except (ApiError, TransportError, httpx.HTTPError, BadZipFile, ValueError, KeyError, csv.Error) as exc:
-                logger.warning('FRED bank credit refresh failed: %s', exc)
+                logger.warning('FRED bank credit refresh failed: %r', exc)
                 delay = RETRY_SECONDS
                 _stale = True
             _refresh_at = monotonic() + delay

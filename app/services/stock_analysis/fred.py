@@ -7,6 +7,7 @@ from zipfile import ZipFile, is_zipfile
 import httpx
 
 FRED_CSV_URL = 'https://fred.stlouisfed.org/graph/fredgraph.csv'
+FRED_CSV_TIMEOUT = httpx.Timeout(8, read=30)
 
 
 def parse_fred_csv(content: bytes, codes: tuple[str, ...]) -> dict[str, dict[str, float]]:
@@ -39,7 +40,7 @@ def parse_fred_csv(content: bytes, codes: tuple[str, ...]) -> dict[str, dict[str
 
 
 async def download_fred_csv(params: dict[str, str]) -> bytes:
-    async with httpx.AsyncClient(timeout=8, follow_redirects=True) as client:
+    async with httpx.AsyncClient(timeout=FRED_CSV_TIMEOUT, follow_redirects=True) as client:
         response = await client.get(FRED_CSV_URL, params=params)
         response.raise_for_status()
         return response.content
