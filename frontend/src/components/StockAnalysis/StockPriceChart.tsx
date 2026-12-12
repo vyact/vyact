@@ -1,3 +1,4 @@
+import {REAL_YIELD_SYMBOL} from '../../utils/stockSymbols';
 import type {BankCreditHistory} from '../../services/stockAnalysis';
 import {persistMovingAverages, readMovingAverages} from './movingAveragePreference';
 import ChartDrawingTools from './ChartDrawingTools';
@@ -65,7 +66,7 @@ export default function StockPriceChart({symbol, name, rows, market, colorMarket
     const chart = useRef<IChartApi | null>(null);
     const [comparisonQuoteTarget, setComparisonQuoteTarget] = useState<HTMLDivElement | null>(null);
     const [chartInstance, setChartInstance] = useState<IChartApi | null>(null);
-    const candleSeries = useRef<ISeriesApi<'Candlestick'> | null>(null);
+    const priceSeries = useRef<ISeriesApi<'Candlestick' | 'Line'> | null>(null);
     const averages = useRef<ISeriesApi<'Line'>[]>([]);
     const savedRange = useRef<{from: number; to: number} | null>(null);
     const savedRangeInterval = useRef<ChartInterval>('day');
@@ -148,12 +149,21 @@ export default function StockPriceChart({symbol, name, rows, market, colorMarket
             }};
         };
         setChartInstance(instance);
-        const candles = instance.addSeries(CandlestickSeries, {
-            visible: !returnMode, upColor: rise, downColor: fall,
-            borderVisible: false, wickUpColor: rise, wickDownColor: fall,
-            priceFormat: chartPriceFormat(locale, market === 'KR' ? 0 : 2),
-        });
-        candleSeries.current = candles;
+        const series: ISeriesApi<'Candlestick' | 'Line'> = symbol === REAL_YIELD_SYMBOL
+            ? instance.addSeries(LineSeries, {
+                visible: !returnMode, color: rise, lineWidth: 2,
+                priceFormat: {type: 'custom', minMove: 0.01, formatter: (value: number) => `${value.toLocaleString(locale, {minimumFractionDigits: 2, maximumFractionDigits: 2})}%`},
+            })
+            : instance.addSeries(CandlestickSeries, {
+                visible: !returnMode, upColor: rise, downColor: fall,
+                borderVisible: false, wickUpColor: rise, wickDownColor: fall,
+                priceFormat: chartPriceFormat(locale, market === 'KR' ? 0 : 2),
+            });
+        priceSeries.current = series;
+        const updatePrices = (rows: DailyPrice[]) => series.setData(rows.map(({day, open, high, low, close}) =>
+            symbol === REAL_YIELD_SYMBOL ? {time: day, value: close} : {time: day, open, high, low, close}));
+        updatePrices(bars);
+        dataUpdates.push(updatePrices);
         if (hasActivity) {
             const volumes = instance.addSeries(HistogramSeries, {
                 priceFormat: {type: 'volume'}, priceLineVisible: false, lastValueVisible: false,
@@ -194,9 +204,6 @@ export default function StockPriceChart({symbol, name, rows, market, colorMarket
             pricePane.setStretchFactor(4);
             volumePane.setStretchFactor(1);
         }
-        const updateCandles = (rows: DailyPrice[]) => candles.setData(rows.map(({day, open, high, low, close}) => ({time: day, open, high, low, close})));
-        updateCandles(bars);
-        dataUpdates.push(updateCandles);
         let nextIndicatorPane = hasActivity ? 2 : 1;
         indicators.forEach(kind => {
             const overlay = OVERLAY_INDICATORS.includes(kind as OverlayIndicator);
@@ -249,7 +256,7 @@ export default function StockPriceChart({symbol, name, rows, market, colorMarket
                     const lower = lines[kind === 'bollinger' ? 2 : 3].values;
                     const points = times.map((time, index) => ({time, upper: upper[index] ?? null, lower: lower[index] ?? null}));
                     if (updateBand) updateBand(points);
-                    else updateBand = attachBandFill(instance, candles, points,
+                    else updateBand = attachBandFill(instance, series, points,
                         kind === 'bollinger' ? {positive: 'rgba(125,159,230,.10)', negative: 'rgba(125,159,230,.10)'} :
                             {positive: 'rgba(69,181,142,.14)', negative: 'rgba(215,121,146,.14)'});
                 }
@@ -276,7 +283,7 @@ export default function StockPriceChart({symbol, name, rows, market, colorMarket
             const inside = point && time && point.x >= 0 && point.y >= 0
                 && point.x < node.clientWidth && point.y < node.clientHeight;
             const day = inside ? chartDay(time) : undefined;
-            const price = inside ? candles.coordinateToPrice(point.y) : null;
+            const price = inside ? series.coordinateToPrice(point.y) : null;
             crosshairPosition.current = day && price !== null ? {day, price} : null;
             setHoveredDay(inside ? chartDay(time) : undefined);
             setHoverPoint(inside ? {
@@ -289,12 +296,12 @@ export default function StockPriceChart({symbol, name, rows, market, colorMarket
         instance.subscribeCrosshairMove(onCrosshairMove);
         const percent = new Intl.NumberFormat(locale, {style: 'percent', maximumFractionDigits: 2});
         const number = new Intl.NumberFormat(locale);
-        const measurement = attachChartRuler(instance, candles, bars, (change, periods) => {
+        const measurement = attachChartRuler(instance, series, bars, (change, periods) => {
             const text = t('stockAnalysis.measureResult', {change: `${change < 0 ? '▼' : change > 0 ? '▲' : '•'} ${percent.format(Math.abs(change))}`, periods: number.format(periods)});
             return text;
         }, {rise, fall}, setMeasurementInProgress);
         ruler.current = measurement;
-        const drawing = attachChartDrawings(instance, candles, bars, setDrawingInProgress);
+        const drawing = attachChartDrawings(instance, series, bars, setDrawingInProgress);
         drawings.current = drawing;
         updateChartData.current = rows => {
             const position = crosshairPosition.current;
@@ -304,7 +311,7 @@ export default function StockPriceChart({symbol, name, rows, market, colorMarket
                 measurement.setRows(rows);
                 drawing.setRows(rows);
             } finally {restoringCrosshair = false;}
-            if (position) instance.setCrosshairPosition(position.price, position.day, candles);
+            if (position) instance.setCrosshairPosition(position.price, position.day, series);
         };
         if (sameInterval && savedRange.current) {
             instance.timeScale().setVisibleLogicalRange(savedRange.current);
@@ -339,7 +346,7 @@ export default function StockPriceChart({symbol, name, rows, market, colorMarket
         const restoreCrosshairFrame = requestAnimationFrame(() => {
             restoringCrosshair = false;
             if (previousCrosshair && crosshairPosition.current === previousCrosshair) {
-                instance.setCrosshairPosition(previousCrosshair.price, previousCrosshair.day, candles);
+                instance.setCrosshairPosition(previousCrosshair.price, previousCrosshair.day, series);
             }
         });
         const themeObserver = new MutationObserver(applyTheme);
@@ -359,7 +366,7 @@ export default function StockPriceChart({symbol, name, rows, market, colorMarket
             ruler.current = null;
             chart.current = null;
             captureChart.current = null;
-            candleSeries.current = null;
+            priceSeries.current = null;
             averages.current = [];
         };
     }, [interval, market, locale, t, rise, fall, indicators, indicatorSettings, captureChart, activityField, hasActivity, symbol, returnMode]);
@@ -415,7 +422,7 @@ export default function StockPriceChart({symbol, name, rows, market, colorMarket
         };
     }, [bars, chartRevision, memosReady, measuring, drawingMode, settingsOpen, memoDialog, indicators, indicatorSettings, indicatorSettingsOpen]);
 
-    const markers = useStockMemoMarkers(chart, candleSeries, bars, interval, memos, chartRevision);
+    const markers = useStockMemoMarkers(chart, priceSeries, bars, interval, memos, chartRevision);
     const selectedMemo = memos.find(memo => memo.day === memoDialog?.day);
     const formatMemoDay = new Intl.DateTimeFormat(locale, {year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', timeZone: 'UTC'});
     const saveMemo = async (draft: StockMemoDraft) => {

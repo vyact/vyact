@@ -1911,6 +1911,7 @@
         "quarterly": "분기"
       },
       "treasury": "미국채 10년 금리",
+      "realYield": "미국채 10년 실질금리",
       "bitcoin": "비트코인",
       "globalEquity": "글로벌 주식 ETF",
       "highYield": "미국 하이일드 채권 ETF",

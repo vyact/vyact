@@ -42,7 +42,7 @@
 .stock-global-card:hover {border-color: var(--indicator-accent);}
 .stock-global-card:focus-visible {outline: 2px solid var(--accent); outline-offset: 2px;}
 
-:is(.stock-global-card, .stock-global-add-menu .hist-menu-item)[data-indicator="treasury"] {--indicator-accent: #d88c69;}
+:is(.stock-global-card, .stock-global-add-menu .hist-menu-item):is([data-indicator="treasury"], [data-indicator="realYield"]) {--indicator-accent: #d88c69;}
 
 .stock-global-label svg {flex-shrink: 0;}
 .stock-global-value strong, .stock-global-change {flex-shrink: 0; white-space: nowrap;}

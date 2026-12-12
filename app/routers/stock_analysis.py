@@ -35,6 +35,7 @@ from services.stock_analysis.earnings_context import supplement_financial_statem
 from services.stock_analysis.financial_collection import (FinancialCollectionSettings, collection_status, save_settings, start_collection, stop_collection, resume_collection)
 from services.stock_analysis.news import fetch_news
 from services.stock_analysis.url_context import build_url_chat_context
+from services.stock_analysis.real_yield import REAL_YIELD_SYMBOL, get_real_yield_prices, get_real_yield_quote
 from services.stock_analysis.prices import fetch_prices, fetch_sparkline
 from services.stock_analysis.sector_map import get_sector_map, get_stock_quotes, get_visible_sector_map
 from services.stock_analysis.symbols import is_market_index, memo_symbol_aliases, normalize_market_indices, normalize_stock, normalize_sector_map, public_symbol
@@ -141,6 +142,11 @@ async def list_symbols(market: Market, language: str = "en"):
 @router.get("/global-indicators")
 async def global_indicators():
     return await asyncio.to_thread(get_global_indicators)
+
+
+@router.get("/global-indicators/real-yield")
+async def real_yield():
+    return await get_real_yield_quote()
 
 
 @router.get("/bank-credit")
@@ -258,6 +264,8 @@ async def daily_prices(symbol: Symbol, response: Response):
     if custom is not None:
         return custom
     try:
+        if symbol == REAL_YIELD_SYMBOL:
+            return await get_real_yield_prices()
         return await get_index_prices(symbol) if is_market_index(symbol) else await asyncio.to_thread(fetch_prices, symbol)
     except YFRateLimitError as exc:
         raise HTTPException(429, "price_rate_limited") from exc

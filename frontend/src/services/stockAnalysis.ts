@@ -71,6 +71,7 @@ async function request<T>(path: string, signal?: AbortSignal, options?: RequestI
 }
 
 export const stockAnalysis = {
+    realYield: (signal: AbortSignal) => request<MarketIndex>('global-indicators/real-yield', signal),
     globalIndicators: (signal: AbortSignal) => request<MarketIndex[]>('global-indicators', signal),
     bankCreditHistory: (signal: AbortSignal) => request<BankCreditHistory>('bank-credit/history', signal),
     bankCredit: (signal: AbortSignal) => request<BankCreditSnapshot>('bank-credit', signal),

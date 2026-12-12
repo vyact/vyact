@@ -1,6 +1,6 @@
 import {toast} from '../common/ToastNotifications/ToastNotifications';
 import type {MarketSummaryAttachmentAction} from '../common/CommunityChat/CommunityChat';
-import {isGlobalIndicator, stockWatchlistKey, supportsStockFinancials} from '../../utils/stockSymbols';
+import {REAL_YIELD_SYMBOL, isGlobalIndicator, stockWatchlistKey, supportsStockFinancials} from '../../utils/stockSymbols';
 import {captureMarketSummary} from './marketSummarySnapshot';
 import {captureFinancialStatement} from './financialStatementSnapshot';
 import BankCreditDetail from './BankCreditDetail';
@@ -521,7 +521,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
             {active && !!rows?.length && <StockPriceChart captureChart={captureChart} key={active.symbol} symbol={active.symbol} name={active.name} rows={rows} market={instrumentMarket} colorMarket={market} directory={symbols} comparisonTarget={comparisonTarget} bankCreditHistory={bankCreditHistory} autoRefreshEnabled={chartVisible && !loading} refreshSeconds={chartRefreshSeconds} manualRefreshVersion={refreshVersion} label={tr('dailyPrices')}/>}
             </div>
             <footer className="stock-chart-attribution stock-analysis-caption">
-                <span>{globalIndicator ? t('stockAnalysis.globalIndicators.source') : tr('source')}</span>
+                <span>{active.symbol === REAL_YIELD_SYMBOL ? 'FRED · DFII10' : globalIndicator ? tr('globalIndicators.source') : tr('source')}</span>
                 <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">TradingView Lightweight Charts™ · © 2025 TradingView, Inc.</a>
             </footer></div>}
             {active && <div className="stock-analysis-detail-panel" hidden={detailTab !== 'history'} aria-busy={loading}>

@@ -1903,6 +1903,7 @@
         "quarterly": "Trimestriel"
       },
       "treasury": "Taux américain à 10 ans",
+      "realYield": "Taux réel américain à 10 ans",
       "bitcoin": "Bitcoin",
       "globalEquity": "ETF actions mondiales",
       "highYield": "ETF obligataire américain à haut rendement",

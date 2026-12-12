@@ -1901,6 +1901,7 @@
         "quarterly": "每季度"
       },
       "treasury": "美国10年期国债收益率",
+      "realYield": "美国10年期国债实际收益率",
       "bitcoin": "比特币",
       "globalEquity": "全球股票ETF",
       "highYield": "美国高收益债券ETF",

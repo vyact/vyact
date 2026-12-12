@@ -4,6 +4,7 @@ from threading import Lock
 from time import time
 
 from services.stock_analysis.market_indices import BITCOIN_USD_SYMBOL, _safe_fetch_index
+from services.stock_analysis.real_yield import REAL_YIELD_SYMBOL
 from services.stock_analysis.market_sessions import CASH_CALENDAR, active_session, next_regular_open
 
 GLOBAL_INDICATOR_CALENDARS = {
@@ -17,12 +18,13 @@ GLOBAL_INDICATOR_CALENDARS = {
     'HG=F': 'CMEGlobex_GC',
     'GC=F': 'CMEGlobex_GC',
 }
-GLOBAL_INDICATOR_SYMBOLS = tuple(GLOBAL_INDICATOR_CALENDARS)
+YAHOO_GLOBAL_INDICATOR_SYMBOLS = tuple(GLOBAL_INDICATOR_CALENDARS)
+GLOBAL_INDICATOR_SYMBOLS = (*YAHOO_GLOBAL_INDICATOR_SYMBOLS, REAL_YIELD_SYMBOL)
 GLOBAL_INDICATOR_CACHE_SECONDS = 60
 CLOSING_QUOTE_GRACE_SECONDS = 20 * 60
 FAILED_QUOTE_RETRY_SECONDS = 5 * 60
 _cache = {}
-_locks = {symbol: Lock() for symbol in GLOBAL_INDICATOR_SYMBOLS}
+_locks = {symbol: Lock() for symbol in YAHOO_GLOBAL_INDICATOR_SYMBOLS}
 
 
 def _session_refresh(symbol, now):
@@ -57,5 +59,5 @@ def _quote(symbol):
 
 
 def get_global_indicators() -> list[dict]:
-    with ThreadPoolExecutor(max_workers=len(GLOBAL_INDICATOR_SYMBOLS)) as executor:
-        return list(executor.map(_quote, GLOBAL_INDICATOR_SYMBOLS))
+    with ThreadPoolExecutor(max_workers=len(YAHOO_GLOBAL_INDICATOR_SYMBOLS)) as executor:
+        return list(executor.map(_quote, YAHOO_GLOBAL_INDICATOR_SYMBOLS))

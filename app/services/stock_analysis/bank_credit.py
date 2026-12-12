@@ -2,10 +2,8 @@
 import asyncio
 import csv
 from datetime import date, datetime, time as clock_time, timedelta
-from io import BytesIO
-from math import isfinite
 from time import monotonic, time
-from zipfile import BadZipFile, ZipFile, is_zipfile
+from zipfile import BadZipFile
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -14,8 +12,8 @@ from elasticsearch import ApiError, ConflictError
 
 from logger import get_logger
 from services.db import RUNTIME_STATE_INDEX, SETTINGS_INDEX, get_es
+from services.stock_analysis.fred import download_fred_csv, parse_fred_csv
 
-FRED_CSV_URL = 'https://fred.stlouisfed.org/graph/fredgraph.csv'
 SERIES = {'balance': 'TOTCI', 'standards': 'DRTSCILM', 'demand': 'DRSDCILM'}
 SERIES_BY_CODE = {code: key for key, code in SERIES.items()}
 DOCUMENT_ID = 'fred_bank_credit'
@@ -37,31 +35,7 @@ _refresh_at = 0
 
 
 def _parse_download(content: bytes, keys: tuple[str, ...]) -> dict[str, dict[str, float]]:
-    observations: dict[str, dict[str, float]] = {SERIES[key]: {} for key in keys}
-    found_columns = set()
-
-    def read_csv(data: bytes):
-        rows = csv.DictReader(data.decode('utf-8-sig').splitlines())
-        columns = observations.keys() & set(rows.fieldnames or [])
-        found_columns.update(columns)
-        for row in rows:
-            for series in columns:
-                raw = row[series]
-                if raw not in (None, '', '.'):
-                    value = float(raw)
-                    if isfinite(value):
-                        observations[series][date.fromisoformat(row['observation_date']).isoformat()] = value
-
-    if is_zipfile(BytesIO(content)):
-        with ZipFile(BytesIO(content)) as archive:
-            for entry in archive.infolist():
-                if entry.filename.endswith('.csv'):
-                    read_csv(archive.read(entry))
-    else:
-        read_csv(content)
-
-    if found_columns != set(observations):
-        raise ValueError('FRED download is missing bank credit series')
+    observations = parse_fred_csv(content, tuple(SERIES[key] for key in keys))
     return {key: observations[SERIES[key]] for key in keys}
 
 
@@ -115,10 +89,7 @@ async def _download_history(history: dict, keys: tuple[str, ...]) -> dict:
         earliest_latest = min(max(history[key]) for key in keys)
         params['cosd'] = (date.fromisoformat(earliest_latest) - REVISION_LOOKBACK).isoformat()
 
-    async with httpx.AsyncClient(timeout=8, follow_redirects=True) as client:
-        response = await client.get(FRED_CSV_URL, params=params)
-        response.raise_for_status()
-    downloaded = _parse_download(response.content, keys)
+    downloaded = _parse_download(await download_fred_csv(params), keys)
     merged = {key: {**history.get(key, {}), **points} for key, points in downloaded.items()}
     if not all(merged.values()):
         raise ValueError('FRED download is missing bank credit observations')

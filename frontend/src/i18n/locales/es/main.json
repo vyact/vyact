@@ -1902,6 +1902,7 @@
         "quarterly": "Trimestral"
       },
       "treasury": "Rendimiento EE. UU. 10 años",
+      "realYield": "Rendimiento real de EE. UU. a 10 años",
       "bitcoin": "Bitcoin",
       "globalEquity": "ETF de renta variable global",
       "highYield": "ETF de alto rendimiento de EE. UU.",

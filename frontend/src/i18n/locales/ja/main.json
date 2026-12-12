@@ -1901,6 +1901,7 @@
         "quarterly": "四半期"
       },
       "treasury": "米国10年債利回り",
+      "realYield": "米国10年債実質利回り",
       "bitcoin": "ビットコイン",
       "globalEquity": "全世界株式ETF",
       "highYield": "米国ハイイールド債ETF",

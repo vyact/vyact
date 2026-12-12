@@ -3,7 +3,7 @@ import type {IChartApi, ISeriesApi, ISeriesPrimitive, IPrimitivePaneView} from '
 type BandPoint = {time: string; upper: number | null; lower: number | null};
 
 /** Draw between two series in the bottom layer so candles and grid remain legible. */
-export function attachBandFill(chart: IChartApi, series: ISeriesApi<'Candlestick'>, points: BandPoint[], colors: {positive: string; negative: string}) {
+export function attachBandFill(chart: IChartApi, series: ISeriesApi<'Candlestick' | 'Line'>, points: BandPoint[], colors: {positive: string; negative: string}) {
     const view: IPrimitivePaneView = {
         zOrder: () => 'bottom',
         renderer: () => ({

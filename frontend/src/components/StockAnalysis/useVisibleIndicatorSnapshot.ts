@@ -1,10 +1,9 @@
 import {useEffect, useState} from 'react';
-import {stockAnalysis, type BankCreditSnapshot} from '../../services/stockAnalysis';
 
 const REFRESH_MS = 15 * 60 * 1000;
 
-export default function useBankCreditSnapshot(hidden: boolean) {
-    const [snapshot, setSnapshot] = useState<BankCreditSnapshot>();
+export default function useVisibleIndicatorSnapshot<T>(hidden: boolean, load: (signal: AbortSignal) => Promise<T>, onError: (previous: T | undefined) => T | undefined) {
+    const [snapshot, setSnapshot] = useState<T>();
     useEffect(() => {
         if (hidden) return;
         const controller = new AbortController();
@@ -15,10 +14,10 @@ export default function useBankCreditSnapshot(hidden: boolean) {
             if (document.hidden || pending || Date.now() < nextRefresh) return;
             pending = true;
             try {
-                const result = await stockAnalysis.bankCredit(controller.signal);
+                const result = await load(controller.signal);
                 if (!controller.signal.aborted) setSnapshot(result);
             } catch {
-                if (!controller.signal.aborted) setSnapshot(previous => ({data: previous?.data ?? null, stale: true}));
+                if (!controller.signal.aborted) setSnapshot(onError);
             } finally {
                 pending = false;
                 nextRefresh = Date.now() + REFRESH_MS;
@@ -35,7 +34,7 @@ export default function useBankCreditSnapshot(hidden: boolean) {
             window.clearTimeout(timer);
             document.removeEventListener('visibilitychange', refresh);
         };
-    }, [hidden]);
+    }, [hidden, load, onError]);
 
     return snapshot;
 }

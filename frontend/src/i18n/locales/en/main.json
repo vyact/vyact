@@ -1902,6 +1902,7 @@
         "quarterly": "Quarterly"
       },
       "treasury": "US 10Y yield",
+      "realYield": "US 10Y real yield",
       "bitcoin": "Bitcoin",
       "globalEquity": "Global Equity ETF",
       "highYield": "US High Yield ETF",

@@ -6,7 +6,7 @@ import {periodKey, type ChartInterval} from './chartData';
 type Marker = {memo: StockMemo; x: number; y: number};
 
 export default function useStockMemoMarkers(
-    chart: RefObject<IChartApi | null>, candles: RefObject<ISeriesApi<'Candlestick'> | null>,
+    chart: RefObject<IChartApi | null>, candles: RefObject<Pick<ISeriesApi<'Candlestick'>, 'priceToCoordinate'> | null>,
     bars: DailyPrice[], interval: ChartInterval, memos: StockMemo[], chartRevision: unknown,
 ) {
     const [markers, setMarkers] = useState<Marker[]>([]);
