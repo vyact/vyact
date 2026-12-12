@@ -25,6 +25,7 @@
     "test": "Probar código",
     "testHint": "La prueba ejecuta el código en este equipo, incluidas las peticiones que haga.",
     "testOutput": "Salida de la prueba",
+    "testLogDetails": "Registro detallado",
     "truncated": "Se alcanzó el límite de salida.",
     "timedOut": "Tiempo agotado",
     "timezone": "Zona horaria",

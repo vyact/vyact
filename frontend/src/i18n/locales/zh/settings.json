@@ -25,6 +25,7 @@
     "test": "测试代码",
     "testHint": "测试将在此电脑上运行代码，并实际发送代码中的请求。",
     "testOutput": "测试输出",
+    "testLogDetails": "详细日志",
     "truncated": "已达到输出上限。",
     "timedOut": "已超时",
     "timezone": "时区",

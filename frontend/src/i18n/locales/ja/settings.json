@@ -25,6 +25,7 @@
     "test": "コードをテスト",
     "testHint": "テストはこの端末でコードを実行し、コード内のリクエストも送信します。",
     "testOutput": "テスト出力",
+    "testLogDetails": "詳細ログ",
     "truncated": "出力の上限に達しました。",
     "timedOut": "タイムアウト",
     "timezone": "タイムゾーン",

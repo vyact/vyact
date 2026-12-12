@@ -13,6 +13,15 @@ import './ScheduledTasksSection.css';
 
 const DEFAULT_CRON = '0 0 9 * * *';
 const NEW_TASK: ScheduledTaskInput = {name: '', cron: DEFAULT_CRON, timezone: null, enabled: true, python_code: '', requirements: ''};
+type TaskRunStatus = 'running' | 'succeeded' | 'failed' | 'timedOut';
+
+function TaskStatus({status, label}: {status: TaskRunStatus; label: string}) {
+    const Icon = status === 'running' ? LoaderCircle : status === 'succeeded' ? Check : CircleX;
+    return <span className="scheduled-tasks-status" data-status={status} role="status">
+        <Icon className={status === 'running' ? 'scheduled-tasks-run-spinner' : undefined} size={14} aria-hidden="true"/>
+        {label}
+    </span>;
+}
 
 export default function ScheduledTasksSection() {
     const {t, i18n} = useTranslation('settings');
@@ -29,10 +38,11 @@ export default function ScheduledTasksSection() {
     const [formatError, setFormatError] = useState<'formatError' | 'formatSyntaxError' | 'formatUnavailable' | null>(null);
     const [confirmDelete, setConfirmDelete] = useState(false);
     const [manualRun, setManualRun] = useState<{scheduledAt: string} | 'failed' | null>(null);
-    const [testStatus, setTestStatus] = useState<string | null>(null);
+    const [testStatus, setTestStatus] = useState<TaskRunStatus | null>(null);
     const [testOutput, setTestOutput] = useState('');
     const [testTruncated, setTestTruncated] = useState(false);
     const testAbort = useRef<AbortController | null>(null);
+    const editorScroll = useRef<HTMLFormElement | null>(null);
 
     const label = (key: string) => t(`scheduledTasks.${key}`);
     const current = tasks?.find(task => task.id === selected);
@@ -46,10 +56,20 @@ export default function ScheduledTasksSection() {
     const cron = scheduleMode ? draft?.cron : null;
     const timezone = draft?.timezone ?? zones?.local ?? '';
     const scheduleValidated = validation?.cron === cron && validation?.timezone === timezone;
-    const editorLocked = busy || running || formatting || testStatus === 'running';
+    const testRunning = testStatus === 'running';
+    const testResultStatus = testRunning ? null : testStatus;
+    const editorLocked = busy || running || formatting || testRunning;
+    const traceback = testStatus === 'failed' ? testOutput.lastIndexOf('Traceback (most recent call last):') : -1;
+    const testErrorSummary = traceback >= 0 ? testOutput.slice(traceback).match(/^\w[\w.]*: .+$/m)?.[0] : undefined;
     const pythonCode = draft?.python_code ?? '';
     const canSave = Boolean(draft?.name.trim() && draft.python_code.trim()
         && (!scheduleMode || (scheduleValidated && validation?.valid)) && !editorLocked);
+
+    useEffect(() => {
+        if (!testResultStatus && (!manualStatus || manualStatus === 'running')) return;
+        const editor = editorScroll.current;
+        if (editor) editor.scrollTop = editor.scrollHeight;
+    }, [testResultStatus, manualStatus]);
 
     useEffect(() => {
         let cancelled = false;
@@ -153,6 +173,7 @@ export default function ScheduledTasksSection() {
 
     const testCode = async (code: string, requirements: string) => {
         resetTest();
+        setManualRun(null);
         const controller = new AbortController();
         testAbort.current = controller;
         setTestStatus('running');
@@ -228,7 +249,7 @@ export default function ScheduledTasksSection() {
                                     onClick={() => void perform(async () => {
                                         await scheduledTasks.run(task.id);
                                     })}>
-                                    {taskRunning ? <LoaderCircle size={16} aria-hidden="true"/> : <Play size={15} aria-hidden="true"/>}
+                                    {taskRunning ? <LoaderCircle className="scheduled-tasks-run-spinner" size={16} aria-hidden="true"/> : <Play size={15} aria-hidden="true"/>}
                                 </button>
                             </div>
                         </div>;
@@ -238,7 +259,7 @@ export default function ScheduledTasksSection() {
                     {tasks ? <p>{label('empty')}</p> : !error && <p role="status">{t('common:loading')}</p>}
                 </div>
             )}
-            {draft && <form id={formId} className="scheduled-tasks-editor-scroll" onSubmit={event => {
+            {draft && <form ref={editorScroll} id={formId} className="scheduled-tasks-editor-scroll" onSubmit={event => {
                 event.preventDefault();
                 if (!canSave) return;
                 void perform(async () => {
@@ -318,14 +339,18 @@ export default function ScheduledTasksSection() {
                             change('python_code', code);
                         }}/>
                     {formatError && <small role="alert">{label(formatError)}</small>}
-                    <small>{label('testHint')}</small>
-                    <div className="scheduled-tasks-actions">
+                    <small className="scheduled-tasks-test-hint">{label('testHint')}</small>
+                    <div className="scheduled-tasks-actions scheduled-tasks-run-actions">
                         <button className="settings-save-btn scheduled-tasks-action scheduled-tasks-action--info"
                             type="button" disabled={!draft.python_code.trim()} onClick={() => void testCode(draft.python_code, draft.requirements)}>
-                            <FlaskConical size={15} aria-hidden="true"/>{label('test')}
+                            {testRunning
+                                ? <LoaderCircle className="scheduled-tasks-run-spinner" size={15} aria-hidden="true"/>
+                                : <FlaskConical size={15} aria-hidden="true"/>}
+                            {label(testRunning ? 'running' : 'test')}
                         </button>
                         {selected && <button className="settings-save-btn scheduled-tasks-action scheduled-tasks-action--success"
                             type="button" onClick={() => void perform(async () => {
+                                resetTest();
                                 setManualRun(null);
                                 try {
                                     const result = await scheduledTasks.run(selected);
@@ -336,20 +361,20 @@ export default function ScheduledTasksSection() {
                             })}>
                             <Play size={15} aria-hidden="true"/>{label('run')}
                         </button>}
-                        {manualStatus && <span className="scheduled-tasks-output-status scheduled-tasks-manual-status"
-                            data-status={manualStatus} role="status">
-                            {manualStatus === 'succeeded' && <Check size={14} aria-hidden="true"/>}
-                            {manualStatus === 'failed' && <CircleX size={14} aria-hidden="true"/>}
-                            {label(manualStatus)}
-                        </span>}
+                        {manualStatus && <TaskStatus status={manualStatus} label={label(manualStatus)}/>}
                     </div>
-                    {testStatus && <section className="scheduled-tasks-output">
+                    {testResultStatus && <section className="scheduled-tasks-output">
                         <div className="scheduled-tasks-toolbar scheduled-tasks-output-header">
                             <h4>{label('testOutput')}</h4>
-                            <span className="scheduled-tasks-output-status" data-status={testStatus}
-                                role="status">{label(testStatus)}</span>
+                            <TaskStatus status={testResultStatus} label={label(testResultStatus)}/>
                         </div>
-                        {testOutput && <pre>{testOutput}</pre>}
+                        {testErrorSummary ? <>
+                            <p className="scheduled-tasks-output-error">{testErrorSummary}</p>
+                            <details className="scheduled-tasks-output-details">
+                                <summary><ChevronDown size={14} aria-hidden="true"/>{label('testLogDetails')}</summary>
+                                <pre>{testOutput}</pre>
+                            </details>
+                        </> : testOutput && <pre>{testOutput}</pre>}
                         {testTruncated && <small>{label('truncated')}</small>}
                     </section>}
                 </fieldset>

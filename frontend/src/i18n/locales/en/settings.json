@@ -25,6 +25,7 @@
     "test": "Test code",
     "testHint": "The test runs the code on this computer, including any requests it makes.",
     "testOutput": "Test output",
+    "testLogDetails": "Detailed log",
     "truncated": "Output limit reached.",
     "timedOut": "Timed out",
     "timezone": "Time zone",

@@ -25,6 +25,7 @@
     "test": "Chạy thử mã",
     "testHint": "Thao tác này chạy mã trên máy tính này và gửi các yêu cầu có trong mã.",
     "testOutput": "Kết quả chạy thử",
+    "testLogDetails": "Nhật ký chi tiết",
     "truncated": "Đã đạt giới hạn đầu ra.",
     "timedOut": "Hết thời gian",
     "timezone": "Múi giờ",

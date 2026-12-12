@@ -25,6 +25,7 @@
     "test": "Tester le code",
     "testHint": "Le test exécute le code sur cet ordinateur et envoie les requêtes qu’il contient.",
     "testOutput": "Sortie du test",
+    "testLogDetails": "Journal détaillé",
     "truncated": "Limite de sortie atteinte.",
     "timedOut": "Délai dépassé",
     "timezone": "Fuseau horaire",
