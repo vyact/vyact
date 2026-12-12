@@ -27,7 +27,7 @@ type Candidate = StockSymbol & {bankCredit?: BankCreditSeries};
 type Comparison = Candidate & {rows: DailyPrice[]; shift: number};
 const isSurvey = (item: Candidate) => item.bankCredit !== undefined && item.bankCredit !== 'balance';
 
-export default function StockComparison({chart, bars, interval, revision, directory, hoveredDay, children, actionTarget, quoteTarget, market, colorMarket = market, onLayoutChange, quoteMode, refreshSeconds, autoRefreshEnabled = false, manualRefreshVersion = 0, snapshotComparisons, returnMode = false, onReturnModeChange, mainName, mainSymbol, bankCreditHistory}: {
+export default function StockComparison({chart, bars, interval, revision, directory, hoveredDay, children, actionTarget, quoteTarget, market, directoryMarket = market, colorMarket = market, onLayoutChange, quoteMode, refreshSeconds, autoRefreshEnabled = false, manualRefreshVersion = 0, snapshotComparisons, returnMode = false, onReturnModeChange, mainName, mainSymbol, bankCreditHistory}: {
     mainName: string;
     mainSymbol: string;
     bankCreditHistory?: BankCreditHistory;
@@ -49,6 +49,7 @@ export default function StockComparison({chart, bars, interval, revision, direct
     interval: ComparisonInterval;
     revision: unknown;
     directory: StockSymbol[];
+    directoryMarket?: StockMarket;
     hoveredDay?: string;
 }) {
     const {t, i18n} = useTranslation(['main', 'common']);
@@ -61,7 +62,7 @@ export default function StockComparison({chart, bars, interval, revision, direct
     const language = i18n.resolvedLanguage ?? i18n.language;
     const selectedMarket = searchMarket === 'global' ? undefined : searchMarket;
     const {rows: searchDirectory, error: directoryError, reload: retryDirectory} = useStockDirectory(
-        selectedMarket ?? market, language, open && selectedMarket !== undefined, market, directory,
+        selectedMarket ?? market, language, open && selectedMarket !== undefined, directoryMarket, directory,
     );
     const directoryPending = selectedMarket !== undefined && !searchDirectory && !directoryError;
     const creditHistory = useRef<BankCreditHistory | undefined>(undefined);

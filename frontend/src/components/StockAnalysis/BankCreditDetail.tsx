@@ -3,8 +3,7 @@ import type {ChartSnapshot} from './chartSnapshot';
 import {ArrowLeft} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import {type BankCreditHistory, type BankCreditSeries, type StockMarket, type StockSymbol} from '../../services/stockAnalysis';
-import {Tooltip} from '../common/Tooltip/Tooltip';
-import '../common/HelpIcon.css';
+import StockIndicatorHelp from './StockIndicatorHelp';
 import ModalTabs from '../common/ModalTabs/ModalTabs';
 import BankCreditChart from './BankCreditChart';
 import StockLoadingIndicator from './StockLoadingIndicator';
@@ -27,15 +26,7 @@ export default function BankCreditDetail({market, series, history, captureChart,
                     aria-keyshortcuts="Meta+ArrowLeft Control+ArrowLeft" onClick={onBack}><ArrowLeft size={16} aria-hidden="true"/></button>
                 <p className="stock-symbol-label">{code}</p>
                 <h1>{title}</h1>
-                <Tooltip multiline size="medium" placement="below" content={<span className="rich-tooltip-content">
-                    <strong className="rich-tooltip-title">{title}</strong>
-                    <span className="rich-tooltip-description">{tr(`help.${series}.description`)}</span>
-                    <span className="rich-tooltip-description"><strong>↑</strong> {tr(`help.${series}.up`)}</span>
-                    <span className="rich-tooltip-description"><strong>↓</strong> {tr(`help.${series}.down`)}</span>
-                    <span className="rich-tooltip-callout">{tr(`help.${series}.note`)}</span>
-                </span>}>
-                    <button type="button" className="help-icon-button" aria-label={t('stockAnalysis.indicatorHelp.label', {name: title})}>?</button>
-                </Tooltip>
+                <StockIndicatorHelp title={title} translationKey={`stockAnalysis.globalIndicators.bankCredit.help.${series}`}/>
             </div>
             <div className="stock-analysis-header-actions">
                 <div className="stock-analysis-comparison-action" ref={setComparisonTarget}/>
