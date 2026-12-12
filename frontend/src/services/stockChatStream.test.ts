@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {readStockChatStream, type StockChatEvent} from './stockChatStream';
+import {readStockChatStream, StockChatStreamError, type StockChatEvent} from './stockChatStream';
 
 function response(chunks: string[]): Response {
     const encoder = new TextEncoder();
@@ -33,5 +33,13 @@ describe('stock chat stream', () => {
     it('rejects interrupted streams and explicit failures', async () => {
         await expect(readStockChatStream(response(['{"type":"token","text":"partial"}\n']), () => {})).rejects.toThrow('incomplete_stream');
         await expect(readStockChatStream(response(['{"type":"error"}\n']), () => {})).rejects.toThrow('chat_stream_failed');
+    });
+    it('preserves the localized server error for the assistant message', async () => {
+        const message = 'Error: 모델 실행에 실패했습니다.\nProvider response follows.';
+        const stream = response([
+            JSON.stringify({type: 'error', code: 'unrecognized_provider_error', message}) + '\n',
+            '{"type":"done"}\n',
+        ]);
+        await expect(readStockChatStream(stream, () => {})).rejects.toThrow(new StockChatStreamError(message));
     });
 });

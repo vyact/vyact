@@ -21,7 +21,7 @@ import AttachmentImageViewer from '../common/AttachmentImageViewer';
 import {useAttachments} from '../ChatInput/useAttachments';
 import Message from '../Message/Message';
 import type {Message as ChatMessage, ToolActivity, MessageAttachment} from '../../types';
-import {readStockChatStream} from '../../services/stockChatStream';
+import {readStockChatStream, StockChatStreamError} from '../../services/stockChatStream';
 import {getToolActivityLabel, getToolActivityDetail, isToolActivityResultFailed} from '../../utils/toolActivity';
 import type {DailyPrice, StockMarket, StockSymbol} from '../../services/stockAnalysis';
 import {assertOk} from '../../utils/apiError';
@@ -205,7 +205,7 @@ export default function StockDiscussionSidebar({stock, priceRows = [], observati
                     groups: groups?.map(group => ({name: group.name, total_stocks: group.totalStocks, selection_limit: group.selectionLimit, stocks: group.symbols.map(symbol => ({symbol, name: directory.find(item => item.symbol === symbol)?.name ?? symbol}))})),
                     reference_stocks: referenceStocks.map(item => ({symbol: item.symbol, name: item.name})),
                     reasoning: getReasoningRequestValue(), context_days: contextRange ? MAX_CONTEXT_DAYS : preferences.days, context_start: contextRange?.start, context_end: contextRange?.end, include_financials: supportsFinancials && preferences.includeFinancials, selected_mcp_ids: selectedServers.map(server => server.id),
-                    language: i18n.resolvedLanguage ?? i18n.language, question: text, messages: messages.slice(-HISTORY_LIMIT).map(({role, content, attachments}) => ({role, content, attachments})).filter(message => message.content.trim())}),
+                    language: i18n.resolvedLanguage ?? i18n.language, question: text, messages: messages.filter(message => !message.isError).slice(-HISTORY_LIMIT).map(({role, content, attachments}) => ({role, content, attachments})).filter(message => message.content.trim())}),
             });
             await assertOk(response);
             await readStockChatStream(response, event => {
@@ -245,8 +245,13 @@ export default function StockDiscussionSidebar({stock, priceRows = [], observati
                 }
             });
             updateAssistant(message => ({...message, timestamp: new Date().toISOString()}));
-        } catch {
-            if (!request.signal.aborted) setError(true);
+        } catch (error) {
+            updateAssistant(message => ({
+                ...message,
+                content: error instanceof StockChatStreamError ? error.message : tr('error'),
+                isError: true,
+                timestamp: new Date().toISOString(),
+            }));
         } finally {
             if (controller.current === request) controller.current = null;
             if (!request.signal.aborted) {setBusy(false); setPreparation(null);}
@@ -333,7 +338,7 @@ export default function StockDiscussionSidebar({stock, priceRows = [], observati
                     </div>}
                     {messages.map((message, index) => preparation && busy && index === messages.length - 1 && message.role === 'assistant'
                         ? <StockChatPreparation key={message.id ?? index} {...preparation}/> : <div key={message.id ?? index} className={`stock-discussion-message-row ${message.role}`}>
-                        <Message disableActionTooltips role={message.role} content={message.content} timestamp={message.timestamp ?? ''}
+                        <Message disableActionTooltips isError={message.isError} errorMessage={message.isError ? message.content : undefined} role={message.role} content={message.content} timestamp={message.timestamp ?? ''}
                             isStreaming={busy && index === messages.length - 1 && message.role === 'assistant'}
                             attachments={message.attachments} model={message.model} stats={message.stats} activityLog={message.activityLog} toolStatus={message.toolStatus}
                             userFooterAction={message.role === 'user' && message.content.trim() && <button type="button" className="stock-discussion-save-question"

@@ -1,5 +1,7 @@
 import type {MessageStats} from '../types';
 
+export class StockChatStreamError extends Error {}
+
 export interface StockChatEvent extends MessageStats {
     completed?: number;
     total?: number;
@@ -7,6 +9,7 @@ export interface StockChatEvent extends MessageStats {
     model?: string;
     type: string;
     text?: string;
+    message?: string;
     phase?: string;
     name?: string;
     id?: string;
@@ -23,7 +26,11 @@ export async function readStockChatStream(response: Response, onEvent: (event: S
     const consume = (line: string) => {
         if (!line.trim()) return;
         const event: StockChatEvent = JSON.parse(line);
-        if (event.type === 'error') throw new Error('chat_stream_failed');
+        if (event.type === 'error') {
+            const message = event.message;
+            if (typeof message === 'string' && message.trim()) throw new StockChatStreamError(message);
+            throw new Error('chat_stream_failed');
+        }
         if (event.type === 'done') done = true;
         else onEvent(event);
     };

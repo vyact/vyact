@@ -862,11 +862,12 @@
 .message-export-edit:hover { background: rgba(99, 102, 241, .18); }
 .message-export-download { gap: 6px; padding: 7px 14px; border: 0; background: var(--action-download); color: var(--on-accent); font-size: 13px; font-weight: 600; transition: opacity .15s; }
 .message-export-download:hover { background: var(--action-download-filled-hover); }
-.message-error-card { display:grid; grid-template-columns:auto minmax(0, 1fr) auto; align-items:center; gap:12px; width:min(620px, calc(100vw - 72px)); padding:13px 14px; border:1px solid color-mix(in srgb, var(--danger) 32%, var(--border)); border-radius:12px; background:color-mix(in srgb, var(--danger) 7%, var(--surface)); box-shadow:inset 0 1px 0 rgba(255,255,255,.025); }
+.msg.bot .msg-bubble--error { box-sizing:border-box; width:100%; }
+.message-error-card { display:grid; grid-template-columns:auto minmax(0, 1fr) auto; align-items:center; gap:12px; box-sizing:border-box; width:min(620px, 100%); padding:13px 14px; border:1px solid color-mix(in srgb, var(--danger) 32%, var(--border)); border-radius:12px; background:color-mix(in srgb, var(--danger) 7%, var(--surface)); box-shadow:inset 0 1px 0 rgba(255,255,255,.025); }
 .message-error-icon { display:grid; place-items:center; width:34px; height:34px; border-radius:10px; background:color-mix(in srgb, var(--danger) 13%, transparent); color:var(--danger); }
 .message-error-copy { display:flex; flex-direction:column; gap:2px; min-width:0; line-height:1.4; }
 .message-error-copy strong { color:var(--text); font-size:13px; font-weight:600; }
-.message-error-copy span { color:var(--text-secondary); font-size:12px; white-space:normal; }
+.message-error-copy span { color:var(--text-secondary); font-size:12px; white-space:pre-wrap; overflow-wrap:anywhere; }
 .message-error-actions { display:flex; align-items:center; justify-content:flex-end; gap:6px; flex-wrap:wrap; }
 .message-error-settings, .message-retry { display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto; min-height:30px; border-radius:8px; cursor:pointer; font-size:12px; font-weight:600; white-space:nowrap; transition:border-color .15s ease, background .15s ease, color .15s ease; }
 .message-error-settings { width:30px; padding:0; border:1px solid var(--border); background:var(--surface2); color:var(--text-secondary); }

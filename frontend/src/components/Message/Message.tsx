@@ -76,7 +76,7 @@ const StreamingTextGroup: React.FC<{
 
 const Message: React.FC<MessageProps> = ({
                                              messageId, role, content, timestamp, sources, model, attachments, userFooterAction, disableActionTooltips = false,
-                                             isError, errorTitle, errorCode, onRetry, onOpenModelSettings, retryDisabled = false, isGeneratedImage, articleSources,
+                                             isError, errorTitle, errorMessage, errorCode, onRetry, onOpenModelSettings, retryDisabled = false, isGeneratedImage, articleSources,
                                              pdfFile, pdfParams, onPdfEdit, injectedContext, onShowInjectedContext, onOpenMemo, onOpenQuickMemo,
                                              isStreaming = false, pendingToolApproval, requestStartedAt, toolStatus, activityLog, memoryUpdates, progressMessages, stats,
                                              truncated,
@@ -339,7 +339,7 @@ const Message: React.FC<MessageProps> = ({
                     )}
                 </div>
             )}
-            <div className={`msg-bubble${isUserBubbleEmpty ? ' msg-bubble--empty' : ''}`}>
+            <div className={`msg-bubble${isUserBubbleEmpty ? ' msg-bubble--empty' : isError ? ' msg-bubble--error' : ''}`}>
                 {role === 'user' ? (
                     <>
                         {userMessageParts.map((part, index) => part.type === 'code'
@@ -356,9 +356,9 @@ const Message: React.FC<MessageProps> = ({
                         <div className="message-error-copy">
                             {errorCode !== 'context_length_exceeded' &&
                                 <strong>{errorTitle || t('message.requestFailed')}</strong>}
-                            <span>{errorCode === 'context_length_exceeded'
+                            <span>{errorMessage ?? (errorCode === 'context_length_exceeded'
                                 ? t('backendErrors.context_length_exceeded')
-                                : errorDetail || t('message.unknownError')}</span>
+                                : errorDetail || t('message.unknownError'))}</span>
                         </div>
                         {(onOpenModelSettings || onRetry) && <div className="message-error-actions">
                             {errorCode === 'context_length_exceeded' && onOpenModelSettings &&
