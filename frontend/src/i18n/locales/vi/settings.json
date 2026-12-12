@@ -12,6 +12,7 @@
     "history": "Lịch sử chạy",
     "scheduledAt": "Theo lịch",
     "startedAt": "Bắt đầu",
+    "finishedAt": "Kết thúc",
     "running": "Đang chạy",
     "succeeded": "Thành công",
     "failed": "Thất bại",

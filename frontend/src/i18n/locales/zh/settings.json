@@ -12,6 +12,7 @@
     "history": "执行记录",
     "scheduledAt": "计划时间",
     "startedAt": "开始时间",
+    "finishedAt": "结束时间",
     "running": "执行中",
     "succeeded": "成功",
     "failed": "失败",

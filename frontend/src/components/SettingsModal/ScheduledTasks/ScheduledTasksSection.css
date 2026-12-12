@@ -65,7 +65,7 @@
     color: var(--accent);
 }
 
-.scheduled-tasks-list-row,
+.scheduled-tasks-card,
 .scheduled-tasks form label > input:not([type="checkbox"]),
 .scheduled-tasks form .scheduled-tasks-requirements {
     box-sizing: border-box;
@@ -78,15 +78,80 @@
     font: inherit;
 }
 
-.scheduled-tasks-list-row {
-    padding: 0 14px 0 0;
+.scheduled-tasks-card {
+    min-width: 0;
+    padding: 0;
     border-radius: 12px;
     transition: background-color 150ms, border-color 150ms;
 }
 
-.scheduled-tasks-list-row:is(:hover, :focus-within) {
+.scheduled-tasks-card:has(.scheduled-tasks-list-row:hover, :focus-visible) {
     border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
     background: color-mix(in srgb, var(--accent) 4%, var(--modal-inset));
+}
+
+.scheduled-tasks-list-row {
+    padding-inline-end: 14px;
+}
+
+.scheduled-tasks-history {
+    border-top: 1px solid var(--border);
+}
+
+.scheduled-tasks-history > summary {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 12px;
+    list-style: none;
+    color: var(--text-secondary);
+    font-size: 12px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.scheduled-tasks-history > summary:hover {
+    color: var(--text);
+}
+
+.scheduled-tasks-history > summary svg:last-child {
+    margin-inline-start: auto;
+}
+
+.scheduled-tasks-history:not([open]) > summary svg:last-child {
+    transform: rotate(-90deg);
+}
+
+.scheduled-tasks-history-list {
+    max-height: min(18rem, 40vh);
+    overflow: auto;
+    scrollbar-width: thin;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.scheduled-tasks-history-list > li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 14px;
+    padding: 8px 12px;
+    border-top: 1px solid var(--border);
+}
+
+.scheduled-tasks-history-times {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+.scheduled-tasks-history-times time {
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
 }
 
 .scheduled-tasks-list-row > button {
@@ -113,6 +178,11 @@
     display: flex;
     align-items: center;
     gap: 10px;
+}
+
+.scheduled-tasks-list-actions[data-saving-enabled] input:disabled + .settings-switch-slider {
+    opacity: 1;
+    cursor: progress;
 }
 
 .scheduled-tasks-list-actions .scheduled-tasks-list-run {
@@ -253,6 +323,10 @@
 
 .scheduled-tasks-status[data-status="succeeded"] {
     --task-status-tone: var(--success);
+}
+
+.scheduled-tasks-status[data-status="interrupted"] {
+    --task-status-tone: var(--muted);
 }
 
 .scheduled-tasks-status:is([data-status="failed"], [data-status="timedOut"]) {

@@ -13,6 +13,7 @@ export interface ScheduledRun {
     id: string;
     scheduled_at: string;
     started_at: string;
+    finished_at?: string;
     status: 'running' | 'succeeded' | 'failed' | 'interrupted';
 }
 
@@ -68,7 +69,7 @@ export const scheduledTasks = {
     save: (id: string | null, input: ScheduledTaskInput) =>
         id ? request<{id: string}>(`/${encodeURIComponent(id)}`, 'PUT', input) : request<{id: string}>('', 'POST', input),
     setEnabled: (id: string, enabled: boolean) =>
-        request(`/${encodeURIComponent(id)}/enabled`, 'PATCH', {enabled}),
+        request<{id: string; enabled: boolean}>(`/${encodeURIComponent(id)}/enabled`, 'PATCH', {enabled}),
     run: (id: string) => request<{id: string; scheduled_at: string}>(`/${encodeURIComponent(id)}/run`, 'POST'),
     remove: (id: string) => request(`/${encodeURIComponent(id)}`, 'DELETE'),
     format: (pythonCode: string) => request<{python_code: string}>('/format', 'POST', {python_code: pythonCode}),

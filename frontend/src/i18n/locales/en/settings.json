@@ -12,6 +12,7 @@
     "history": "Run history",
     "scheduledAt": "Scheduled",
     "startedAt": "Started",
+    "finishedAt": "Finished",
     "running": "Running",
     "succeeded": "Succeeded",
     "failed": "Failed",

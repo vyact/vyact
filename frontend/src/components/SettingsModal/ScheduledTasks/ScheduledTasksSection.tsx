@@ -1,8 +1,8 @@
 import {useEffect, useId, useRef, useState} from 'react';
-import {ArrowLeft, CalendarClock, Check, ChevronDown, CircleX, Clock3, FlaskConical, LoaderCircle, AlignLeft, Package, Play, Plus, Trash2} from 'lucide-react';
+import {ArrowLeft, CalendarClock, Check, ChevronDown, CircleMinus, CircleX, Clock3, FlaskConical, History, LoaderCircle, AlignLeft, Package, Play, Plus, Trash2} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import {scheduledTasks} from '../../../services/scheduledTasks';
-import type {ScheduledTask, ScheduledTaskInput} from '../../../services/scheduledTasks';
+import type {ScheduledRun, ScheduledTask, ScheduledTaskInput} from '../../../services/scheduledTasks';
 import CustomSelect from '../../CustomSelect/CustomSelect';
 import ConfirmModal from '../../common/ConfirmModal/ConfirmModal';
 import ToggleSwitch from '../../common/ToggleSwitch/ToggleSwitch';
@@ -13,11 +13,11 @@ import './ScheduledTasksSection.css';
 
 const DEFAULT_CRON = '0 0 9 * * *';
 const NEW_TASK: ScheduledTaskInput = {name: '', cron: DEFAULT_CRON, timezone: null, enabled: true, python_code: '', requirements: ''};
-type TaskRunStatus = 'running' | 'succeeded' | 'failed' | 'timedOut';
+type TaskRunStatus = ScheduledRun['status'] | 'timedOut';
 
-function TaskStatus({status, label}: {status: TaskRunStatus; label: string}) {
-    const Icon = status === 'running' ? LoaderCircle : status === 'succeeded' ? Check : CircleX;
-    return <span className="scheduled-tasks-status" data-status={status} role="status">
+function TaskStatus({status, label, live = true}: {status: TaskRunStatus; label: string; live?: boolean}) {
+    const Icon = status === 'running' ? LoaderCircle : status === 'succeeded' ? Check : status === 'interrupted' ? CircleMinus : CircleX;
+    return <span className="scheduled-tasks-status" data-status={status} role={live ? 'status' : undefined}>
         <Icon className={status === 'running' ? 'scheduled-tasks-run-spinner' : undefined} size={14} aria-hidden="true"/>
         {label}
     </span>;
@@ -27,6 +27,8 @@ export default function ScheduledTasksSection() {
     const {t, i18n} = useTranslation('settings');
     const formId = useId();
     const [tasks, setTasks] = useState<ScheduledTask[] | null>(null);
+    const [pendingEnabled, setPendingEnabled] = useState<Partial<Record<string, boolean>>>({});
+    const enabledRevision = useRef(0);
     const [selected, setSelected] = useState<string | null>(null);
     const [scheduleMode, setScheduleMode] = useState(true);
     const [draft, setDraft] = useState<ScheduledTaskInput | null>(null);
@@ -49,9 +51,7 @@ export default function ScheduledTasksSection() {
     const completedRun = manualRun && manualRun !== 'failed'
         ? current?.history.find(run => run.scheduled_at === manualRun.scheduledAt)
         : undefined;
-    const manualStatus = manualRun === 'failed' ? 'failed' : completedRun
-        ? completedRun.status === 'succeeded' ? 'succeeded' : 'failed'
-        : manualRun ? 'running' : null;
+    const manualStatus = manualRun === 'failed' ? 'failed' : completedRun?.status ?? (manualRun ? 'running' : null);
     const running = Boolean(current?.active || current?.manual || manualStatus === 'running');
     const cron = scheduleMode ? draft?.cron : null;
     const timezone = draft?.timezone ?? zones?.local ?? '';
@@ -74,8 +74,9 @@ export default function ScheduledTasksSection() {
     useEffect(() => {
         let cancelled = false;
         const refresh = () => {
+            const revision = enabledRevision.current;
             void scheduledTasks.list().then(items => {
-                if (!cancelled) setTasks(items);
+                if (!cancelled && revision === enabledRevision.current) setTasks(items);
             }).catch(() => {
                 if (!cancelled) setError(true);
             });
@@ -144,11 +145,31 @@ export default function ScheduledTasksSection() {
         setError(false);
         try {
             await action();
-            setTasks(await scheduledTasks.list());
+            const revision = enabledRevision.current;
+            const items = await scheduledTasks.list();
+            if (revision === enabledRevision.current) setTasks(items);
         } catch {
             setError(true);
         } finally {
             setBusy(false);
+        }
+    };
+
+    const toggleEnabled = async (id: string, enabled: boolean) => {
+        setPendingEnabled(previous => ({...previous, [id]: enabled}));
+        setError(false);
+        try {
+            const updated = await scheduledTasks.setEnabled(id, enabled);
+            enabledRevision.current += 1;
+            setTasks(items => items?.map(task => task.id === id ? {...task, enabled: updated.enabled} : task) ?? null);
+        } catch {
+            setError(true);
+        } finally {
+            setPendingEnabled(previous => {
+                const next = {...previous};
+                delete next[id];
+                return next;
+            });
         }
     };
 
@@ -222,37 +243,53 @@ export default function ScheduledTasksSection() {
                     {tasks.map(task => {
                         const lastRun = task.active ?? task.history[0];
                         const taskRunning = Boolean(task.active || task.manual);
-                        return <div className="scheduled-tasks-list-row" key={task.id}>
-                            <button type="button" disabled={busy} onClick={() => select(task)}>
-                                <span className="scheduled-tasks-list-details">
-                                    <strong>{task.name}</strong>
-                                    <span className="scheduled-tasks-list-meta">
-                                        <code>{task.cron ?? label('manualMode')}</code>
-                                        <small>
-                                            <Clock3 size={13} aria-hidden="true"/>
-                                            {lastRun ? <span>{label('lastRun')} <time dateTime={lastRun.started_at}>
-                                                {date(lastRun.started_at, task.timezone ?? zones?.local ?? '')}
-                                            </time></span> : label('neverRun')}
-                                        </small>
+                        const savingEnabled = pendingEnabled[task.id] !== undefined;
+                        const taskTimezone = task.timezone ?? zones?.local ?? '';
+                        return <article className="scheduled-tasks-card" key={task.id}>
+                            <div className="scheduled-tasks-list-row">
+                                <button type="button" disabled={busy || savingEnabled} onClick={() => select(task)}>
+                                    <span className="scheduled-tasks-list-details">
+                                        <strong>{task.name}</strong>
+                                        <span className="scheduled-tasks-list-meta">
+                                            <code>{task.cron ?? label('manualMode')}</code>
+                                            <small>
+                                                <Clock3 size={13} aria-hidden="true"/>
+                                                {lastRun ? <span>{label('lastRun')} <time dateTime={lastRun.started_at}>
+                                                    {date(lastRun.started_at, taskTimezone)}
+                                                </time></span> : label('neverRun')}
+                                            </small>
+                                            {lastRun && <TaskStatus status={lastRun.status} label={label(lastRun.status)}/>}
+                                        </span>
                                     </span>
-                                </span>
-                            </button>
-                            <div className="scheduled-tasks-list-actions">
-                                {task.cron !== null && <ToggleSwitch checked={task.enabled} disabled={busy || taskRunning}
-                                    label={t('scheduledTasks.toggleTask', {name: task.name})}
-                                    onChange={enabled => void perform(async () => {
-                                        await scheduledTasks.setEnabled(task.id, enabled);
-                                    })}/>}
-                                <button className="settings-icon-button scheduled-tasks-list-run" type="button"
-                                    aria-label={`${label(taskRunning ? 'running' : 'run')} · ${task.name}`}
-                                    title={label(taskRunning ? 'running' : 'run')} disabled={busy || taskRunning}
-                                    onClick={() => void perform(async () => {
-                                        await scheduledTasks.run(task.id);
-                                    })}>
-                                    {taskRunning ? <LoaderCircle className="scheduled-tasks-run-spinner" size={16} aria-hidden="true"/> : <Play size={15} aria-hidden="true"/>}
                                 </button>
+                                <div className="scheduled-tasks-list-actions" data-saving-enabled={savingEnabled || undefined}>
+                                    {task.cron !== null && <ToggleSwitch checked={pendingEnabled[task.id] ?? task.enabled} disabled={busy || taskRunning || savingEnabled}
+                                        label={t('scheduledTasks.toggleTask', {name: task.name})}
+                                        onChange={enabled => void toggleEnabled(task.id, enabled)}/>}
+                                    <button className="settings-icon-button scheduled-tasks-list-run" type="button"
+                                        aria-label={`${label(taskRunning ? 'running' : 'run')} · ${task.name}`}
+                                        title={label(taskRunning ? 'running' : 'run')} disabled={busy || taskRunning || savingEnabled}
+                                        onClick={() => void perform(async () => {
+                                            await scheduledTasks.run(task.id);
+                                        })}>
+                                        {taskRunning ? <LoaderCircle className="scheduled-tasks-run-spinner" size={16} aria-hidden="true"/> : <Play size={15} aria-hidden="true"/>}
+                                    </button>
+                                </div>
                             </div>
-                        </div>;
+                            {task.history.length > 0 && <details className="scheduled-tasks-history">
+                                <summary>
+                                    <History size={14} aria-hidden="true"/>{label('history')}
+                                    <ChevronDown size={14} aria-hidden="true"/>
+                                </summary>
+                                <ol className="scheduled-tasks-history-list">{task.history.map(run => <li key={run.id}>
+                                    <TaskStatus status={run.status} label={label(run.status)} live={false}/>
+                                    <div className="scheduled-tasks-history-times">
+                                        <span>{label('startedAt')} <time dateTime={run.started_at}>{date(run.started_at, taskTimezone)}</time></span>
+                                        {run.finished_at && <span>{label('finishedAt')} <time dateTime={run.finished_at}>{date(run.finished_at, taskTimezone)}</time></span>}
+                                    </div>
+                                </li>)}</ol>
+                            </details>}
+                        </article>;
                     })}
                 </div> : <div className="scheduled-tasks-empty">
                     {tasks && <span className="scheduled-tasks-empty-icon"><CalendarClock size={27} strokeWidth={1.6} aria-hidden="true"/></span>}

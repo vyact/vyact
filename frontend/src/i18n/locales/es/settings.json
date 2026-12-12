@@ -12,6 +12,7 @@
     "history": "Historial de ejecuciones",
     "scheduledAt": "Programada",
     "startedAt": "Iniciada",
+    "finishedAt": "Finalizó",
     "running": "En ejecución",
     "succeeded": "Completada",
     "failed": "Fallida",

@@ -12,6 +12,7 @@
     "history": "실행 기록",
     "scheduledAt": "예정 시각",
     "startedAt": "시작 시각",
+    "finishedAt": "종료 시각",
     "running": "실행 중",
     "succeeded": "성공",
     "failed": "실패",

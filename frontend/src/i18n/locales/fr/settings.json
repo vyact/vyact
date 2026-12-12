@@ -12,6 +12,7 @@
     "history": "Historique des exécutions",
     "scheduledAt": "Planifiée",
     "startedAt": "Démarrée",
+    "finishedAt": "Fin",
     "running": "En cours",
     "succeeded": "Réussie",
     "failed": "Échouée",

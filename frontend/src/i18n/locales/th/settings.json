@@ -12,6 +12,7 @@
     "history": "ประวัติการรัน",
     "scheduledAt": "เวลาที่กำหนด",
     "startedAt": "เวลาเริ่ม",
+    "finishedAt": "เวลาสิ้นสุด",
     "running": "กำลังรัน",
     "succeeded": "สำเร็จ",
     "failed": "ล้มเหลว",

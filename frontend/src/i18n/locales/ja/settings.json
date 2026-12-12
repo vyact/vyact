@@ -12,6 +12,7 @@
     "history": "実行履歴",
     "scheduledAt": "予定時刻",
     "startedAt": "開始時刻",
+    "finishedAt": "終了時刻",
     "running": "実行中",
     "succeeded": "成功",
     "failed": "失敗",
