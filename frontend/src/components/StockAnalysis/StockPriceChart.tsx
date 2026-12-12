@@ -280,7 +280,7 @@ export default function StockPriceChart({symbol, name, rows, market, colorMarket
             crosshairPosition.current = day && price !== null ? {day, price} : null;
             setHoveredDay(inside ? chartDay(time) : undefined);
             setHoverPoint(inside ? {
-                x: point.x,
+                x: (instance.timeScale().timeToCoordinate(time) ?? point.x) + instance.priceScale('left').width(),
                 y: point.y,
                 chartWidth: node.clientWidth,
                 chartHeight: node.clientHeight,

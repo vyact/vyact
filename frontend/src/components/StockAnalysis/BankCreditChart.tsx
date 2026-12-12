@@ -91,8 +91,12 @@ export default function BankCreditChart({label, market, symbol, name, captureCha
         if (survey) line.createPriceLine({price: 0, color: color('--text-muted'), lineWidth: 1, axisLabelVisible: false});
         const onCrosshairMove = ({time, point, paneIndex}: MouseEventParams) => {
             const day = chartDay(time);
-            setHover(day && point && paneIndex === 0 ? {
-                day, x: point.x, y: point.y, chartWidth: node.clientWidth, chartHeight: node.clientHeight,
+            setHover(day && time && point && paneIndex === 0 ? {
+                day,
+                x: (instance.timeScale().timeToCoordinate(time) ?? point.x) + instance.priceScale('left').width(),
+                y: point.y,
+                chartWidth: node.clientWidth,
+                chartHeight: node.clientHeight,
             } : undefined);
         };
         instance.subscribeCrosshairMove(onCrosshairMove);
