@@ -1,3 +1,4 @@
+import {getReasoningRequestValue, REASONING_CHANGED_EVENT} from '../../utils/reasoning';
 import {WorkspaceRightSidebarContext, WorkspaceSidebarContext, type WorkspaceRightSidebarControl, type WorkspaceSidebarControl} from '../../contexts/WorkspaceSidebarContext';
 import MainWorkspace from './MainWorkspace';
 import {DocumentPreviewProvider} from '../../contexts/DocumentPreviewContext';
@@ -459,6 +460,19 @@ const MainPage: React.FC<MainPageProps> = ({onModelChange}) => {
         };
         window.addEventListener('vyact:open-settings', openSettings);
         const settingsEvents = new EventSource('/api/browser-extension/settings-events');
+        let pendingSync = Promise.resolve();
+        const syncReasoning = () => {
+            pendingSync = pendingSync.then(async () => {
+                const response = await fetch('/api/browser-extension/reasoning', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({value: getReasoningRequestValue()}),
+                });
+                if (!response.ok) throw new Error(String(response.status));
+            }).catch(error => console.warn('Failed to sync extension reasoning', error));
+        };
+        settingsEvents.onopen = syncReasoning;
+        window.addEventListener(REASONING_CHANGED_EVENT, syncReasoning);
         settingsEvents.onmessage = event => {
             const detail = JSON.parse(event.data);
             if (detail.target === 'model_settings') {
@@ -471,6 +485,7 @@ const MainPage: React.FC<MainPageProps> = ({onModelChange}) => {
             void window.ragAPI?.focusWindow?.();
         };
         return () => {
+            window.removeEventListener(REASONING_CHANGED_EVENT, syncReasoning);
             settingsEvents.close();
             window.removeEventListener('vyact:open-settings', openSettings);
         };

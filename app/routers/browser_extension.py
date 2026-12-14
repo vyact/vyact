@@ -6,6 +6,7 @@ from fastapi import APIRouter, Header, HTTPException, Request, WebSocket, WebSoc
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
+from services import extension_settings
 from services.extension_browser import extension_browser
 from services.extension_tools import extension_tool_catalog
 from services.extension_settings import request_model_settings, request_tool_settings, settings_events
@@ -95,6 +96,20 @@ async def command_result(command_id: str, payload: BrowserResult, request: Reque
 async def get_extension_tools(request: Request):
     _require_local(request)
     return {"servers": await extension_tool_catalog()}
+
+
+class DesktopReasoning(BaseModel):
+    value: bool | str
+
+
+@router.post("/reasoning")
+async def sync_desktop_reasoning(payload: DesktopReasoning, request: Request):
+    if request.client and request.client.host not in {"127.0.0.1", "::1"}:
+        raise HTTPException(status_code=403, detail="Local desktop access only")
+    if request.headers.get("sec-fetch-site") not in {None, "same-origin", "same-site"}:
+        raise HTTPException(status_code=403, detail="Desktop origin required")
+    extension_settings.desktop_reasoning = payload.value
+    return {"ok": True}
 
 
 @router.get("/settings-events")

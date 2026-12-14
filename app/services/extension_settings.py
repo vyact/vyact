@@ -5,6 +5,9 @@ from collections.abc import AsyncIterator
 _subscribers: set[asyncio.Queue] = set()
 
 
+desktop_reasoning: bool | str = False
+
+
 def _publish_settings_event(event: dict) -> bool:
     if not _subscribers:
         return False

@@ -8,6 +8,7 @@ import uuid
 import re
 import asyncio
 from contextlib import aclosing
+from services import extension_settings
 from services.chat_queue import chat_request_lock
 from services.db import SETTINGS_INDEX
 from services.user_memory import capture_memory_enabled_for_turn, memory_enabled_for_turn
@@ -314,6 +315,7 @@ class QueryRequest(BaseModel):
     voice_mode: bool = False  # 음성 대화 모드 (format_instruction 제거)
     user_timestamp: str = ""  # 전송 시점 timestamp (프론트에서 전달)
     no_history: bool = False  # True면 히스토리 저장 안 함
+    use_desktop_reasoning: bool = False
     reasoning: bool | str = False  # bool 토글 또는 none/low/medium/high/xhigh 추론 강도
     folder_path: str = ""  # 코드 분석용 폴더 경로 (프론트에서 선택)
     project_id: str = ""
@@ -876,6 +878,9 @@ async def query_stream(req: QueryRequest):
     user 발화 시각은 "요청 도착 시점"으로 고정한다 — 스트림 종료 후 now로 찍으면
     user/assistant 타임스탬프가 같아져 버리기 때문이다.
     """
+
+    if req.use_desktop_reasoning:
+        req.reasoning = extension_settings.desktop_reasoning
 
     _log_user_query(req.question)
 
