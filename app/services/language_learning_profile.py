@@ -8,6 +8,15 @@ from services.db import get_es
 
 SUPPORTED_LANGUAGES = ("ko", "en", "ja", "zh", "th", "vi", "es", "fr")
 LEARNING_FOCUS_AREAS = (
+    "word_meaning",
+    "usage_patterns",
+    "listening",
+    "grammar_choice",
+    "reading_order",
+    "speaker_intent",
+)
+# Older Chrome extensions still submit these IDs.
+LEGACY_FOCUS_AREAS = (
     "chunks_idioms",
     "phrasal_verbs",
     "contractions_reduced_speech",
@@ -56,7 +65,7 @@ async def set_learning_focus(language: str, focus_areas: list[str]) -> dict:
     if language not in SUPPORTED_LANGUAGES:
         raise HTTPException(status_code=400, detail="Unsupported learning language")
     normalized_focus_areas = list(dict.fromkeys(focus_areas))
-    if set(normalized_focus_areas) - set(LEARNING_FOCUS_AREAS):
+    if set(normalized_focus_areas) - set(LEARNING_FOCUS_AREAS + LEGACY_FOCUS_AREAS):
         raise HTTPException(status_code=400, detail="Unsupported learning focus area")
 
     profile = {"language": language, "learningFocusAreas": normalized_focus_areas}

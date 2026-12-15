@@ -28,7 +28,11 @@ async def test_get_learning_profiles_does_not_connect_before_setup(monkeypatch, 
 
 
 @pytest.mark.asyncio
-async def test_set_learning_focus_deduplicates_areas(monkeypatch, tmp_path):
+@pytest.mark.parametrize("areas", [
+    ["chunks_idioms", "phrasal_verbs"],
+    ["word_meaning", "usage_patterns", "listening", "grammar_choice", "reading_order", "speaker_intent"],
+])
+async def test_set_learning_focus_deduplicates_areas(monkeypatch, tmp_path, areas):
     elasticsearch = FakeElasticsearch()
     setup_done = tmp_path / ".setup_done"
     setup_done.touch()
@@ -36,12 +40,12 @@ async def test_set_learning_focus_deduplicates_areas(monkeypatch, tmp_path):
     monkeypatch.setattr(language_learning_profile, "get_es", lambda: elasticsearch)
 
     profile = await language_learning_profile.set_learning_focus(
-        "en", ["chunks_idioms", "phrasal_verbs", "chunks_idioms"]
+        "en", [*areas, areas[0]]
     )
 
     assert profile == {
         "language": "en",
-        "learningFocusAreas": ["chunks_idioms", "phrasal_verbs"],
+        "learningFocusAreas": areas,
     }
     elasticsearch.index.assert_awaited_once()
     elasticsearch.close.assert_awaited_once()
