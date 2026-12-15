@@ -31,6 +31,7 @@ from agent import (
 from services.mcp_client import mcp_manager
 from services.mcp_config import build_servers_config
 from services.request_cancellation import await_while_connected
+from services.llm import ai4all, eeumcube
 from services.llm.config import get_model_display_name
 from services.llm.stats import format_generation_stats
 from services.llm.warmup import warm_vyact_voice_prefix
@@ -381,6 +382,21 @@ async def warm_voice_chat(req: VoiceWarmupRequest):
     return {"warmed": warmed}
 
 
+async def _split_chat_attachments(attachments):
+    native_files = False
+    if any(a.get("type") == "file" for a in attachments):
+        config = await load_config_async()
+        native_files = config.get("type") == ai4all.PROVIDER and ai4all.selected_model(config) == eeumcube.MODEL
+    media, documents = [], []
+    for attachment in attachments:
+        kind = attachment.get("type")
+        if kind in {"image", "audio"} or (native_files and kind == "file" and eeumcube.attachment_path(attachment)):
+            media.append(attachment)
+        elif kind in {"file", "zip"}:
+            documents.append(attachment)
+    return _file_attachments_to_context(documents), media
+
+
 def _file_attachments_to_context(attachments: list) -> list[dict]:
     """type='file'|'zip' attachment를 context_docs 형태로 변환"""
     docs = []
@@ -582,10 +598,7 @@ async def _query_response(req: QueryRequest):
         system_prompt += VOICE_MODE_SUFFIX
 
     # 3) 첨부파일 분류 (분석용 context / 이미지)
-    file_context_docs, media_attachments = (
-        _file_attachments_to_context(req.attachments),
-        [a for a in req.attachments if a.get("type") in {"image", "audio"}],
-    )
+    file_context_docs, media_attachments = await _split_chat_attachments(req.attachments)
 
     # 4) conv_id 확정 + 첨부파일 임베딩 인덱싱 (백그라운드)
     conv_id = req.conv_id or str(uuid.uuid4())
@@ -949,8 +962,7 @@ async def query_stream(req: QueryRequest):
                 system_prompt = await _with_response_style(system_prompt)
 
             # 3) 첨부파일 분류
-            file_context_docs = _file_attachments_to_context(req.attachments)
-            media_attachments = [a for a in req.attachments if a.get("type") in {"image", "audio"}]
+            file_context_docs, media_attachments = await _split_chat_attachments(req.attachments)
 
             from services.conv_summary import get_prior_conv_summary
             conversation_summary = "" if req.minimal_prompt or not enabled("summary") else await get_prior_conv_summary(conv_id)

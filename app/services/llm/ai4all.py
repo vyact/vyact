@@ -174,7 +174,8 @@ async def stream(client, model, api_key, system, question, history, valid_slice,
         raise ValueError(llm_message("invalid_key", await get_tool_language(), provider=model))
     prompt = build_prompt(system, history, question, model)
     if model in ADAPTERS:
-        async for text in ADAPTERS[model].stream(client, headers, timeout, prompt):
+        options = {"attachments": attachments} if model == eeumcube.MODEL else {}
+        async for text in ADAPTERS[model].stream(client, headers, timeout, prompt, **options):
             yield text
         return
     created = await client.post(THREADS, headers=headers, timeout=timeout)

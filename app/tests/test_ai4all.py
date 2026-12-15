@@ -6,8 +6,8 @@ import httpx
 import pytest
 from fastapi import HTTPException
 
-from routers import backup, setup
-from services.llm import adot, ai4all
+from routers import backup, chat, setup
+from services.llm import adot, ai4all, eeumcube
 from services.llm.errors import http_err_msg
 
 
@@ -254,3 +254,56 @@ async def test_kt_guest_chat_returns_only_completed_answer(monkeypatch):
     async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
         history = [{"role": "assistant", "content": "23"}]
         assert [s async for s in ai4all.stream(client, "KT", None, "", "+5", history, [], [], 10)] == ["28"]
+
+
+@pytest.mark.asyncio
+async def test_kt_mixed_attachments(monkeypatch, tmp_path):
+    monkeypatch.setattr(eeumcube, "INSTALL_DIR", tmp_path)
+    monkeypatch.setattr(ai4all, "enabled", AsyncMock(return_value=True))
+    monkeypatch.setattr(ai4all.vyvow_credentials, "read_credentials", AsyncMock(return_value={
+        "headers": [{"name": "X-Private", "value": "private"}]}))
+    config = {"type": "ai4all", "model": "KT"}
+    monkeypatch.setattr(chat, "load_config_async", AsyncMock(return_value=config))
+    image = {"type": "image", "filename": "12345678_test.png"}
+    doc = {"type": "file", "saved_name": "12345678_test.pdf", "content": "extracted"}
+    txt = {"type": "file", "saved_name": "test.txt", "content": "fallback"}
+    for folder, name in [("images", image["filename"]), ("files", doc["saved_name"])]:
+        directory = tmp_path / "uploads" / folder
+        directory.mkdir(parents=True)
+        (directory / name).write_bytes(name.encode())
+    docs, media = await chat._split_chat_attachments([image, doc, txt])
+    assert [d["content"] for d in docs] == ["fallback"]
+    assert media == [image, doc]
+    media.append(dict(image, path="/knowledge/inline.png"))
+    ids = [str(uuid4()), str(uuid4())]
+    uploads = []
+
+    def handle(request):
+        if request.method == "GET":
+            return httpx.Response(200, headers={"set-cookie": "device=guest; Domain=daum.net; Path=/"})
+        if request.url.host == "gateway.daum.net":
+            assert "cookie" not in request.headers and "x-private" not in request.headers
+            file_id = request.url.path.split("/")[-1]
+            assert request.headers["authorization"] == "Bearer gateway-" + file_id
+            assert request.headers["x-artifact-token"] == file_id
+            assert b'name="file"; filename="test.' in request.content
+            assert (image["filename"] if not uploads else doc["saved_name"]).encode() in request.content
+            uploads.append(file_id)
+            return httpx.Response(200)
+        assert request.headers["cookie"] == "device=guest"
+        assert request.headers["x-private"] == "private"
+        if request.url.path.endswith("/file/ticket"):
+            assert json.loads(request.content) == {"file_count": 2}
+            return httpx.Response(200, json={"items": [
+                {"file_id": i, "token": i, "gateway_ticket": "gateway-" + i} for i in ids]})
+        assert json.loads(request.content)["file_ids"] == uploads == ids
+        event = {"type": "thread.item.done", "item": {"type": "assistant_message", "status": "completed",
+                                                       "content": [{"type": "output_text", "text": "ok"}]}}
+        return httpx.Response(200, text=f"data: {json.dumps(event)}\n\n")
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
+        assert [s async for s in ai4all.stream(client, "KT", None, "", "?", [], [], media, 10)] == ["ok"]
+    config["model"] = "Kakao"
+    docs, media = await chat._split_chat_attachments([image, doc])
+    assert media == [image] and docs[0]["content"] == "extracted"
+    assert eeumcube.attachment_path(dict(image, filename="../files/12345678_test.pdf")) is None
