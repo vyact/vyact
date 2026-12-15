@@ -20,10 +20,13 @@ it('offers both AI for All models and switches without a local download', () => 
         onDecisionModelChange: vi.fn(), onDecisionConnectionsChanged: vi.fn(), onDecisionSettingsOpen: vi.fn(),
     }));
     const props = select.mock.calls[0][0];
-    expect(props.options).toEqual([{value: 'Kakao', label: 'ai4all.kakao'}, {value: 'SKT', label: 'ai4all.skt'}]);
+    expect(props.options).toEqual([{value: 'Kakao', label: 'ai4all.kakao'}, {value: 'SKT', label: 'ai4all.skt'}, {value: 'KT', label: 'ai4all.kt'}]);
     expect(props.value).toBe('SKT');
     expect(props.searchable).toBe(false);
     expect(props.searchAction).toBeUndefined();
+    props.onChange('KT');
+    expect(onModelChange).toHaveBeenCalledWith('KT', false);
+    expect(ai4AllDefaultHeader('KT')).toBe('');
     props.onChange('Kakao');
     expect(onModelChange).toHaveBeenCalledWith('Kakao', false);
     expect(ai4AllDefaultHeader('SKT')).toBe('Cookie');

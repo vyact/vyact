@@ -1705,7 +1705,7 @@ async def get_providers():
         for name, document_id in ai4all.CREDENTIALS.items():
             credentials = await vyvow_credentials.read_credentials(document_id)
             models[name] = {
-                "has_key": bool(credentials.get("headers")),
+                "has_key": ai4all.headers_ready(name, credentials.get("headers")),
                 "headers": [{"name": row["name"], "has_value": bool(row["value"])}
                             for row in credentials.get("headers", [])],
             }
@@ -1825,7 +1825,8 @@ async def save_provider(provider: str, req: ProviderConfigRequest):
             raise HTTPException(400)
         credentials = await vyvow_credentials.read_credentials(document_id)
         headers = _normalize_custom_headers(req.headers or [], credentials.get("headers"))
-        if not headers or any(not row["value"].isascii() or not row["value"].isprintable() for row in headers):
+        if not ai4all.headers_ready(req.model, headers) or any(
+                not row["value"].isascii() or not row["value"].isprintable() for row in headers):
             raise HTTPException(400)
         await vyvow_credentials.save_credentials(document_id, {"headers": headers})
         return {"ok": True}

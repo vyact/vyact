@@ -4,7 +4,7 @@ from uuid import UUID
 
 from services import vyvow_credentials
 from services.tool_messages import get_tool_language
-from . import adot
+from . import adot, eeumcube
 from .messages import llm_message
 
 PROMPT_LIMIT = 1000
@@ -15,7 +15,17 @@ THREADS = "https://chatkit.kakao.com/api/v1/threads"
 ORIGIN = "https://ai4all.kakao.com"
 
 
-CREDENTIALS = {MODEL: CREDENTIAL, adot.MODEL: "ai4all_skt"}
+CREDENTIALS = {MODEL: CREDENTIAL, adot.MODEL: "ai4all_skt", eeumcube.MODEL: "ai4all_kt"}
+ADAPTERS = {adot.MODEL: adot, eeumcube.MODEL: eeumcube}
+DEFAULT_HEADERS = {
+    MODEL: {"origin": ORIGIN, "referer": ORIGIN + "/"},
+    adot.MODEL: {"origin": adot.ORIGIN, "referer": adot.ORIGIN + "/modu/home"},
+    eeumcube.MODEL: eeumcube.HEADERS,
+}
+
+
+def headers_ready(model, headers):
+    return model == eeumcube.MODEL or bool(headers)
 
 
 def selected_model(config):
@@ -31,10 +41,9 @@ async def request_headers(model=MODEL):
     if model not in CREDENTIALS or not await enabled():
         return {}
     credentials = await vyvow_credentials.read_credentials(CREDENTIALS[model])
-    if not credentials.get("headers"):
+    if not headers_ready(model, credentials.get("headers")):
         return {}
-    headers = ({"origin": adot.ORIGIN, "referer": adot.ORIGIN + "/modu/home"}
-               if model == adot.MODEL else {"origin": ORIGIN, "referer": ORIGIN + "/"})
+    headers = DEFAULT_HEADERS[model].copy()
     headers.update({row["name"].lower(): row["value"] for row in credentials.get("headers", [])})
     return headers
 
@@ -77,7 +86,7 @@ def _fit_turn(role: str, content: str, budget: int, *, recent: bool = False) -> 
 
 
 def build_prompt(system, history, question, model=MODEL):
-    if model == adot.MODEL:
+    if model in ADAPTERS:
         if not system and not history:
             return question
         turns = [_turn("system", system)] if system else []
@@ -164,8 +173,8 @@ async def stream(client, model, api_key, system, question, history, valid_slice,
     if not headers:
         raise ValueError(llm_message("invalid_key", await get_tool_language(), provider=model))
     prompt = build_prompt(system, history, question, model)
-    if model == adot.MODEL:
-        async for text in adot.stream(client, headers, timeout, prompt):
+    if model in ADAPTERS:
+        async for text in ADAPTERS[model].stream(client, headers, timeout, prompt):
             yield text
         return
     created = await client.post(THREADS, headers=headers, timeout=timeout)

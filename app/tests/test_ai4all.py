@@ -67,6 +67,7 @@ async def test_ai4all_visibility_selection_and_credential_isolation(monkeypatch)
     assert "ai4all" not in (await setup.get_providers())["providers"]
     with pytest.raises(HTTPException):
         await setup.save_provider("ai4all", request)
+    assert not await ai4all.request_headers("KT")
     tokens["gate"] = "present"
     tokens[ai4all.CREDENTIAL] = {"token": "old-secret"}
     assert not await ai4all.request_headers()
@@ -79,6 +80,13 @@ async def test_ai4all_visibility_selection_and_credential_isolation(monkeypatch)
     models = result["providers"]["ai4all"]["models"]
     assert models["Kakao"] == {"has_key": True, "headers": [{"name": "Authorization", "has_value": True}]}
     assert models["SKT"] == {"has_key": False, "headers": []}
+    assert models["KT"] == {"has_key": True, "headers": []}
+    await setup.select_provider(setup.ProviderSelectRequest(provider="ai4all", model="KT"))
+    assert config["model"] == "KT"
+    for rows in [[{"name": "X-Test", "value": "optional"}], []]:
+        await setup.save_provider("ai4all", setup.ProviderConfigRequest(api_key="", model="KT", headers=rows))
+        assert ("x-test" in await ai4all.request_headers("KT")) == bool(rows)
+        assert "x-test" not in await ai4all.request_headers("Kakao")
     skt = setup.ProviderSelectRequest(provider="ai4all", model="SKT")
     with pytest.raises(HTTPException):
         await setup.select_provider(skt)
@@ -220,3 +228,29 @@ def test_adot_plain_text_validation_error():
     with pytest.raises(httpx.HTTPStatusError) as error:
         response.raise_for_status()
     assert "dialog_id must be a UUIDv7" in http_err_msg(error.value, "SKT", "ko")
+
+
+@pytest.mark.asyncio
+async def test_kt_guest_chat_returns_only_completed_answer(monkeypatch):
+    monkeypatch.setattr(ai4all, "enabled", AsyncMock(return_value=True))
+    monkeypatch.setattr(ai4all.vyvow_credentials, "read_credentials", AsyncMock(return_value={}))
+
+    def handle(request):
+        assert request.method == "POST"
+        assert str(request.url) == "https://eeumcube.daum.net/ai/moai/stream?profile=AURORA_CHAT"
+        assert "cookie" not in request.headers and "authorization" not in request.headers
+        body = json.loads(request.content)
+        assert UUID(body["client_message_id"]).version == 4
+        assert body["turn"] == 1
+        assert [m["content"] for m in json.loads(body["q"])] == ["23", "+5"]
+        events = [
+            {"type": "thread.item.done", "item": {"type": "user_message"}},
+            {"type": "snapshot", "aurora": {"patches": [{"op": "append_text", "text": "8"}]}},
+            {"type": "thread.item.done", "item": {"type": "assistant_message", "status": "completed",
+                                                  "content": [{"type": "output_text", "text": "28"}]}},
+        ]
+        return httpx.Response(200, text="".join(f"data: {json.dumps(e)}\n\n" for e in events))
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
+        history = [{"role": "assistant", "content": "23"}]
+        assert [s async for s in ai4all.stream(client, "KT", None, "", "+5", history, [], [], 10)] == ["28"]

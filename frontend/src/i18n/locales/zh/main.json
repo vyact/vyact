@@ -1330,7 +1330,7 @@
     "memo": "笔记",
     "email_thread": "邮件"
   },
-  "ai4all": {"skt": "SKT A. all", "name": "全民 AI", "kakao": "Kakao"},
+  "ai4all": {"kt": "KT EeumCube", "skt": "SKT A. all", "name": "全民 AI", "kakao": "Kakao"},
   "providerSettings":{"title":"{{provider}} 设置","description":"此提供商使用的模型和响应设置。请输入模型支持范围内的值。","required":"请输入 API Key 和 Model。","save":"保存","saveFailed":"保存失败","deleteFailed":"删除失败","model":"Model"},
   "customProvider": {"temperatureHelp":"控制回复的随机性。较低的值生成更相似的回复，较高的值生成更多样的回复。","temperatureBehavior":"启用时发送指定的参数名和值；关闭时使用服务商和模型的默认设置。","temperatureNote":"较低的值并不保证准确性。支持情况和取值范围因服务商和模型而异。","temperature":"Temperature","temperatureValidation":"请输入有效且不重复的参数名和0到2的值。Alibaba要求小于2。","tokenCount": "令牌数","unset": "未设置","maxOutputHelp": "留空时不发送输出限制参数。\n输入数字后，将使用指定参数名发送输出令牌上限。\n\n请确认提供商和模型支持的参数名及范围。","historyTokenBudgetHelp": "留空时不限制对话历史令牌数。\n输入数字后，从最新对话开始保留至上限。\n输入0则排除历史对话。\n\n当前问题、系统指令和工具结果不计入此上限。\n 此令牌数由Vyact估算，可能与提供商或模型实际计算的数量不同。",
     "serverDefault": "服务器默认值",

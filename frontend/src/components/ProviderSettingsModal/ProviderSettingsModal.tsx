@@ -68,7 +68,8 @@ const ProviderSettingsModal: React.FC<ProviderSettingsModalProps> = ({
                 const selected = initialAi4AllModel ?? ai4AllModel(providerData?.model);
                 const rows = Object.fromEntries(AI4ALL_MODELS.map(id => {
                     const stored = providerData?.models?.[id]?.headers;
-                    return [id, headerRows(stored?.length ? stored : [{name: ai4AllDefaultHeader(id), has_value: false}])];
+                    const name = ai4AllDefaultHeader(id);
+                    return [id, headerRows(stored?.length || !name ? stored : [{name, has_value: false}])];
                 }));
                 setAi4AllHeaders(rows);
                 setModel(selected);
@@ -101,7 +102,7 @@ const ProviderSettingsModal: React.FC<ProviderSettingsModalProps> = ({
             return;
         }
 
-        if (isAi4All && (!headers.length || invalidHeaders(headers))) {
+        if (isAi4All && ((!headers.length && ai4AllDefaultHeader(model)) || invalidHeaders(headers))) {
             toast.warning(t('main:customProvider.headerValidation'));
             return;
         }
