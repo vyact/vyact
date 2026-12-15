@@ -1,3 +1,4 @@
+import {AI4ALL_MODELS, ai4AllLabel, ai4AllModel} from '../../constants/ai4all';
 import OverflowTooltipText from '../common/OverflowTooltipText/OverflowTooltipText';
 import ModelCapabilityIcons from '../common/ModelCapabilityIcons/ModelCapabilityIcons';
 import React, {useState} from 'react';
@@ -31,7 +32,7 @@ interface ModelSelectorProps {
     onModelChange: (model: string, needsDownload: boolean, modelType?: ModelType) => void;
     onModelDelete: (model: string) => Promise<void>;
     onModelSettingsOpen: (model: string) => void;
-    onProviderSettingsOpen: (role?: ModelRole) => void;
+    onProviderSettingsOpen: (role?: ModelRole, model?: string) => void;
 }
 
 type ModelType = 'chat' | 'image_gen' | 'image_edit';
@@ -57,21 +58,21 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
                                                      }) => {
     const {t} = useTranslation('main');
     const isAi4All = role === 'llm' && currentProvider === 'ai4all';
-    const activeSelection = isAi4All ? 'Kakao' : role === 'jev' ? decisionModel : selectedModel;
+    const activeSelection = isAi4All ? ai4AllModel(selectedModel) : role === 'jev' ? decisionModel : selectedModel;
     const [cloudConnectionsOpen, setCloudConnectionsOpen] = useState(false);
     const [cloudConnectionPath, setCloudConnectionPath] = useState<string>();
     const [modelToDelete, setModelToDelete] = useState<string | null>(null);
     const [modelMenuOpen, setModelMenuOpen] = useState<string | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
     const handleLocalModelSelect = (model: string, modelType?: ModelType) => {
-        if (isAi4All) return;
+        if (isAi4All) return onModelChange(model, false);
         const needsDownload = !installed.includes(model);
         onModelChange(model, needsDownload, modelType);
     };
 
-    const allModelIds = isAi4All ? [activeSelection] : role === 'jev' ? decisionInstalled : installed.filter(id => !decisionInstalled.includes(id));
+    const allModelIds = isAi4All ? AI4ALL_MODELS : role === 'jev' ? decisionInstalled : installed.filter(id => !decisionInstalled.includes(id));
     const options: SelectOption[] = allModelIds.map(id => {
-        return {value: id, label: isAi4All ? t('ai4all.kakao') : getModelDisplayName(id)};
+        return {value: id, label: isAi4All ? t(ai4AllLabel(id)) : getModelDisplayName(id)};
     });
 
     if (role === 'jev') options.unshift({value: '', label: t('decisionModels.disabled')});
@@ -90,7 +91,7 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
                 {showDFlash2 && <span className="mtp-model-badge">DFlash2</span>}
                 <ModelCapabilityIcons image={supportsVision} audio={supportsAudio}/>
                 <OverflowTooltipText as="span" className="mname"
-                    text={isAi4All ? t('ai4all.kakao') : activeSelection ? getModelDisplayName(activeSelection) : t(role === 'jev' ? 'decisionModels.disabled' : 'modelSelector.selectModel')}/>
+                    text={isAi4All ? t(ai4AllLabel(activeSelection)) : activeSelection ? getModelDisplayName(activeSelection) : t(role === 'jev' ? 'decisionModels.disabled' : 'modelSelector.selectModel')}/>
                 <span className={`custom-select-arrow${open ? ' open' : ''}`}>▼</span>
             </>
         );
@@ -142,8 +143,8 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
                     triggerClassName="dd-model-more"
                     menuClassName="dd-model-actions-menu"
                 >
-                    <button type="button" className="dd-model-action" onClick={() => {setModelMenuOpen(null); closeDropdown(); if (isAi4All) onProviderSettingsOpen(role); else if (isCloud) {setCloudConnectionPath(opt.value); setCloudConnectionsOpen(true);} else if (role === 'jev') onDecisionSettingsOpen(opt.value); else onModelSettingsOpen(opt.value);}}><Settings size={15}/>{t(role === 'jev' ? 'decisionModels.settings' : 'modelSettings.title')}</button>
-                    {!isCloud && !isSelected && opt.value !== selectedModel && opt.value !== decisionModel && <button type="button" className="dd-model-action danger" onClick={() => {setModelMenuOpen(null); setModelToDelete(opt.value);}}><Trash2 size={15}/>{t('modelSelector.delete')}</button>}
+                    <button type="button" className="dd-model-action" onClick={() => {setModelMenuOpen(null); closeDropdown(); if (isAi4All) onProviderSettingsOpen(role, opt.value); else if (isCloud) {setCloudConnectionPath(opt.value); setCloudConnectionsOpen(true);} else if (role === 'jev') onDecisionSettingsOpen(opt.value); else onModelSettingsOpen(opt.value);}}><Settings size={15}/>{t(role === 'jev' ? 'decisionModels.settings' : 'modelSettings.title')}</button>
+                    {!isAi4All && !isCloud && !isSelected && opt.value !== selectedModel && opt.value !== decisionModel && <button type="button" className="dd-model-action danger" onClick={() => {setModelMenuOpen(null); setModelToDelete(opt.value);}}><Trash2 size={15}/>{t('modelSelector.delete')}</button>}
                 </ActionMenu>}
             </>
         );

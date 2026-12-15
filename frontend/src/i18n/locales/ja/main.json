@@ -1330,7 +1330,7 @@
     "memo": "メモ",
     "email_thread": "メール"
   },
-  "ai4all": {"name": "みんなのAI", "kakao": "Kakao"},
+  "ai4all": {"skt": "SKT A. all", "name": "みんなのAI", "kakao": "Kakao"},
   "providerSettings":{"title":"{{provider}} 設定","description":"このプロバイダーで使用するモデルと応答設定です。モデルが対応する範囲内の値を指定してください。","required":"API KeyとModelを入力してください。","save":"保存","saveFailed":"保存に失敗しました","deleteFailed":"削除に失敗しました","model":"Model"},
   "customProvider": {"temperatureHelp":"応答のランダム性を調整します。低い値ほど似た応答、高い値ほど多様な応答を生成します。","temperatureBehavior":"有効にすると指定したパラメータ名と値を送信し、無効にすると提供元・モデルの既定設定を使用します。","temperatureNote":"低い値でも正確性は保証されません。対応状況と値の範囲は提供元・モデルによって異なります。","temperature":"Temperature","temperatureValidation":"有効な重複しないパラメーター名と0〜2の値を入力してください。Alibabaは2未満です。","tokenCount": "トークン数","unset": "未設定","maxOutputHelp": "空欄の場合、出力上限パラメーターを送信しません。\n数値を入力すると、指定したパラメーター名で出力トークンの上限を送信します。\n\n提供元とモデルが対応する名前と範囲を確認してください。","historyTokenBudgetHelp": "空欄の場合、会話履歴のトークン上限を適用しません。\n数値を入力すると、最新の会話から上限まで含めます。\n0は過去の履歴を除外します。\n\n現在の質問・システム指示・ツール結果はこの上限の対象外です。\n このトークン数はVyactによる推定値であり、提供元やモデルが実際に計算する数と異なる場合があります。",
     "serverDefault": "サーバーの既定値",

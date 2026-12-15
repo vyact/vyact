@@ -1,3 +1,5 @@
+import {AI4ALL_MODELS, ai4AllDefaultHeader, ai4AllLabel, ai4AllModel, type Ai4AllModel} from '../../constants/ai4all';
+import CustomSelect from '../CustomSelect/CustomSelect';
 import ProviderHeaders from '../common/ProviderHeaders/ProviderHeaders';
 import {headerPayload, headerRows, invalidHeaders} from '../common/ProviderHeaders/headerRows';
 import React, {useEffect, useState} from 'react';
@@ -13,7 +15,8 @@ interface ProviderSettingsModalProps {
     isOpen: boolean;
     provider: 'openai' | 'gemini' | 'claude' | 'ai4all';
     onClose: () => void;
-    onSave: () => void;
+    initialAi4AllModel?: Ai4AllModel;
+    onSave: (model: string) => void;
 }
 
 const PROVIDER_DEFAULTS = {
@@ -26,6 +29,7 @@ const PROVIDER_DEFAULTS = {
 const ProviderSettingsModal: React.FC<ProviderSettingsModalProps> = ({
                                                                          isOpen,
                                                                          provider,
+                                                                         initialAi4AllModel,
                                                                          onClose,
                                                                          onSave,
                                                                      }) => {
@@ -33,7 +37,8 @@ const ProviderSettingsModal: React.FC<ProviderSettingsModalProps> = ({
     const isAi4All = provider === 'ai4all';
     const [headers, setHeaders] = useState(() => headerRows());
     const [apiKey, setApiKey] = useState('');
-    const [model, setModel] = useState('');
+    const [model, setModel] = useState<string>(initialAi4AllModel ?? '');
+    const [ai4AllHeaders, setAi4AllHeaders] = useState<Record<string, ReturnType<typeof headerRows>>>({});
     const [historyTokenBudget, setHistoryTokenBudget] = useState(16384);
     const [temperature, setTemperature] = useState(0.2);
     const [maxOutputTokens, setMaxOutputTokens] = useState(2048);
@@ -59,10 +64,17 @@ const ProviderSettingsModal: React.FC<ProviderSettingsModalProps> = ({
         try {
             const data = await api.getProviders();
             const providerData = data.providers[provider];
-            const stored = providerData?.headers;
-            setHeaders(headerRows(isAi4All && !stored?.length
-                ? [{name: 'Authorization', has_value: false}] : stored));
-
+            if (isAi4All) {
+                const selected = initialAi4AllModel ?? ai4AllModel(providerData?.model);
+                const rows = Object.fromEntries(AI4ALL_MODELS.map(id => {
+                    const stored = providerData?.models?.[id]?.headers;
+                    return [id, headerRows(stored?.length ? stored : [{name: ai4AllDefaultHeader(id), has_value: false}])];
+                }));
+                setAi4AllHeaders(rows);
+                setModel(selected);
+                setHeaders(rows[selected]);
+                return;
+            }
             if (providerData?.has_key) {
                 setHasExisting(true);
                 setModel(providerData.model || PROVIDER_DEFAULTS[provider].defaultModel);
@@ -100,7 +112,7 @@ const ProviderSettingsModal: React.FC<ProviderSettingsModalProps> = ({
             await api.selectProvider(provider, model);
 
             // 저장 성공 후 콜백 호출 (모델명 갱신 포함)
-            onSave();
+            onSave(model);
             onClose();
         } catch (error) {
             toast.error(t('main:providerSettings.saveFailed'), String(error));
@@ -115,12 +127,22 @@ const ProviderSettingsModal: React.FC<ProviderSettingsModalProps> = ({
         <ModalOverlay className="provider-settings-overlay" onClose={onClose} closeOnBackdrop={false}>
             <div className={isAi4All ? 'provider-settings-modal with-headers' : 'provider-settings-modal'} onClick={(event) => event.stopPropagation()}>
                 <header>
-                    <h2>{t('main:providerSettings.title', {provider: isAi4All ? t('main:ai4all.kakao') : PROVIDER_DEFAULTS[provider].name})}</h2>
+                    <h2>{t('main:providerSettings.title', {provider: isAi4All ? t(ai4AllLabel(model), {ns: 'main'}) : PROVIDER_DEFAULTS[provider].name})}</h2>
                     <button type="button" onClick={onClose} aria-label={t('main:customProvider.close')}><X size={20}/></button>
                 </header>
 
                 <div className="provider-settings-body">
-                    {isAi4All ? <ProviderHeaders headers={headers} setHeaders={setHeaders}/> : <>
+                    {isAi4All && !initialAi4AllModel && <CustomSelect
+                        options={AI4ALL_MODELS.map(id => ({value: id, label: t(ai4AllLabel(id), {ns: 'main'})}))}
+                        value={model}
+                        disabled={saving || !model}
+                        onChange={id => {
+                            setAi4AllHeaders({...ai4AllHeaders, [model]: headers});
+                            setModel(id);
+                            setHeaders(ai4AllHeaders[id]);
+                        }}
+                    />}
+                    {isAi4All ? <ProviderHeaders key={model} headers={headers} setHeaders={setHeaders}/> : <>
                     <p className="provider-settings-description">{t('main:providerSettings.description')}</p>
                     <label className="provider-settings-stack">
                         <strong>{t('apiKeyField.label')}</strong>

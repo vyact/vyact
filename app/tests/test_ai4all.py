@@ -1,13 +1,14 @@
 import json
 from unittest.mock import AsyncMock, Mock
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import httpx
 import pytest
 from fastapi import HTTPException
 
 from routers import backup, setup
-from services.llm import ai4all
+from services.llm import adot, ai4all
+from services.llm.errors import http_err_msg
 
 
 @pytest.mark.asyncio
@@ -59,7 +60,7 @@ async def test_ai4all_visibility_selection_and_credential_isolation(monkeypatch)
     monkeypatch.setattr(ai4all.vyvow_credentials, "read_token", AsyncMock(side_effect=lambda key="gate": tokens.get(key, "")))
     monkeypatch.setattr(ai4all.vyvow_credentials, "read_credentials", AsyncMock(side_effect=lambda key: tokens.get(key, {})))
     monkeypatch.setattr(ai4all.vyvow_credentials, "save_credentials", AsyncMock(side_effect=lambda key, value: tokens.update({key: value})))
-    request = setup.ProviderConfigRequest(api_key="", model="other", headers=[
+    request = setup.ProviderConfigRequest(api_key="", model="Kakao", headers=[
         {"name": "Authorization", "value": "example-secret"},
     ])
     selection = setup.ProviderSelectRequest(provider="ai4all")
@@ -73,11 +74,27 @@ async def test_ai4all_visibility_selection_and_credential_isolation(monkeypatch)
     assert "token" not in tokens[ai4all.CREDENTIAL]
     assert (await ai4all.request_headers())["authorization"] == "example-secret"
     await setup.select_provider(selection)
-    assert config == {"type": "ai4all", "model": "Kakao", "model_type": "chat"}
+    assert config["model"] == "Kakao" and config["type"] == "ai4all" and config["model_type"] == "chat"
     result = await setup.get_providers()
-    assert result["providers"]["ai4all"] == {
-        "model": "Kakao", "has_key": True, "headers": [{"name": "Authorization", "has_value": True}],
-    }
+    models = result["providers"]["ai4all"]["models"]
+    assert models["Kakao"] == {"has_key": True, "headers": [{"name": "Authorization", "has_value": True}]}
+    assert models["SKT"] == {"has_key": False, "headers": []}
+    skt = setup.ProviderSelectRequest(provider="ai4all", model="SKT")
+    with pytest.raises(HTTPException):
+        await setup.select_provider(skt)
+    await setup.save_provider("ai4all", setup.ProviderConfigRequest(
+        api_key="", model="SKT", headers=[{"name": "Cookie", "value": "guest=sk-secret"}]))
+    await setup.select_provider(skt)
+    assert ai4all.selected_model(config) == "SKT"
+    assert (await ai4all.request_headers("SKT"))["cookie"] == "guest=sk-secret"
+    assert "authorization" not in await ai4all.request_headers("SKT")
+    assert "cookie" not in await ai4all.request_headers("Kakao")
+    config.update(type="openai", model="other")
+    await setup.select_provider(selection)
+    assert config["model"] == "SKT"
+    assert "sk-secret" not in str(await setup.get_providers())
+    await setup.select_provider(setup.ProviderSelectRequest(provider="ai4all", model="Kakao"))
+    assert config["model"] == "Kakao"
     assert "example-secret" not in str(result)
     async def save_headers(*rows):
         await setup.save_provider("ai4all", setup.ProviderConfigRequest(
@@ -150,3 +167,56 @@ def test_kakao_long_documents_and_system_keep_question():
     prompt = ai4all.build_prompt("시스템" * 900, [], question)
     assert len(prompt) <= 1000
     assert json.loads(prompt)[-1]["content"] == question
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("deltas", [True, False])
+async def test_skt_guest_stream_and_history_fallback(monkeypatch, deltas):
+    monkeypatch.setattr(ai4all, "enabled", AsyncMock(return_value=True))
+    settings = AsyncMock(return_value={"headers": [{"name": "Cookie", "value": "guest=test"}]})
+    monkeypatch.setattr(ai4all.vyvow_credentials, "read_credentials", settings)
+    conversation = str(uuid4())
+    history = [{"role": "user", "content": "가" * 1100}]
+
+    def handle(request):
+        assert request.headers["cookie"] == "guest=test"
+        assert request.headers["origin"] == adot.ORIGIN
+        assert request.method == "POST"
+        body = json.loads(request.content)
+        if request.url.path == "/api/v1/conversations":
+            assert body == {"agent_id": "b2c_core_agent"}
+            return httpx.Response(201, json={"id": conversation})
+        assert request.url.path == "/api/v1/events"
+        assert request.url.params["agent_id"] == "b2c_core_agent"
+        assert len(body["dialog_id"]) == 32
+        assert UUID(body["dialog_id"]).version == 7
+        assert body["metadata"] == {"conversation_id": conversation, "agent_id": "b2c_core_agent"}
+        assert body["context"] == {"client": {"channel": "web"}, "member": {"is_guest": True}}
+        turns = json.loads(body["message"]["content"][0]["text"])
+        assert turns[1] == history[0]
+        assert turns[-1]["content"] == "question"
+        events = [("start", {}), ("block.template", {"template": {"content": "<html/>"}}),
+                  ("block.message", {"message": {"content": [{"type": "json"}]}})]
+        if deltas:
+            for text in ("23", "이에요."):
+                events.append(("block.delta", {"delta": {"role": "assistant", "content": [
+                    {"type": "text", "text": text}]}}))
+        action = {"action": "core.llm_message.v1", "payload": {
+            "message": {"role": "assistant", "content": "23이에요."}}}
+        events.append(("history", {"history": {"messages": [{"content": [{"json": action}]}]}}))
+        return httpx.Response(200, text="".join(
+            f"event: {event}\ndata: {json.dumps(data)}\n\n" for event, data in events))
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
+        parts = [part async for part in ai4all.stream(
+            client, "SKT", None, "system", "question", history, [], [], 10)]
+    settings.assert_awaited_once_with("ai4all_skt")
+    assert parts == (["23", "이에요."] if deltas else ["23이에요."])
+
+
+def test_adot_plain_text_validation_error():
+    request = httpx.Request("POST", f"{adot.API}/events")
+    response = httpx.Response(400, text="dialog_id must be a UUIDv7\n", request=request)
+    with pytest.raises(httpx.HTTPStatusError) as error:
+        response.raise_for_status()
+    assert "dialog_id must be a UUIDv7" in http_err_msg(error.value, "SKT", "ko")

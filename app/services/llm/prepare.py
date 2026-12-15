@@ -68,7 +68,7 @@ async def prepare_request(
     except Exception:
         pass
     user_prompt = build_user_prompt(question, context_docs, attachments, model)
-    if provider_type == ai4all.PROVIDER and context_docs:
+    if provider_type == ai4all.PROVIDER and model == ai4all.MODEL and context_docs:
         user_prompt = ai4all.fit_document_prompt(user_prompt, question)
     runtime_settings = get_runtime_settings()
     configured_history = provider_config.get(

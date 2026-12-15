@@ -42,7 +42,7 @@ from services.user_memory_tools import reset_memory_stages
 from services.decision_models import decide_chat, resolve_decision_settings
 
 _STREAMERS = {ai4all.PROVIDER: ai4all.stream, "openai": openai_stream, "gemini": gemini_stream, "claude": claude_stream}
-_PROVIDER_LABEL = {ai4all.PROVIDER: ai4all.MODEL, "openai": "OpenAI", "gemini": "Gemini", "claude": "Claude"}
+_PROVIDER_LABEL = {"openai": "OpenAI", "gemini": "Gemini", "claude": "Claude"}
 
 
 async def _route_chat_decision(question, docs, attachments, reason, *, allow_direct=True, warnings=None):
@@ -270,7 +270,7 @@ async def chat_stream_with_tools(
                 log_entry["error"] = "model_image_unsupported"
                 yield {"type": "error", "code": "model_image_unsupported", "model": model}
             else:
-                msg = http_err_msg(e, _PROVIDER_LABEL.get(provider_type, provider_type), await get_tool_language())
+                msg = http_err_msg(e, model if provider_type == ai4all.PROVIDER else _PROVIDER_LABEL.get(provider_type, provider_type), await get_tool_language())
                 log_entry["error"] = msg
                 yield {"type": "token", "text": f"\n\n❌ {msg}"}
         except Exception as e:

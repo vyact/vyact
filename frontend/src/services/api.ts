@@ -120,6 +120,7 @@ interface ScriptPayload {
 }
 
 interface ProviderSettings {
+    models?: Record<string, Pick<ProviderSettings, 'has_key' | 'headers'>>;
     headers?: CustomProviderSettings['headers'];
     has_key: boolean;
     model?: string;

@@ -68,7 +68,7 @@ async def get_provider_config() -> dict:
             selected_type = config.get("type", "vyact")
             if selected_type == ai4all.PROVIDER:
                 return {"type": selected_type, "selection_type": selected_type,
-                        "model": ai4all.MODEL, "api_key": None, "base_url": None,
+                        "model": ai4all.selected_model(config), "api_key": None, "base_url": None,
                         "history_token_budget": 16384, "context_size": 0}
             if selected_type == "vyact":
                 provider_config = config.get("vyact_config", {})

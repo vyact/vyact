@@ -1700,13 +1700,16 @@ async def get_providers():
         "has_key": bool(vyact_config.get("model_path")),
     }
     if show_ai4all:
-        credentials = await vyvow_credentials.read_credentials(ai4all.CREDENTIAL)
-        providers[ai4all.PROVIDER] = {
-            "model": ai4all.MODEL,
-            "has_key": bool(credentials.get("headers")),
-            "headers": [{"name": row["name"], "has_value": bool(row["value"])}
-                        for row in credentials.get("headers", [])],
-        }
+        model = ai4all.selected_model(config)
+        models = {}
+        for name, document_id in ai4all.CREDENTIALS.items():
+            credentials = await vyvow_credentials.read_credentials(document_id)
+            models[name] = {
+                "has_key": bool(credentials.get("headers")),
+                "headers": [{"name": row["name"], "has_value": bool(row["value"])}
+                            for row in credentials.get("headers", [])],
+            }
+        providers[ai4all.PROVIDER] = {"model": model, **models[model], "models": models}
     selected_config = await get_provider_config()
     return {
         "reasoning_capability": connection_reasoning_profile(selected_config),
@@ -1817,11 +1820,14 @@ async def save_provider(provider: str, req: ProviderConfigRequest):
     if provider == ai4all.PROVIDER:
         if not await ai4all.enabled():
             raise HTTPException(403)
-        credentials = await vyvow_credentials.read_credentials(ai4all.CREDENTIAL)
+        document_id = ai4all.CREDENTIALS.get(req.model)
+        if not document_id:
+            raise HTTPException(400)
+        credentials = await vyvow_credentials.read_credentials(document_id)
         headers = _normalize_custom_headers(req.headers or [], credentials.get("headers"))
         if not headers or any(not row["value"].isascii() or not row["value"].isprintable() for row in headers):
             raise HTTPException(400)
-        await vyvow_credentials.save_credentials(ai4all.CREDENTIAL, {"headers": headers})
+        await vyvow_credentials.save_credentials(document_id, {"headers": headers})
         return {"ok": True}
     if provider not in ["openai", "gemini", "claude"]:
         raise HTTPException(400, "지원하지 않는 provider")
@@ -1849,7 +1855,8 @@ async def save_provider(provider: str, req: ProviderConfigRequest):
 async def delete_provider(provider: str):
     config = await load_config_async()
     if provider == ai4all.PROVIDER:
-        await vyvow_credentials.save_credentials(ai4all.CREDENTIAL, {})
+        for document_id in ai4all.CREDENTIALS.values():
+            await vyvow_credentials.save_credentials(document_id, {})
     config.pop(f"{provider}_config", None)
     await save_config_async(config)
     return {"ok": True}
@@ -1902,9 +1909,10 @@ async def select_provider(req: ProviderSelectRequest):
                 connection["model"] = req.model
             config["model"] = connection["model"]
         elif req.provider == ai4all.PROVIDER:
-            if not await ai4all.request_headers():
+            model = req.model or ai4all.selected_model(config)
+            if not await ai4all.request_headers(model):
                 raise HTTPException(403)
-            config.update(type=ai4all.PROVIDER, model=ai4all.MODEL, model_type="chat")
+            config.update(type=ai4all.PROVIDER, model=model, model_type="chat", ai4all_config={"model": model})
         elif req.provider not in ("openai", "gemini", "claude"):
             raise HTTPException(400, "지원하지 않는 provider")
         else:

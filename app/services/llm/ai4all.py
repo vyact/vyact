@@ -1,9 +1,10 @@
-"""Kakao ChatKit text adapter. Each call uses Vyact's own conversation history."""
+"""AI for All text adapters. Each call uses Vyact's own conversation history."""
 import json
 from uuid import UUID
 
 from services import vyvow_credentials
 from services.tool_messages import get_tool_language
+from . import adot
 from .messages import llm_message
 
 PROMPT_LIMIT = 1000
@@ -14,17 +15,26 @@ THREADS = "https://chatkit.kakao.com/api/v1/threads"
 ORIGIN = "https://ai4all.kakao.com"
 
 
+CREDENTIALS = {MODEL: CREDENTIAL, adot.MODEL: "ai4all_skt"}
+
+
+def selected_model(config):
+    model = config.get("model") if config.get("type") == PROVIDER else config.get("ai4all_config", {}).get("model")
+    return model if model in CREDENTIALS else MODEL
+
+
 async def enabled():
     return bool(await vyvow_credentials.read_token())
 
 
-async def request_headers():
-    if not await enabled():
+async def request_headers(model=MODEL):
+    if model not in CREDENTIALS or not await enabled():
         return {}
-    credentials = await vyvow_credentials.read_credentials(CREDENTIAL)
+    credentials = await vyvow_credentials.read_credentials(CREDENTIALS[model])
     if not credentials.get("headers"):
         return {}
-    headers = {"origin": ORIGIN, "referer": ORIGIN + "/"}
+    headers = ({"origin": adot.ORIGIN, "referer": adot.ORIGIN + "/modu/home"}
+               if model == adot.MODEL else {"origin": ORIGIN, "referer": ORIGIN + "/"})
     headers.update({row["name"].lower(): row["value"] for row in credentials.get("headers", [])})
     return headers
 
@@ -66,7 +76,15 @@ def _fit_turn(role: str, content: str, budget: int, *, recent: bool = False) -> 
     return _turn(role, content[-low:] if recent else content[:low]) if low else ""
 
 
-def build_prompt(system, history, question):
+def build_prompt(system, history, question, model=MODEL):
+    if model == adot.MODEL:
+        if not system and not history:
+            return question
+        turns = [_turn("system", system)] if system else []
+        turns.extend(_turn(m["role"], m["content"]) for m in history
+                     if m["role"] in ("user", "assistant") and m.get("content"))
+        turns.append(_turn("user", question))
+        return "[" + ",".join(turns) + "]"
     question = _prefix(question, PROMPT_LIMIT)
     if not system and not history:
         return question
@@ -142,13 +160,18 @@ async def response_text(response):
 
 
 async def stream(client, model, api_key, system, question, history, valid_slice, attachments, timeout, **kwargs):
-    headers = await request_headers()
+    headers = await request_headers(model)
     if not headers:
-        raise ValueError(llm_message("invalid_key", await get_tool_language(), provider=MODEL))
+        raise ValueError(llm_message("invalid_key", await get_tool_language(), provider=model))
+    prompt = build_prompt(system, history, question, model)
+    if model == adot.MODEL:
+        async for text in adot.stream(client, headers, timeout, prompt):
+            yield text
+        return
     created = await client.post(THREADS, headers=headers, timeout=timeout)
     created.raise_for_status()
     thread_id = UUID(created.json()["id"])
-    body = {"input": {"prompt": build_prompt(system, history, question), "metadata": {"inputMode": "TEXT"}}}
+    body = {"input": {"prompt": prompt, "metadata": {"inputMode": "TEXT"}}}
     async with client.stream("POST", f"{THREADS}/{thread_id}/run", headers=headers,
                              json=body, timeout=timeout) as response:
         response.raise_for_status()

@@ -99,6 +99,8 @@ def http_err_msg(e: httpx.HTTPStatusError, provider: str, language: str = "en") 
     except Exception:
         pass
     host = e.request.url.host or ""
+    if host == "all.adot.ai" and not message and e.response.headers.get("content-type", "").startswith("text/plain"):
+        message = e.response.text.strip()[:300]
     is_alibaba = host.endswith(".aliyuncs.com") and ("dashscope" in host or ".maas." in host)
     if host == "api.groq.com" or is_alibaba:
         provider_name = "Alibaba Cloud" if is_alibaba else "Groq"

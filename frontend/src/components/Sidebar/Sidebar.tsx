@@ -1,3 +1,4 @@
+import {ai4AllModel} from '../../constants/ai4all';
 import '../common/HelpIcon.css';
 import {Tooltip} from '../common/Tooltip/Tooltip';
 import HelpCard from '../common/HelpCard/HelpCard';
@@ -446,6 +447,7 @@ const Sidebar: React.FC<SidebarProps> = ({
         setIsSettingsOpenInternal(v);
         if (!v) onSettingsClosed?.();
     };
+    const [editingAi4AllModel, setEditingAi4AllModel] = useState<string>();
     const [showAi4All, setShowAi4All] = useState(false);
     const providerIds = ['vyact', ...API_PROVIDER_IDS.filter(id => id !== 'ai4all' || showAi4All)];
     const providerLabel = (id: string) => id === 'ai4all' ? t('ai4all.name') : PROVIDER_LABELS[id];
@@ -595,6 +597,24 @@ const Sidebar: React.FC<SidebarProps> = ({
             currentProvider={currentProvider}
             disabled={modelContextSelectionDisabled}
             onModelChange={async (m, d, modelType) => {
+                if (currentProvider === 'ai4all') {
+                    if (m === selectedModel) return;
+                    try {
+                        const data = await api.getProviders();
+                        if (!data.providers.ai4all?.models?.[m]?.has_key) {
+                            setEditingAi4AllModel(m);
+                            setIsProviderSettingsOpen(true);
+                            return;
+                        }
+                        onBeforeModelContextChange?.();
+                        await api.selectProvider('ai4all', m);
+                        await loadCurrentProvider();
+                        await onProviderChange();
+                    } catch (error) {
+                        toast.error(t('providerSettings.saveFailed'), String(error));
+                    }
+                    return;
+                }
                 if (currentProvider === 'vyact') {
                     if (d) return;
                     await onModelChange(m, false, modelType);
@@ -612,7 +632,8 @@ const Sidebar: React.FC<SidebarProps> = ({
                 }
             }}
             onModelSettingsOpen={setModelSettingsPath}
-            onProviderSettingsOpen={(role = 'llm') => {
+            onProviderSettingsOpen={(role = 'llm', model) => {
+                if (currentProvider === 'ai4all') setEditingAi4AllModel(model);
                 setDownloadModelRole(role);
                 if (role === 'jev' || currentProvider === 'vyact') {
                     setIsVyactModalOpen(true);
@@ -1020,18 +1041,21 @@ const Sidebar: React.FC<SidebarProps> = ({
             {isProviderSettingsOpen && isApiProvider((window as any).__pendingProvider || currentProvider) && (
                 <React.Suspense fallback={null}><ProviderSettingsModal
                     isOpen={isProviderSettingsOpen}
+                    initialAi4AllModel={currentProvider === 'ai4all' ? ai4AllModel(editingAi4AllModel ?? selectedModel) : undefined}
                     provider={((window as any).__pendingProvider || currentProvider) as ApiProviderId}
                     onClose={() => {
+                        setEditingAi4AllModel(undefined);
                         setIsProviderSettingsOpen(false);
                         (window as any).__pendingProvider = undefined;
                     }}
-                    onSave={async () => {
+                    onSave={async (savedModel) => {
                         const p = (window as any).__pendingProvider || currentProvider;
-                        if (p !== currentProvider) onBeforeModelContextChange?.();
+                        if (p !== currentProvider || (p === 'ai4all' && savedModel !== selectedModel)) onBeforeModelContextChange?.();
                         setCurrentProvider(p);
                         (window as any).__pendingProvider = undefined;
                         await loadCurrentProvider();
                         await onProviderChange();
+                        setEditingAi4AllModel(undefined);
                         setIsProviderSettingsOpen(false);
                     }}
                 /></React.Suspense>
