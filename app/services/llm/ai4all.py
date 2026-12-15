@@ -6,6 +6,7 @@ from services import vyvow_credentials
 from services.tool_messages import get_tool_language
 from .messages import llm_message
 
+PROMPT_LIMIT = 1000
 PROVIDER = "ai4all"
 MODEL = "Kakao"
 CREDENTIAL = "ai4all_kakao"
@@ -28,14 +29,70 @@ async def request_headers():
     return headers
 
 
+def _length(text: str) -> int:
+    # Conservatively count non-BMP characters as two UTF-16 units.
+    return len(text.encode("utf-16-le")) // 2
+
+
+def _prefix(text: str, limit: int) -> str:
+    return text[:limit].encode("utf-16-le")[:limit * 2].decode("utf-16-le", errors="ignore")
+
+
+def fit_document_prompt(prompt: str, question: str) -> str:
+    """Reference documents precede the question in build_user_prompt."""
+    if _length(prompt) <= PROMPT_LIMIT or not question:
+        return prompt
+    remaining = PROMPT_LIMIT - _length(question)
+    if remaining <= 0:
+        return _prefix(question, PROMPT_LIMIT)
+    documents, _, _ = prompt.rpartition(question)
+    return _prefix(documents, max(0, remaining - 2)) + ("\n\n" if remaining >= 2 else "") + question
+
+
+def _turn(role: str, content: str) -> str:
+    return json.dumps({"role": role, "content": content}, ensure_ascii=False, separators=(",", ":"))
+
+
+def _fit_turn(role: str, content: str, budget: int, *, recent: bool = False) -> str:
+    # Measure escaped JSON, never slice a serialized message.
+    low, high = 0, min(len(content), budget)
+    while low < high:
+        size = (low + high + 1) // 2
+        part = content[-size:] if recent else content[:size]
+        if _length(_turn(role, part)) <= budget:
+            low = size
+        else:
+            high = size - 1
+    return _turn(role, content[-low:] if recent else content[:low]) if low else ""
+
+
 def build_prompt(system, history, question):
+    question = _prefix(question, PROMPT_LIMIT)
     if not system and not history:
         return question
-    turns = [{"role": "system", "content": system}] if system else []
-    turns.extend({"role": m["role"], "content": m["content"]} for m in history
-                 if m["role"] in ("user", "assistant") and m.get("content"))
-    turns.append({"role": "user", "content": question})
-    return json.dumps(turns, ensure_ascii=False)
+    current = _turn("user", question)
+    remaining = PROMPT_LIMIT - _length(current) - 2  # JSON array brackets
+    system_turn = _fit_turn("system", system, remaining - 1) if system else ""
+    if system_turn:
+        remaining -= _length(system_turn) + 1
+    previous = []
+    for message in reversed(history):
+        if remaining <= 1:
+            break
+        role, content = message["role"], message.get("content")
+        if role not in ("user", "assistant") or not isinstance(content, str) or not content:
+            continue
+        turn = _fit_turn(role, content, remaining - 1, recent=True)
+        if not turn:
+            break
+        previous.append(turn)
+        remaining -= _length(turn) + 1
+    if not system_turn and not previous:
+        return question
+    turns = [system_turn] if system_turn else []
+    turns.extend(reversed(previous))
+    turns.append(current)
+    return "[" + ",".join(turns) + "]"
 
 
 async def response_text(response):

@@ -11,7 +11,7 @@ from .config import logger
 from .context_window import calculate_history_token_limit
 from .helpers import select_history_by_budget_for_provider
 from .token_counter import count_cloud_message_tokens
-from . import token_counter
+from . import ai4all, token_counter
 from .request_budget import fit_local_request, request_output_limit
 from .providers import _get_unified_tools
 from .tools import build_tool_directive
@@ -68,6 +68,8 @@ async def prepare_request(
     except Exception:
         pass
     user_prompt = build_user_prompt(question, context_docs, attachments, model)
+    if provider_type == ai4all.PROVIDER and context_docs:
+        user_prompt = ai4all.fit_document_prompt(user_prompt, question)
     runtime_settings = get_runtime_settings()
     configured_history = provider_config.get(
         "history_token_budget", runtime_settings["history_token_budget"],

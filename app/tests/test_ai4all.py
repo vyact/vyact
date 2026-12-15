@@ -117,3 +117,36 @@ async def test_backup_includes_kakao_authorization_and_headers():
     es.search.return_value = {"hits": {"hits": [ordinary, kakao]}}
     assert await backup._scroll_all(es, backup.INTEGRATION_SETTINGS_INDEX) == [ordinary, kakao]
     assert backup.INTEGRATION_SETTINGS_INDEX in backup._UPSERT_INDICES
+
+
+def test_kakao_prompt_keeps_latest_history_and_accounts_for_json_escaping():
+    history = [{"role": "user", "content": "old" * 500},
+               {"role": "assistant", "content": "가" * 1200 + "끝"},
+               {"role": "user", "content": '최근 "질문"\n'},
+               {"role": "assistant", "content": "답변😀"}]
+    prompt = ai4all.build_prompt("system", history, "현재 질문")
+    assert len(prompt.encode("utf-16-le")) // 2 == 1000
+    turns = json.loads(prompt)
+    assert turns[0]["content"] == "system"
+    assert turns[1]["content"].endswith("끝")
+    assert turns[2:4] == history[-2:]
+    assert turns[-1] == {"role": "user", "content": "현재 질문"}
+    assert len(history[1]["content"]) == 1201
+
+
+@pytest.mark.parametrize("question,expected", [
+    ("가" * 1000, "가" * 1000), ("A" * 1001, "A" * 1000),
+    ("a" * 999 + "😀", "a" * 999), ('"\n' * 490, '"\n' * 490),
+])
+def test_kakao_prompt_falls_back_to_raw_question(question, expected):
+    assert ai4all.build_prompt("instructions", [{"role": "user", "content": "old"}], question) == expected
+
+
+def test_kakao_long_documents_and_system_keep_question():
+    question = "질문은 마지막에"
+    prompt = ai4all.fit_document_prompt("문서" * 900 + question, question)
+    assert len(prompt) == 1000 and prompt.endswith(question)
+    assert ai4all.build_prompt("system", [], prompt) == prompt
+    prompt = ai4all.build_prompt("시스템" * 900, [], question)
+    assert len(prompt) <= 1000
+    assert json.loads(prompt)[-1]["content"] == question
