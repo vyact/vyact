@@ -56,27 +56,29 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
                                                          onProviderSettingsOpen,
                                                      }) => {
     const {t} = useTranslation('main');
-    const activeSelection = role === 'jev' ? decisionModel : selectedModel;
+    const isAi4All = role === 'llm' && currentProvider === 'ai4all';
+    const activeSelection = isAi4All ? 'Kakao' : role === 'jev' ? decisionModel : selectedModel;
     const [cloudConnectionsOpen, setCloudConnectionsOpen] = useState(false);
     const [cloudConnectionPath, setCloudConnectionPath] = useState<string>();
     const [modelToDelete, setModelToDelete] = useState<string | null>(null);
     const [modelMenuOpen, setModelMenuOpen] = useState<string | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
     const handleLocalModelSelect = (model: string, modelType?: ModelType) => {
+        if (isAi4All) return;
         const needsDownload = !installed.includes(model);
         onModelChange(model, needsDownload, modelType);
     };
 
-    const allModelIds = role === 'jev' ? decisionInstalled : installed.filter(id => !decisionInstalled.includes(id));
+    const allModelIds = isAi4All ? [activeSelection] : role === 'jev' ? decisionInstalled : installed.filter(id => !decisionInstalled.includes(id));
     const options: SelectOption[] = allModelIds.map(id => {
-        return {value: id, label: getModelDisplayName(id)};
+        return {value: id, label: isAi4All ? t('ai4all.kakao') : getModelDisplayName(id)};
     });
 
     if (role === 'jev') options.unshift({value: '', label: t('decisionModels.disabled')});
 
     // 트리거: dot + 모델명
     const renderTrigger = (_label: string, open: boolean) => {
-        const isInstalled = installed.includes(activeSelection) || activeSelection.startsWith('cloud/');
+        const isInstalled = isAi4All || installed.includes(activeSelection) || activeSelection.startsWith('cloud/');
         const showMtp = role === 'llm' && currentProvider === 'vyact' && mtpActive === selectedModel;
         const showDFlash2 = role === 'llm' && currentProvider === 'vyact' && dflash2Active === selectedModel;
         const supportsVision = role === 'llm' && currentProvider === 'vyact' && visionSupported.includes(selectedModel);
@@ -88,7 +90,7 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
                 {showDFlash2 && <span className="mtp-model-badge">DFlash2</span>}
                 <ModelCapabilityIcons image={supportsVision} audio={supportsAudio}/>
                 <OverflowTooltipText as="span" className="mname"
-                    text={activeSelection ? getModelDisplayName(activeSelection) : t(role === 'jev' ? 'decisionModels.disabled' : 'modelSelector.selectModel')}/>
+                    text={isAi4All ? t('ai4all.kakao') : activeSelection ? getModelDisplayName(activeSelection) : t(role === 'jev' ? 'decisionModels.disabled' : 'modelSelector.selectModel')}/>
                 <span className={`custom-select-arrow${open ? ' open' : ''}`}>▼</span>
             </>
         );
@@ -98,7 +100,7 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
     const renderOption = (opt: SelectOption, isSelected: boolean, closeDropdown: () => void) => {
         if (!opt.value) return <div className="dd-model-disabled-label">{opt.label}</div>;
         const isCloud = opt.value.startsWith('cloud/');
-        const isInst = installed.includes(opt.value) || isCloud;
+        const isInst = isAi4All || installed.includes(opt.value) || isCloud;
         const showMtp = role === 'llm' && currentProvider === 'vyact' && mtpSupported.includes(opt.value);
         const showDFlash2 = role === 'llm' && currentProvider === 'vyact' && dflash2Supported.includes(opt.value);
         const supportsVision = role === 'llm' && currentProvider === 'vyact' && visionSupported.includes(opt.value);
@@ -140,7 +142,7 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
                     triggerClassName="dd-model-more"
                     menuClassName="dd-model-actions-menu"
                 >
-                    <button type="button" className="dd-model-action" onClick={() => {setModelMenuOpen(null); closeDropdown(); if (isCloud) {setCloudConnectionPath(opt.value); setCloudConnectionsOpen(true);} else if (role === 'jev') onDecisionSettingsOpen(opt.value); else onModelSettingsOpen(opt.value);}}><Settings size={15}/>{t(role === 'jev' ? 'decisionModels.settings' : 'modelSettings.title')}</button>
+                    <button type="button" className="dd-model-action" onClick={() => {setModelMenuOpen(null); closeDropdown(); if (isAi4All) onProviderSettingsOpen(role); else if (isCloud) {setCloudConnectionPath(opt.value); setCloudConnectionsOpen(true);} else if (role === 'jev') onDecisionSettingsOpen(opt.value); else onModelSettingsOpen(opt.value);}}><Settings size={15}/>{t(role === 'jev' ? 'decisionModels.settings' : 'modelSettings.title')}</button>
                     {!isCloud && !isSelected && opt.value !== selectedModel && opt.value !== decisionModel && <button type="button" className="dd-model-action danger" onClick={() => {setModelMenuOpen(null); setModelToDelete(opt.value);}}><Trash2 size={15}/>{t('modelSelector.delete')}</button>}
                 </ActionMenu>}
             </>
@@ -156,7 +158,7 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
         </button>
     </div> : undefined;
 
-    if (role === 'llm' && currentProvider !== 'vyact') {
+    if (role === 'llm' && currentProvider !== 'vyact' && !isAi4All) {
         return (
             <div className="model-select-wrap">
                 <div className="cloud-config">
@@ -177,7 +179,7 @@ const ModelSelector: React.FC<ModelSelectorProps> = ({
             options={options}
             value={activeSelection}
             onChange={id => role === 'jev' ? void onDecisionModelChange(id) : handleLocalModelSelect(id)}
-            searchable
+            searchable={!isAi4All}
             disabled={disabled}
             searchPlaceholder={t('modelSelector.modelSearch')}
             onOpen={() => setModelMenuOpen(null)}

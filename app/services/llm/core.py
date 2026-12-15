@@ -30,6 +30,7 @@ from .errors import (
     gemini_err,
     claude_err,
 )
+from . import ai4all
 from .providers import openai_stream, gemini_stream, claude_stream
 from .prepare import prepare_request
 from .request_budget import fit_local_request, request_output_limit
@@ -40,8 +41,8 @@ from services.local_model_errors import LocalModelNotDownloadedError
 from services.user_memory_tools import reset_memory_stages
 from services.decision_models import decide_chat, resolve_decision_settings
 
-_STREAMERS = {"openai": openai_stream, "gemini": gemini_stream, "claude": claude_stream}
-_PROVIDER_LABEL = {"openai": "OpenAI", "gemini": "Gemini", "claude": "Claude"}
+_STREAMERS = {ai4all.PROVIDER: ai4all.stream, "openai": openai_stream, "gemini": gemini_stream, "claude": claude_stream}
+_PROVIDER_LABEL = {ai4all.PROVIDER: ai4all.MODEL, "openai": "OpenAI", "gemini": "Gemini", "claude": "Claude"}
 
 
 async def _route_chat_decision(question, docs, attachments, reason, *, allow_direct=True, warnings=None):
@@ -413,6 +414,13 @@ async def query_llm(
 
     async with httpx.AsyncClient(timeout=timeout) as client:
         try:
+            if provider_type == ai4all.PROVIDER:
+                pieces = [piece async for piece in ai4all.stream(
+                    client, model, api_key, system_message, user_prompt, history_messages,
+                    valid_slice, attachments, timeout,
+                )]
+                log_entry["response"] = "".join(pieces)
+                return log_entry["response"]
             if provider_type == "openai":
                 try:
                     usage: dict = {}

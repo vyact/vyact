@@ -1,0 +1,119 @@
+import json
+from unittest.mock import AsyncMock, Mock
+from uuid import uuid4
+
+import httpx
+import pytest
+from fastapi import HTTPException
+
+from routers import backup, setup
+from services.llm import ai4all
+
+
+@pytest.mark.asyncio
+async def test_kakao_stream_creates_fresh_threads_and_returns_only_visible_text(monkeypatch):
+    monkeypatch.setattr(ai4all, "enabled", AsyncMock(return_value=True))
+    monkeypatch.setattr(ai4all.vyvow_credentials, "read_credentials", AsyncMock(return_value={
+        "headers": [{"name": "Authorization", "value": "test-authorization"}, {"name": "X-Test", "value": "extra"}],
+    }))
+    ids = []
+
+    def handle(request):
+        assert request.headers["X-Test"] == "extra"
+        assert request.method == "POST"
+        assert request.headers["Authorization"] == "test-authorization"
+        if str(request.url) == ai4all.THREADS:
+            ids.append(str(uuid4()))
+            return httpx.Response(200, json={"id": ids[-1]})
+        assert str(request.url) == f"{ai4all.THREADS}/{ids[-1]}/run"
+        payload = json.loads(request.content)["input"]
+        assert payload["metadata"] == {"inputMode": "TEXT"}
+        assert [m["content"] for m in json.loads(payload["prompt"])] == ["system", "23", "+5"]
+        events = []
+        for index, kind, text in [(0, "thinking", "hidden"), (1, "text", "28")]:
+            part = {"type": kind, "text": text}
+            for action, data in [("added", {"content": {"type": kind, "text": text[0]}}),
+                                 ("text_delta", {"delta": text[1:]}), ("done", {"content": part})]:
+                events.append({"type": "thread.item.updated", "itemId": "one", "update": {
+                    "contentIndex": index, "type": "assistant_message.content_part." + action, **data}})
+        events.append({"type": "thread.item.done", "item": {"type": "assistant_message", "contents": [part]}})
+        events.append({"type": "turn.ended"})
+        return httpx.Response(200, text="".join(f"data:{json.dumps(e)}\n\n" for e in events))
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
+        for _ in range(2):
+            history = [{"role": "assistant", "content": "23"}]
+            assert [s async for s in ai4all.stream(client, "Kakao", None, "system", "+5",
+                                                  history, [], [], 10)] == ["2", "8"]
+    assert len(set(ids)) == 2
+
+
+@pytest.mark.asyncio
+async def test_ai4all_visibility_selection_and_credential_isolation(monkeypatch):
+    tokens = {}
+    config = {"type": "vyact", "model": ""}
+    monkeypatch.setattr(setup, "load_config_async", AsyncMock(return_value=config))
+    monkeypatch.setattr(setup, "save_config_async", AsyncMock())
+    monkeypatch.setattr(setup, "get_provider_config", AsyncMock(return_value={"type": "openai"}))
+    monkeypatch.setattr(setup, "stop_all_vyact_runtimes", Mock())
+    monkeypatch.setattr(ai4all.vyvow_credentials, "read_token", AsyncMock(side_effect=lambda key="gate": tokens.get(key, "")))
+    monkeypatch.setattr(ai4all.vyvow_credentials, "read_credentials", AsyncMock(side_effect=lambda key: tokens.get(key, {})))
+    monkeypatch.setattr(ai4all.vyvow_credentials, "save_credentials", AsyncMock(side_effect=lambda key, value: tokens.update({key: value})))
+    request = setup.ProviderConfigRequest(api_key="", model="other", headers=[
+        {"name": "Authorization", "value": "example-secret"},
+    ])
+    selection = setup.ProviderSelectRequest(provider="ai4all")
+    assert "ai4all" not in (await setup.get_providers())["providers"]
+    with pytest.raises(HTTPException):
+        await setup.save_provider("ai4all", request)
+    tokens["gate"] = "present"
+    tokens[ai4all.CREDENTIAL] = {"token": "old-secret"}
+    assert not await ai4all.request_headers()
+    await setup.save_provider("ai4all", request)
+    assert "token" not in tokens[ai4all.CREDENTIAL]
+    assert (await ai4all.request_headers())["authorization"] == "example-secret"
+    await setup.select_provider(selection)
+    assert config == {"type": "ai4all", "model": "Kakao", "model_type": "chat"}
+    result = await setup.get_providers()
+    assert result["providers"]["ai4all"] == {
+        "model": "Kakao", "has_key": True, "headers": [{"name": "Authorization", "has_value": True}],
+    }
+    assert "example-secret" not in str(result)
+    async def save_headers(*rows):
+        await setup.save_provider("ai4all", setup.ProviderConfigRequest(
+            api_key="", model="Kakao", headers=[{"name": name, "value": value} for name, value in rows],
+        ))
+
+    await setup.save_provider("ai4all", setup.ProviderConfigRequest(api_key="", model="Kakao", headers=[
+        {"name": "X-Auth", "original_name": "Authorization", "value": ""},
+    ]))
+    assert (await ai4all.request_headers())["x-auth"] == "example-secret"
+    assert "authorization" not in await ai4all.request_headers()
+    await save_headers(("X-Test", "private"))
+    await save_headers(("x-test", ""))
+    assert (await ai4all.request_headers())["x-test"] == "private"
+    assert "private" not in str(await setup.get_providers())
+    for rows in [[("Host", "bad")], [], [("x", "a"), ("X", "b")],
+                 [("X-Test", "a\r\nb")]]:
+        with pytest.raises(HTTPException):
+            await save_headers(*rows)
+    await save_headers(("X-Test", "updated"))
+    assert (await ai4all.request_headers())["x-test"] == "updated"
+    await save_headers(("Authorization", "example-secret"))
+    assert "x-test" not in await ai4all.request_headers()
+    assert (await ai4all.request_headers())["authorization"] == "example-secret"
+    tokens.clear()
+    with pytest.raises(HTTPException):
+        await setup.select_provider(selection)
+    assert (await setup.get_providers())["current_type"] == "vyact"
+
+
+@pytest.mark.asyncio
+async def test_backup_includes_kakao_authorization_and_headers():
+    es = AsyncMock()
+    ordinary = {"_id": "other", "_source": {}}
+    credentials = {"headers": [{"name": "Authorization", "value": "test-token"}, {"name": "X-Test", "value": "extra"}]}
+    kakao = {"_id": ai4all.CREDENTIAL, "_source": {"key": ai4all.CREDENTIAL, "value": credentials}}
+    es.search.return_value = {"hits": {"hits": [ordinary, kakao]}}
+    assert await backup._scroll_all(es, backup.INTEGRATION_SETTINGS_INDEX) == [ordinary, kakao]
+    assert backup.INTEGRATION_SETTINGS_INDEX in backup._UPSERT_INDICES

@@ -1,3 +1,5 @@
+import ProviderHeaders from '../common/ProviderHeaders/ProviderHeaders';
+import {headerPayload, headerRows, invalidHeaders} from '../common/ProviderHeaders/headerRows';
 import React, {useEffect, useState} from 'react';
 import {CopyPlus, Cpu, Eye, EyeOff, ExternalLink, GripVertical, Link2, Pencil, Plus, Trash2} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
@@ -24,14 +26,6 @@ interface CustomProviderModalProps {
     onDelete?: (selectionType: `custom:${string}`) => Promise<void> | void;
 }
 
-interface HeaderRow {
-    id: string;
-    name: string;
-    value: string;
-    hasExistingValue: boolean;
-    isValueVisible: boolean;
-}
-
 const CustomProviderEditor: React.FC<CustomProviderModalProps> = ({connection, duplicateSource, selectedProvider, onClose, onSave, onDelete}) => {
     const initialConnection = connection ?? duplicateSource;
     const {t} = useTranslation('main');
@@ -44,13 +38,7 @@ const CustomProviderEditor: React.FC<CustomProviderModalProps> = ({connection, d
     const [outputTokenParameter, setOutputTokenParameter] = useState(initialConnection?.output_token_parameter ?? '');
     const [historyTokenBudget, setHistoryTokenBudget] = useState(String(initialConnection?.history_token_budget ?? ''));
     const [model, setModel] = useState(initialConnection?.model ?? '');
-    const [headers, setHeaders] = useState<HeaderRow[]>(() => (initialConnection?.headers ?? []).map((header, index) => ({
-        id: `existing-${index}`,
-        name: header.name,
-        value: '',
-        hasExistingValue: header.has_value,
-        isValueVisible: false,
-    })));
+    const [headers, setHeaders] = useState(() => headerRows(initialConnection?.headers));
     const [temperatureEnabled, setTemperatureEnabled] = useState(initialConnection?.temperature?.enabled ?? false);
     const [temperatureParameter, setTemperatureParameter] = useState(initialConnection?.temperature?.parameter ?? '');
     const [temperatureValue, setTemperatureValue] = useState(String(initialConnection?.temperature?.value ?? ''));
@@ -72,32 +60,12 @@ const CustomProviderEditor: React.FC<CustomProviderModalProps> = ({connection, d
     };
     const [saving, setSaving] = useState(false);
 
-    const addHeader = () => setHeaders(current => [...current, {
-        id: `new-${Date.now()}-${current.length}`,
-        name: '',
-        value: '',
-        hasExistingValue: false,
-        isValueVisible: false,
-    }]);
-
-    const updateHeader = (id: string, field: 'name' | 'value', value: string) => {
-        setHeaders(current => current.map(header => header.id === id ? {...header, [field]: value} : header));
-    };
-
-    const removeHeader = (id: string) => setHeaders(current => current.filter(header => header.id !== id));
-
-    const toggleHeaderValueVisibility = (id: string) => {
-        setHeaders(current => current.map(header => header.id === id
-            ? {...header, isValueVisible: !header.isValueVisible}
-            : header));
-    };
-
     const handleSave = async () => {
         if (!name.trim() || !baseUrl.trim() || !model.trim()) {
             toast.warning(t('customProvider.validation'));
             return;
         }
-        if (headers.some(header => !header.name.trim() || (!header.value.trim() && !header.hasExistingValue))) {
+        if (invalidHeaders(headers)) {
             toast.warning(t('customProvider.headerValidation'));
             return;
         }
@@ -138,7 +106,7 @@ const CustomProviderEditor: React.FC<CustomProviderModalProps> = ({connection, d
                 history_token_budget: historyTokenBudget === '' ? null : Number(historyTokenBudget),
                 temperature: {enabled: temperatureEnabled, parameter: temperatureParameterName, value: temperatureValue.trim() !== '' && Number.isFinite(temperatureNumber) ? temperatureNumber : null},
                 reasoning: {...reasoning, enabled: reasoningEnabled, parameter: reasoning.parameter.trim()},
-                headers: headers.map(header => ({name: header.name.trim(), value: header.value.trim()})),
+                headers: headerPayload(headers),
             };
             const id = connection
                 ? (await api.updateCustomProvider(connection.id, payload), connection.id)
@@ -220,22 +188,7 @@ const CustomProviderEditor: React.FC<CustomProviderModalProps> = ({connection, d
                         <label className="provider-editor-field"><input type="number" min="0" max="2" step="0.1" aria-label={t('customProvider.stageValue')} placeholder={t('customProvider.stageValue')} value={temperatureValue} onChange={event => setTemperatureValue(event.target.value)}/></label>
                     </div>
                 </section>
-                <section className="provider-editor-section provider-headers-section">
-                    <div className="provider-editor-section-heading provider-headers-heading"><div><strong>{t('customProvider.headers')}</strong><span>{t('customProvider.headersDesc')}</span></div><button type="button" onClick={addHeader}><Plus size={15}/>{t('customProvider.addHeader')}</button></div>
-                    {headers.length === 0 ? <button type="button" className="provider-headers-empty" onClick={addHeader}><Plus size={18}/><span>{t('customProvider.noHeaders')}</span></button> : <div className="provider-header-list">
-                        <div className="provider-header-labels"><span>{t('customProvider.headerName')}</span><span>{t('customProvider.headerValue')}</span><span/></div>
-                        {headers.map(header => <div className="provider-header-row" key={header.id}>
-                            <input value={header.name} onChange={event => updateHeader(header.id, 'name', event.target.value)} placeholder="X-API-Key"/>
-                            <div className="provider-header-value-field">
-                                <input type={header.isValueVisible ? 'text' : 'password'} value={header.value} onChange={event => updateHeader(header.id, 'value', event.target.value)} placeholder={header.hasExistingValue ? t('customProvider.headerValueExisting') : t('customProvider.headerValuePlaceholder')}/>
-                                <button type="button" onClick={() => toggleHeaderValueVisibility(header.id)} aria-label={t(header.isValueVisible ? 'customProvider.hideHeaderValue' : 'customProvider.showHeaderValue')}>
-                                    {header.isValueVisible ? <EyeOff size={16}/> : <Eye size={16}/>}
-                                </button>
-                            </div>
-                            <button type="button" onClick={() => removeHeader(header.id)} aria-label={t('customProvider.removeHeader')}><Trash2 size={16}/></button>
-                        </div>)}
-                    </div>}
-                </section>
+                <ProviderHeaders headers={headers} setHeaders={setHeaders}/>
             </div>
 
             <footer className="modal-action-footer">

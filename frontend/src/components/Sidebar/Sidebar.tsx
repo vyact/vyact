@@ -2,11 +2,12 @@ import '../common/HelpIcon.css';
 import {Tooltip} from '../common/Tooltip/Tooltip';
 import HelpCard from '../common/HelpCard/HelpCard';
 import './DecisionModelHelp.css';
-import React, {useEffect, useState, useRef} from 'react';
+import React, {useEffectEvent, useEffect, useState, useRef} from 'react';
 import type {TFunction} from 'i18next';
 import {escapeHtml} from '../../utils/helpers';
+import {VYVOW_TOKEN_CHANGED} from '../../services/vyvow';
 import {useTranslation} from 'react-i18next';
-import {Pencil, Trash2, FileText, FileCode, NotebookText, Plus, ChevronDown, SquarePen, LoaderCircle, RefreshCw, Pin, PinOff, MessageCircle, Folder} from 'lucide-react';
+import {Cloud, Pencil, Trash2, FileText, FileCode, NotebookText, Plus, ChevronDown, SquarePen, LoaderCircle, RefreshCw, Pin, PinOff, MessageCircle, Folder} from 'lucide-react';
 import {renderMarkdown} from '../../utils/markdownUtils';
 import ModelSelector from '../ModelSelector';
 import type {ModelRole} from '../common/ModelRoleTabs/ModelRoleTabs';
@@ -106,6 +107,8 @@ const ProviderIcon: React.FC<{ provider: string; active: boolean }> = ({provider
                           stroke={color} strokeWidth="1.6" fill="none" strokeLinejoin="round"/>
                 </svg>
             );
+        case 'ai4all':
+            return <Cloud size={18} color={color}/>;
         case 'claude':
             return (
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
@@ -121,7 +124,7 @@ const ProviderIcon: React.FC<{ provider: string; active: boolean }> = ({provider
 const PROVIDER_LABELS: Record<string, string> = {
     vyact: 'Vyact', openai: 'OpenAI', gemini: 'Gemini', claude: 'Claude',
 };
-const API_PROVIDER_IDS = ['openai', 'gemini', 'claude'] as const;
+const API_PROVIDER_IDS = ['openai', 'gemini', 'claude', 'ai4all'] as const;
 type ApiProviderId = typeof API_PROVIDER_IDS[number];
 const isApiProvider = (provider: string): provider is ApiProviderId =>
     API_PROVIDER_IDS.includes(provider as ApiProviderId);
@@ -443,6 +446,9 @@ const Sidebar: React.FC<SidebarProps> = ({
         setIsSettingsOpenInternal(v);
         if (!v) onSettingsClosed?.();
     };
+    const [showAi4All, setShowAi4All] = useState(false);
+    const providerIds = ['vyact', ...API_PROVIDER_IDS.filter(id => id !== 'ai4all' || showAi4All)];
+    const providerLabel = (id: string) => id === 'ai4all' ? t('ai4all.name') : PROVIDER_LABELS[id];
     const [currentProvider, setCurrentProvider] = useState<string>('vyact');
     const [customProviders, setCustomProviders] = useState<CustomProviderSettings[]>([]);
     const [customProviderEditor, setCustomProviderEditor] = useState<CustomProviderSettings | 'new' | null>(null);
@@ -477,13 +483,10 @@ const Sidebar: React.FC<SidebarProps> = ({
 
 
 
-    useEffect(() => {
-        loadCurrentProvider();
-    }, []);
-
     const loadCurrentProvider = async () => {
         try {
             const data = await api.getProviders();
+            setShowAi4All(Boolean(data.providers.ai4all));
             setCurrentProvider(data.current_type || 'vyact');
             setCustomProviders(data.custom_providers || []);
             window.dispatchEvent(new Event('vyact:provider-changed'));
@@ -491,6 +494,18 @@ const Sidebar: React.FC<SidebarProps> = ({
             // The provider selector remains usable with its default value.
         }
     };
+
+    const refreshAfterTokenChange = useEffectEvent(async () => {
+        await loadCurrentProvider();
+        await onProviderChange();
+    });
+
+    useEffect(() => {
+        void loadCurrentProvider();
+        const refresh = () => void refreshAfterTokenChange();
+        window.addEventListener(VYVOW_TOKEN_CHANGED, refresh);
+        return () => window.removeEventListener(VYVOW_TOKEN_CHANGED, refresh);
+    }, []);
 
     const handleProviderChange = async (provider: string) => {
         if (modelContextSelectionDisabled) return;
@@ -628,7 +643,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                 {!visualCollapsed && (
                     <div className="sidebar-header-actions">
                         <div className="header-provider-wrap"><CustomSelect options={[
-                            ...(['vyact', 'openai', 'gemini', 'claude'] as const).map(provider => ({value: provider, label: PROVIDER_LABELS[provider]})),
+                            ...providerIds.map(provider => ({value: provider, label: providerLabel(provider)})),
                             ...customProviders.map(provider => ({value: `custom:${provider.id}`, label: provider.name})),
                             {value: '__add_custom__', label: t('customProvider.addConnection')},
                         ]} value={currentProvider} onChange={handleProviderChange} disabled={modelContextSelectionDisabled} className="header-provider-select" /></div>
@@ -655,18 +670,18 @@ const Sidebar: React.FC<SidebarProps> = ({
                         <div className="sidebar-section">
                             <div className="sec-label">{t('uiAudit.provider')}</div>
                             <div className={`provider-select-wrap${modelContextSelectionDisabled ? ' disabled' : ''}`}>
-                                {(['vyact', 'openai', 'gemini', 'claude'] as const).map(p => (
+                                {providerIds.map(p => (
                                     <button
                                         key={p}
                                         className={`provider-select-btn${currentProvider === p ? ' active' : ''}`}
                                         disabled={modelContextSelectionDisabled}
                                         onClick={() => handleProviderChange(p)}
-                                        title={PROVIDER_LABELS[p]}
+                                        title={providerLabel(p)}
                                     >
                                         <span className="provider-btn-icon">
                                             <ProviderIcon provider={p} active={currentProvider === p}/>
                                         </span>
-                                        <span className="provider-btn-label">{PROVIDER_LABELS[p]}</span>
+                                        <span className="provider-btn-label">{providerLabel(p)}</span>
                                     </button>
                                 ))}
                                 {customProviders.map(connection => {

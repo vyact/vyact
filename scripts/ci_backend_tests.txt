@@ -4,6 +4,7 @@ app/tests/test_linux_installer.py
 app/tests/test_vyact_runtime.py
 app/tests/test_runtime_error_details.py
 app/tests/test_llm_errors.py
+app/tests/test_ai4all.py
 app/tests/test_error_responses.py
 app/tests/test_code_file_inventory.py
 app/tests/test_code_directory_access.py

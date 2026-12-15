@@ -3,6 +3,7 @@ services/llm/config.py — LLM provider 설정 · 상수 · 로깅
 
 provider config 조회, 모델명, 상호작용 로그 저장을 담당한다.
 """
+from . import ai4all
 from services.runtime_ports import get_runtime_url
 import json
 from config.models import (
@@ -65,6 +66,10 @@ async def get_provider_config() -> dict:
         config = await load_config_async()
         if config:
             selected_type = config.get("type", "vyact")
+            if selected_type == ai4all.PROVIDER:
+                return {"type": selected_type, "selection_type": selected_type,
+                        "model": ai4all.MODEL, "api_key": None, "base_url": None,
+                        "history_token_budget": 16384, "context_size": 0}
             if selected_type == "vyact":
                 provider_config = config.get("vyact_config", {})
                 return {

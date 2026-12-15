@@ -58,6 +58,8 @@ from services.vyact_model_metadata_cache import get_cached_model_metadata, save_
 from services.mlx_runtime import list_downloaded_mlx_models, get_downloaded_mlx_model_path, get_mlx_runtime_capabilities, is_apple_silicon, list_multimodal_supported_mlx_models
 from services.external_api_server import EXTERNAL_API_PORT, public_model_id
 from services.cloud_reasoning import connection_reasoning_profile
+from services.llm import ai4all
+from services import vyvow_credentials
 from services.llm.config import get_provider_config
 from services.reasoning_capabilities import get_gguf_reasoning_capabilities, get_mlx_reasoning_capabilities
 from services.vyact_runtime import list_selectable_models, get_downloaded_model_path, get_model_modalities, start_configured_runtime, stop_all_vyact_runtimes
@@ -242,7 +244,14 @@ class ModelSelectRequest(BaseModel):
     config: dict | None = None
 
 
+class CustomProviderHeaderRequest(BaseModel):
+    original_name: str | None = None
+    name: str
+    value: str = ""
+
+
 class ProviderConfigRequest(BaseModel):
+    headers: list[CustomProviderHeaderRequest] | None = None
     api_key: str
     model: str
     history_token_budget: int = Field(default=16384, ge=0, le=131072)
@@ -354,11 +363,6 @@ class VyactModelMetadataRequest(BaseModel):
     file_size_bytes: int = Field(ge=0)
 
 
-class CustomProviderHeaderRequest(BaseModel):
-    name: str
-    value: str = ""
-
-
 class ReasoningStageRequest(BaseModel):
     label: str = Field(min_length=1)
     value: str = Field(min_length=1)
@@ -456,7 +460,8 @@ def _normalize_custom_headers(
             raise HTTPException(400, f"직접 설정할 수 없는 Header입니다: {name}")
         if lower_name in seen_names:
             raise HTTPException(400, f"중복된 Header입니다: {name}")
-        value = header.value.strip() or existing_by_name.get(lower_name, "")
+        stored_name = header.original_name.strip().lower() if header.original_name else lower_name
+        value = header.value.strip() or existing_by_name.get(stored_name, "")
         if not value:
             raise HTTPException(400, f"Header 값이 필요합니다: {name}")
         seen_names.add(lower_name)
@@ -1641,6 +1646,19 @@ async def get_providers():
     custom_providers = config.get("custom_providers", [])
     current_type = config.get("type", "vyact")
     supported_types = {"vyact", "openai", "gemini", "claude"}
+    try:
+        show_ai4all = await ai4all.enabled()
+    except Exception:
+        if current_type == ai4all.PROVIDER:
+            raise HTTPException(503)
+        show_ai4all = False
+    if show_ai4all:
+        supported_types.add(ai4all.PROVIDER)
+    elif current_type == ai4all.PROVIDER:
+        current_type = "vyact"
+        config["type"] = current_type
+        config["model"] = vyact_config.get("model", "")
+        await save_config_async(config)
     has_selected_custom_provider = (
         isinstance(current_type, str)
         and current_type.startswith("custom:")
@@ -1681,6 +1699,14 @@ async def get_providers():
         "model": vyact_config.get("model_path"),
         "has_key": bool(vyact_config.get("model_path")),
     }
+    if show_ai4all:
+        credentials = await vyvow_credentials.read_credentials(ai4all.CREDENTIAL)
+        providers[ai4all.PROVIDER] = {
+            "model": ai4all.MODEL,
+            "has_key": bool(credentials.get("headers")),
+            "headers": [{"name": row["name"], "has_value": bool(row["value"])}
+                        for row in credentials.get("headers", [])],
+        }
     selected_config = await get_provider_config()
     return {
         "reasoning_capability": connection_reasoning_profile(selected_config),
@@ -1788,6 +1814,15 @@ async def delete_custom_provider(connection_id: str):
 
 @router.post("/providers/{provider}")
 async def save_provider(provider: str, req: ProviderConfigRequest):
+    if provider == ai4all.PROVIDER:
+        if not await ai4all.enabled():
+            raise HTTPException(403)
+        credentials = await vyvow_credentials.read_credentials(ai4all.CREDENTIAL)
+        headers = _normalize_custom_headers(req.headers or [], credentials.get("headers"))
+        if not headers or any(not row["value"].isascii() or not row["value"].isprintable() for row in headers):
+            raise HTTPException(400)
+        await vyvow_credentials.save_credentials(ai4all.CREDENTIAL, {"headers": headers})
+        return {"ok": True}
     if provider not in ["openai", "gemini", "claude"]:
         raise HTTPException(400, "지원하지 않는 provider")
     try:
@@ -1813,6 +1848,8 @@ async def save_provider(provider: str, req: ProviderConfigRequest):
 @router.delete("/providers/{provider}")
 async def delete_provider(provider: str):
     config = await load_config_async()
+    if provider == ai4all.PROVIDER:
+        await vyvow_credentials.save_credentials(ai4all.CREDENTIAL, {})
     config.pop(f"{provider}_config", None)
     await save_config_async(config)
     return {"ok": True}
@@ -1864,6 +1901,10 @@ async def select_provider(req: ProviderSelectRequest):
             if req.model:
                 connection["model"] = req.model
             config["model"] = connection["model"]
+        elif req.provider == ai4all.PROVIDER:
+            if not await ai4all.request_headers():
+                raise HTTPException(403)
+            config.update(type=ai4all.PROVIDER, model=ai4all.MODEL, model_type="chat")
         elif req.provider not in ("openai", "gemini", "claude"):
             raise HTTPException(400, "지원하지 않는 provider")
         else:

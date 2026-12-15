@@ -2,7 +2,7 @@
 .provider-settings-modal { display: flex; flex-direction: column; width: min(520px, calc(100vw - 32px)); max-height: min(860px, calc(100vh - 32px)); overflow: hidden; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); box-shadow: 0 24px 80px #0008; }
 .provider-settings-modal header, .provider-settings-modal footer { display: flex; align-items: center; justify-content: space-between; padding: 18px 22px; border-bottom: 1px solid var(--border); }
 .provider-settings-modal header h2 { margin: 0; color: var(--text); font-size: 18px; }
-.provider-settings-modal button { padding: 9px 15px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface2); color: var(--text); cursor: pointer; }
+.provider-settings-modal :where(header, footer) button { padding: 9px 15px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface2); color: var(--text); cursor: pointer; }
 .provider-settings-modal .provider-settings-cancel { border-color: color-mix(in srgb, var(--text-secondary) 35%, var(--border)); background: transparent; color: var(--text); font-weight: 500; transition: background .15s, color .15s, border-color .15s; }
 .provider-settings-modal .provider-settings-cancel:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); border-color: var(--accent); color: var(--accent); }
 .provider-settings-modal header button { padding: 6px; border: 0; background: transparent; }
@@ -102,3 +102,7 @@
     .provider-header-value-field { grid-column: 1 / -1; grid-row: 2; }
     .provider-header-row > button { grid-column: 2; grid-row: 1; }
 }
+
+.provider-settings-modal.with-headers { width: min(760px, calc(100vw - 32px)); }
+.with-headers .provider-settings-body { grid-auto-rows: max-content; grid-template-columns: minmax(0, 1fr); }
+.with-headers .provider-header-list { overflow: visible; }

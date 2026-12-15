@@ -120,6 +120,7 @@ interface ScriptPayload {
 }
 
 interface ProviderSettings {
+    headers?: CustomProviderSettings['headers'];
     has_key: boolean;
     model?: string;
     history_token_budget?: number;
@@ -167,10 +168,10 @@ export interface CustomProviderPayload {
     base_url: string;
     api_key: string;
     model: string;
-    headers: Array<{name: string; value: string}>;
+    headers: Array<{name: string; value: string; original_name?: string}>;
 }
 
-type ProviderType = 'vyact' | 'openai' | 'gemini' | 'claude' | `custom:${string}`;
+type ProviderType = 'vyact' | 'openai' | 'gemini' | 'claude' | 'ai4all' | `custom:${string}`;
 
 export interface VyactHubModel {
     id: string;
@@ -1425,12 +1426,13 @@ export const createWorkspaceApi = (workspace = 'google-workspace', accountId = '
         return res.json();
     },
 
-    async saveProvider(provider: string, apiKey: string, model: string, historyTokenBudget = 16384, temperature = 0.2, maxOutputTokens = 2048): Promise<ProvidersResponse> {
+    async saveProvider(provider: string, apiKey: string, model: string, historyTokenBudget = 16384, temperature = 0.2, maxOutputTokens = 2048, headers?: CustomProviderPayload['headers']): Promise<ProvidersResponse> {
         const res = await fetch(`${API_BASE}/providers/${provider}`, {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({api_key: apiKey, model, history_token_budget: historyTokenBudget, temperature, max_output_tokens: maxOutputTokens})
+            body: JSON.stringify({api_key: apiKey, model, history_token_budget: historyTokenBudget, temperature, max_output_tokens: maxOutputTokens, headers})
         });
+        await assertOk(res);
         return res.json();
     },
 
