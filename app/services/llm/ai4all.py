@@ -1,17 +1,24 @@
-"""AI for All text adapters. Each call uses Vyact's own conversation history."""
+"""AI for All adapters. Each call uses Vyact's own conversation history."""
+import asyncio
 import json
+import mimetypes
+from urllib.parse import urlsplit
 from uuid import UUID
+
+import httpx
 
 from services import vyvow_credentials
 from services.tool_messages import get_tool_language
 from . import adot, eeumcube
+from .ai4all_files import KAKAO, original_name, upload_paths
 from .messages import llm_message
 
 PROMPT_LIMIT = 1000
 PROVIDER = "ai4all"
-MODEL = "Kakao"
+MODEL = KAKAO
 CREDENTIAL = "ai4all_kakao"
-THREADS = "https://chatkit.kakao.com/api/v1/threads"
+API = "https://chatkit.kakao.com/api/v1"
+THREADS = API + "/threads"
 ORIGIN = "https://ai4all.kakao.com"
 
 
@@ -168,6 +175,33 @@ async def response_text(response):
     raise RuntimeError(llm_message("unavailable", await get_tool_language(), provider=MODEL))
 
 
+async def _upload_kakao(client, headers, timeout, attachments):
+    paths = await upload_paths(attachments, MODEL)
+    if len(paths) > 1:
+        raise ValueError(llm_message("one_attachment", await get_tool_language(), provider=MODEL))
+    if not paths:
+        return []
+    path = paths[0]
+    name = original_name(path)
+    mime = {".hwp": "application/x-hwp", ".hwpx": "application/hwp+zip"}.get(
+        path.suffix.lower(), mimetypes.guess_type(name)[0])
+    metadata = {"filename": name, "mimeType": mime}
+    prepared = await client.post(API + "/attachments/prepare", headers=headers, json=metadata, timeout=timeout)
+    prepared.raise_for_status()
+    ticket = prepared.json()
+    target = ticket.get("uploadUrl", "")
+    parsed = urlsplit(target)
+    if parsed.scheme != "https" or parsed.netloc != "twg.kakaocdn.net" or not ticket.get("url"):
+        raise RuntimeError(llm_message("attachment_error", await get_tool_language(), provider=MODEL))
+    # A signed CDN request must not inherit ChatKit credentials or cookies.
+    request = httpx.Request("PUT", target, headers={"content-type": mime},
+                            content=await asyncio.to_thread(path.read_bytes))
+    response = await client.send(request, auth=None, follow_redirects=False)
+    if not response.is_success:
+        raise RuntimeError(llm_message("attachment_error", await get_tool_language(), provider=MODEL))
+    return [{"url": ticket["url"], **metadata}]
+
+
 async def stream(client, model, api_key, system, question, history, valid_slice, attachments, timeout, **kwargs):
     headers = await request_headers(model)
     if not headers:
@@ -178,12 +212,17 @@ async def stream(client, model, api_key, system, question, history, valid_slice,
         async for text in ADAPTERS[model].stream(client, headers, timeout, prompt, **options):
             yield text
         return
+    uploaded = await _upload_kakao(client, headers, timeout, attachments)
     created = await client.post(THREADS, headers=headers, timeout=timeout)
     created.raise_for_status()
     thread_id = UUID(created.json()["id"])
     body = {"input": {"prompt": prompt, "metadata": {"inputMode": "TEXT"}}}
+    if uploaded:
+        body["input"]["attachments"] = uploaded
     async with client.stream("POST", f"{THREADS}/{thread_id}/run", headers=headers,
                              json=body, timeout=timeout) as response:
+        if response.is_error:
+            await response.aread()
         response.raise_for_status()
         async for text in response_text(response):
             yield text

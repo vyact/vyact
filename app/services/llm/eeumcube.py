@@ -1,15 +1,12 @@
 """KT EeumCube guest chat via Daum."""
 import json
-import re
-from pathlib import Path
 from uuid import UUID, uuid4
 
-from config import INSTALL_DIR
-
 from services.tool_messages import get_tool_language
+from .ai4all_files import KT, original_name, upload_paths
 from .messages import llm_message
 
-MODEL = "KT"
+MODEL = KT
 ORIGIN = "https://eeumcube.daum.net"
 HEADERS = {
     "origin": ORIGIN,
@@ -19,37 +16,13 @@ HEADERS = {
 }
 
 
-DOCUMENT_TYPES = {".pdf", ".doc", ".docx", ".ppt", ".pptx", ".xls", ".xlsx", ".csv", ".tsv", ".hwp", ".hwpx"}
-IMAGE_TYPES = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff"}
 GATEWAY = "https://gateway.daum.net/media/moai-artifacts/v1/artifacts/v1/"
 
 
-def attachment_path(attachment):
-    image = attachment.get("type") == "image"
-    directory = INSTALL_DIR / "uploads" / ("images" if image else "files")
-    name = attachment.get("filename" if image else "saved_name")
-    if not isinstance(name, str) or not name or Path(name).name != name:
-        return None
-    path = directory / name
-    if path.suffix.lower() not in (IMAGE_TYPES if image else DOCUMENT_TYPES):
-        return None
-    return path if not path.is_symlink() and path.is_file() else None
-
-
 async def _upload(client, headers, timeout, attachments):
-    # Retrieval can add inline images from other directories. Only send chat uploads.
-    paths = []
-    for attachment in attachments:
-        if attachment.get("type") not in ("image", "file"):
-            continue
-        path = attachment_path(attachment)
-        if attachment.get("path") and Path(attachment["path"]) != path:
-            continue
-        paths.append(path)
+    paths = await upload_paths(attachments, MODEL)
     if not paths:
         return []
-    if None in paths:
-        raise RuntimeError(llm_message("attachment_error", await get_tool_language(), provider=MODEL))
 
     # The guest device cookie is required for file tickets and the subsequent chat.
     if "cookie" not in headers:
@@ -67,7 +40,7 @@ async def _upload(client, headers, timeout, attachments):
         # Never forward user-configured headers or Daum cookies to the upload host.
         upload_headers = {"authorization": "Bearer " + ticket["gateway_ticket"],
                           "x-artifact-token": ticket["token"], "origin": ORIGIN, "referer": ORIGIN + "/"}
-        name = re.sub(r"^[0-9a-f]{8}_", "", path.name)
+        name = original_name(path)
         with path.open("rb") as source:
             request = client.build_request("POST", GATEWAY + file_id, headers=upload_headers,
                                            files={"file": (name, source)}, timeout=timeout)

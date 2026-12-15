@@ -7,7 +7,7 @@ import pytest
 from fastapi import HTTPException
 
 from routers import backup, chat, setup
-from services.llm import adot, ai4all, eeumcube
+from services.llm import adot, ai4all, ai4all_files
 from services.llm.errors import http_err_msg
 
 
@@ -258,7 +258,7 @@ async def test_kt_guest_chat_returns_only_completed_answer(monkeypatch):
 
 @pytest.mark.asyncio
 async def test_kt_mixed_attachments(monkeypatch, tmp_path):
-    monkeypatch.setattr(eeumcube, "INSTALL_DIR", tmp_path)
+    monkeypatch.setattr(ai4all_files, "INSTALL_DIR", tmp_path)
     monkeypatch.setattr(ai4all, "enabled", AsyncMock(return_value=True))
     monkeypatch.setattr(ai4all.vyvow_credentials, "read_credentials", AsyncMock(return_value={
         "headers": [{"name": "X-Private", "value": "private"}]}))
@@ -303,7 +303,52 @@ async def test_kt_mixed_attachments(monkeypatch, tmp_path):
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
         assert [s async for s in ai4all.stream(client, "KT", None, "", "?", [], [], media, 10)] == ["ok"]
-    config["model"] = "Kakao"
+    config["model"] = "SKT"
     docs, media = await chat._split_chat_attachments([image, doc])
     assert media == [image] and docs[0]["content"] == "extracted"
-    assert eeumcube.attachment_path(dict(image, filename="../files/12345678_test.pdf")) is None
+    assert ai4all_files.attachment_path(dict(image, filename="../files/12345678_test.pdf"), "KT") is None
+
+
+@pytest.mark.asyncio
+async def test_kakao_native_attachments_and_single_file_limit(monkeypatch, tmp_path):
+    monkeypatch.setattr(ai4all_files, "INSTALL_DIR", tmp_path)
+    monkeypatch.setattr(chat, "load_config_async", AsyncMock(return_value={"type": "ai4all", "model": "Kakao"}))
+    monkeypatch.setattr(ai4all, "get_tool_language", AsyncMock(return_value="ko"))
+    monkeypatch.setattr(ai4all, "request_headers", AsyncMock(return_value={"authorization": "test", "cookie": "a=b"}))
+    for folder, name in [("images", "12345678_image.png"), ("files", "12345678_note.txt")]:
+        directory = tmp_path / "uploads" / folder
+        directory.mkdir(parents=True)
+        (directory / name).write_bytes(b"example")
+    image = {"type": "image", "filename": "12345678_image.png"}
+    note = {"type": "file", "saved_name": "12345678_note.txt", "content": "fruit"}
+    docs, media = await chat._split_chat_attachments([note, image])
+    assert media == [image] and docs[0]["content"] == "fruit"
+    assert await chat._split_chat_attachments([note]) == ([], [note])
+    target = "https://twg.kakaocdn.net/upload?signature=example"
+    metadata = {"filename": "note.txt", "mimeType": "text/plain"}
+    calls = []
+
+    def handle(request):
+        calls.append(request.method)
+        if request.method == "PUT":
+            assert str(request.url) == target
+            assert request.content == b"example" and request.headers["content-type"] == "text/plain"
+            assert "authorization" not in request.headers and "cookie" not in request.headers
+            return httpx.Response(200)
+        assert request.headers["authorization"] == "test"
+        if request.url.path.endswith("/prepare"):
+            assert json.loads(request.content) == metadata
+            return httpx.Response(200, json={"uploadUrl": target, "url": "tenth:example"})
+        if str(request.url) == ai4all.THREADS:
+            return httpx.Response(200, json={"id": str(uuid4())})
+        assert json.loads(request.content)["input"]["attachments"] == [{"url": "tenth:example", **metadata}]
+        event = {"type": "thread.item.done", "item": {"type": "assistant_message",
+                                                       "contents": [{"type": "text", "text": "ok"}]}}
+        return httpx.Response(200, text=f'data:{json.dumps(event)}\n\ndata:{{"type":"turn.ended"}}\n\n')
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
+        with pytest.raises(ValueError, match="한 장씩"):
+            await ai4all._upload_kakao(client, {}, 10, [image, image])
+        assert not calls
+        assert [s async for s in ai4all.stream(client, "Kakao", None, "", "?", [], [], [note], 10)] == ["ok"]
+        assert calls == ["POST", "PUT", "POST", "POST"]

@@ -31,7 +31,7 @@ from agent import (
 from services.mcp_client import mcp_manager
 from services.mcp_config import build_servers_config
 from services.request_cancellation import await_while_connected
-from services.llm import ai4all, eeumcube
+from services.llm import ai4all, ai4all_files
 from services.llm.config import get_model_display_name
 from services.llm.stats import format_generation_stats
 from services.llm.warmup import warm_vyact_voice_prefix
@@ -383,15 +383,21 @@ async def warm_voice_chat(req: VoiceWarmupRequest):
 
 
 async def _split_chat_attachments(attachments):
-    native_files = False
+    model = None
     if any(a.get("type") == "file" for a in attachments):
         config = await load_config_async()
-        native_files = config.get("type") == ai4all.PROVIDER and ai4all.selected_model(config) == eeumcube.MODEL
+        if config.get("type") == ai4all.PROVIDER:
+            model = ai4all.selected_model(config)
+    # Kakao accepts one binary per turn. Reserve that slot for an image.
+    reserved = model == ai4all.MODEL and any(a.get("type") == "image" for a in attachments)
     media, documents = [], []
     for attachment in attachments:
         kind = attachment.get("type")
-        if kind in {"image", "audio"} or (native_files and kind == "file" and eeumcube.attachment_path(attachment)):
+        if kind in {"image", "audio"}:
             media.append(attachment)
+        elif kind == "file" and not reserved and ai4all_files.attachment_path(attachment, model):
+            media.append(attachment)
+            reserved = model == ai4all.MODEL
         elif kind in {"file", "zip"}:
             documents.append(attachment)
     return _file_attachments_to_context(documents), media
