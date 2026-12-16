@@ -437,3 +437,50 @@ async def test_kakao_progress_uses_only_public_search_status(monkeypatch, failed
              "result": json.dumps({"ok": not failed})},
         ]
         assert [piece async for piece in stream] == []
+
+
+@pytest.mark.asyncio
+async def test_kt_snapshot_progress_and_references(monkeypatch):
+    monkeypatch.setattr(ai4all, "request_headers", AsyncMock(return_value=ai4all.eeumcube.HEADERS))
+    url = "https://news.example/story"
+    published = "2026-08-22T02:22:00+09:00"
+    source = {"title": "Story", "url": url, "publisher": "News", "publishedAt": published}
+    events = [
+        {"activity": {"code": "understanding"}},
+        {"activity": {"code": "planning"}},
+        {"activity": {"code": "analyzing", "count": 1}},
+        {"activity": {"code": "analyzing", "count": 1}},
+        {"activity": {"code": "analyzing", "count": 2}},
+        {"activity": {"code": "outlining"}, "aurora": {"patches": [
+            {"op": "upsert_source", "id": "1", "source": {"url": url}},
+            {"op": "upsert_source", "id": "2", "source": {"url": "https://other.example/a"}},
+            {"op": "append_text", "text": "draft"},
+        ]}},
+        {"activity": {"code": "writing"}, "aurora": {"patches": [
+            {"op": "upsert_source", "id": "1", "source": source},
+            {"op": "upsert_source", "id": "3", "source": source},
+            {"op": "upsert_source", "id": "4", "source": {"url": "javascript:invalid"}},
+        ]}},
+        {"activity": {"code": "finishing"}},
+        {"activity": {"code": "generating_followups"}},
+        {"type": "thread.item.done", "item": {"type": "assistant_message", "status": "completed",
+            "content": [{"type": "output_text", "text": "Answer. [cite-1] [cite-2]\n\n[cite-1](https://example.org)"}]}},
+    ]
+    response = httpx.Response(200, text="".join(f"data: {json.dumps(e)}\n\n" for e in events))
+    progress = AsyncMock()
+    sources = []
+    async with httpx.AsyncClient(transport=httpx.MockTransport(lambda request: response)) as client:
+        stream = ai4all.stream(client, "KT", None, "", "news", [], [], [], 10,
+                               on_event=progress, sources_out=sources)
+        assert await anext(stream) == "Answer.\n\n[cite-1](https://example.org)"
+        assert [call.args[0] for call in progress.await_args_list] == [
+            {"phase": "judging", "activity": code, "count": count}
+            for code, count in [("understanding", None), ("planning", None), ("analyzing", 1),
+                                ("analyzing", 2), ("outlining", None), ("writing", None),
+                                ("finishing", None), ("generating_followups", None)]
+        ]
+        assert [piece async for piece in stream] == []
+    assert sources == [
+        {"url": url, "title": "Story", "source": "News", "indexed_at": published},
+        {"url": "https://other.example/a", "title": "https://other.example/a", "source": "other.example"},
+    ]

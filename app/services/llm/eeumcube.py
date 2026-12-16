@@ -1,9 +1,11 @@
 """KT EeumCube guest chat via Daum."""
 import json
+import re
 from uuid import UUID, uuid4
 
 from services.tool_messages import get_tool_language
 from .ai4all_files import KT, original_name, upload_paths
+from .ai4all_sources import append_web_source
 from .messages import llm_message
 
 MODEL = KT
@@ -51,7 +53,12 @@ async def _upload(client, headers, timeout, attachments):
     return ids
 
 
-async def stream(client, headers, timeout, prompt, attachments=()):
+ACTIVITY_CODES = {"understanding", "planning", "analyzing", "outlining", "writing", "finishing",
+                  "generating_followups"}
+CITATION = re.compile(r" ?\[cite-(\d+)\](?!\()")
+
+
+async def stream(client, headers, timeout, prompt, attachments=(), *, on_event=None, sources_out=None):
     body = {"q": prompt, "turn": 1, "delivery": "delta", "keep_running": True,
             "client_message_id": str(uuid4())}
     file_ids = await _upload(client, headers, timeout, attachments)
@@ -62,6 +69,8 @@ async def stream(client, headers, timeout, prompt, attachments=()):
         if response.is_error:
             await response.aread()
         response.raise_for_status()
+        references = {}
+        last_progress = None
         # Aurora patches replace earlier text and include suggested questions.
         # Only the completed assistant item contains the authoritative answer.
         async for line in response.aiter_lines():
@@ -71,6 +80,20 @@ async def stream(client, headers, timeout, prompt, attachments=()):
             if not data or data == "[DONE]":
                 continue
             event = json.loads(data)
+            activity = event.get("activity") or {}
+            code = activity.get("code")
+            count = activity.get("count") if code == "analyzing" else None
+            if not isinstance(count, int) or count <= 0:
+                count = None
+            if on_event and code in ACTIVITY_CODES and (code, count) != last_progress:
+                last_progress = (code, count)
+                await on_event({"phase": "judging", "activity": code, "count": count})
+
+            for patch in (event.get("aurora") or {}).get("patches") or []:
+                if patch.get("op") == "upsert_source" and patch.get("id") is not None:
+                    source = patch.get("source")
+                    if isinstance(source, dict):
+                        references[str(patch["id"])] = source
             if event.get("type") != "thread.item.done":
                 continue
             item = event.get("item") or {}
@@ -79,6 +102,12 @@ async def stream(client, headers, timeout, prompt, attachments=()):
             answer = "".join(part.get("text", "") for part in item.get("content", [])
                              if part.get("type") == "output_text").strip()
             if answer:
-                yield answer
+                if sources_out is not None:
+                    for source in references.values():
+                        append_web_source(sources_out, source.get("url"), source.get("title"),
+                                          source.get("publisher"), source.get("publishedAt"))
+                if references:
+                    answer = CITATION.sub(lambda match: "" if match[1] in references else match[0], answer)
+                yield answer.strip()
                 return
     raise RuntimeError(llm_message("unavailable", await get_tool_language(), provider=MODEL))

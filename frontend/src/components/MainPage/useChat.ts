@@ -23,6 +23,16 @@ import {getToolActivityDetail, getToolActivityLabel, getToolActivityLinks, getTo
 
 const STREAM_RENDER_INTERVAL_MS = 32;
 
+const providerActivityLabels: Record<string, string> = {
+    understanding: 'toolActivity.analyzing',
+    planning: 'toolActivity.planResponse',
+    analyzing: 'toolActivity.reviewSources',
+    outlining: 'toolActivity.outlineResponse',
+    writing: 'toolActivity.writeResponse',
+    finishing: 'toolActivity.thinking',
+    generating_followups: 'toolActivity.prepareFollowups',
+};
+
 function toolGroup(name?: string): ToolActivity['group'] {
     if (!name) return 'tool';
     const tool = name.includes('__') ? name.split('__').slice(1).join('__') : name;
@@ -633,7 +643,11 @@ export function useChat(deps: UseChatDeps) {
                                 setToolStatus({phase: 'completed', outcome: 'rejected', name: data.name, group: toolGroup(data.name), label: t('toolActivity.approvalRejected'), detail: getToolActivityDetail(data.args)}, null);
                                 setToolStatus({phase: 'judging', group: 'analysis', label: t('toolActivity.approvalRejectedPreparingResponse')});
                             } else if (data.phase === 'judging') {
-                                setToolStatus({phase: 'judging', group: 'analysis', label: t((data.round ?? 0) > 0 ? 'toolActivity.additionalAnalysis' : 'toolActivity.analyzing')});
+                                const fallback = (data.round ?? 0) > 0 ? 'toolActivity.additionalAnalysis' : 'toolActivity.analyzing';
+                                const label = data.activity === 'analyzing' && data.count
+                                    ? t('toolActivity.reviewDocuments', {count: data.count})
+                                    : t(providerActivityLabels[data.activity ?? ''] ?? fallback);
+                                setToolStatus({phase: 'judging', group: 'analysis', label});
                             } else if (data.phase === 'start') {
                                 setToolStatus({phase: 'running', name: data.name, group: toolGroup(data.name), label: getToolActivityLabel(data.name, t), detail: getToolActivityDetail(data.args), links: getToolActivityLinks(data.args)}, null);
                             } else if (data.phase === 'end') {

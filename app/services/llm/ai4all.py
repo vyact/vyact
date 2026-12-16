@@ -11,6 +11,7 @@ from services import vyvow_credentials
 from services.tool_messages import get_tool_language
 from . import adot, eeumcube
 from .ai4all_files import KAKAO, original_name, upload_paths
+from .ai4all_sources import append_web_source
 from .messages import llm_message
 
 PROMPT_LIMIT = 1000
@@ -136,16 +137,7 @@ def _collect_sources(part, sources):
         source = annotation.get("source") if isinstance(annotation, dict) else None
         if not isinstance(source, dict) or source.get("type") != "url":
             continue
-        url = source.get("url")
-        if not isinstance(url, str) or not url.startswith(("https://", "http://")):
-            continue
-        try:
-            host = urlsplit(url).hostname
-        except ValueError:
-            continue
-        if host and not any(row.get("url") == url for row in sources):
-            sources.append({"url": url, "title": source.get("title") or url,
-                            "source": source.get("siteName") or host})
+        append_web_source(sources, source.get("url"), source.get("title"), source.get("siteName"))
 
 
 async def _load_thread_sources(client, headers, thread_id, sources):
@@ -267,7 +259,10 @@ async def stream(client, model, api_key, system, question, history, valid_slice,
         raise ValueError(llm_message("invalid_key", await get_tool_language(), provider=model))
     prompt = build_prompt(system, history, question, model)
     if model in ADAPTERS:
-        options = {"attachments": attachments} if model == eeumcube.MODEL else {}
+        options = {}
+        if model == eeumcube.MODEL:
+            options = {"attachments": attachments, "on_event": kwargs.get("on_event"),
+                       "sources_out": kwargs.get("sources_out")}
         async for text in ADAPTERS[model].stream(client, headers, timeout, prompt, **options):
             yield text
         return
