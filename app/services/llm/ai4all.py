@@ -129,10 +129,46 @@ def build_prompt(system, history, question, model=MODEL):
     return "[" + ",".join(turns) + "]"
 
 
-async def response_text(response):
+def _collect_sources(part, sources):
+    if sources is None or part.get("type") != "text":
+        return
+    for annotation in part.get("annotations") or []:
+        source = annotation.get("source") if isinstance(annotation, dict) else None
+        if not isinstance(source, dict) or source.get("type") != "url":
+            continue
+        url = source.get("url")
+        if not isinstance(url, str) or not url.startswith(("https://", "http://")):
+            continue
+        try:
+            host = urlsplit(url).hostname
+        except ValueError:
+            continue
+        if host and not any(row.get("url") == url for row in sources):
+            sources.append({"url": url, "title": source.get("title") or url,
+                            "source": source.get("siteName") or host})
+
+
+async def _load_thread_sources(client, headers, thread_id, sources):
+    # A fresh thread contains only this request. Citations can arrive after the text.
+    try:
+        response = await client.get(f"{THREADS}/{thread_id}/messages", headers=headers, timeout=3)
+        response.raise_for_status()
+        for message in response.json()["messages"]:
+            if message.get("type") == "assistant_message" and message.get("visibility") == "VISIBLE":
+                for part in message.get("contents") or []:
+                    _collect_sources(part, sources)
+    except (httpx.HTTPError, ValueError, KeyError, TypeError, AttributeError):
+        # Optional metadata must never invalidate a completed answer.
+        return
+
+
+async def response_text(response, sources_out=None, load_sources=None, on_event=None):
     # Only stream explicitly identified visible text. A done event repeats the full part.
     parts = {}
     emitted = False
+    used_search = False
+    searching = False
+    initial_count = len(sources_out or [])
     async for line in response.aiter_lines():
         if not line.startswith("data:") or not line[5:].strip():
             continue
@@ -140,12 +176,19 @@ async def response_text(response):
         kind = event.get("type")
         if kind == "turn.ended":
             if emitted:
+                if used_search and load_sources and sources_out is not None and len(sources_out) == initial_count:
+                    await load_sources()
                 return
             break
-        if kind == "thread.item.done" and not emitted:
+        if kind == "thread.item.done":
             item = event.get("item", {})
             if item.get("type") == "assistant_message" and item.get("visibility", "VISIBLE") == "VISIBLE":
+                streamed = emitted
                 for part in item.get("contents", []):
+                    used_search |= part.get("type") == "tool_result" or bool(part.get("inline_widgets"))
+                    _collect_sources(part, sources_out)
+                    if streamed:
+                        continue
                     if part.get("type") == "text" and part.get("text"):
                         emitted = True
                         yield part["text"]
@@ -154,7 +197,22 @@ async def response_text(response):
         update = event["update"]
         key = (event.get("itemId"), update.get("contentIndex"))
         content = update.get("content", {})
+        used_search |= content.get("type") == "tool_result" or bool(content.get("inline_widgets"))
         action = update.get("type")
+        # Kakao sends empty placeholders on added. Only done identifies the tool and its outcome.
+        if on_event and not emitted and action == "assistant_message.content_part.done":
+            part_type = content.get("type")
+            if searching and part_type == "tool_result":
+                result = content.get("toolResult") or {}
+                await on_event({"phase": "end", "name": "web_search", "provider_managed": True,
+                                "result": json.dumps({"ok": not result.get("isError")})})
+                searching = False
+            elif part_type == "tool_call" and not searching:
+                call = content.get("toolCall") or {}
+                if call.get("name") == "web_search":
+                    await on_event({"phase": "start", "name": "web_search", "provider_managed": True})
+                    searching = True
+                    used_search = True
         if action == "assistant_message.content_part.added" and content.get("type") == "text":
             parts[key] = content.get("text", "")
             if parts[key]:
@@ -167,6 +225,7 @@ async def response_text(response):
                 emitted = True
                 yield delta
         elif action == "assistant_message.content_part.done" and content.get("type") == "text":
+            _collect_sources(content, sources_out)
             previous = parts.pop(key, "")
             text = content.get("text", "")
             if text.startswith(previous) and len(text) > len(previous):
@@ -219,10 +278,17 @@ async def stream(client, model, api_key, system, question, history, valid_slice,
     body = {"input": {"prompt": prompt, "metadata": {"inputMode": "TEXT"}}}
     if uploaded:
         body["input"]["attachments"] = uploaded
+    on_event = kwargs.get("on_event")
+    if on_event:
+        await on_event({"phase": "judging"})
     async with client.stream("POST", f"{THREADS}/{thread_id}/run", headers=headers,
                              json=body, timeout=timeout) as response:
         if response.is_error:
             await response.aread()
         response.raise_for_status()
-        async for text in response_text(response):
+        sources = kwargs.get("sources_out")
+        async for text in response_text(
+            response, sources, lambda: _load_thread_sources(client, headers, thread_id, sources),
+            on_event=on_event,
+        ):
             yield text

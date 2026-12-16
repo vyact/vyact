@@ -29,7 +29,9 @@ export default function ResponseProcess({
     const items: ProcessItem[] = [
         ...progressMessages.map(value => ({kind: 'message' as const, timestamp: value.createdAt, value})),
         ...activities
-            .filter(value => value.group === 'code' || value.group === 'tool')
+            .filter((value, index) => value.group === 'code' || value.group === 'tool'
+                || (isStreaming && !hasResponseContent && value.phase === 'judging'
+                    && index === activities.length - 1 && activities[index - 1]?.name === 'web_search'))
             .map(value => ({kind: 'tool' as const, timestamp: value.startedAt ?? 0, value})),
     ].sort((left, right) => left.timestamp - right.timestamp);
 
@@ -77,7 +79,7 @@ export default function ResponseProcess({
                             : <BookOpen size={15} aria-hidden="true"/>;
                 return <div key={activity.id ?? `tool-${item.timestamp}-${index}`} className={`msg-process-tool ${activity.phase}${outcomeClass}`}>
                     <div className="msg-process-tool-header">
-                        {icon}
+                        {activity.phase === 'judging' ? <span className="msg-tool-spinner" aria-hidden="true"/> : icon}
                         <span>{getToolActivityDisplayLabel(activity.name, activity.label, t, activity.phase, activity.outcome, activity.awaitingApproval)}</span>
                     </div>
                     {detail && <code>{detail}</code>}

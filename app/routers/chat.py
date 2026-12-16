@@ -644,13 +644,14 @@ async def _query_response(req: QueryRequest):
             response_system_prompt = append_part(response_system_prompt, "external", external_instruction)
         direct_docs, file_chunks = await search_file_id_chunks(req.question, articles)
         context_docs = await limit_direct_document_contexts(file_context_docs + direct_docs + file_chunks + external_docs)
+        response_sources = list(context_docs)
         raw_answer = await query_llm(req.question, context_docs, response_system_prompt, media_attachments,
-                                     req.messages,
+                                     req.messages, sources_out=response_sources,
                                      format_instruction_override="" if req.voice_mode else None,
                                      conversation_summary=conversation_summary,
                                      reasoning=req.reasoning, call_reason="chat:article_attachment",
                                      inject_user_profile=inject_user_profile, use_tools=req.use_tools)
-        result = {"answer": raw_answer, "sources": context_docs, "model": await get_model_display_name()}
+        result = {"answer": raw_answer, "sources": response_sources, "model": await get_model_display_name()}
     elif req.voice_mode:
         raw_answer = await query_llm(req.question, file_context_docs, system_prompt, media_attachments, req.messages,
                                      format_instruction_override="", use_tools=False,
@@ -689,15 +690,16 @@ async def _query_response(req: QueryRequest):
                                          call_reason="chat:url_context", knowledge_collection_ids=knowledge_collection_ids,
                                          inject_user_profile=inject_user_profile, use_tools=req.use_tools)
             combined_docs = await limit_direct_document_contexts(file_context_docs + url_docs + rag_result.get("sources", []))
+            response_sources = list(combined_docs)
             raw_answer = await query_llm(
                 req.question, combined_docs, response_system_prompt,
-                media_attachments, req.messages,
+                media_attachments, req.messages, sources_out=response_sources,
                 format_instruction_override=None,
                 conversation_summary=conversation_summary,
                 reasoning=req.reasoning, call_reason="chat:url_context",
                 inject_user_profile=inject_user_profile, use_tools=req.use_tools,
             )
-            result = {"answer": raw_answer, "sources": combined_docs, "model": await get_model_display_name()}
+            result = {"answer": raw_answer, "sources": response_sources, "model": await get_model_display_name()}
         else:
             _has_file_att = any(a.get("type") in ("file", "zip") for a in req.attachments)
             from services.conv_summary import build_summary_instruction
@@ -1192,6 +1194,10 @@ async def query_stream(req: QueryRequest):
                                 _activity_log[-1]["detail"] = _presentation["detail"]
                             if _presentation.get("links"):
                                 _activity_log[-1]["links"] = _presentation["links"]
+                        # Provider searches are progress only, not Vyact tool calls for the next prompt.
+                        if ev.get("provider_managed"):
+                            yield _sse("tool", ev)
+                            continue
                         # tool call/result 메시지 수집 (히스토리 저장용)
                         if ev.get("phase") == "start" and ev.get("name"):
                             _tool_messages.append({
@@ -1363,6 +1369,10 @@ async def query_stream(req: QueryRequest):
                     visible_text = metadata_stream_filter.feed(token_text)
                     if visible_text:
                         yield _sse("token", {"text": visible_text})
+                elif ev.get("type") == "sources":
+                    known_urls = {doc.get("url") for doc in context_docs}
+                    context_docs = context_docs + [doc for doc in ev["sources"] if doc["url"] not in known_urls]
+                    yield _sse("meta", {"model": model, "sources": context_docs})
                 elif ev.get("type") == "tool":
                     yield _sse("tool", ev)
                 elif ev.get("type") == "model":

@@ -352,3 +352,88 @@ async def test_kakao_native_attachments_and_single_file_limit(monkeypatch, tmp_p
         assert not calls
         assert [s async for s in ai4all.stream(client, "Kakao", None, "", "?", [], [], [note], 10)] == ["ok"]
         assert calls == ["POST", "PUT", "POST", "POST"]
+
+
+@pytest.mark.asyncio
+async def test_kakao_collects_late_sources_without_repeating_streamed_text():
+    url = "https://news.example/article"
+    source = {"type": "url", "url": url, "title": "Article", "siteName": "News"}
+    part = {"type": "text", "text": "answer", "annotations": [
+        {"type": "annotation", "source": source},
+        {"source": {**source, "url": "javascript:invalid"}},
+        {"source": {**source, "url": "https://["}},
+    ]}
+    final = {**part, "annotations": [*part["annotations"],
+                                     {"source": {"type": "url", "url": "https://other.example/a"}}]}
+    events = [
+        {"type": "thread.item.updated", "itemId": "one", "update": {
+            "contentIndex": 0, "type": "assistant_message.content_part.done", "content": part}},
+        {"type": "thread.item.done", "item": {"type": "assistant_message", "contents": [final]}},
+        {"type": "turn.ended"},
+    ]
+    response = httpx.Response(200, text="".join(f"data:{json.dumps(e)}\n\n" for e in events))
+    sources = []
+    assert [piece async for piece in ai4all.response_text(response, sources)] == ["answer"]
+    assert sources == [{"url": url, "title": "Article", "source": "News"},
+                       {"url": "https://other.example/a", "title": "https://other.example/a", "source": "other.example"}]
+
+
+@pytest.mark.asyncio
+async def test_kakao_recovers_missing_search_annotations_from_same_thread(monkeypatch):
+    monkeypatch.setattr(ai4all, "request_headers", AsyncMock(return_value={"origin": ai4all.ORIGIN}))
+    thread_id = uuid4()
+    item = {"type": "assistant_message", "visibility": "VISIBLE",
+            "contents": [{"type": "tool_result"}, {"type": "text", "text": "answer"}]}
+    source = {"type": "url", "url": "https://news.example/a", "siteName": "News", "title": "Article"}
+
+    def handle(request):
+        if str(request.url) == ai4all.THREADS:
+            return httpx.Response(200, json={"id": str(thread_id)})
+        if request.method == "GET":
+            assert str(request.url) == f"{ai4all.THREADS}/{thread_id}/messages"
+            return httpx.Response(200, json={"messages": [{**item, "contents": [
+                {"type": "text", "annotations": [{"source": source}]}]}]})
+        events = [{"type": "thread.item.done", "item": item}, {"type": "turn.ended"}]
+        return httpx.Response(200, text="".join(f"data:{json.dumps(e)}\n\n" for e in events))
+
+    sources = []
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
+        assert [s async for s in ai4all.stream(client, "Kakao", None, "", "news", [], [], [], 10,
+                                              sources_out=sources)] == ["answer"]
+    assert sources == [{"url": source["url"], "title": "Article", "source": "News"}]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("failed", [False, True])
+async def test_kakao_progress_uses_only_public_search_status(monkeypatch, failed):
+    monkeypatch.setattr(ai4all, "request_headers", AsyncMock(return_value={"origin": ai4all.ORIGIN}))
+    parts = [
+        {"type": "thinking", "text": "private reasoning"},
+        {"type": "tool_call", "toolCall": {"name": "web_search", "arguments": {"query": "private"}}},
+        {"type": "tool_result", "toolResult": {"isError": failed, "content": "private result"}},
+        {"type": "text", "text": "", "inline_widgets": [{}]},
+        {"type": "thinking", "text": "private reasoning"},
+        {"type": "text", "text": "answer"},
+    ]
+    events = [{"type": "thread.item.updated", "itemId": "one", "update": {
+        "contentIndex": index, "type": f"assistant_message.content_part.{action}",
+        "content": part if action == "done" else {"type": part["type"], "text": ""},
+    }} for index, part in enumerate(parts) for action in ("added", "done")]
+    events.append({"type": "turn.ended"})
+
+    def handle(request):
+        if str(request.url) == ai4all.THREADS:
+            return httpx.Response(200, json={"id": str(uuid4())})
+        return httpx.Response(200, text="".join(f"data:{json.dumps(e)}\n\n" for e in events))
+
+    progress = AsyncMock()
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
+        stream = ai4all.stream(client, "Kakao", None, "", "news", [], [], [], 10, on_event=progress)
+        assert await anext(stream) == "answer"
+        assert [call.args[0] for call in progress.await_args_list] == [
+            {"phase": "judging"},
+            {"phase": "start", "name": "web_search", "provider_managed": True},
+            {"phase": "end", "name": "web_search", "provider_managed": True,
+             "result": json.dumps({"ok": not failed})},
+        ]
+        assert [piece async for piece in stream] == []

@@ -317,13 +317,14 @@ async def rag_query(
             system_prompt = append_part(system_prompt, "external", f"[지식 컬렉션 지침]\n{collection_instruction}", extend=True)
     else:
         docs = await _gather_docs(question, extra_context, skip_rag=skip_rag, conv_id=conv_id)
+    response_sources = list(docs)
     answer = await query_llm(question, docs, system_prompt, [*attachments, *_knowledge_inline_image_attachments(docs)], conversation_history,
                              reasoning=reasoning, conversation_summary=conversation_summary, call_reason=call_reason,
-                             inject_user_profile=inject_user_profile, use_tools=use_tools)
+                             inject_user_profile=inject_user_profile, use_tools=use_tools, sources_out=response_sources)
     return {
         "answer": answer.strip(),
         "response_type": "simple",
-        "sources": docs,
+        "sources": response_sources,
         "model": await get_model_display_name(),
     }
 
@@ -479,6 +480,8 @@ async def rag_query_stream(
             # 지금까지 모은 답변 조각을 버리고 프론트에도 초기화를 지시한다
             parts.clear()
             yield ev
+        elif ev.get("type") == "sources":
+            tool_sources.extend(ev["sources"])
         elif ev.get("type") == "tool":
             if ev.get("phase") == "end" and ev.get("sources"):
                 tool_sources.extend(ev["sources"])

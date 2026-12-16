@@ -179,10 +179,12 @@ async def chat_stream_with_tools(
             # 실제 호출별 로그(tool 판정 라운드/최종 스트리밍)는 각 provider의
             # openai_stream/gemini_stream/claude_stream 내부에서 남긴다 (call_reason 전달).
             async with httpx.AsyncClient(timeout=timeout) as client:
+                provider_sources = []
                 gen = streamer(client, model, api_key, sys_msg, usr_msg,
                                history_messages, valid_slice, attachments,
                                timeout, use_tools=use_tools, on_event=_on_tool_event, usage=usage,
                                call_reason=call_reason, reasoning=reasoning,
+                               **({"sources_out": provider_sources} if provider_type == ai4all.PROVIDER else {}),
                                **({
                                    "post_tool_docs": post_tool_docs,
                                    "post_tool_prompt": budget_post_tool_prompt,
@@ -219,6 +221,8 @@ async def chat_stream_with_tools(
                     except asyncio.CancelledError:
                         pass
 
+            if provider_sources:
+                yield {"type": "sources", "sources": provider_sources}
             if usage.get("prompt_tokens") is not None or usage.get("completion_tokens") is not None or "provider_remaining_tokens" in usage or "provider_remaining_requests" in usage:
                 timings_complete = (
                     usage.get("_llm_call_count", 0) > 0
@@ -417,7 +421,7 @@ async def query_llm(
             if provider_type == ai4all.PROVIDER:
                 pieces = [piece async for piece in ai4all.stream(
                     client, model, api_key, system_message, user_prompt, history_messages,
-                    valid_slice, attachments, timeout,
+                    valid_slice, attachments, timeout, sources_out=sources_out,
                 )]
                 log_entry["response"] = "".join(pieces)
                 return log_entry["response"]

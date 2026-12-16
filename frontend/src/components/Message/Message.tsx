@@ -3,6 +3,7 @@ import {formatLocalizedNumber} from '../../utils/localizedNumber';
 import {useAutoReadMessage} from '../../services/tts/autoReadState';
 import React, {useMemo, useRef, useState} from 'react';
 import {useTranslation} from 'react-i18next';
+import ReferenceList from './ReferenceList';
 import {BookOpenCheck, Braces, ChevronDown, CircleAlert, RotateCcw, CircleStop, Settings} from 'lucide-react';
 import 'katex/dist/katex.min.css';
 import {escapeHtml, nl2br, unwrapPastedText} from '../../utils/helpers';
@@ -645,16 +646,15 @@ const Message: React.FC<MessageProps> = ({
             )}
 
             {sources && sources.length > 0 && (
-                <fieldset className="sources">
-                    <legend className="sources-lbl">📄 {t('message.sources', {count: sources.length})}</legend>
+                <ReferenceList count={sources.length}>
                     {sources.map((src, idx) => (
-                        <div key={idx} className="src-item">
+                        <a key={idx} className="src-item" href={src.url} target="_blank" rel="noopener noreferrer">
                             <span className="src-name">{getLocalizedSourceLabel(src.source, t)}</span>
-                            <a href={src.url} target="_blank" rel="noopener noreferrer">{src.title}</a>
+                            <span className="reference-title">{src.title}</span>
                             <span className="src-score">{src.score}</span>
-                        </div>
+                        </a>
                     ))}
-                </fieldset>
+                </ReferenceList>
             )}
 
             {role !== 'user' && articleSources && articleSources.length > 0 && (() => {
@@ -703,10 +703,9 @@ const Message: React.FC<MessageProps> = ({
                 );
                 if (newsSources.length === 0) return null;
                 return (
-                    <fieldset className="sources">
-                        <legend className="sources-lbl">📰 {t('message.sources', {count: newsSources.length})}</legend>
+                    <ReferenceList count={newsSources.length}>
                         {newsSources.map((art, idx) => (
-                            <div key={idx} className="src-item">
+                            <a key={idx} className="src-item" href={art.url} target="_blank" rel="noopener noreferrer">
                                 <span className="src-name">{getLocalizedSourceLabel(art.source, t)}</span>
                                 {art.application_deadline ? (
                                     <Tooltip content={art.application_deadline} multiline size="medium">
@@ -722,10 +721,10 @@ const Message: React.FC<MessageProps> = ({
                                         return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
                                     })()}</span>
                                 )}
-                                <a href={art.url} target="_blank" rel="noopener noreferrer">{art.title}</a>
-                            </div>
+                                <span className="reference-title">{art.title}</span>
+                            </a>
                         ))}
-                    </fieldset>
+                    </ReferenceList>
                 );
             })()}
 
