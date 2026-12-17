@@ -110,9 +110,12 @@ function TrendTable({result, onOpen}: {result: TrendResult; onOpen: (stock: Stoc
                         <span data-direction={direction(item.lastCp - item.beforeCp)}>{percent.format(item.lastCp / item.beforeCp - 1)}</span>}</small></td>
                     {TREND_INVESTORS.map(id => {
                         const value = item[`${id}InvWon`];
-                        return <td key={id} data-ranked={id.toUpperCase() === result.query.investor}>
+                        return <td key={id}>
                             <strong data-direction={direction(value)}>{value && value > 0 ? '+' : ''}{amount(value)}</strong>
-                            {result.query.groupDay > 1 && <small>{t('stockAnalysis.trends.days', {buy: item[`${id}BuyCnt`], sell: item[`${id}SellCnt`]})}</small>}
+                            {result.query.groupDay > 1 && <div className="trend-trading-days">
+                                <span data-direction="up"><span>{t('stockAnalysis.trends.buyDays')}</span> <strong>{item[`${id}BuyCnt`]}</strong></span>
+                                <span data-direction="down"><span>{t('stockAnalysis.trends.sellDays')}</span> <strong>{item[`${id}SellCnt`]}</strong></span>
+                            </div>}
                         </td>;
                     })}
                 </tr>;

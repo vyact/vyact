@@ -23,8 +23,16 @@
 .investor-trends thead th[data-ranked=true] {color: var(--accent);}
 .investor-trends .stock-history-table-scroll {max-height: none; min-height: 0;}
 .investor-trends tbody tr {cursor: pointer;}
-.investor-trends td[data-ranked=true] {background: color-mix(in srgb, var(--accent) 6%, transparent);}
 .investor-trends small {display: block; font-weight: 400; color: var(--text-muted); font-size: 11px; margin-top: 4px;}
+.trend-trading-days {display: flex; justify-content: flex-end; gap: 5px; margin-top: 5px; font-size: 11px; line-height: 1.3;}
+.trend-trading-days > span {
+    padding: 3px 7px;
+    border-radius: 999px;
+    border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
+    background: color-mix(in srgb, currentColor 11%, transparent);
+}
+.trend-trading-days > span > * {color: color-mix(in srgb, currentColor 68%, var(--text));}
+.trend-trading-days strong {font-weight: 750;}
 .trend-instrument {display: grid; grid-template-columns: 25px auto; align-items: center; row-gap: 5px;}
 .trend-rank {grid-row: span 2; color: var(--muted); font-weight: 400;}
 .trend-name, .trend-code {display: flex; align-items: center; gap: 7px;}
@@ -49,6 +57,12 @@
     .investor-trends .stock-history-table-scroll {max-height: 57vh;}
 }
 @container (max-width: 740px) {
-    .investor-trends .stock-history-table :is(td, th) {padding-inline: 8px; min-width: 88px;}
-    .investor-trends small {font-size: 10px;}
+    .investor-trends .stock-history-table :is(td, th) {padding-inline: 4px; min-width: 88px;}
+    .investor-trends small, .trend-trading-days {font-size: 10px;}
+    .trend-trading-days {gap: 3px;}
+    .trend-trading-days > span {padding: 3px;}
+}
+@container (min-width: 741px) and (max-width: 880px) {
+    .investor-trends .stock-history-table :is(td, th) {padding-inline: 8px;}
+    .trend-trading-days > span {padding-inline: 5px;}
 }
