@@ -13,7 +13,7 @@ on:
         type: string
         default: ''
       full_checks:
-        description: Run all backend tests and frontend lint
+        description: Run all backend tests, frontend lint, and cross-platform file tool checks
         type: boolean
         default: false
   push:
@@ -100,7 +100,7 @@ jobs:
 
   code-tools-portability:
     # Ubuntu core checks already run these tests on every push and PR.
-    if: ${{ github.event_name == 'workflow_dispatch' }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.full_checks }}
     name: Project file tools (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
