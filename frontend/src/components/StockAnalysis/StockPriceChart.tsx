@@ -9,7 +9,7 @@ import IndicatorSettingsDialog from './IndicatorSettingsDialog';
 import IndicatorLegends from './IndicatorLegends';
 import {readIndicatorSettings, INDICATOR_SETTINGS_KEY} from './indicatorSettings';
 import {useEffect, useMemo, useRef, useState, type RefObject} from 'react';
-import {CandlestickSeries, CrosshairMode, createChart, HistogramSeries, LineSeries, type IChartApi, type ISeriesApi, type MouseEventParams} from 'lightweight-charts';
+import {CandlestickSeries, CrosshairMode, createChart, HistogramSeries, LineSeries, LineStyle, type IChartApi, type ISeriesApi, type MouseEventParams} from 'lightweight-charts';
 import {ListX, Pencil, Settings} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import {stockAnalysis, type DailyPrice, type StockMarket, type StockMemo, type StockMemoDraft, type StockSymbol} from '../../services/stockAnalysis';
@@ -329,14 +329,16 @@ export default function StockPriceChart({symbol, name, rows, interval, onInterva
             const style = getComputedStyle(node);
             const color = (name: string) => style.getPropertyValue(name).trim();
             const border = color('--border');
+            const crosshairLine = {
+                style: LineStyle.Dashed,
+                color: color('--stock-crosshair'),
+                labelBackgroundColor: color('--stock-crosshair-label'),
+            };
             instance.applyOptions({
                 layout: {background: {color: color('--bg')}, textColor: color('--text'),
                     panes: {separatorColor: color('--info'), separatorHoverColor: 'transparent'}},
                 grid: {vertLines: {visible: false}, horzLines: {color: border}},
-                crosshair: {
-                    horzLine: {color: color('--info'), width: 1, style: 2, labelBackgroundColor: color('--info')},
-                    vertLine: {color: color('--info'), width: 1, style: 2, labelBackgroundColor: color('--info')},
-                },
+                crosshair: {horzLine: crosshairLine, vertLine: crosshairLine},
                 rightPriceScale: {borderColor: border},
                 timeScale: {borderColor: border},
             });

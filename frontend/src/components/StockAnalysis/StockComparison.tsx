@@ -10,7 +10,7 @@ import {withMarketIndices} from './stockDirectory';
 import {useEffect, useRef, useState, type ReactNode, type RefObject} from 'react';
 import {LineSeries, type IChartApi} from 'lightweight-charts';
 import {createPortal} from 'react-dom';
-import {ArrowLeft, ArrowRight, CircleHelp, Plus, RotateCcw, X} from 'lucide-react';
+import {ArrowLeft, ArrowRight, CircleHelp, Plus, RotateCcw} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import {stockAnalysis, type BankCreditHistory, type BankCreditSeries, type DailyPrice, type StockSymbol, type StockMarket} from '../../services/stockAnalysis';
 import ModalOverlay from '../common/ModalOverlay/ModalOverlay';
@@ -275,8 +275,8 @@ export default function StockComparison({chart, bars, interval, revision, direct
                 <button type="button" className="stock-comparison-apply" disabled={!valid || value === item.shift} onClick={() => {changeShift(item.symbol, value); setDraft(String(value));}}>{tr('compareApply')}</button>
                 <button type="button" className="stock-comparison-reset" aria-label={tr('compareReset')} onClick={() => {changeShift(item.symbol, 0); setDraft('0');}}><RotateCcw size={14} aria-hidden="true"/></button>
                 {quoteMode === 'header' && renderComparisonQuote(item, true)}
-                <button type="button" className="stock-comparison-remove" aria-label={t('common:remove')}
-                    onClick={() => {onReturnModeChange?.(false); setItems(previous => previous.filter(entry => entry.symbol !== item.symbol)); setDraftShifts(previous => {const next = {...previous}; delete next[item.symbol]; return next;});}}><X size={14}/></button>
+                <ModalCloseButton className="stock-comparison-remove" aria-label={t('common:remove')}
+                    onClick={() => {onReturnModeChange?.(false); setItems(previous => previous.filter(entry => entry.symbol !== item.symbol)); setDraftShifts(previous => {const next = {...previous}; delete next[item.symbol]; return next;});}}/>
             </div>;
         })}
         </div>}

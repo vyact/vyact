@@ -44,7 +44,10 @@
 .stock-analysis-heading p {font-size: .78rem;}
 .stock-analysis-chart-title > .stock-global-signal {padding: 4px 8px; border-radius: 999px; font-weight: 500; letter-spacing: .02em;}
 .stock-analysis-heading button {display: inline-flex; align-items: center; gap: 6px;}
+:root[data-theme='light'] .stock-price-chart {--stock-crosshair: #6b7280;}
 .stock-price-chart {
+    --stock-crosshair: #9ca3af;
+    --stock-crosshair-label: #374151;
     display: flex; flex-direction: column; gap: 6px; flex: 1; min-height: 380px;
     border: 1px solid var(--border); border-radius: 8px; padding: 8px;
 }
