@@ -45,6 +45,7 @@ export interface StockInvestorTrade {
     averagePrice?: number | null;
 }
 
+export type ChartPage = {items: DailyPrice[]; hasMore: boolean; paged: boolean};
 export interface DailyPrice {
     day: string;
     open: number;
@@ -105,6 +106,11 @@ export const stockAnalysis = {
         const rows = symbols.map(item => ({...normalizeStockSymbol(item), name: localizeStockName(item.name, language)}));
         if (rows.length) stockSnapshotCache.writeSymbols(market, rows, language);
         return rows;
+    },
+    chart: (symbol: string, signal: AbortSignal, interval: string, before?: string) => {
+        const params = new URLSearchParams({interval});
+        if (before) params.set('before', before);
+        return request<ChartPage>(`chart/${encodeURIComponent(stockSymbolCode(symbol))}?${params}`, signal, {cache: 'no-store'});
     },
     prices: (symbol: string, signal: AbortSignal) => request<DailyPrice[]>(
         `${isGlobalIndicator(symbol) ? 'global-indicators/prices' : 'prices'}/${encodeURIComponent(stockSymbolCode(symbol))}`, signal, {cache: 'no-store'},

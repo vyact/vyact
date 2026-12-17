@@ -14,9 +14,9 @@ from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError,
 from services.db import SETTINGS_INDEX, get_es
 from services.stock_analysis.symbols import is_market_index, normalize_market_indices, normalize_stock, normalize_sector_map, public_symbol, symbol_market
 
-EndpointKind = Literal['symbols', 'prices', 'sparkline', 'marketIndices', 'sectorMap', 'quotes', 'earnings']
+EndpointKind = Literal['symbols', 'prices', 'chart', 'sparkline', 'marketIndices', 'sectorMap', 'quotes', 'earnings']
 STOCK_SYMBOL_PATTERN = r'^(?:[A-Z0-9][A-Z0-9.-]{0,15}|\^(?:TNX|VIX|GSPC|IXIC|RUT|KS11|KQ11|N225|TWII|HSI)|(?:CL|GC|HG|ES|NQ|RTY|NIY)=F|DX-Y\.NYB)$'
-TOKEN_PATTERN = re.compile(r'\{(symbols|symbol|market|language|period|interval)\}')
+TOKEN_PATTERN = re.compile(r'\{(symbols|symbol|market|language|period|interval|before|limit)\}')
 
 
 class ApiEndpoint(BaseModel):
@@ -102,6 +102,16 @@ class PriceResponse(BaseModel):
     investors: dict[InvestorGroup, InvestorTradeResponse] | None = None
 
 
+CHART_LIMIT = 500
+MAX_CHART_LIMIT = 1000
+ChartInterval = Literal['1d', '1wk', '1mo', '1y']
+
+
+class ChartPage(BaseModel):
+    items: list[PriceResponse] = Field(max_length=MAX_CHART_LIMIT)
+    hasMore: bool = Field(strict=True)
+
+
 class StockQuoteResponse(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False)
     symbol: str = Field(pattern=STOCK_SYMBOL_PATTERN)
@@ -167,6 +177,7 @@ RESPONSE_ADAPTERS = {
     'earnings': TypeAdapter(Annotated[list[EarningsResponse], Field(max_length=20)]),
     'quotes': TypeAdapter(list[StockQuoteResponse]),
     'symbols': TypeAdapter(list[StockSymbolResponse]),
+    'chart': TypeAdapter(ChartPage),
     'prices': TypeAdapter(list[PriceResponse]),
     'sparkline': TypeAdapter(Annotated[list[Annotated[float, Field(gt=0)]], Field(max_length=20)], config=ConfigDict(allow_inf_nan=False)),
     'marketIndices': TypeAdapter(list[IndexResponse]),
@@ -228,7 +239,12 @@ async def delete_api_key(market: str) -> dict:
 
 def render_template(value, tokens: dict, *, url: bool = False):
     if isinstance(value, str):
-        return TOKEN_PATTERN.sub(lambda match: quote(tokens[match[1]], safe='') if url else tokens[match[1]], value)
+        def replace_token(match):
+            token = tokens.get(match[1])
+            if token is None:
+                return match[0]
+            return quote(token, safe='') if url else token
+        return TOKEN_PATTERN.sub(replace_token, value)
     if isinstance(value, dict):
         return {key: render_template(item, tokens) for key, item in value.items()}
     if isinstance(value, list):
@@ -238,6 +254,8 @@ def render_template(value, tokens: dict, *, url: bool = False):
 
 def build_api_request(endpoint: ApiEndpoint, kind: EndpointKind, tokens: dict[str, str]) -> tuple[str, dict]:
     keys = ('symbol', 'period', 'interval') if kind in ('prices', 'sparkline') else ('market', 'language')
+    if kind == 'chart':
+        keys = ('symbol', 'interval', 'before', 'limit')
     if kind == 'earnings':
         keys = ('symbol', 'market')
     if kind == 'quotes':
@@ -257,12 +275,17 @@ def build_api_request(endpoint: ApiEndpoint, kind: EndpointKind, tokens: dict[st
                 query.append((key, tokens[key]))
         elif key in body or (key not in query_keys and key not in url_tokens and key not in body_tokens):
             body[key] = tokens[key].split(',') if key == 'symbols' else tokens[key]
+    if kind == 'chart' and not tokens['before']:
+        query = [(key, value) for key, value in query if key != 'before']
+        body.pop('before', None)
     url = urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(query), parts.fragment))
     return url, {'json': body} if endpoint.method == 'POST' else {}
 
 
 class ApiValidationRequest(BaseModel):
     settings: MarketApiSettings
+    before: date | None = None
+    limit: int = Field(default=CHART_LIMIT, ge=1, le=MAX_CHART_LIMIT)
     symbol: str | None = Field(default=None, pattern=STOCK_SYMBOL_PATTERN)
     symbols: list[Annotated[str, Field(pattern=STOCK_SYMBOL_PATTERN)]] | None = Field(default=None, min_length=1, max_length=100)
     language: str = Field(default='en', max_length=35)
@@ -284,12 +307,17 @@ class ApiValidationFailure(Exception):
         self.fields = fields or []
 
 
-async def execute_api_request(settings: MarketApiSettings, market: str, kind: EndpointKind, *, symbol: str = '', language: str = 'en', period: str | None = None, interval: str | None = None, symbols: list[str] | None = None) -> ApiResult:
+async def execute_api_request(settings: MarketApiSettings, market: str, kind: EndpointKind, *,
+                              symbol: str = '', language: str = 'en', period: str | None = None,
+                              interval: str | None = None, symbols: list[str] | None = None,
+                              before: date | None = None, limit: int = CHART_LIMIT) -> ApiResult:
     endpoint = settings.endpoints.get(kind)
     if endpoint is None or not endpoint.url.strip():
         raise ApiValidationFailure('url_required')
     tokens = {'market': market, 'symbol': public_symbol(symbol), 'language': language,
               'period': period or ('3mo' if kind == 'sparkline' else 'max' if is_market_index(symbol) else '10y'), 'interval': interval or '1d'}
+    if kind == 'chart':
+        tokens.update(before=before.isoformat() if before else '', limit=str(limit))
     if symbols is not None:
         tokens['symbols'] = ','.join(dict.fromkeys(public_symbol(item) for item in symbols))
     headers = {header.name: header.value or '' for header in settings.headers}
@@ -319,7 +347,7 @@ async def execute_api_request(settings: MarketApiSettings, market: str, kind: En
     except ValidationError as exc:
         fields = ['.'.join(str(part) for part in error['loc']) or '$' for error in exc.errors()[:5]]
         raise ApiValidationFailure('invalid_schema', response.status_code, fields) from exc
-    normalized = json.loads(adapter.dump_json(result))
+    normalized = json.loads(adapter.dump_json(result, exclude_unset=kind in ('prices', 'chart')))
     if kind == 'sparkline' and symbols is not None:
         expected = {public_symbol(item) for item in symbols}
         normalized = {public_symbol(key): value for key, value in normalized.items()}
@@ -339,8 +367,12 @@ async def execute_api_request(settings: MarketApiSettings, market: str, kind: En
         normalized = normalize_market_indices(normalized)
     elif kind == 'sectorMap':
         normalized = normalize_sector_map(normalized)
-    if kind == 'prices':
-        for row in normalized:
+    if kind in ('prices', 'chart'):
+        rows = normalized if kind == 'prices' else normalized['items']
+        if kind == 'chart' and (len(rows) > limit or (not rows and normalized['hasMore'])):
+            raise ApiValidationFailure('invalid_schema', response.status_code, ['items'])
+        for row in rows:
+            row.setdefault('volume', None)
             investors = {group: {key: value for key, value in trade.items() if value is not None}
                          for group, trade in (row.get('investors') or {}).items()}
             investors = {group: trade for group, trade in investors.items() if trade}
@@ -348,19 +380,22 @@ async def execute_api_request(settings: MarketApiSettings, market: str, kind: En
                 row['investors'] = investors
             else:
                 row.pop('investors', None)
-        days = [row['day'] for row in normalized]
-        if days != sorted(set(days)):
+        days = [row['day'] for row in rows]
+        if days != sorted(set(days)) or (kind == 'chart' and days and before and days[-1] >= before.isoformat()):
             raise ApiValidationFailure('invalid_dates', response.status_code)
     return ApiResult(normalized, response.status_code)
 
 
-async def custom_data(market: str, kind: EndpointKind, *, symbol: str = '', language: str = 'en', symbols: list[str] | None = None):
-    settings = await load_api_settings(market)
+async def custom_data(market: str, kind: EndpointKind, *, symbol: str = '', language: str = 'en', symbols: list[str] | None = None,
+                      interval: str | None = None, before: date | None = None, limit: int = CHART_LIMIT,
+                      settings: MarketApiSettings | None = None):
+    settings = settings or await load_api_settings(market)
     endpoint = settings.endpoints.get(kind)
     if endpoint is None or not endpoint.url.strip():
         return None
     try:
-        return (await execute_api_request(settings, market, kind, symbol=symbol, language=language, symbols=symbols)).data
+        return (await execute_api_request(settings, market, kind, symbol=symbol, language=language, symbols=symbols,
+                                          interval=interval, before=before, limit=limit)).data
     except Exception as exc:
         # Never expose credentials, URLs, request bodies, or provider responses.
         raise HTTPException(502, 'custom_stock_api_failed') from exc
@@ -373,10 +408,13 @@ async def validate_api_settings(market: str, kind: EndpointKind, draft: ApiValid
     settings = resolve_api_secrets(draft.settings, await load_api_settings(market))
     symbol = draft.symbol or ({'KR': '005930', 'JP': '7203.T'}.get(market, 'AAPL'))
     try:
-        result = await execute_api_request(settings, market, kind, symbol=symbol, language=draft.language, period=draft.period, interval=draft.interval, symbols=draft.symbols or ([symbol] if kind == 'quotes' else None))
+        result = await execute_api_request(settings, market, kind, symbol=symbol, language=draft.language, period=draft.period, interval=draft.interval,
+                                           before=draft.before, limit=draft.limit, symbols=draft.symbols or ([symbol] if kind == 'quotes' else None))
     except ApiValidationFailure as exc:
         return {'ok': False, 'code': exc.code, 'status': exc.status, 'fields': exc.fields}
-    if kind == 'sectorMap':
+    if kind == 'chart':
+        count = len(result.data['items'])
+    elif kind == 'sectorMap':
         count = sum(len(sector['stocks']) for sector in result.data['sectors'])
     elif kind == 'marketIndices':
         count = sum(item['price'] is not None for item in result.data)

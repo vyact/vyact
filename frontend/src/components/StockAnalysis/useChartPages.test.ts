@@ -1,0 +1,31 @@
+import {describe, expect, it, vi, afterEach} from 'vitest';
+import {stockAnalysis, type ChartPage} from '../../services/stockAnalysis';
+import {mergeLatest} from './useChartPages';
+
+afterEach(() => vi.unstubAllGlobals());
+
+function page(days: string[], hasMore: boolean, close = 100): ChartPage {
+    return {paged: true, hasMore, items: days.map(day => ({day, open: 100, high: 110, low: 90, close, volume: 10}))};
+}
+
+describe('chart pages', () => {
+    it('keeps older bars and replaces overlapping dates on refresh', () => {
+        const previous = page(['2026-01-02', '2026-01-05', '2026-01-06'], false);
+        const latest = page(['2026-01-06', '2026-01-07'], true, 105);
+        expect(mergeLatest(previous, latest)).toEqual({
+            paged: true, hasMore: false, items: [...previous.items.slice(0, 2), ...latest.items],
+        });
+    });
+
+    it('uses the public index code and sends the exclusive cursor only for earlier pages', async () => {
+        const fetch = vi.fn(async () => Response.json(page([], false)));
+        vi.stubGlobal('fetch', fetch);
+        const signal = new AbortController().signal;
+        await stockAnalysis.chart('^KQ11', signal, '1wk');
+        await stockAnalysis.chart('^KQ11', signal, '1wk', '2026-01-05');
+        expect(fetch.mock.calls).toEqual([
+            ['/api/stock-analysis/chart/KQ11?interval=1wk', {signal, cache: 'no-store'}],
+            ['/api/stock-analysis/chart/KQ11?interval=1wk&before=2026-01-05', {signal, cache: 'no-store'}],
+        ]);
+    });
+});

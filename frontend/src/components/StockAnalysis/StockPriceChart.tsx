@@ -30,6 +30,7 @@ import {aggregatePrices, chartActivityField, INTERVALS, movingAverage, type Char
 import {attachChartRuler, chartDay} from './chartRuler';
 import {attachChartDrawings, type DrawingMode} from './chartDrawings';
 import ChartPeriodShortcuts from './ChartPeriodShortcuts';
+import {readChartPeriod} from './chartPeriodPreference';
 import ChartActions from './ChartActions';
 
 interface Props {
@@ -40,6 +41,9 @@ interface Props {
     symbol: string;
     name: string;
     rows: DailyPrice[];
+    interval: ChartInterval;
+    onIntervalChange: (value: ChartInterval) => void;
+    loadOlder?: () => void;
     market: StockMarket;
     colorMarket?: StockMarket;
     label: string;
@@ -56,7 +60,7 @@ const MA_ENABLED_STORAGE_KEY = 'vyact:stock-analysis:ma-enabled';
 
 
 
-export default function StockPriceChart({symbol, name, rows, market, colorMarket = market, label, directory, directoryMarket, comparisonTarget, bankCreditHistory, refreshSeconds, manualRefreshVersion, autoRefreshEnabled, captureChart}: Props) {
+export default function StockPriceChart({symbol, name, rows, interval, onIntervalChange, loadOlder, market, colorMarket = market, label, directory, directoryMarket, comparisonTarget, bankCreditHistory, refreshSeconds, manualRefreshVersion, autoRefreshEnabled, captureChart}: Props) {
     const {t, i18n} = useTranslation('main');
     const container = useRef<HTMLDivElement>(null);
     const drawings = useRef<ReturnType<typeof attachChartDrawings> | null>(null);
@@ -80,7 +84,6 @@ export default function StockPriceChart({symbol, name, rows, market, colorMarket
     });
     const [indicatorSettings, setIndicatorSettings] = useState(readIndicatorSettings);
     const [indicatorSettingsOpen, setIndicatorSettingsOpen] = useState(false);
-    const [interval, setInterval] = useState<ChartInterval>('day');
     const [quoteMode, setQuoteMode] = useState(readChartQuoteMode);
     const [hoverPoint, setHoverPoint] = useState<ChartHoverPoint>();
     const [hoveredDay, setHoveredDay] = useState<string>();
@@ -372,7 +375,19 @@ export default function StockPriceChart({symbol, name, rows, market, colorMarket
         };
     }, [interval, market, locale, t, rise, fall, indicators, indicatorSettings, captureChart, activityField, hasActivity, symbol, returnMode]);
 
-    useEffect(() => {updateChartData.current?.(bars);}, [bars]);
+    const previousBars = useRef({bars, interval});
+    useEffect(() => {
+        const previous = previousBars.current;
+        previousBars.current = {bars, interval};
+        const scale = chart.current?.timeScale();
+        const offset = previous.interval === interval && previous.bars.length && bars[0]?.day < previous.bars[0].day
+            ? bars.findIndex(row => row.day === previous.bars[0].day) : 0;
+        const range = offset > 0 ? scale?.getVisibleLogicalRange() : null;
+        updateChartData.current?.(bars);
+        if (range && readChartPeriod() !== 0) {
+            scale?.setVisibleLogicalRange({from: range.from + offset, to: range.to + offset});
+        }
+    }, [bars, interval]);
 
     useEffect(() => {
         const instance = chart.current;
@@ -448,7 +463,7 @@ export default function StockPriceChart({symbol, name, rows, market, colorMarket
                     onClick={() => setMaEnabled(value => !value)}>{t('stockAnalysis.movingAverage')}</button>
             {maEnabled && <span className="stock-chart-ma-legend">{movingAverages.map(({period, color}, index) => <span key={index} style={{color}}>{period}</span>)}</span>}
             {INTERVALS.map(value => <button key={value} type="button" className="modal-action-cancel"
-                aria-pressed={interval === value} onClick={() => {setHoveredDay(undefined); setInterval(value);}}>
+                aria-pressed={interval === value} onClick={() => {setHoveredDay(undefined); onIntervalChange(value);}}>
                 {t(`stockAnalysis.interval.${value}`)}
             </button>)}
             <ChartDrawingTools measuring={measuring} drawingMode={drawingMode} rise={rise} fall={fall} disabled={returnMode}
@@ -480,7 +495,7 @@ export default function StockPriceChart({symbol, name, rows, market, colorMarket
                     onClick={() => setSettingsOpen(true)}><Settings size={16}/>{t('stockAnalysis.chartSettings')}</button>
         </StockComparison>
         <div className="stock-chart-navigation">
-            <ChartPeriodShortcuts chart={chartInstance} bars={bars} resetVersion={resetVersion}/>
+            <ChartPeriodShortcuts loadOlder={loadOlder} chart={chartInstance} bars={bars} resetVersion={resetVersion}/>
             <ChartActions chart={chartInstance} symbol={symbol} name={name} onReset={() => {
                 chart.current?.priceScale('right').applyOptions({autoScale: true});
                 chart.current?.priceScale('left').applyOptions({autoScale: true});

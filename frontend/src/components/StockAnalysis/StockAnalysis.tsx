@@ -30,7 +30,7 @@ import {localizeStockName} from '../../utils/stockDisplayName';
 import {ArrowLeft, ChartLine, RefreshCw, Search, Settings, Star, Plus, Pencil, Trash2, LayoutGrid, Folders, ChevronDown, Maximize2, Minimize2} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import {stockSnapshotCache} from '../../services/stockSnapshotCache';
-import {stockAnalysis, STOCK_ANALYSIS_SHORTCUT_KEY, STOCK_MARKETS, type BankCreditHistory, type BankCreditSeries, type MarketSector, type DailyPrice, type StockMarket, type StockSymbol} from '../../services/stockAnalysis';
+import {stockAnalysis, STOCK_ANALYSIS_SHORTCUT_KEY, STOCK_MARKETS, type BankCreditHistory, type BankCreditSeries, type MarketSector, type StockMarket, type StockSymbol} from '../../services/stockAnalysis';
 import WorkspaceExitButton from '../common/WorkspaceLayout/WorkspaceExitButton';
 import WorkspaceLayout from '../common/WorkspaceLayout/WorkspaceLayout';
 import PanelResizer from '../common/PanelResizer/PanelResizer';
@@ -41,7 +41,7 @@ import StockLoadingIndicator from './StockLoadingIndicator';
 import {getInitialMarket, saveMarketPreference} from './marketPreference';
 import StockSectorMap from './StockSectorMap';
 import StockPriceChart from './StockPriceChart';
-import useStockPriceRefresh from './useStockPriceRefresh';
+import useChartPages from './useChartPages';
 import StockHistory from './StockHistory';
 import StockFinancials from './StockFinancials';
 import StockNews from './StockNews';
@@ -218,18 +218,12 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
         return () => controller.abort();
     }, [bankCreditOpen]);
 
-    const [rows, setRows] = useState<DailyPrice[] | null>(null);
     const [directoryState, setDirectoryState] = useState<'loading' | 'ready' | 'error'>(() => symbols.length ? 'ready' : 'loading');
     const [directoryVersion, setDirectoryVersion] = useState(0);
-    const [priceError, setPriceError] = useState(false);
-    const [loading, setLoading] = useState(false);
     const [refreshVersion, setRefreshVersion] = useState(0);
     const returnToOverview = useCallback(() => {
         setActive(null);
         setBankCredit(null);
-        setRows(null);
-        setLoading(false);
-        setPriceError(false);
         setRefreshVersion(0);
     }, []);
     useStockBackShortcut(!!active || bankCreditOpen, returnToOverview);
@@ -285,33 +279,9 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
         return () => controller.abort();
     }, [market, directoryVersion, i18n.resolvedLanguage, i18n.language]);
 
-    useEffect(() => {
-        if (!activeSymbol) return;
-        const controller = new AbortController();
-        let pending = false;
-        const refresh = async () => {
-            if (pending) return;
-            pending = true;
-            try {
-                const result = await stockAnalysis.prices(activeSymbol, controller.signal);
-                if (controller.signal.aborted) return;
-                if (!result.length) {setPriceError(true); return;}
-                setRows(result);
-                setPriceError(false);
-            } catch {
-                if (!controller.signal.aborted) setPriceError(true);
-            } finally {
-                pending = false;
-                if (!controller.signal.aborted) setLoading(false);
-            }
-        };
-        void refresh();
-        return () => {controller.abort();};
-    }, [activeSymbol, refreshVersion]);
-    useStockPriceRefresh(activeSymbol, chartRefreshSeconds, chartVisible && !loading, result => {
-        setRows(result);
-        setPriceError(false);
-    });
+    const {rows, loading, priceError, interval, changeInterval, loadOlder, historyRows, historyError, requestContext} =
+        useChartPages(activeSymbol, chartVisible, chartRefreshSeconds, refreshVersion, detailTab === 'history');
+    const historyLoading = loading || (!historyRows && !historyError);
 
     const changeMarket = (value: string) => {
         if (value === market) return;
@@ -326,9 +296,6 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
         resetSelection();
         setActive(null);
         setBankCredit(null);
-        setRows(null);
-        setPriceError(false);
-        setLoading(false);
         setRefreshVersion(0);
     };
 
@@ -340,9 +307,6 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
         setDetailTab('chart');
         setBankCredit(null);
         setActive({...item, name: item.preferred ? `${name} · ${tr('preferredShare')}` : name});
-        setRows(null);
-        setPriceError(false);
-        setLoading(true);
         setRefreshVersion(0);
     };
 
@@ -531,8 +495,6 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                 <div className="stock-analysis-comparison-action" hidden={detailTab !== 'chart'} ref={setComparisonTarget}/>
                 {detailTab === 'chart' && <StockRefreshInterval seconds={chartRefreshSeconds} onChange={changeChartRefreshSeconds}/>}
                 {active && <button type="button" className="modal-action-cancel stock-analysis-refresh" aria-label={tr('refresh')} disabled={loading} onClick={() => {
-                    setLoading(true);
-                    setPriceError(false);
                     setRefreshVersion(value => value + 1);
                 }}><RefreshCw size={16} aria-hidden="true"/></button>}
                 </div>
@@ -545,17 +507,17 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
             {loading && <StockLoadingIndicator title={active.name} overlay={!!rows?.length} iconOnly/>}
             {priceError && <p role="alert">{tr('historyError')}</p>}
             {rows?.length === 0 && !loading && !priceError && <p>{tr('noPrices')}</p>}
-            {active && !!rows?.length && <StockPriceChart captureChart={captureChart} key={active.symbol} symbol={active.symbol} name={active.name} rows={rows} market={instrumentMarket} colorMarket={market} directory={symbols} directoryMarket={market} comparisonTarget={comparisonTarget} bankCreditHistory={bankCreditHistory} autoRefreshEnabled={chartVisible && !loading} refreshSeconds={chartRefreshSeconds} manualRefreshVersion={refreshVersion} label={tr('dailyPrices')}/>}
+            {active && !!rows?.length && <StockPriceChart interval={interval} onIntervalChange={changeInterval} loadOlder={loadOlder} captureChart={captureChart} key={active.symbol} symbol={active.symbol} name={active.name} rows={rows} market={instrumentMarket} colorMarket={market} directory={symbols} directoryMarket={market} comparisonTarget={comparisonTarget} bankCreditHistory={bankCreditHistory} autoRefreshEnabled={chartVisible && !loading} refreshSeconds={chartRefreshSeconds} manualRefreshVersion={refreshVersion} label={tr('dailyPrices')}/>}
             </div>
             <footer className="stock-chart-attribution stock-analysis-caption">
                 <span>{active.symbol === REAL_YIELD_SYMBOL ? 'FRED · DFII10' : globalIndicator ? tr('globalIndicators.source') : tr('source')}</span>
                 <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">TradingView Lightweight Charts™ · © 2025 TradingView, Inc.</a>
             </footer></div>}
-            {active && <div className="stock-analysis-detail-panel" hidden={detailTab !== 'history'} aria-busy={loading}>
-                {loading && <StockLoadingIndicator title={active.name} iconOnly/>}
-                {priceError && <p role="alert">{tr('historyError')}</p>}
-                {rows?.length === 0 && !loading && !priceError && <p>{tr('noPrices')}</p>}
-                {!!rows?.length && <StockHistory key={active.symbol} rows={rows} market={market}/>}
+            {active && <div className="stock-analysis-detail-panel" hidden={detailTab !== 'history'} aria-busy={historyLoading}>
+                {historyLoading && <StockLoadingIndicator title={active.name} iconOnly/>}
+                {historyError && <p role="alert">{tr('historyError')}</p>}
+                {historyRows?.length === 0 && !historyLoading && !historyError && <p>{tr('noPrices')}</p>}
+                {!!historyRows?.length && <StockHistory key={active.symbol} rows={historyRows} market={market}/>}
             </div>}
             {active && supportsFinancials && detailTab === 'financials' && <div className="stock-analysis-detail-panel">
                 <StockFinancials key={`${active.symbol}:${refreshVersion}`} symbol={active.symbol} market={market} attachment={attachMarketSummary}/>
@@ -602,7 +564,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                     directory={market === 'US' ? symbols : []} observationScope priceRows={bankObservations?.map(({date}) => ({day: date}))}
                     captureChart={bankObservations?.length ? captureChart : undefined}/>;
                 if (active) return <StockDiscussionSidebar {...visibility} key={`${market}:${active.symbol}`}
-                    stock={active} market={instrumentMarket} directory={symbols} priceRows={rows ?? []}
+                    stock={active} market={instrumentMarket} directory={symbols} priceRows={historyRows ?? []} onRequestDates={requestContext}
                     captureChart={detailTab === 'chart' ? captureChart : undefined}/>;
                 if (trendsOpen) {
                     const name = tr('trends.title');

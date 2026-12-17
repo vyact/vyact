@@ -11,6 +11,8 @@ const PRICE_RESPONSE_FIELDS = ['day', 'open', 'high', 'low', 'close', 'volume', 
 
 const RESPONSE_FIELDS: Record<StockApiKind, {field: string; label: string}[]> = {
     earnings: [{field: 'frequency, period, fiscalYear, fiscalQuarter, currency, source, preliminary, originLink, receiptDate, values', label: 'earnings'}],
+    chart: [{field: 'hasMore', label: 'hasMore'}, ...PRICE_RESPONSE_FIELDS.slice(0, PRICE_RESPONSE_FIELDS.indexOf('investors'))
+        .map(field => ({field: `items[].${field}`, label: field}))],
     prices: PRICE_RESPONSE_FIELDS.map(field => ({field, label: field})),
     quotes: ['symbol', 'date', 'price', 'changePercent', 'marketCap'].map(field => ({field: field === 'changePercent' ? 'change' : field, label: field})),
     symbols: ['symbol', 'name', 'preferred', 'exchange'].map(field => ({field, label: field})),
@@ -38,7 +40,8 @@ export default function StockApiEndpointSettings({market, kind, endpoint, body, 
     const {validate, validating, result, testValues, setTestValue} = useStockApiValidation(market, kind, settings, body, i18n.resolvedLanguage ?? i18n.language);
     const errorKey = result && VALIDATION_FAILURE_CODES.has(result.code) ? result.code : 'request_failed';
     const tokens = Object.keys(examples.body);
-    const requestExampleBody = Object.fromEntries(tokens.map(token => [token, testValues[token].trim()]));
+    const requestExampleBody = Object.fromEntries(tokens.filter(token => token !== 'before' || testValues[token].trim())
+        .map(token => [token, testValues[token].trim()]));
     const postExampleBody = {...requestExampleBody, ...((kind === 'sparkline' || kind === 'quotes') ? {symbols: testValues.symbols.split(',').map(value => value.trim())} : {})};
     const requestExampleUrl = `${examples.url}?${new URLSearchParams(requestExampleBody).toString()}`;
     const id = `stock-api-${market}-${kind}`;
@@ -69,7 +72,7 @@ export default function StockApiEndpointSettings({market, kind, endpoint, body, 
                 <div><strong>{result.ok ? result.code === 'empty' ? tr('validationEmpty') : t('stockAnalysis.api.validationSuccess', {count: result.count, status: result.status}) : tr(`validation_${errorKey}`)}</strong>
                     {!result.ok && result.status !== null && <span>{t('stockAnalysis.api.validationHttp', {status: result.status})}</span>}
                     {!!result.fields.length && <span>{t('stockAnalysis.api.validationFields', {fields: result.fields.join(', ')})}</span>}
-                    {(kind === 'prices' || kind === 'sparkline' || kind === 'quotes') && <span>{t('stockAnalysis.api.validationSample', {symbol: kind === 'sparkline' || kind === 'quotes' ? testValues.symbols : testValues.symbol})}</span>}
+                    {(kind === 'chart' || kind === 'prices' || kind === 'sparkline' || kind === 'quotes') && <span>{t('stockAnalysis.api.validationSample', {symbol: kind === 'sparkline' || kind === 'quotes' ? testValues.symbols : testValues.symbol})}</span>}
                 </div>
             </div>}
             {endpoint?.method === 'POST' && <label>{tr('body')}<textarea spellCheck={false} rows={5} value={body} onChange={event => onBodyChange(event.target.value)}/></label>}
@@ -77,7 +80,7 @@ export default function StockApiEndpointSettings({market, kind, endpoint, body, 
                 <p className="stock-api-variables-hint">{tr('testValuesHint')}</p>
                 <table><thead><tr><th scope="col">{tr('variable')}</th><th scope="col">{tr('meaning')}</th><th scope="col">{tr('exampleValue')}</th><th scope="col">{tr('testValue')}</th></tr></thead>
                     <tbody>{tokens.map(token => <tr key={token}><th scope="row"><code>{token}</code></th>
-                        <td>{tr(token === 'period' ? kind === 'sparkline' ? 'periodSparkline' : 'periodPrices' : `variable_${token}`)}</td>
+                        <td>{tr(kind === 'chart' && token === 'interval' ? 'chartInterval' : token === 'period' ? kind === 'sparkline' ? 'periodSparkline' : 'periodPrices' : `variable_${token}`)}</td>
                         <td><code>{examples.values[token]}</code></td>
                         <td className="stock-api-test-value"><input className="stock-api-test-input" aria-label={t('stockAnalysis.api.testParameter', {parameter: token})}
                             value={testValues[token]} readOnly={token === 'market'} spellCheck={false} autoComplete="off"

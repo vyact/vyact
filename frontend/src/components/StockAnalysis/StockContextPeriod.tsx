@@ -8,8 +8,8 @@ import {clampContextRange, type StockContextRange} from './stockContextRange';
 import type {StockMarket, DailyPrice} from '../../services/stockAnalysis';
 import './StockContextPeriod.css';
 
-export default function StockContextPeriod({rows, observationScope = false, groupScope, market, days, onDaysChange, range, lastRange, onRangeChange, disabled}: {
-    groupScope: boolean; market: StockMarket; rows: Pick<DailyPrice, 'day'>[]; observationScope?: boolean; days: number; onDaysChange: (days: number) => void;
+export default function StockContextPeriod({rows, onRequestDates, observationScope = false, groupScope, market, days, onDaysChange, range, lastRange, onRangeChange, disabled}: {
+    onRequestDates?: () => void; groupScope: boolean; market: StockMarket; rows: Pick<DailyPrice, 'day'>[]; observationScope?: boolean; days: number; onDaysChange: (days: number) => void;
     lastRange: StockContextRange; range: StockContextRange; onRangeChange: (range: StockContextRange) => void; disabled: boolean;
 }) {
     const {t} = useTranslation('main');
@@ -18,6 +18,9 @@ export default function StockContextPeriod({rows, observationScope = false, grou
     const [daysDraft, setDaysDraft] = useState<string | null>(null);
     const [loaded, setLoaded] = useState<{market: StockMarket; dates: string[]} | null>(null);
     const rangeSelected = range !== null;
+    useEffect(() => {
+        if (open) onRequestDates?.();
+    }, [open, onRequestDates]);
     useEffect(() => {
         if ((!open && !rangeSelected) || !groupScope) return;
         let cancelled = false;

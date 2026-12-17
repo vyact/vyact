@@ -18,7 +18,7 @@ from services.llm.core import chat_stream_with_tools, query_llm
 from services.mcp_client import mcp_manager
 from services.mcp_config import build_servers_config
 from services.db import SETTINGS_INDEX, STOCK_CHART_MEMOS_INDEX, ensure_stock_chart_memos_index, get_es
-from services.stock_analysis.api_settings import (ApiValidationRequest, EndpointKind, MarketApiSettings, STOCK_SYMBOL_PATTERN, validate_api_settings, custom_data, load_api_settings, public_settings, save_api_settings, delete_api_key, symbol_market)
+from services.stock_analysis.api_settings import (CHART_LIMIT, MAX_CHART_LIMIT, ChartInterval, ApiValidationRequest, EndpointKind, MarketApiSettings, STOCK_SYMBOL_PATTERN, validate_api_settings, custom_data, load_api_settings, public_settings, save_api_settings, delete_api_key, symbol_market)
 from services.stock_analysis.bank_credit import SERIES_BY_CODE as BANK_CREDIT_SERIES_BY_CODE, get_bank_credit, get_bank_credit_chat_observations, get_bank_credit_history
 from services.stock_analysis.catalog import Market, get_symbols
 from services.stock_analysis.global_indicators import GLOBAL_INDICATOR_SYMBOLS, get_global_indicators
@@ -257,12 +257,31 @@ async def global_indicator_prices(symbol: Symbol, response: Response):
     return await daily_prices(symbol, response)
 
 
+@router.get("/chart/{symbol}")
+async def chart_prices(symbol: Symbol, response: Response, interval: ChartInterval = '1d',
+                       before: date | None = None, limit: Annotated[int, Query(ge=1, le=MAX_CHART_LIMIT)] = CHART_LIMIT):
+    response.headers["Cache-Control"] = "no-store"
+    custom = None
+    if symbol not in GLOBAL_INDICATOR_SYMBOLS:
+        market = symbol_market(symbol)
+        settings = await load_api_settings(market)
+        page = await custom_data(market, 'chart', symbol=symbol, interval=interval, before=before,
+                                 limit=limit, settings=settings)
+        if page is not None:
+            return {**page, 'paged': True}
+        custom = await custom_data(market, 'prices', symbol=symbol, settings=settings)
+    rows = custom if custom is not None else await _builtin_prices(symbol)
+    return {'items': rows, 'paged': False, 'hasMore': False}
+
+
 @router.get("/prices/{symbol}")
 async def daily_prices(symbol: Symbol, response: Response):
     response.headers["Cache-Control"] = "no-store"
     custom = None if symbol in GLOBAL_INDICATOR_SYMBOLS else await custom_data(symbol_market(symbol), 'prices', symbol=symbol)
-    if custom is not None:
-        return custom
+    return custom if custom is not None else await _builtin_prices(symbol)
+
+
+async def _builtin_prices(symbol: str):
     try:
         if symbol == REAL_YIELD_SYMBOL:
             return await get_real_yield_prices()
