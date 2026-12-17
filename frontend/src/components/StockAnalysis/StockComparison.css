@@ -1,4 +1,4 @@
-.stock-comparison {display: grid; gap: 6px;}
+.stock-comparison {display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px;}
 .stock-price-chart-toolbar > button {display: inline-flex; align-items: center; justify-content: center; gap: 5px;}
 .stock-comparison small {color: var(--text-muted); font-size: 11px;}
 .stock-comparison-row {position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 10px; padding-inline-end: 42px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface2); font-size: 12px;}
@@ -45,8 +45,9 @@
 .stock-comparison-returns > div {display: flex; align-items: baseline; justify-content: space-between; gap: 16px;}
 .stock-comparison-returns strong {min-width: 0; overflow-wrap: anywhere;}
 .stock-comparison-returns span {white-space: nowrap; font-weight: 600;}
-.stock-comparison-returns-inline {display: flex; flex: 1 0 100%; min-width: 0; box-sizing: border-box; flex-wrap: wrap; align-items: center; gap: 6px 18px; padding-top: 8px; border-top: 1px solid var(--border);}
-.stock-comparison-row > .stock-comparison-quote-inline {flex: 1 0 100%; min-width: 0; box-sizing: border-box; flex-wrap: wrap; white-space: normal; margin-inline-start: 0; padding-top: 8px; border-top: 1px solid var(--border);}
+.stock-comparison-returns-inline {display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-inline-start: 6px;}
+.stock-comparison-returns-inline > div {gap: 5px;}
+.stock-comparison-row > :is(.stock-comparison-quote-inline, .stock-comparison-returns-inline) {min-width: 0; flex-wrap: wrap;}
 .stock-comparison-row .stock-comparison-mode button,
 .stock-comparison-row .stock-comparison-mode button[aria-pressed="true"] {box-sizing: border-box; min-width: 56px; height: 28px; min-height: 28px; padding: 4px 10px; border-width: 1px; font-size: 12px; font-weight: 500; line-height: 18px; transform: none; box-shadow: none;}
 

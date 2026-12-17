@@ -15,6 +15,30 @@ router = APIRouter()
 StockCode = Annotated[str, Field(pattern=r'^[A-Z0-9][A-Z0-9.-]{0,15}$')]
 
 
+CHART_SETTINGS_KEY = 'stock_analysis_chart_settings'
+
+
+class MovingAveragePreference(BaseModel):
+    period: int = Field(ge=1, le=250, strict=True)
+    color: str = Field(pattern=r'^#[0-9a-fA-F]{6}$')
+
+
+class ChartProfile(BaseModel):
+    enabled: bool = Field(strict=True)
+    averages: list[MovingAveragePreference]
+
+
+class ChartSettings(BaseModel):
+    quoteMode: Literal['tooltip', 'header']
+    stock: ChartProfile
+    week: ChartProfile
+    quarter: ChartProfile
+
+
+class ChartPreferences(BaseModel):
+    items: ChartSettings
+
+
 class StockGroupPreference(BaseModel):
     id: str = Field(min_length=1, max_length=200)
     market: Market
@@ -66,6 +90,17 @@ async def store_preferences(key, body):
         return {'ok': True}
     finally:
         await es.close()
+
+
+@router.get('/chart-settings')
+async def get_chart_settings(response: Response):
+    response.headers['Cache-Control'] = 'no-store'
+    return await load_preferences(CHART_SETTINGS_KEY, ChartPreferences)
+
+
+@router.put('/chart-settings')
+async def put_chart_settings(body: ChartPreferences):
+    return await store_preferences(CHART_SETTINGS_KEY, body)
 
 
 @router.get('/groups')

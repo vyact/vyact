@@ -2464,6 +2464,7 @@
     "source": "Cours quotidiens · source boursière sélectionnée",
     "chartSettings": "Paramètres",
     "movingAverage": "Moyenne mobile",
+    "chartSyncFailed": "Échec de la synchronisation des paramètres du graphique · Réessayer",
     "maPeriod": "Moyenne mobile {{number}}",
     "maHelp": "La moyenne utilise les bougies de la période sélectionnée.",
     "ruler": "Règle",

@@ -32,7 +32,7 @@ vi.mock('react', () => ({
 }));
 const normalize = (value: unknown) => Array.isArray(value) ? value as string[] : [];
 const fetchMock = vi.fn();
-let result: ReturnType<typeof useCachedStockPreferences<string>>;
+let result: ReturnType<typeof useCachedStockPreferences<string[]>>;
 function render() {
     hooks.cursor = 0;
     hooks.dirty = false;

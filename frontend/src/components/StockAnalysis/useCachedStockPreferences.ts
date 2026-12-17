@@ -1,8 +1,8 @@
 import {useCallback, useEffect, useRef, useState, type SetStateAction} from 'react';
 import {assertOk} from '../../utils/apiError';
 
-export default function useCachedStockPreferences<T>(endpoint: string, storageKey: string, normalize: (value: unknown) => T[]) {
-    const [items, updateItems] = useState<T[]>(() => {
+export default function useCachedStockPreferences<T extends unknown[] | Record<string, unknown>>(endpoint: string, storageKey: string, normalize: (value: unknown) => T) {
+    const [items, updateItems] = useState<T>(() => {
         try {return normalize(JSON.parse(localStorage.getItem(storageKey) ?? '[]'));} catch {return normalize([]);}
     });
     const [loaded, setLoaded] = useState(false);
@@ -10,11 +10,11 @@ export default function useCachedStockPreferences<T>(endpoint: string, storageKe
     const [loadAttempt, setLoadAttempt] = useState(0);
     const loadedRef = useRef(false);
     const current = useRef(items);
-    const pendingEdits = useRef<SetStateAction<T[]>[]>([]);
+    const pendingEdits = useRef<SetStateAction<T>[]>([]);
     const saved = useRef<string | undefined>(undefined);
     const pendingWrites = useRef(0);
     const writes = useRef(Promise.resolve());
-    const save = useCallback((next: T[]) => {
+    const save = useCallback((next: T) => {
         const signature = JSON.stringify(next);
         if (saved.current === signature && pendingWrites.current === 0) {
             setFailed(false);
@@ -36,7 +36,7 @@ export default function useCachedStockPreferences<T>(endpoint: string, storageKe
         writes.current = result.then(() => {});
         return result;
     }, [endpoint]);
-    const setItems = (change: SetStateAction<T[]>) => {
+    const setItems = (change: SetStateAction<T>) => {
         if (!loadedRef.current) pendingEdits.current.push(change);
         const next = normalize(typeof change === 'function' ? change(current.current) : change);
         current.current = next;
@@ -47,7 +47,7 @@ export default function useCachedStockPreferences<T>(endpoint: string, storageKe
         const controller = new AbortController();
         setFailed(false);
         fetch(`/api/stock-analysis/${endpoint}`, {signal: controller.signal, cache: 'no-store'})
-            .then(async response => {await assertOk(response); return response.json() as Promise<{items: unknown[] | null}>;}).then(result => {
+            .then(async response => {await assertOk(response); return response.json() as Promise<{items: unknown}>;}).then(result => {
             if (controller.signal.aborted) return;
             const remote = result.items === null ? null : normalize(result.items);
             let next = remote ?? current.current;

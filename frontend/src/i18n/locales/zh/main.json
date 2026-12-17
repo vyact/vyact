@@ -2460,6 +2460,7 @@
     "source": "日线数据 · 所选市场数据源",
     "chartSettings": "设置",
     "movingAverage": "均线",
+    "chartSyncFailed": "图表设置同步失败 · 重试",
     "maPeriod": "均线 {{number}}",
     "maHelp": "均线按当前周期的 K 线数量计算。",
     "ruler": "测量",

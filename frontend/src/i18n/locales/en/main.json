@@ -2463,6 +2463,7 @@
     "source": "Daily prices · selected market data source",
     "chartSettings": "Settings",
     "movingAverage": "MA",
+    "chartSyncFailed": "Chart settings sync failed · Retry",
     "maPeriod": "Moving average {{number}}",
     "maHelp": "Periods count candles in the selected interval.",
     "ruler": "Ruler",

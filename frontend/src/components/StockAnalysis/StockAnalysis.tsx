@@ -1,3 +1,4 @@
+import {ChartPreferenceContext, useChartPreferenceStore} from './useChartPreferences';
 import useVyvowTokenStatus from '../../hooks/useVyvowTokenStatus';
 import {VYVOW_TOKEN_CHANGED} from '../../services/vyvow';
 import {trendFile, type TrendResult} from '../../services/investorTrends';
@@ -84,10 +85,13 @@ function readSidebarCollapsed(): boolean {
 export default function StockAnalysis({onClose}: {onClose: () => void}) {
     useStockAnalysisShortcut(STOCK_ANALYSIS_SHORTCUT_KEY, onClose);
     const [apiVersion, setApiVersion] = useState(0);
-    return <StockAnalysisContent key={apiVersion} onClose={onClose} onApiSaved={() => {
-        stockSnapshotCache.clear();
-        setApiVersion(version => version + 1);
-    }}/>;
+    const chartPreferences = useChartPreferenceStore();
+    return <ChartPreferenceContext.Provider value={chartPreferences}>
+        <StockAnalysisContent key={apiVersion} onClose={onClose} onApiSaved={() => {
+            stockSnapshotCache.clear();
+            setApiVersion(version => version + 1);
+        }}/>
+    </ChartPreferenceContext.Provider>;
 }
 
 function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApiSaved: () => void}) {

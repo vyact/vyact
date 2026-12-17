@@ -1,8 +1,7 @@
 import {REAL_YIELD_SYMBOL} from '../../utils/stockSymbols';
 import type {BankCreditHistory} from '../../services/stockAnalysis';
-import {persistMovingAverages, readMovingAverages} from './movingAveragePreference';
+import useChartPreferences from './useChartPreferences';
 import ChartDrawingTools from './ChartDrawingTools';
-import {readChartQuoteMode, saveChartQuoteMode} from './chartQuotePreference';
 import {addChartSnapshotHeading, drawChartIndicatorLegends, type ChartSnapshotContext, type ChartSnapshot} from './chartSnapshot';
 import {attachBandFill} from './chartBandFill';
 import {OVERLAY_INDICATORS, type OverlayIndicator} from './overlayIndicators';
@@ -25,8 +24,8 @@ import StockMemoDialog from './StockMemoDialog';
 import useStockMemoMarkers from './useStockMemoMarkers';
 import ChartSettings from './ChartSettings';
 import ChartQuoteTooltip, {type ChartHoverPoint} from './ChartQuoteTooltip';
-import ChartQuoteDetails, {type QuoteDisplayMode} from './ChartQuoteDetails';
-import {aggregatePrices, chartActivityField, INTERVALS, movingAverage, type ChartInterval, type MovingAverage} from './chartData';
+import ChartQuoteDetails from './ChartQuoteDetails';
+import {aggregatePrices, chartActivityField, INTERVALS, movingAverage, type ChartInterval} from './chartData';
 import {attachChartRuler, chartDay} from './chartRuler';
 import {attachChartDrawings, type DrawingMode} from './chartDrawings';
 import ChartPeriodShortcuts from './ChartPeriodShortcuts';
@@ -54,9 +53,7 @@ interface Props {
 }
 
 const MARKET_COLORS = {KR: {rise: '#e64c52', fall: '#2878da'}, US: {rise: '#30ad69', fall: '#e64c52'}, JP: {rise: '#e64c52', fall: '#30ad69'}, TW: {rise: '#e64c52', fall: '#30ad69'}, HK: {rise: '#30ad69', fall: '#e64c52'}, CN: {rise: '#e64c52', fall: '#30ad69'}};
-const MA_STORAGE_KEY = 'vyact:stock-analysis:ma-periods';
 const INDICATOR_STORAGE_KEY = 'vyact:stock-analysis:indicators';
-const MA_ENABLED_STORAGE_KEY = 'vyact:stock-analysis:ma-enabled';
 
 
 
@@ -84,16 +81,10 @@ export default function StockPriceChart({symbol, name, rows, interval, onInterva
     });
     const [indicatorSettings, setIndicatorSettings] = useState(readIndicatorSettings);
     const [indicatorSettingsOpen, setIndicatorSettingsOpen] = useState(false);
-    const [quoteMode, setQuoteMode] = useState(readChartQuoteMode);
+    const preferences = useChartPreferences('stock');
+    const {quoteMode, averages: movingAverages, enabled: maEnabled} = preferences;
     const [hoverPoint, setHoverPoint] = useState<ChartHoverPoint>();
     const [hoveredDay, setHoveredDay] = useState<string>();
-    const [movingAverages, setMovingAverages] = useState(() => readMovingAverages(MA_STORAGE_KEY));
-    const [maEnabled, setMaEnabled] = useState(() => {
-        try {return localStorage.getItem(MA_ENABLED_STORAGE_KEY) === 'true';} catch {return false;}
-    });
-    useEffect(() => {
-        try {localStorage.setItem(MA_ENABLED_STORAGE_KEY, String(maEnabled));} catch { /* Preserve the current chart state. */ }
-    }, [maEnabled]);
     const [returnMode, setReturnMode] = useState(false);
     const [resetVersion, setResetVersion] = useState(0);
     const [measuring, setMeasuring] = useState(false);
@@ -106,6 +97,9 @@ export default function StockPriceChart({symbol, name, rows, interval, onInterva
     const locale = i18n.resolvedLanguage;
     const {rise, fall} = MARKET_COLORS[colorMarket];
     const bars = useMemo(() => aggregatePrices(rows, interval), [rows, interval]);
+    const averageLines = useMemo(() => maEnabled && !returnMode
+        ? movingAverages.map(entry => ({...entry, points: movingAverage(bars, entry.period)})) : [],
+    [bars, movingAverages, maEnabled, returnMode]);
     const activityField = chartActivityField(rows);
     const hasActivity = rows.some(row => (row[activityField] ?? 0) > 0);
     const chartRevision = useMemo(() => ({locale, market, t, indicators, indicatorSettings, returnMode}), [locale, market, t, indicators, indicatorSettings, returnMode]);
@@ -392,16 +386,16 @@ export default function StockPriceChart({symbol, name, rows, interval, onInterva
     useEffect(() => {
         const instance = chart.current;
         if (!instance) return;
-        for (const series of averages.current.splice(movingAverages.length)) instance.removeSeries(series);
-        movingAverages.forEach(({period, color}, index) => {
+        for (const series of averages.current.splice(averageLines.length)) instance.removeSeries(series);
+        averageLines.forEach(({points, color}, index) => {
             const series = averages.current[index] ?? instance.addSeries(LineSeries, {
                 lineWidth: 1, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false,
             });
             averages.current[index] = series;
             series.applyOptions({color});
-            series.setData(maEnabled && !returnMode ? movingAverage(bars, period) : []);
+            series.setData(points);
         });
-    }, [bars, interval, market, locale, t, maEnabled, movingAverages, indicators, indicatorSettings, returnMode]);
+    }, [averageLines, interval, market, locale, t, indicators, indicatorSettings, returnMode, activityField, hasActivity, symbol, captureChart, rise, fall]);
 
     useEffect(() => {
         const activeDrawingMode = !returnMode && !settingsOpen && !indicatorSettingsOpen && !memoDialog ? drawingMode : null;
@@ -448,19 +442,11 @@ export default function StockPriceChart({symbol, name, rows, interval, onInterva
         setMemoDialog(selectedMemo ? {day: memo.day, editing: false} : undefined);
     };
 
-    const saveMovingAverages = (values: MovingAverage[], mode: QuoteDisplayMode) => {
-        setQuoteMode(mode);
-        setMovingAverages(values);
-        setSettingsOpen(false);
-        persistMovingAverages(MA_STORAGE_KEY, values);
-        saveChartQuoteMode(mode);
-    };
-
     return <section className="stock-price-chart" aria-label={label}>
         <StockComparison mainSymbol={symbol} mainName={name} bankCreditHistory={bankCreditHistory} returnMode={returnMode} onReturnModeChange={setReturnMode} snapshotComparisons={comparisonSnapshot} manualRefreshVersion={manualRefreshVersion} refreshSeconds={refreshSeconds} autoRefreshEnabled={autoRefreshEnabled} quoteMode={quoteMode} market={market} colorMarket={colorMarket} chart={chart} bars={bars} interval={interval} revision={chartInstance} directory={directory} directoryMarket={directoryMarket} hoveredDay={hoveredDay} actionTarget={comparisonTarget} quoteTarget={comparisonQuoteTarget}
             onLayoutChange={() => {setHoveredDay(undefined); setHoverPoint(undefined);}}>
             <button type="button" className="modal-action-cancel" aria-pressed={maEnabled}
-                    onClick={() => setMaEnabled(value => !value)}>{t('stockAnalysis.movingAverage')}</button>
+                    onClick={preferences.toggle}>{t('stockAnalysis.movingAverage')}</button>
             {maEnabled && <span className="stock-chart-ma-legend">{movingAverages.map(({period, color}, index) => <span key={index} style={{color}}>{period}</span>)}</span>}
             {INTERVALS.map(value => <button key={value} type="button" className="modal-action-cancel"
                 aria-pressed={interval === value} onClick={() => {setHoveredDay(undefined); onIntervalChange(value);}}>
@@ -503,7 +489,7 @@ export default function StockPriceChart({symbol, name, rows, interval, onInterva
                 setResetVersion(value => value + 1);
             }}/>
         </div>
-        {quoteMode === 'header' && !returnMode && <ChartQuoteDetails quote={quote} previous={previousQuote} market={market} colorMarket={colorMarket} showActivity={hasActivity}/>}
+        {quoteMode === 'header' && !returnMode && <ChartQuoteDetails lines={averageLines} quoteIndex={quoteIndex} quote={quote} previous={previousQuote} market={market} colorMarket={colorMarket} showActivity={hasActivity}/>}
         {memoLoadFailed && <div className="stock-memo-error" role="alert">
             {t('stockAnalysis.memoLoadError')}
             <button type="button" className="modal-action-cancel" onClick={() => {
@@ -518,7 +504,7 @@ export default function StockPriceChart({symbol, name, rows, interval, onInterva
                 {!returnMode && <div className="stock-chart-quote-heading">
                     <strong>{name}</strong><time dateTime={quote.day}>{quote.day}</time>
                 </div>}
-                {!returnMode && <ChartQuoteDetails quote={quote} previous={previousQuote} market={market} colorMarket={colorMarket} showActivity={hasActivity} detailed/>}
+                {!returnMode && <ChartQuoteDetails lines={averageLines} quoteIndex={quoteIndex} quote={quote} previous={previousQuote} market={market} colorMarket={colorMarket} showActivity={hasActivity} detailed/>}
                 <div ref={setComparisonQuoteTarget}/>
             </ChartQuoteTooltip>}
             <div className="stock-memo-markers">
@@ -547,6 +533,9 @@ export default function StockPriceChart({symbol, name, rows, interval, onInterva
             setIndicatorSettingsOpen(false);
             try {localStorage.setItem(INDICATOR_SETTINGS_KEY, JSON.stringify(settings));} catch { /* Retain session settings. */ }
         }}/>}
-        {settingsOpen && <ChartSettings averages={movingAverages} quoteMode={quoteMode} onSave={saveMovingAverages} onClose={() => setSettingsOpen(false)}/>}
+        {preferences.failed && <button type="button" className="modal-action-cancel" onClick={preferences.retry}>
+            {t('stockAnalysis.chartSyncFailed')}
+        </button>}
+        {settingsOpen && <ChartSettings averages={movingAverages} quoteMode={quoteMode} onSave={(values, mode) => {preferences.save(values, mode); setSettingsOpen(false);}} onClose={() => setSettingsOpen(false)}/>}
     </section>;
 }

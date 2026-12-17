@@ -2470,6 +2470,7 @@
     "source": "일봉 제공 · 선택한 증시 데이터 소스",
     "chartSettings": "설정",
     "movingAverage": "이동평균",
+    "chartSyncFailed": "차트 설정 동기화 실패 · 재시도",
     "maPeriod": "이동평균 {{number}}",
     "maHelp": "선택한 봉 단위를 기준으로 이동평균을 계산합니다.",
     "ruler": "자",

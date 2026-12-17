@@ -2460,6 +2460,7 @@
     "source": "Giá ngày · nguồn dữ liệu thị trường đã chọn",
     "chartSettings": "Cài đặt",
     "movingAverage": "MA",
+    "chartSyncFailed": "Không thể đồng bộ cài đặt biểu đồ · Thử lại",
     "maPeriod": "Đường trung bình {{number}}",
     "maHelp": "Đường trung bình tính theo số nến của khung đã chọn.",
     "ruler": "Thước đo",

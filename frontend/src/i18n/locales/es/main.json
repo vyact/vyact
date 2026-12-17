@@ -2463,6 +2463,7 @@
     "source": "Precios diarios · fuente bursátil seleccionada",
     "chartSettings": "Ajustes",
     "movingAverage": "Media móvil",
+    "chartSyncFailed": "Error al sincronizar los ajustes del gráfico · Reintentar",
     "maPeriod": "Media móvil {{number}}",
     "maHelp": "La media se calcula con las velas del intervalo elegido.",
     "ruler": "Regla",

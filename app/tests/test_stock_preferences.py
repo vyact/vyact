@@ -63,3 +63,29 @@ async def test_invalid_preferences_do_not_reach_es(endpoint, items):
         async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url='http://test') as client:
             assert (await client.put('/' + endpoint, json={'items': items})).status_code == 422
     es.assert_not_called()
+
+
+@pytest.mark.asyncio
+async def test_chart_preferences_roundtrip_and_validation():
+    es = AsyncMock()
+    es.get.side_effect = NotFoundError('missing', {}, {})
+    profile = {'enabled': False, 'averages': []}
+    settings = {'quoteMode': 'header', 'stock': {'enabled': True, 'averages': [{'period': 20, 'color': '#45a65a'}]},
+                'week': profile, 'quarter': profile}
+    app = FastAPI()
+    app.include_router(preferences.router)
+    with patch.object(preferences, 'get_es', return_value=es):
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url='http://test') as client:
+            assert (await client.get('/chart-settings')).json() == {'items': None}
+            body = {'items': settings}
+            assert (await client.put('/chart-settings', json=body)).status_code == 200
+            key = 'stock_analysis_chart_settings'
+            es.index.assert_awaited_once_with(index=SETTINGS_INDEX, id=key, document={'key': key, 'value': body},
+                                              refresh='wait_for')
+            es.get.side_effect = None
+            es.get.return_value = {'_source': es.index.await_args.kwargs['document']}
+            assert (await client.get('/chart-settings')).json() == body
+            for invalid in [{'quoteMode': 'other'}, {'stock': {**profile, 'averages': [{'period': 251, 'color': '#ffffff'}]}},
+                            {'week': {**profile, 'averages': [{'period': 5, 'color': 'red'}]}}]:
+                assert (await client.put('/chart-settings', json={'items': {**settings, **invalid}})).status_code == 422
+            es.index.assert_awaited_once()

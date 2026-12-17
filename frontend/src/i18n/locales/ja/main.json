@@ -2460,6 +2460,7 @@
     "source": "日足提供 · 選択した市場データソース",
     "chartSettings": "設定",
     "movingAverage": "移動平均",
+    "chartSyncFailed": "チャート設定の同期に失敗しました · 再試行",
     "maPeriod": "移動平均 {{number}}",
     "maHelp": "選択した足の本数で移動平均を計算します。",
     "ruler": "測定",

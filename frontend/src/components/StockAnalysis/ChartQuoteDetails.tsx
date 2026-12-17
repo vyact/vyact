@@ -1,3 +1,4 @@
+import MovingAverageValues, {type AverageLine} from './MovingAverageValues';
 import {useTranslation} from 'react-i18next';
 import type {DailyPrice, StockMarket} from '../../services/stockAnalysis';
 import {chartActivityFormatter} from './chartActivityFormat';
@@ -15,7 +16,8 @@ export function ChartQuoteChange({rate}: {rate: number | null}) {
     return <span className="stock-quote-change" data-direction={rate === 0 ? 'flat' : rate > 0 ? 'up' : 'down'}>({percent.format(rate)}%)</span>;
 }
 
-export default function ChartQuoteDetails({quote, previous, market, colorMarket = market, detailed = false, showActivity = true}: {
+export default function ChartQuoteDetails({quote, previous, lines, quoteIndex, market, colorMarket = market, detailed = false, showActivity = true}: {
+    lines: AverageLine[]; quoteIndex: number;
     quote: DailyPrice; previous?: DailyPrice; market: StockMarket; colorMarket?: StockMarket; detailed?: boolean; showActivity?: boolean;
 }) {
     const {t, i18n} = useTranslation('main');
@@ -37,5 +39,6 @@ export default function ChartQuoteDetails({quote, previous, market, colorMarket 
             {activityNumber.format(quote.tradingValue)}
             {detailed && <ChartQuoteChange rate={quoteChange(quote.tradingValue, previous?.tradingValue)}/>}
         </dd></div>}
+        <MovingAverageValues lines={lines} index={quoteIndex} format={number.format}/>
     </dl>;
 }
