@@ -8,7 +8,7 @@ import type {TFunction} from 'i18next';
 import {escapeHtml} from '../../utils/helpers';
 import {VYVOW_TOKEN_CHANGED} from '../../services/vyvow';
 import {useTranslation} from 'react-i18next';
-import {Cloud, Pencil, Trash2, FileText, FileCode, NotebookText, Plus, ChevronDown, SquarePen, LoaderCircle, RefreshCw, Pin, PinOff, MessageCircle, Folder} from 'lucide-react';
+import {Link2, Cloud, Pencil, Trash2, FileText, FileCode, NotebookText, Plus, ChevronDown, SquarePen, LoaderCircle, RefreshCw, Pin, PinOff, MessageCircle, Folder} from 'lucide-react';
 import {renderMarkdown} from '../../utils/markdownUtils';
 import ModelSelector from '../ModelSelector';
 import type {ModelRole} from '../common/ModelRoleTabs/ModelRoleTabs';
@@ -122,6 +122,7 @@ const ProviderIcon: React.FC<{ provider: string; active: boolean }> = ({provider
     }
 };
 
+const CUSTOM_GROUP = 'custom';
 const PROVIDER_LABELS: Record<string, string> = {
     vyact: 'Vyact', openai: 'OpenAI', gemini: 'Gemini', claude: 'Claude',
 };
@@ -453,10 +454,13 @@ const Sidebar: React.FC<SidebarProps> = ({
     const providerLabel = (id: string) => id === 'ai4all' ? t('ai4all.name') : PROVIDER_LABELS[id];
     const [currentProvider, setCurrentProvider] = useState<string>('vyact');
     const [customProviders, setCustomProviders] = useState<CustomProviderSettings[]>([]);
-    const [customProviderEditor, setCustomProviderEditor] = useState<CustomProviderSettings | 'new' | null>(null);
+    const [lastCustomProviderId, setLastCustomProviderId] = useState<string | null>(null);
+    const providerGroup = currentProvider.startsWith('custom:') ? CUSTOM_GROUP : currentProvider;
+    const customOptions = customProviders.map(({id, name}) => ({value: `custom:${id}`, label: name}));
+    const [customProviderEditor, setCustomProviderEditor] = useState<CustomProviderSettings | 'manage' | null>(null);
     const [providerToDelete, setProviderToDelete] = useState<CustomProviderSettings | null>(null);
     useEffect(() => {
-        if (customProviderEditor && customProviderEditor !== 'new'
+        if (customProviderEditor && typeof customProviderEditor === 'object'
             && !customProviders.some(provider => provider.id === customProviderEditor.id)) {
             setCustomProviderEditor(null);
         }
@@ -490,6 +494,7 @@ const Sidebar: React.FC<SidebarProps> = ({
             const data = await api.getProviders();
             setShowAi4All(Boolean(data.providers.ai4all));
             setCurrentProvider(data.current_type || 'vyact');
+            setLastCustomProviderId(data.last_custom_provider_id ?? null);
             setCustomProviders(data.custom_providers || []);
             window.dispatchEvent(new Event('vyact:provider-changed'));
         } catch {
@@ -511,9 +516,13 @@ const Sidebar: React.FC<SidebarProps> = ({
 
     const handleProviderChange = async (provider: string) => {
         if (modelContextSelectionDisabled) return;
-        if (provider === '__add_custom__') {
-            setCustomProviderEditor('new');
-            return;
+        if (provider === CUSTOM_GROUP) {
+            const connection = customProviders.find(item => item.id === lastCustomProviderId) ?? customProviders[0];
+            if (!connection) {
+                setCustomProviderEditor('manage');
+                return;
+            }
+            provider = `custom:${connection.id}`;
         }
         if (provider === 'vyact') {
             const data = await api.getProviders();
@@ -595,6 +604,15 @@ const Sidebar: React.FC<SidebarProps> = ({
             audioSupported={audioSupported}
             selectedModel={selectedModel}
             currentProvider={currentProvider}
+            customConnections={providerGroup === CUSTOM_GROUP && role === 'llm' ? {
+                options: customOptions,
+                select: handleProviderChange,
+                edit: value => {
+                    const connection = customProviders.find(item => `custom:${item.id}` === value);
+                    if (connection) setCustomProviderEditor(connection);
+                },
+                manage: () => setCustomProviderEditor('manage'),
+            } : undefined}
             disabled={modelContextSelectionDisabled}
             onModelChange={async (m, d, modelType) => {
                 if (currentProvider === 'ai4all') {
@@ -665,9 +683,8 @@ const Sidebar: React.FC<SidebarProps> = ({
                     <div className="sidebar-header-actions">
                         <div className="header-provider-wrap"><CustomSelect options={[
                             ...providerIds.map(provider => ({value: provider, label: providerLabel(provider)})),
-                            ...customProviders.map(provider => ({value: `custom:${provider.id}`, label: provider.name})),
-                            {value: '__add_custom__', label: t('customProvider.addConnection')},
-                        ]} value={currentProvider} onChange={handleProviderChange} disabled={modelContextSelectionDisabled} className="header-provider-select" /></div>
+                            {value: CUSTOM_GROUP, label: t('customProvider.groupLabel')},
+                        ]} value={providerGroup} onChange={handleProviderChange} disabled={modelContextSelectionDisabled} className="header-provider-select" /></div>
                         <button className="sidebar-header-settings settings-icon-button" onClick={() => {
                             if (isApiProvider(currentProvider)) setIsProviderSettingsOpen(true);
                             else setIsSettingsOpen(true);
@@ -705,14 +722,8 @@ const Sidebar: React.FC<SidebarProps> = ({
                                         <span className="provider-btn-label">{providerLabel(p)}</span>
                                     </button>
                                 ))}
-                                {customProviders.map(connection => {
-                                    const value = `custom:${connection.id}`;
-                                    return <button key={connection.id} className={`provider-select-btn${currentProvider === value ? ' active' : ''}`} disabled={modelContextSelectionDisabled} onClick={() => handleProviderChange(value)} title={connection.name}>
-                                        <span className="provider-btn-icon"><Plus size={16}/></span><span className="provider-btn-label">{connection.name}</span>
-                                    </button>;
-                                })}
-                                <button className="provider-select-btn" disabled={modelContextSelectionDisabled} onClick={() => setCustomProviderEditor('new')} title={t('customProvider.addConnection')}>
-                                    <span className="provider-btn-icon"><Plus size={16}/></span><span className="provider-btn-label">{t('customProvider.add')}</span>
+                                <button className={`provider-select-btn${providerGroup === CUSTOM_GROUP ? ' active' : ''}`} disabled={modelContextSelectionDisabled} onClick={() => handleProviderChange(CUSTOM_GROUP)} title={t('customProvider.groupLabel')}>
+                                    <span className="provider-btn-icon"><Link2 size={16}/></span><span className="provider-btn-label">{t('customProvider.groupLabel')}</span>
                                 </button>
                             </div>
                         </div>
@@ -1063,7 +1074,7 @@ const Sidebar: React.FC<SidebarProps> = ({
             {customProviderEditor && <React.Suspense fallback={null}><CustomProviderModal
                 connections={customProviders}
                 selectedProvider={currentProvider}
-                connection={customProviderEditor === 'new' ? undefined : customProviderEditor}
+                connection={typeof customProviderEditor === 'object' ? customProviderEditor : undefined}
                 onClose={() => setCustomProviderEditor(null)}
                 onDelete={async selectionType => {
                     await handleProviderDelete(selectionType);

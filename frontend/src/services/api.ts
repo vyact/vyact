@@ -319,6 +319,7 @@ interface ProvidersResponse {
     reasoning_capability?: import("../utils/reasoning").ReasoningCapability;
     providers: Record<string, ProviderSettings>;
     custom_providers: CustomProviderSettings[];
+    last_custom_provider_id?: string | null;
     current_type?: ProviderType;
 }
 

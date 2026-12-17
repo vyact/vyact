@@ -32,3 +32,26 @@ it('offers both AI for All models and switches without a local download', () => 
     expect(ai4AllDefaultHeader('SKT')).toBe('Cookie');
     expect(ai4AllDefaultHeader('Kakao')).toBe('Authorization');
 });
+
+it('selects custom connections by provider ID even when they share a model', () => {
+    const options = [{value: 'custom:a', label: 'Team A'}, {value: 'custom:b', label: 'Team B'}];
+    const customConnections = {options, select: vi.fn(), edit: vi.fn(), manage: vi.fn()};
+    const onModelChange = vi.fn();
+    renderToStaticMarkup(createElement(ModelSelector, {
+        currentProvider: 'custom:b', selectedModel: 'shared-model', installed: ['local-model'], customConnections,
+        decisionInstalled: [], decisionModel: '', mtpSupported: [], mtpActive: null,
+        dflash2Supported: [], dflash2Active: null, visionSupported: [], audioSupported: [],
+        onModelChange, onModelDelete: vi.fn(), onModelSettingsOpen: vi.fn(), onProviderSettingsOpen: vi.fn(),
+        onDecisionModelChange: vi.fn(), onDecisionConnectionsChanged: vi.fn(), onDecisionSettingsOpen: vi.fn(),
+    }));
+    const props = select.mock.calls.at(-1)![0];
+    expect(props.value).toBe('custom:b');
+    expect(props.options).toEqual(options);
+    expect(renderToStaticMarkup(props.renderTrigger?.('Team B', false))).toContain('Team B');
+    expect(props.footer).toBeUndefined();
+    expect(props.searchable).toBe(true);
+    expect(renderToStaticMarkup(props.searchAction)).toContain('customProvider.manageTitle');
+    props.onChange('custom:a');
+    expect(customConnections.select).toHaveBeenCalledWith('custom:a');
+    expect(onModelChange).not.toHaveBeenCalled();
+});

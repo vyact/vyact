@@ -676,6 +676,7 @@ async def install(req: ModelSelectRequest):
             connection_id = uuid.uuid4().hex
             cfg = {
                 "type": f"custom:{connection_id}",
+                "last_custom_provider_id": connection_id,
                 "model": model,
                 "custom_providers": [{
                     "id": connection_id,
@@ -1667,6 +1668,9 @@ async def get_providers():
             for item in custom_providers
         )
     )
+    if has_selected_custom_provider and config.get("last_custom_provider_id") != current_type.removeprefix("custom:"):
+        config["last_custom_provider_id"] = current_type.removeprefix("custom:")
+        await save_config_async(config)
     # 더 이상 지원하지 않는 provider 값이 남아 있으면 선택 UI는
     # options에서 해당 값을 찾지 못해 "선택"으로 표시된다. Vyact 모델이 이미
     # 설치된 경우에만 안전하게 Vyact로 복구해 다음 앱 시작에도 유지한다.
@@ -1714,6 +1718,7 @@ async def get_providers():
     return {
         "reasoning_capability": connection_reasoning_profile(selected_config),
         "current_type": current_type,
+        "last_custom_provider_id": config.get("last_custom_provider_id"),
         "current_model": config.get("model"),
         "providers": providers,
         "custom_providers": [
@@ -1807,6 +1812,8 @@ async def delete_custom_provider(connection_id: str):
     if len(remaining) == len(before):
         raise HTTPException(404, "사용자 연결을 찾을 수 없습니다.")
     config["custom_providers"] = remaining
+    if config.get("last_custom_provider_id") == connection_id:
+        config.pop("last_custom_provider_id")
     if config.get("type") == f"custom:{connection_id}":
         vyact_config = config.get("vyact_config", {})
         config["type"] = "vyact"
@@ -1906,6 +1913,7 @@ async def select_provider(req: ProviderSelectRequest):
             if connection is None:
                 raise HTTPException(404, "사용자 연결을 찾을 수 없습니다.")
             config["type"] = req.provider
+            config["last_custom_provider_id"] = connection_id
             if req.model:
                 connection["model"] = req.model
             config["model"] = connection["model"]

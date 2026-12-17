@@ -474,3 +474,33 @@ async def test_duplicate_missing_source_does_not_save(monkeypatch):
         await setup.create_custom_provider(setup.CustomProviderRequest(copy_from_id="missing", name="Copy", base_url="https://example.com/v1", model="model"))
     assert error.value.status_code == 404
     save.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("legacy", [False, True])
+async def test_last_custom_provider_survives_switch_and_clears_on_delete(monkeypatch, legacy):
+    stored = {
+        "type": "custom:b" if legacy else "claude",
+        "custom_providers": [{"id": "a", "model": "shared"}, {"id": "b", "model": "shared"}],
+        "claude_config": {"api_key": "test", "model": "remote"},
+    }
+
+    async def save_config(config):
+        nonlocal stored
+        stored = config.copy()
+
+    monkeypatch.setattr(setup, "load_config_async", AsyncMock(side_effect=lambda: stored.copy()))
+    monkeypatch.setattr(setup, "save_config_async", save_config)
+    monkeypatch.setattr(setup, "stop_all_vyact_runtimes", Mock())
+    monkeypatch.setattr(setup.ai4all, "enabled", AsyncMock(return_value=False))
+    monkeypatch.setattr(setup, "get_provider_config", AsyncMock(return_value={}))
+    if legacy:
+        await setup.get_providers()
+    else:
+        await setup.select_provider(setup.ProviderSelectRequest(provider="custom:b"))
+    await setup.select_provider(setup.ProviderSelectRequest(provider="claude"))
+    providers = await setup.get_providers()
+    assert providers["current_type"] == "claude"
+    assert providers["last_custom_provider_id"] == "b"
+    await setup.delete_custom_provider("b")
+    assert (await setup.get_providers())["last_custom_provider_id"] is None
