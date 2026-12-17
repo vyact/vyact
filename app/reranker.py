@@ -7,11 +7,17 @@ import asyncio
 import time
 from threading import Lock
 
-import torch
 from huggingface_hub import try_to_load_from_cache
-from sentence_transformers import CrossEncoder
 from concurrent.futures import ThreadPoolExecutor
 from logger import get_logger
+
+try:
+    import torch
+    from sentence_transformers import CrossEncoder
+except ModuleNotFoundError as error:
+    if error.name not in {"torch", "sentence_transformers"}:
+        raise
+    torch = CrossEncoder = None
 
 logger = get_logger(__name__)
 
@@ -34,6 +40,9 @@ RERANKER_WARMUP_PASSAGES = (
 def load_reranker(force_download: bool = False):
     """서버 시작 시 호출 — 모델 로드 (블로킹)"""
     global _reranker
+    if torch is None or CrossEncoder is None:
+        logger.warning("[reranker] Missing torch or sentence-transformers; reranking disabled")
+        return False
     try:
         device = "mps" if torch.backends.mps.is_available() else "cpu"
         logger.info("[reranker] Loading model: %s (device=%s)", MODEL_NAME, device)
