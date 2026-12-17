@@ -6,7 +6,7 @@ import ToggleSwitch from '../common/ToggleSwitch/ToggleSwitch';
 import ModalOverlay from '../common/ModalOverlay/ModalOverlay';
 import ModalCloseButton from '../common/ModalOverlay/ModalCloseButton';
 import type {StockSymbol} from '../../services/stockAnalysis';
-import {loadTrendFilters, saveTrendFilters, TREND_MARKETS, TREND_ORDERS, TREND_GROUPS, investorTrends, TREND_CAPS, TREND_INVESTORS, TREND_PERIODS,
+import {maBounds, MA_PERIODS, validMaRange, loadTrendFilters, saveTrendFilters, TREND_MARKETS, TREND_ORDERS, TREND_GROUPS, investorTrends, TREND_CAPS, TREND_INVESTORS, TREND_PERIODS,
     type TrendQuery, type TrendResult, type TrendSettings} from '../../services/investorTrends';
 import {formatHistoryQuantity} from './historyNumberFormat';
 import CopyIconButton from '../common/CopyIconButton/CopyIconButton';
@@ -141,7 +141,10 @@ export default function InvestorTrends({onOpen, result, onResult}: {
     const [editing, setEditing] = useState(false);
     const [filters, setFilters] = useState(loadTrendFilters);
     const [applied, setApplied] = useState<TrendQuery>(filters);
-    useEffect(() => saveTrendFilters(filters), [filters]);
+    const valid = validMaRange(filters);
+    useEffect(() => {
+        if (valid) saveTrendFilters(filters);
+    }, [filters, valid]);
     const [pending, setPending] = useState(true);
     const [error, setError] = useState('');
     useEffect(() => {
@@ -168,7 +171,7 @@ export default function InvestorTrends({onOpen, result, onResult}: {
         setPending(true);
         setError('');
         onResult(null);
-        setApplied({...filters});
+        setApplied(valid ? {...filters} : {...applied});
     };
     const select = (key: 'market' | 'marketCap' | 'investor' | 'order' | 'groupDay', label: string, values: readonly string[], format: (value: string) => string) =>
         <div className="trend-filter"><span>{label}</span>
@@ -189,10 +192,33 @@ export default function InvestorTrends({onOpen, result, onResult}: {
             {select('investor', history('investor'), TREND_GROUPS, id => history(`groups.${id.toLowerCase()}`))}
             {select('order', tr('rank'), TREND_ORDERS, tr)}
             {select('groupDay', history('aggregatePeriod'), TREND_PERIODS.map(String), value => t('stockAnalysis.history.summaryDays', {count: Number(value)}))}
+            <div className="trend-filter trend-ma">
+                <span>{tr('ma')}</span>
+                <CustomSelect portal ariaLabel={tr('ma')} value={String(filters.maPeriod ?? 'ALL')}
+                    options={[{value: 'ALL', label: t('stockAnalysis.allStocks')}, ...MA_PERIODS.map(count => ({
+                        value: String(count), label: t('stockAnalysis.trends.maDays', {count}),
+                    }))]}
+                    onChange={value => setFilters({...filters, ...(value === 'ALL'
+                        ? {maPeriod: undefined, ...maBounds()}
+                        : {maPeriod: Number(value), ...maBounds(filters.maMaxPct ?? 3)})})}/>
+            </div>
+            <div className="trend-filter trend-deviation">
+                <span>{tr('deviation')}</span>
+                <label className="trend-bounds">
+                    ±
+                    <input type="number" inputMode="decimal" step="any" min="0" max="100"
+                        disabled={!filters.maPeriod} aria-invalid={!valid} aria-label={tr('deviation')}
+                        value={filters.maMaxPct ?? ''} onChange={({target}) => {
+                            if (target.value === '') setFilters({...filters, ...maBounds()});
+                            else if (target.valueAsNumber >= 0) setFilters({...filters, ...maBounds(target.valueAsNumber)});
+                        }}/>
+                    %
+                </label>
+            </div>
             <div className="trend-controls">
                 <span>{tr('improved')}<ToggleSwitch label={tr('improved')} checked={filters.onlyImproved}
                     onChange={onlyImproved => setFilters({...filters, onlyImproved})}/></span>
-                <button type="button" className="modal-action-submit" disabled={pending} onClick={refresh}>{tr('search')}</button>
+                <button type="button" className="modal-action-submit" disabled={pending || !valid} onClick={refresh}>{tr('search')}</button>
             </div>
         </div>}
         {pending ? <StockLoadingIndicator title={tr('title')} iconOnly/> : error ? <div className="stock-history-empty">

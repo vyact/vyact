@@ -1,5 +1,5 @@
 import {afterEach, expect, it, vi} from 'vitest';
-import {loadTrendFilters, saveTrendFilters, DEFAULT_TREND_QUERY, investorTrends, trendFile} from './investorTrends';
+import {maBounds, validMaRange, loadTrendFilters, saveTrendFilters, DEFAULT_TREND_QUERY, investorTrends, trendFile} from './investorTrends';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -26,7 +26,7 @@ it('restores all filters and ignores invalid or unrelated stored data', () => {
     const getItem = vi.fn();
     const setItem = vi.fn();
     vi.stubGlobal('localStorage', {getItem, setItem});
-    const filters = {market: 'KOSDAQ', marketCap: 'MID_CAP', investor: 'PEN', order: 'ASC', groupDay: 10, onlyImproved: true};
+    const filters = {market: 'KOSDAQ', marketCap: 'MID_CAP', investor: 'ITC', maPeriod: 60, maMinPct: -3, maMaxPct: 3, order: 'ASC', groupDay: 10, onlyImproved: true};
     saveTrendFilters(filters);
     getItem.mockReturnValue(setItem.mock.calls[0][1]);
     expect(loadTrendFilters()).toEqual(filters);
@@ -35,4 +35,14 @@ it('restores all filters and ignores invalid or unrelated stored data', () => {
     expect(loadTrendFilters()).toEqual({...filters, groupDay: 1});
     getItem.mockReturnValue('{');
     expect(loadTrendFilters()).toEqual(DEFAULT_TREND_QUERY);
+});
+
+it('uses one positive deviation for both inclusive limits', () => {
+    expect(maBounds(2.5)).toEqual({maMinPct: -2.5, maMaxPct: 2.5});
+    const query = {...DEFAULT_TREND_QUERY, maPeriod: 60};
+    for (const percent of [0, -1, 101, undefined, NaN]) {
+        expect(validMaRange({...query, ...maBounds(percent)})).toBe(false);
+    }
+    expect(validMaRange({...query, ...maBounds(2.5)})).toBe(true);
+    expect(validMaRange({...query, maMinPct: -1, maMaxPct: 3})).toBe(false);
 });

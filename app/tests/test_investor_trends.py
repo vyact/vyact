@@ -64,7 +64,7 @@ async def test_authenticated_query_and_response_fields(monkeypatch, credentials,
     saved = await trends.configure(destination)
     assert saved == {"origin": "https://feed.invalid", "confirmed": True}
     assert "private-token" not in str(credentials)
-    query = trends.TrendQuery(groupDay=3, market="KOSPI", investor="PEN", marketCap="MID_CAP",
+    query = trends.TrendQuery(groupDay=3, market="KOSPI", investor="ITC", maPeriod=60, maMinPct=-3, maMaxPct=3, marketCap="MID_CAP",
                               order="ASC", onlyImproved=True)
 
     def handle(request):
@@ -75,7 +75,7 @@ async def test_authenticated_query_and_response_fields(monkeypatch, credentials,
             "startDate": "2026-12-01", "endDate": "2026-12-03", "trendItems": [{
                 "stocksNo": "000001", "name": "Example", "type": "KOSPI", "marketCap": 123,
                 "sectorName": "전기제품", "sectorNameEn": "Electrical Products",
-                "beforeCp": 10, "lastCp": 11, "penInvWon": -900, "penSellCnt": 3,
+                "beforeCp": 10, "lastCp": 11, "itcInvWon": 120, "itcBuyCnt": 2, "penInvWon": -900, "penSellCnt": 3,
                 "forInvWon": 500, "indInvWon": None, "insInvWon": 400, "extra": "ignored",
             }]}})
 
@@ -84,6 +84,8 @@ async def test_authenticated_query_and_response_fields(monkeypatch, credentials,
     result = await trends.search(query)
     assert result.trendItems[0].sectorName == "전기제품"
     assert result.trendItems[0].sectorNameEn == "Electrical Products"
+    assert result.trendItems[0].itcInvWon == 120
+    assert result.trendItems[0].itcBuyCnt == 2
     assert result.trendItems[0].penSellCnt == 3
     assert result.trendItems[0].penInvWon == -900
     assert "ignored" not in result.model_dump_json()
@@ -106,3 +108,9 @@ async def test_reject_redirect_auth_and_format_errors(monkeypatch, credentials, 
         await trends.search(trends.TrendQuery())
     assert error.value.status_code == expected
     assert len(requests) == 1
+
+
+@pytest.mark.parametrize("period,low,high", [(7, -3, 3), (None, 0, 1), (60, 4, 3), (5, -101, 3), (30, 0, None)])
+def test_invalid_ma_range(period, low, high):
+    with pytest.raises(ValueError):
+        trends.TrendQuery(maPeriod=period, maMinPct=low, maMaxPct=high)

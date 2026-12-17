@@ -33,11 +33,22 @@ class Destination(BaseModel):
 
 class TrendQuery(BaseModel):
     market: Literal["ALL", "KOSPI", "KOSDAQ"] = "ALL"
-    investor: Literal["FOR", "IND", "INS", "PEN"] = "FOR"
+    investor: Literal["FOR", "IND", "INS", "ITC", "PEN"] = "FOR"
     marketCap: Literal["ALL", "MEGA_CAP", "LARGE_CAP", "MID_CAP", "SMALL_CAP", "MICRO_CAP"] = "ALL"
     groupDay: Literal[1, 3, 5, 10, 20] = 1
     order: Literal["DESC", "ASC"] = "DESC"
     onlyImproved: bool = False
+    maPeriod: Literal[5, 10, 20, 30, 60] | None = None
+    maMinPct: float | None = Field(default=None, ge=-100, allow_inf_nan=False)
+    maMaxPct: float | None = Field(default=None, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def validate_ma_range(self):
+        if self.maPeriod is None and self.maMinPct is None and self.maMaxPct is None:
+            return self
+        if self.maPeriod is None or self.maMinPct is None or self.maMaxPct is None or self.maMinPct > self.maMaxPct:
+            raise ValueError("Invalid moving average range")
+        return self
 
 
 class TrendRow(BaseModel):
@@ -53,6 +64,7 @@ class TrendRow(BaseModel):
     forInvWon: int | None
     indInvWon: int | None
     insInvWon: int | None
+    itcInvWon: int | None = None
     penInvWon: int | None
     forBuyCnt: int = 0
     forSellCnt: int = 0
@@ -60,6 +72,8 @@ class TrendRow(BaseModel):
     indSellCnt: int = 0
     insBuyCnt: int = 0
     insSellCnt: int = 0
+    itcBuyCnt: int = 0
+    itcSellCnt: int = 0
     penBuyCnt: int = 0
     penSellCnt: int = 0
 
@@ -100,7 +114,7 @@ async def search(query: TrendQuery) -> TrendResult:
     try:
         async with httpx.AsyncClient(timeout=30, follow_redirects=False, trust_env=False) as client:
             response = await client.post(destination["origin"] + QUERY_PATH,
-                                         headers={"X-Api-Key": token}, json=query.model_dump())
+                                         headers={"X-Api-Key": token}, json=query.model_dump(exclude_none=True))
         if response.status_code in (401, 403):
             raise HTTPException(401)
         response.raise_for_status()

@@ -69,3 +69,15 @@
     .investor-trends .stock-history-table :is(td, th) {padding-inline: 8px;}
     .trend-trading-days > span {padding-inline: 5px;}
 }
+.trend-ma {grid-column: 1;}
+.trend-deviation {justify-self: start;}
+.trend-bounds {display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 12px;}
+.trend-bounds input {
+    width: 82px; min-width: 0; height: 33px; box-sizing: border-box; padding: 0 8px;
+    color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+}
+.trend-bounds input:disabled {opacity: .45;}
+.trend-bounds input[aria-invalid=true] {border-color: var(--accent);}
+@container (min-width: 761px) {
+    .trend-controls {grid-column: 3 / -1; align-self: end;}
+}
