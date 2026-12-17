@@ -24,7 +24,32 @@ class MarketIndexTests(unittest.TestCase):
 
     @patch.object(market_indices, 'yf')
     @patch.object(market_indices, 'YfData')
-    def test_futures_change_uses_fast_info_regular_previous_close(self, data, yfinance):
+    def test_us_futures_use_yahoo_quote_during_overnight_session(self, data, yfinance):
+        timestamp = int(datetime(2026, 12, 17, 2, 45, tzinfo=timezone.utc).timestamp())
+        data.return_value.get_raw_json.return_value = {'chart': {'result': [{
+            'meta': {'regularMarketPrice': 7075.5, 'regularMarketTime': timestamp - 60},
+            'timestamp': [timestamp - 86400, timestamp],
+            'indicators': {'quote': [{'close': [6899, 7075.5]}]},
+        }]}}
+        ticker = yfinance.Ticker.return_value
+        ticker.fast_info = {'lastPrice': 7075.5, 'regularMarketPreviousClose': 6899}
+        ticker.info = {'regularMarketPrice': 7076.5, 'regularMarketTime': timestamp,
+                       'regularMarketPreviousClose': 7032.75}
+        for symbol in ('ES=F', 'NQ=F', 'RTY=F'):
+            with self.subTest(symbol=symbol):
+                quote = market_indices._fetch_index(symbol)
+                self.assertEqual(quote['quoteTime'], timestamp)
+                self.assertEqual(quote['price'], 7076.5)
+                self.assertEqual(quote['change'], 43.75)
+                self.assertEqual(round(quote['changePercent'], 2), 0.62)
+
+        del ticker.info['regularMarketPreviousClose']
+        with self.assertRaisesRegex(ValueError, 'Missing futures previous close'):
+            market_indices._fetch_index('ES=F')
+
+    @patch.object(market_indices, 'yf')
+    @patch.object(market_indices, 'YfData')
+    def test_japanese_futures_change_uses_fast_info_regular_previous_close(self, data, yfinance):
         timestamp = int(datetime(2026, 12, 11, 5, tzinfo=timezone.utc).timestamp())
         data.return_value.get_raw_json.return_value = {'chart': {'result': [{
             'meta': {'regularMarketPrice': 7029.5, 'previousClose': 7264.25, 'regularMarketTime': timestamp},
@@ -36,7 +61,7 @@ class MarketIndexTests(unittest.TestCase):
             'regularMarketPreviousClose': 7053.0,
         }
 
-        quote = market_indices._fetch_index('ES=F')
+        quote = market_indices._fetch_index('NIY=F')
 
         self.assertEqual(quote['price'], 7029.5)
         self.assertEqual(quote['change'], -23.5)
