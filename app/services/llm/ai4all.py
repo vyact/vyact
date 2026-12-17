@@ -8,6 +8,8 @@ from uuid import UUID
 import httpx
 
 from services import vyvow_credentials
+from services.conv_summary import CONV_SUMMARY_TAG_RE, CONV_TITLE_TAG_RE
+from services.prompt_processing import current_composition
 from services.tool_messages import get_tool_language
 from . import adot, eeumcube
 from .ai4all_files import KAKAO, original_name, upload_paths
@@ -80,20 +82,23 @@ def _turn(role: str, content: str) -> str:
     return json.dumps({"role": role, "content": content}, ensure_ascii=False, separators=(",", ":"))
 
 
-def _fit_turn(role: str, content: str, budget: int, *, recent: bool = False) -> str:
-    # Measure escaped JSON, never slice a serialized message.
-    low, high = 0, min(len(content), budget)
-    while low < high:
-        size = (low + high + 1) // 2
-        part = content[-size:] if recent else content[:size]
-        if _length(_turn(role, part)) <= budget:
-            low = size
-        else:
-            high = size - 1
-    return _turn(role, content[-low:] if recent else content[:low]) if low else ""
+def _chat_instructions(system: str) -> str:
+    # Web chats may drop XML tags or echo the summary as visible prose.
+    # Remove only Vyact's conversation instructions, keeping project metadata.
+    composition = current_composition.get()
+    if composition is None:
+        return system
+    metadata = composition.parts.get("metadata", "").strip()
+    conversation = composition.parts.get("conversationMetadata", "").strip()
+    if not conversation or not metadata.startswith(conversation) or not system.endswith(metadata):
+        return system
+    context = system.removesuffix(metadata).rstrip()
+    project = metadata.removeprefix(conversation).strip()
+    return "\n\n".join(filter(None, [context, project]))
 
 
 def build_prompt(system, history, question, model=MODEL):
+    system = _chat_instructions(system or "")
     if model in ADAPTERS:
         if not system and not history:
             return question
@@ -105,29 +110,30 @@ def build_prompt(system, history, question, model=MODEL):
     question = _prefix(question, PROMPT_LIMIT)
     if not system and not history:
         return question
-    current = _turn("user", question)
-    remaining = PROMPT_LIMIT - _length(current) - 2  # JSON array brackets
-    system_turn = _fit_turn("system", system, remaining - 1) if system else ""
-    if system_turn:
-        remaining -= _length(system_turn) + 1
+    current = "Current question:\n" + question
+    remaining = PROMPT_LIMIT - _length(current)
+    if remaining <= 2:
+        return question
+    instructions = _prefix(system, remaining - 2)
+    if instructions:
+        remaining -= _length(instructions) + 2
     previous = []
     for message in reversed(history):
-        if remaining <= 1:
-            break
         role, content = message["role"], message.get("content")
         if role not in ("user", "assistant") or not isinstance(content, str) or not content:
             continue
-        turn = _fit_turn(role, content, remaining - 1, recent=True)
-        if not turn:
+        label = "User: " if role == "user" else "Assistant: "
+        budget = remaining - len(label) - 2
+        if budget <= 0:
             break
-        previous.append(turn)
-        remaining -= _length(turn) + 1
-    if not system_turn and not previous:
+        suffix = _prefix(content[-budget:][::-1], budget)[::-1]
+        if not suffix:
+            break
+        previous.append(label + suffix)
+        remaining -= _length(previous[-1]) + 2
+    if not instructions and not previous:
         return question
-    turns = [system_turn] if system_turn else []
-    turns.extend(reversed(previous))
-    turns.append(current)
-    return "[" + ",".join(turns) + "]"
+    return "\n\n".join(filter(None, [instructions, *reversed(previous), current]))
 
 
 def _collect_sources(part, sources):
@@ -253,6 +259,38 @@ async def _upload_kakao(client, headers, timeout, attachments):
     return [{"url": ticket["url"], **metadata}]
 
 
+_PRIVACY_NOTICE = "개인정보 또는 민감정보 입력에 주의해 주세요."
+
+
+async def _validated_answer(chunks, model=MODEL):
+    # Buffer suspected metadata or serialized calls only, so normal answers stream immediately.
+    pending = ""
+    streaming = False
+    async for chunk in chunks:
+        if streaming:
+            yield chunk
+            continue
+        pending += chunk
+        start = pending.lstrip()
+        if start.startswith(("{", "<")) or _PRIVACY_NOTICE.startswith(start):
+            continue
+        streaming = True
+        yield pending
+        pending = ""
+    if not pending:
+        return
+    visible = CONV_SUMMARY_TAG_RE.sub("", CONV_TITLE_TAG_RE.sub("", pending)).strip()
+    body = visible.removesuffix(_PRIVACY_NOTICE).strip()
+    try:
+        call = json.loads(body) if body.startswith("{") else None
+    except ValueError:
+        call = None
+    if not body or (isinstance(call, dict) and call.get("name") == "web_search"
+                    and isinstance(call.get("arguments"), dict)):
+        raise RuntimeError(llm_message("unavailable", await get_tool_language(), provider=model))
+    yield pending
+
+
 async def stream(client, model, api_key, system, question, history, valid_slice, attachments, timeout, **kwargs):
     headers = await request_headers(model)
     if not headers:
@@ -263,7 +301,8 @@ async def stream(client, model, api_key, system, question, history, valid_slice,
         if model == eeumcube.MODEL:
             options = {"attachments": attachments, "on_event": kwargs.get("on_event"),
                        "sources_out": kwargs.get("sources_out")}
-        async for text in ADAPTERS[model].stream(client, headers, timeout, prompt, **options):
+        chunks = ADAPTERS[model].stream(client, headers, timeout, prompt, **options)
+        async for text in _validated_answer(chunks, model):
             yield text
         return
     uploaded = await _upload_kakao(client, headers, timeout, attachments)
@@ -282,8 +321,9 @@ async def stream(client, model, api_key, system, question, history, valid_slice,
             await response.aread()
         response.raise_for_status()
         sources = kwargs.get("sources_out")
-        async for text in response_text(
+        chunks = response_text(
             response, sources, lambda: _load_thread_sources(client, headers, thread_id, sources),
             on_event=on_event,
-        ):
+        )
+        async for text in _validated_answer(chunks):
             yield text

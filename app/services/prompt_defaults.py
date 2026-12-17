@@ -206,7 +206,7 @@ CONVERSATION_TITLE_INSTRUCTION = 'First response only: before <conv_summary>, ad
 PRIOR_SUMMARY_UPDATE_TEMPLATE = 'Update this prior summary with the current turn:\n{prior_summary}\n'
 
 ATTACHMENT_SUMMARY_INSTRUCTION = (
-    'After <conv_summary>, add <project_summary>Attached directory structure and key file roles. Use '
+    'Append <project_summary>Attached directory structure and key file roles. Use '
     '2–3 sentences for simple files; cover major modules for large projects.</project_summary>.\n'
 )
 

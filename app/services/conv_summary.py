@@ -97,6 +97,7 @@ def build_summary_instruction(
         parts.append(CONVERSATION_TITLE_INSTRUCTION)
     if prior_conv_summary:
         parts.append(PRIOR_SUMMARY_UPDATE_TEMPLATE.format(prior_summary=prior_conv_summary))
+    capture("conversationMetadata", "".join(parts))
     if request_project_summary:
         parts.append(ATTACHMENT_SUMMARY_INSTRUCTION)
     if project_memory is not None:

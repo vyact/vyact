@@ -7,6 +7,8 @@ import pytest
 from fastapi import HTTPException
 
 from routers import backup, chat, setup
+from services.conv_summary import build_summary_instruction
+from services.prompt_processing import PromptComposition, compose, current_composition
 from services.llm import adot, ai4all, ai4all_files
 from services.llm.errors import http_err_msg
 
@@ -29,7 +31,7 @@ async def test_kakao_stream_creates_fresh_threads_and_returns_only_visible_text(
         assert str(request.url) == f"{ai4all.THREADS}/{ids[-1]}/run"
         payload = json.loads(request.content)["input"]
         assert payload["metadata"] == {"inputMode": "TEXT"}
-        assert [m["content"] for m in json.loads(payload["prompt"])] == ["system", "23", "+5"]
+        assert payload["prompt"] == "system\n\nAssistant: 23\n\nCurrent question:\n+5"
         events = []
         for index, kind, text in [(0, "thinking", "hidden"), (1, "text", "28")]:
             part = {"type": kind, "text": text}
@@ -144,18 +146,15 @@ async def test_backup_includes_kakao_authorization_and_headers():
     assert backup.INTEGRATION_SETTINGS_INDEX in backup._UPSERT_INDICES
 
 
-def test_kakao_prompt_keeps_latest_history_and_accounts_for_json_escaping():
+def test_kakao_prompt_keeps_latest_history_and_counts_utf16_units():
     history = [{"role": "user", "content": "old" * 500},
                {"role": "assistant", "content": "가" * 1200 + "끝"},
                {"role": "user", "content": '최근 "질문"\n'},
                {"role": "assistant", "content": "답변😀"}]
     prompt = ai4all.build_prompt("system", history, "현재 질문")
     assert len(prompt.encode("utf-16-le")) // 2 == 1000
-    turns = json.loads(prompt)
-    assert turns[0]["content"] == "system"
-    assert turns[1]["content"].endswith("끝")
-    assert turns[2:4] == history[-2:]
-    assert turns[-1] == {"role": "user", "content": "현재 질문"}
+    assert prompt.startswith("system\n\nAssistant: ")
+    assert prompt.endswith('끝\n\nUser: 최근 "질문"\n\n\nAssistant: 답변😀\n\nCurrent question:\n현재 질문')
     assert len(history[1]["content"]) == 1201
 
 
@@ -174,7 +173,7 @@ def test_kakao_long_documents_and_system_keep_question():
     assert ai4all.build_prompt("system", [], prompt) == prompt
     prompt = ai4all.build_prompt("시스템" * 900, [], question)
     assert len(prompt) <= 1000
-    assert json.loads(prompt)[-1]["content"] == question
+    assert prompt.endswith("Current question:\n" + question)
 
 
 @pytest.mark.asyncio
@@ -484,3 +483,50 @@ async def test_kt_snapshot_progress_and_references(monkeypatch):
         {"url": url, "title": "Story", "source": "News", "indexed_at": published},
         {"url": "https://other.example/a", "title": "https://other.example/a", "source": "other.example"},
     ]
+
+
+@pytest.mark.parametrize("first", [True, False])
+@pytest.mark.parametrize("model", ["Kakao", "SKT", "KT"])
+@pytest.mark.parametrize("attachment", [True, False])
+def test_web_chat_omits_only_conversation_metadata(first, model, attachment):
+    question = "오늘의 한국증시 요약해줘"
+    composition = PromptComposition([{"id": "base", "enabled": True}], {"base": "Custom instructions"})
+    token = current_composition.set(composition)
+    try:
+        build_summary_instruction("", attachment, request_conversation_title=first)
+        system = compose()
+        assert "<conv_summary>" in system and ("<conv_title>" in system) == first
+        prompt = ai4all.build_prompt(system, [], question, model)
+        assert question in prompt and "Custom instructions" in prompt
+        assert "<conv_summary>" not in prompt and "<conv_title>" not in prompt
+        assert ("<project_summary>" in prompt) == attachment
+        assert compose() == system
+        assert "<conv_title>" in ai4all.build_prompt("", [], "<conv_title>", model)
+    finally:
+        current_composition.reset(token)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("body", ["", '{"name":"web_search","arguments":{"query":"오늘의 한국증시 요약"}}'])
+@pytest.mark.parametrize("model", ["Kakao", "SKT", "KT"])
+async def test_rejects_metadata_and_unexecuted_search_without_leaking_chunks(monkeypatch, body, model):
+    monkeypatch.setattr(ai4all, "get_tool_language", AsyncMock(return_value="ko"))
+
+    async def chunks():
+        yield "<conv_"
+        yield "title>한국증시</conv_title>"
+        yield body
+        yield "<conv_summary>요약</conv_summary>"
+        yield "개인정보 또는 민감정보 입력에 주의해 주세요."
+
+    with pytest.raises(RuntimeError):
+        await anext(ai4all._validated_answer(chunks(), model))
+
+
+@pytest.mark.asyncio
+async def test_kakao_keeps_regular_json_answers():
+    async def chunks():
+        yield '{"name":'
+        yield '"example"}'
+
+    assert "".join([chunk async for chunk in ai4all._validated_answer(chunks())]) == '{"name":"example"}'
