@@ -35,13 +35,14 @@
 }
 .trend-trading-days > span > * {color: color-mix(in srgb, currentColor 68%, var(--text));}
 .trend-trading-days strong {font-weight: 750;}
-.trend-instrument {display: grid; grid-template-columns: 25px auto; align-items: center; row-gap: 5px;}
+.trend-instrument {display: grid; grid-template-columns: 25px minmax(0, 1fr); align-items: center; row-gap: 5px;}
 .trend-rank {grid-row: span 2; color: var(--muted); font-weight: 400;}
 .trend-name, .trend-code {display: flex; align-items: center; gap: 7px;}
 .trend-stock {max-width: clamp(90px, 18cqi, 175px); text-overflow: ellipsis; overflow: hidden; white-space: nowrap; padding: 0; background: none; border: 0; color: inherit; font: inherit; font-weight: 700; cursor: pointer;}
 .trend-stock:hover {color: var(--accent);}
-.trend-code {color: var(--text-muted); font-size: 11px; font-weight: 450;}
-.trend-copy-code {display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 2px 0; font: inherit; color: inherit; cursor: pointer;}
+.trend-code {flex-wrap: wrap; gap: 4px 6px; font-variant-numeric: tabular-nums; color: var(--text-muted); font-size: 11px; font-weight: 450;}
+.trend-sector {font-size: 11px; color: var(--muted); overflow-wrap: anywhere; white-space: normal;}
+.trend-copy-code {display: inline-flex; align-items: center; gap: 4px; border: 0; border-inline-start: 1px solid var(--border); background: none; padding: 0 0 0 6px; font: inherit; color: inherit; cursor: pointer;}
 .trend-copy-code:is(:hover, :focus-visible) {color: var(--accent);}
 .trend-copy-code:not(:hover, :focus-visible) .lucide-copy {opacity: 0;}
 .trend-code .stock-symbol-exchange {width: auto; height: 17px; padding-inline: 5px;}

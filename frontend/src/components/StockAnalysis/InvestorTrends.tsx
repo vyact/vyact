@@ -6,7 +6,7 @@ import ToggleSwitch from '../common/ToggleSwitch/ToggleSwitch';
 import ModalOverlay from '../common/ModalOverlay/ModalOverlay';
 import ModalCloseButton from '../common/ModalOverlay/ModalCloseButton';
 import type {StockSymbol} from '../../services/stockAnalysis';
-import {DEFAULT_TREND_QUERY, investorTrends, TREND_CAPS, TREND_INVESTORS, TREND_PERIODS,
+import {loadTrendFilters, saveTrendFilters, TREND_MARKETS, TREND_ORDERS, TREND_GROUPS, investorTrends, TREND_CAPS, TREND_INVESTORS, TREND_PERIODS,
     type TrendQuery, type TrendResult, type TrendSettings} from '../../services/investorTrends';
 import {formatHistoryQuantity} from './historyNumberFormat';
 import CopyIconButton from '../common/CopyIconButton/CopyIconButton';
@@ -83,7 +83,9 @@ function TrendTable({result, onOpen}: {result: TrendResult; onOpen: (stock: Stoc
                 </th>)}
             </tr></thead>
             <tbody>{result.trendItems.map((item, index) => {
-                const name = locale.startsWith('ko') ? item.name : item.nameEn || item.name;
+                const korean = locale.startsWith('ko');
+                const name = korean ? item.name : item.nameEn || item.name;
+                const sector = korean ? item.sectorName || item.sectorNameEn : item.sectorNameEn || item.sectorName;
                 const open = () => onOpen({symbol: item.stocksNo, name});
                 const exchange = item.type === 'KOSPI' ? t('stockAnalysis.indexKospi')
                     : item.type === 'KOSDAQ' ? t('stockAnalysis.indexKosdaq') : item.type;
@@ -94,11 +96,12 @@ function TrendTable({result, onOpen}: {result: TrendResult; onOpen: (stock: Stoc
                         <div className="trend-instrument">
                             <span className="trend-rank">{index + 1}</span>
                             <div className="trend-name">
-                                <button type="button" className="trend-stock" title={name}>{name}</button>
+                                <button type="button" className="trend-stock">{name}</button>
                                 <StockExternalLinks market="KR" symbol={item.stocksNo}/>
                             </div>
                             <div className="trend-code">
                                 <span className="stock-symbol-exchange" data-exchange={item.type.toLowerCase()}>{exchange}</span>
+                                {sector && <span className="trend-sector">{sector}</span>}
                                 <CopyIconButton text={item.stocksNo} className="trend-copy-code" inlineLabels={{
                                     copy: t('stockAnalysis.trends.copyCode', {code: item.stocksNo}),
                                     copied: t('stockAnalysis.trends.codeCopied', {code: item.stocksNo}),
@@ -136,8 +139,9 @@ export default function InvestorTrends({onOpen, result, onResult}: {
     const history = (key: string) => t(`stockAnalysis.history.${key}`);
     const [settings, setSettings] = useState<TrendSettings>();
     const [editing, setEditing] = useState(false);
-    const [filters, setFilters] = useState(DEFAULT_TREND_QUERY);
-    const [applied, setApplied] = useState<TrendQuery>(DEFAULT_TREND_QUERY);
+    const [filters, setFilters] = useState(loadTrendFilters);
+    const [applied, setApplied] = useState<TrendQuery>(filters);
+    useEffect(() => saveTrendFilters(filters), [filters]);
     const [pending, setPending] = useState(true);
     const [error, setError] = useState('');
     useEffect(() => {
@@ -180,10 +184,10 @@ export default function InvestorTrends({onOpen, result, onResult}: {
         {editing && <TrendConnection initial={settings ?? EMPTY_SETTINGS} onClose={() => setEditing(false)}
             onSaved={connection => {setSettings(connection); setEditing(false); refresh();}}/>}
         {settings?.confirmed && <div className="stock-history-summary trend-filters">
-            {select('market', t('stockAnalysis.market'), ['ALL', 'KOSPI', 'KOSDAQ'], key => key === 'ALL' ? t('stockAnalysis.allStocks') : key)}
+            {select('market', t('stockAnalysis.market'), TREND_MARKETS, key => key === 'ALL' ? t('stockAnalysis.allStocks') : key)}
             {select('marketCap', history('marketCap'), TREND_CAPS, key => key === 'ALL' ? t('stockAnalysis.allStocks') : tr(key))}
-            {select('investor', history('investor'), TREND_INVESTORS.map(id => id.toUpperCase()), id => history(`groups.${id.toLowerCase()}`))}
-            {select('order', tr('rank'), ['DESC', 'ASC'], tr)}
+            {select('investor', history('investor'), TREND_GROUPS, id => history(`groups.${id.toLowerCase()}`))}
+            {select('order', tr('rank'), TREND_ORDERS, tr)}
             {select('groupDay', history('aggregatePeriod'), TREND_PERIODS.map(String), value => t('stockAnalysis.history.summaryDays', {count: Number(value)}))}
             <div className="trend-controls">
                 <span>{tr('improved')}<ToggleSwitch label={tr('improved')} checked={filters.onlyImproved}

@@ -1,5 +1,5 @@
 import {afterEach, expect, it, vi} from 'vitest';
-import {DEFAULT_TREND_QUERY, investorTrends, trendFile} from './investorTrends';
+import {loadTrendFilters, saveTrendFilters, DEFAULT_TREND_QUERY, investorTrends, trendFile} from './investorTrends';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -20,4 +20,19 @@ it('keeps connection settings out of searches and AI attachments', async () => {
 it('does not display upstream error bodies', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('private details', {status: 401})));
     await expect(investorTrends.search(DEFAULT_TREND_QUERY, new AbortController().signal)).rejects.toThrow(/^401$/);
+});
+
+it('restores all filters and ignores invalid or unrelated stored data', () => {
+    const getItem = vi.fn();
+    const setItem = vi.fn();
+    vi.stubGlobal('localStorage', {getItem, setItem});
+    const filters = {market: 'KOSDAQ', marketCap: 'MID_CAP', investor: 'PEN', order: 'ASC', groupDay: 10, onlyImproved: true};
+    saveTrendFilters(filters);
+    getItem.mockReturnValue(setItem.mock.calls[0][1]);
+    expect(loadTrendFilters()).toEqual(filters);
+    expect(getItem).toHaveBeenCalledWith(setItem.mock.calls[0][0]);
+    getItem.mockReturnValue(JSON.stringify({...filters, groupDay: 99, extra: true}));
+    expect(loadTrendFilters()).toEqual({...filters, groupDay: 1});
+    getItem.mockReturnValue('{');
+    expect(loadTrendFilters()).toEqual(DEFAULT_TREND_QUERY);
 });

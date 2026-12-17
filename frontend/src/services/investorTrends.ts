@@ -5,9 +5,34 @@ export const DEFAULT_TREND_QUERY = {
     market: 'ALL', investor: 'FOR', marketCap: 'ALL', order: 'DESC', onlyImproved: false, groupDay: 1,
 };
 export type TrendQuery = typeof DEFAULT_TREND_QUERY;
+export const TREND_MARKETS = ['ALL', 'KOSPI', 'KOSDAQ'];
+export const TREND_ORDERS = ['DESC', 'ASC'];
+export const TREND_GROUPS = TREND_INVESTORS.map(id => id.toUpperCase());
+const FILTER_KEY = 'vyact.stock.investorTrends.filters.v1';
+
+export function loadTrendFilters(): TrendQuery {
+    try {
+        const saved = JSON.parse(localStorage.getItem(FILTER_KEY) || '{}');
+        const defaults = DEFAULT_TREND_QUERY;
+        return {
+            market: TREND_MARKETS.includes(saved.market) ? saved.market : defaults.market,
+            marketCap: TREND_CAPS.includes(saved.marketCap) ? saved.marketCap : defaults.marketCap,
+            investor: TREND_GROUPS.includes(saved.investor) ? saved.investor : defaults.investor,
+            order: TREND_ORDERS.includes(saved.order) ? saved.order : defaults.order,
+            groupDay: TREND_PERIODS.includes(saved.groupDay) ? saved.groupDay : defaults.groupDay,
+            onlyImproved: saved.onlyImproved === true,
+        };
+    } catch { return DEFAULT_TREND_QUERY; }
+}
+
+export function saveTrendFilters(filters: TrendQuery) {
+    try { localStorage.setItem(FILTER_KEY, JSON.stringify(filters)); } catch { /* Keep session state. */ }
+}
+
 type Investor = typeof TREND_INVESTORS[number];
 export type TrendRow = {
     stocksNo: string; name: string; nameEn?: string | null; type: string;
+    sectorName?: string | null; sectorNameEn?: string | null;
     lastCp: number; beforeCp: number; marketCap: number;
 } & Record<`${Investor}InvWon`, number | null> & Record<`${Investor}${'Buy' | 'Sell'}Cnt`, number>;
 export type TrendResult = {startDate: string; endDate: string; trendItems: TrendRow[]; query: TrendQuery};

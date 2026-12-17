@@ -44,6 +44,8 @@ class TrendRow(BaseModel):
     stocksNo: str = Field(pattern=r"^[0-9][A-Z0-9]{5}$")
     name: str
     nameEn: str | None = None
+    sectorName: str | None = None
+    sectorNameEn: str | None = None
     type: str
     lastCp: float
     beforeCp: float

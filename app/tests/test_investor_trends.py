@@ -74,6 +74,7 @@ async def test_authenticated_query_and_response_fields(monkeypatch, credentials,
         return httpx.Response(200, json={"code": 200, "result": {
             "startDate": "2026-12-01", "endDate": "2026-12-03", "trendItems": [{
                 "stocksNo": "000001", "name": "Example", "type": "KOSPI", "marketCap": 123,
+                "sectorName": "전기제품", "sectorNameEn": "Electrical Products",
                 "beforeCp": 10, "lastCp": 11, "penInvWon": -900, "penSellCnt": 3,
                 "forInvWon": 500, "indInvWon": None, "insInvWon": 400, "extra": "ignored",
             }]}})
@@ -81,6 +82,8 @@ async def test_authenticated_query_and_response_fields(monkeypatch, credentials,
     client = httpx.AsyncClient
     monkeypatch.setattr(httpx, "AsyncClient", lambda **kw: client(transport=httpx.MockTransport(handle), **kw))
     result = await trends.search(query)
+    assert result.trendItems[0].sectorName == "전기제품"
+    assert result.trendItems[0].sectorNameEn == "Electrical Products"
     assert result.trendItems[0].penSellCnt == 3
     assert result.trendItems[0].penInvWon == -900
     assert "ignored" not in result.model_dump_json()
