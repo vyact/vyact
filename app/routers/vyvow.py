@@ -2,6 +2,7 @@
 from fastapi import APIRouter, Path
 from pydantic import BaseModel, SecretStr
 
+from services import investor_trends
 from services.vyvow_credentials import read_token, save_token
 from services.vyvow_ledger import LedgerEntry, LedgerQuery, request_api, save_entry, search_ledger
 
@@ -38,3 +39,18 @@ async def save_household_entry(entry: LedgerEntry):
 async def delete_household_entry(entry_id: int = Path(gt=0)):
     await request_api("DELETE", "deleteHLedger", params={"hLedgerId": entry_id})
     return {"deleted": True}
+
+
+@router.get("/investor-trends/settings")
+async def trend_settings():
+    return await investor_trends.settings(await investor_trends.require_token())
+
+
+@router.put("/investor-trends/settings")
+async def configure_trends(request: investor_trends.Destination):
+    return await investor_trends.configure(request)
+
+
+@router.post("/investor-trends")
+async def investor_flows(query: investor_trends.TrendQuery):
+    return await investor_trends.search(query)

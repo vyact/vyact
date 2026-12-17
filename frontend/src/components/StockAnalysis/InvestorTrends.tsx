@@ -1,0 +1,203 @@
+import {useEffect, useRef, useState} from 'react';
+import {useTranslation} from 'react-i18next';
+import {ChartNoAxesCombined, Settings} from 'lucide-react';
+import CustomSelect from '../CustomSelect/CustomSelect';
+import ToggleSwitch from '../common/ToggleSwitch/ToggleSwitch';
+import ModalOverlay from '../common/ModalOverlay/ModalOverlay';
+import ModalCloseButton from '../common/ModalOverlay/ModalCloseButton';
+import type {StockSymbol} from '../../services/stockAnalysis';
+import {DEFAULT_TREND_QUERY, investorTrends, TREND_CAPS, TREND_INVESTORS, TREND_PERIODS,
+    type TrendQuery, type TrendResult, type TrendSettings} from '../../services/investorTrends';
+import {formatHistoryQuantity} from './historyNumberFormat';
+import CopyIconButton from '../common/CopyIconButton/CopyIconButton';
+import StockExternalLinks from './StockExternalLinks';
+import './InvestorTrends.css';
+
+const EMPTY_SETTINGS: TrendSettings = {origin: '', confirmed: false};
+const direction = (value: number | null) => !value ? undefined : value > 0 ? 'up' : 'down';
+
+function TrendConnection({initial, onClose, onSaved}: {
+    initial: TrendSettings; onClose: () => void; onSaved: (settings: TrendSettings) => void;
+}) {
+    const {t} = useTranslation('main');
+    const tr = (key: string) => t(`stockAnalysis.trends.${key}`);
+    const [origin, setOrigin] = useState(initial.origin);
+    const [saving, setSaving] = useState(false);
+    const [error, setError] = useState('');
+    const request = useRef<AbortController | null>(null);
+    useEffect(() => () => request.current?.abort(), []);
+    const save = async () => {
+        const controller = new AbortController();
+        request.current = controller;
+        setSaving(true);
+        try {
+            const settings = await investorTrends.save(origin.trim(), controller.signal);
+            if (!controller.signal.aborted) onSaved(settings);
+        } catch (reason) {
+            if (controller.signal.aborted) return;
+            setError(reason instanceof Error && reason.message === '422' ? 'invalid' : 'failed');
+            setSaving(false);
+        }
+    };
+    return <ModalOverlay onClose={saving ? undefined : onClose} captureEscape aria-labelledby="trend-settings-title">
+        <div className="provider-editor trend-settings" role="dialog" aria-modal="true" aria-labelledby="trend-settings-title">
+            <header className="provider-editor-header">
+                <div className="provider-editor-title-icon"><ChartNoAxesCombined size={20}/></div>
+                <h2 id="trend-settings-title">{tr('settings')}</h2>
+                <ModalCloseButton disabled={saving} onClick={onClose}/>
+            </header>
+            <form onSubmit={event => {event.preventDefault(); void save();}}>
+                <div className="trend-fields">
+                    <label>{tr('origin')}
+                        <input type="url" required disabled={saving} autoComplete="off" spellCheck={false}
+                            value={origin} onChange={event => {
+                                setError('');
+                                setOrigin(event.target.value);
+                            }}/>
+                    </label>
+                    {error && <p role="alert">{tr(error)}</p>}
+                </div>
+                <footer className="modal-action-footer">
+                    <button type="button" className="modal-action-cancel" disabled={saving} onClick={onClose}>{t('common:cancel')}</button>
+                    <button type="submit" className="modal-action-submit" disabled={saving || !origin.trim()}>{t('common:save')}</button>
+                </footer>
+            </form>
+        </div>
+    </ModalOverlay>;
+}
+
+function TrendTable({result, onOpen}: {result: TrendResult; onOpen: (stock: StockSymbol) => void}) {
+    const {t, i18n} = useTranslation('main');
+    const locale = i18n.resolvedLanguage ?? i18n.language;
+    const history = (key: string) => t(`stockAnalysis.history.${key}`);
+    const amount = (value: number | null) => value === null ? history('unavailable')
+        : formatHistoryQuantity(value, locale, key => history(`numberUnits.${key}`));
+    const percent = new Intl.NumberFormat(locale, {style: 'percent', signDisplay: 'exceptZero', maximumFractionDigits: 2});
+    return <div className="stock-history-table-scroll">
+        <table className="stock-history-table">
+            <thead><tr>
+                <th>{t('stockAnalysis.symbols')}</th><th>{history('marketCap')}</th>
+                {TREND_INVESTORS.map(id => <th key={id} data-ranked={id.toUpperCase() === result.query.investor}>
+                    {history(`groups.${id}`)}{id.toUpperCase() === result.query.investor && (result.query.order === 'DESC' ? ' ↓' : ' ↑')}
+                </th>)}
+            </tr></thead>
+            <tbody>{result.trendItems.map((item, index) => {
+                const name = locale.startsWith('ko') ? item.name : item.nameEn || item.name;
+                const open = () => onOpen({symbol: item.stocksNo, name});
+                const exchange = item.type === 'KOSPI' ? t('stockAnalysis.indexKospi')
+                    : item.type === 'KOSDAQ' ? t('stockAnalysis.indexKosdaq') : item.type;
+                return <tr key={item.stocksNo} onClick={event => {
+                    if (!(event.target instanceof Element && event.target.closest('a'))) open();
+                }}>
+                    <th scope="row">
+                        <div className="trend-instrument">
+                            <span className="trend-rank">{index + 1}</span>
+                            <div className="trend-name">
+                                <button type="button" className="trend-stock" title={name}>{name}</button>
+                                <StockExternalLinks market="KR" symbol={item.stocksNo}/>
+                            </div>
+                            <div className="trend-code">
+                                <span className="stock-symbol-exchange" data-exchange={item.type.toLowerCase()}>{exchange}</span>
+                                <CopyIconButton text={item.stocksNo} className="trend-copy-code" inlineLabels={{
+                                    copy: t('stockAnalysis.trends.copyCode', {code: item.stocksNo}),
+                                    copied: t('stockAnalysis.trends.codeCopied', {code: item.stocksNo}),
+                                    failed: t('stockAnalysis.trends.copyFailed'),
+                                }}/>
+                            </div>
+                        </div>
+                    </th>
+                    <td>{amount(item.marketCap)}<small>{item.lastCp.toLocaleString(locale)} {item.beforeCp > 0 &&
+                        <span data-direction={direction(item.lastCp - item.beforeCp)}>{percent.format(item.lastCp / item.beforeCp - 1)}</span>}</small></td>
+                    {TREND_INVESTORS.map(id => {
+                        const value = item[`${id}InvWon`];
+                        return <td key={id} data-ranked={id.toUpperCase() === result.query.investor}>
+                            <strong data-direction={direction(value)}>{value && value > 0 ? '+' : ''}{amount(value)}</strong>
+                            {result.query.groupDay > 1 && <small>{t('stockAnalysis.trends.days', {buy: item[`${id}BuyCnt`], sell: item[`${id}SellCnt`]})}</small>}
+                        </td>;
+                    })}
+                </tr>;
+            })}</tbody>
+        </table>
+    </div>;
+}
+
+export default function InvestorTrends({onOpen, result, onResult}: {
+    onOpen: (stock: StockSymbol) => void; result: TrendResult | null; onResult: (result: TrendResult | null) => void;
+}) {
+    const {t, i18n} = useTranslation('main');
+    const dateFormat = new Intl.DateTimeFormat(i18n.resolvedLanguage, {
+        year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', timeZone: 'UTC',
+    });
+    const tr = (key: string) => t(`stockAnalysis.trends.${key}`);
+    const history = (key: string) => t(`stockAnalysis.history.${key}`);
+    const [settings, setSettings] = useState<TrendSettings>();
+    const [editing, setEditing] = useState(false);
+    const [filters, setFilters] = useState(DEFAULT_TREND_QUERY);
+    const [applied, setApplied] = useState<TrendQuery>(DEFAULT_TREND_QUERY);
+    const [pending, setPending] = useState(true);
+    const [error, setError] = useState('');
+    useEffect(() => {
+        const controller = new AbortController();
+        const {signal} = controller;
+        async function load() {
+            try {
+                const connection = await investorTrends.settings(signal);
+                if (signal.aborted) return;
+                setSettings(connection);
+                if (!connection.confirmed) return;
+                const data = await investorTrends.search(applied, signal);
+                if (!signal.aborted) onResult(data);
+            } catch (reason) {
+                if (!signal.aborted) setError(reason instanceof Error && reason.message === '401' ? 'auth' : 'failed');
+            } finally {
+                if (!signal.aborted) setPending(false);
+            }
+        }
+        void load();
+        return () => controller.abort();
+    }, [applied, onResult]);
+    const refresh = () => {
+        setPending(true);
+        setError('');
+        onResult(null);
+        setApplied({...filters});
+    };
+    const select = (key: 'market' | 'marketCap' | 'investor' | 'order' | 'groupDay', label: string, values: readonly string[], format: (value: string) => string) =>
+        <div className="trend-filter"><span>{label}</span>
+            <CustomSelect portal ariaLabel={label} value={String(filters[key])} options={values.map(value => ({value, label: format(value)}))}
+                onChange={value => setFilters({...filters, [key]: key === 'groupDay' ? Number(value) : value})}/>
+        </div>;
+    return <section className="stock-history investor-trends" data-market="KR">
+        <header className="stock-history-heading">
+            <h2><ChartNoAxesCombined size={18}/>{tr('title')}</h2>
+            <button className="settings-icon-button" type="button" aria-label={tr('settings')} disabled={pending}
+                onClick={() => setEditing(true)}><Settings size={16}/></button>
+        </header>
+        {editing && <TrendConnection initial={settings ?? EMPTY_SETTINGS} onClose={() => setEditing(false)}
+            onSaved={connection => {setSettings(connection); setEditing(false); refresh();}}/>}
+        {settings?.confirmed && <div className="stock-history-summary trend-filters">
+            {select('market', t('stockAnalysis.market'), ['ALL', 'KOSPI', 'KOSDAQ'], key => key === 'ALL' ? t('stockAnalysis.allStocks') : key)}
+            {select('marketCap', history('marketCap'), TREND_CAPS, key => key === 'ALL' ? t('stockAnalysis.allStocks') : tr(key))}
+            {select('investor', history('investor'), TREND_INVESTORS.map(id => id.toUpperCase()), id => history(`groups.${id.toLowerCase()}`))}
+            {select('order', tr('rank'), ['DESC', 'ASC'], tr)}
+            {select('groupDay', history('aggregatePeriod'), TREND_PERIODS.map(String), value => t('stockAnalysis.history.summaryDays', {count: Number(value)}))}
+            <div className="trend-controls">
+                <span>{tr('improved')}<ToggleSwitch label={tr('improved')} checked={filters.onlyImproved}
+                    onChange={onlyImproved => setFilters({...filters, onlyImproved})}/></span>
+                <button type="button" className="modal-action-submit" disabled={pending} onClick={refresh}>{tr('search')}</button>
+            </div>
+        </div>}
+        {pending ? <p role="status">{t('stockAnalysis.loading')}</p> : error ? <div className="stock-history-empty">
+            <p role="alert">{tr(error)}</p><button className="modal-action-cancel" onClick={refresh}>{t('stockAnalysis.retry')}</button>
+        </div> : !settings?.confirmed ? <div className="stock-history-empty">
+            <button className="modal-action-cancel" onClick={() => setEditing(true)}>{tr('settings')}</button>
+        </div> : result && <>
+            <div className="trend-date-range">
+                <time dateTime={result.startDate}>{dateFormat.format(new Date(result.startDate))}</time>
+                {' ~ '}
+                <time dateTime={result.endDate}>{dateFormat.format(new Date(result.endDate))}</time>
+            </div>
+            {result.trendItems.length ? <TrendTable result={result} onOpen={onOpen}/> : <p>{t('stockAnalysis.radarNoResults')}</p>}
+        </>}
+    </section>;
+}

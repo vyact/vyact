@@ -8,8 +8,8 @@ import {usePanelManager} from '../../contexts/PanelManagerContext';
 import {WEALTH_LAB_PANEL_ID} from '../CalcStudio/chatExport';
 import type {ShortcutDialogOptions} from '../MainPage/ShortcutModal';
 import './QuickMenu.css';
-import {api} from '../../services/api';
-import {HOUSEHOLD_LEDGER_PANEL_ID, VYVOW_TOKEN_CHANGED} from '../../services/vyvow';
+import useVyvowTokenStatus, {refreshVyvowTokenStatus} from '../../hooks/useVyvowTokenStatus';
+import {HOUSEHOLD_LEDGER_PANEL_ID} from '../../services/vyvow';
 
 const ShortcutModal = lazy(() => import('../MainPage/ShortcutModal'));
 
@@ -26,33 +26,13 @@ export default function QuickMenu({isMac, onOpen, shortcutDialog}: {isMac: boole
     const {t} = useTranslation('main');
     const [open, setOpen] = useState(false);
     const panels = usePanelManager();
-    const [hasVyvowToken, setHasVyvowToken] = useState(false);
+    const hasVyvowToken = useVyvowTokenStatus();
     useEffect(() => {
-        let active = true;
-        let version = 0;
-        const refresh = () => {
-            const current = ++version;
-            api.getVyvowTokenStatus().then(status => {
-                if (active && current === version) {
-                    setHasVyvowToken(status.has_token);
-                    if (!status.has_token) panels.close(HOUSEHOLD_LEDGER_PANEL_ID);
-                }
-            }).catch(() => {
-                if (active && current === version) {
-                    setHasVyvowToken(false);
-                    panels.close(HOUSEHOLD_LEDGER_PANEL_ID);
-                }
-            });
-        };
-        refresh();
-        window.addEventListener(VYVOW_TOKEN_CHANGED, refresh);
-        window.addEventListener('focus', refresh);
-        return () => {
-            active = false;
-            window.removeEventListener(VYVOW_TOKEN_CHANGED, refresh);
-            window.removeEventListener('focus', refresh);
-        };
-    }, [open, panels.close]);
+        if (open) void refreshVyvowTokenStatus();
+    }, [open]);
+    useEffect(() => {
+        if (hasVyvowToken === false) panels.close(HOUSEHOLD_LEDGER_PANEL_ID);
+    }, [hasVyvowToken, panels.close]);
     const rootRef = useRef<HTMLDivElement>(null);
     const triggerRef = useRef<HTMLButtonElement>(null);
     const itemRef = useRef<HTMLButtonElement>(null);

@@ -52,7 +52,7 @@ function readPreferences(): {days: number; toolIds: string[] | undefined; includ
     } catch {return {days: DEFAULT_CONTEXT_DAYS, toolIds: undefined, includeFinancials: false, periodMode: 'recent', lastRange: null};}
 }
 
-export default function StockDiscussionSidebar({stock, priceRows = [], observationScope = false, groups, scopeType = 'group', groupPicker, groupSampling, market, directory, captureChart, onReveal, isVisible = true}: {isVisible?: boolean; captureChart?: RefObject<(() => ChartSnapshot) | null>; stock: StockSymbol; priceRows?: Pick<DailyPrice, 'day'>[]; observationScope?: boolean; scopeType?: 'group' | 'sector'; groups?: StockGroup[]; groupPicker?: ReactNode; groupSampling?: ReactNode; onReveal?: () => void; market: StockMarket; directory: StockSymbol[]}) {
+export default function StockDiscussionSidebar({stock, priceRows = [], observationScope = false, groups, scopeType = 'group', groupPicker, groupSampling, resultFile, market, directory, captureChart, onReveal, isVisible = true}: {isVisible?: boolean; captureChart?: RefObject<(() => ChartSnapshot) | null>; stock: StockSymbol; priceRows?: Pick<DailyPrice, 'day'>[]; observationScope?: boolean; scopeType?: 'group' | 'sector'; groups?: StockGroup[]; groupPicker?: ReactNode; groupSampling?: ReactNode; resultFile?: () => File; onReveal?: () => void; market: StockMarket; directory: StockSymbol[]}) {
     const {t, i18n} = useTranslation('main');
     const tr = (key: string) => t(`stockAnalysis.discussion.${key}`);
     const [preferences, setPreferences] = useState(readPreferences);
@@ -356,6 +356,10 @@ export default function StockDiscussionSidebar({stock, priceRows = [], observati
                         <button type="button" className="stock-saved-questions-button" aria-label={t('stockAnalysis.savedQuestions.title')} data-tooltip-disabled="" disabled={busy} onClick={() => {setSavedQuestionDraft(null); setSavedQuestionsOpen(true);}}>
                             <MessageSquareText size={16} aria-hidden="true"/></button>
                     </div>
+                    {resultFile && <button type="button" className="modal-action-cancel trend-attach" disabled={busy}
+                        onClick={() => draftAttachments.addFiles([resultFile()])}>
+                        <Paperclip size={14}/>{t('stockAnalysis.trends.attach')}
+                    </button>}
                     {chartError && <p role="alert" className="stock-discussion-error">{tr('chartAttachError')}</p>}
                     <input type="file" hidden accept={DOCUMENT_FILE_ACCEPT} multiple ref={draftAttachments.fileInputRef}
                         disabled={busy} onChange={draftAttachments.handleFileSelect}/>

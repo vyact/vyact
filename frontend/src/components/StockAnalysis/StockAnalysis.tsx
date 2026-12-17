@@ -1,3 +1,8 @@
+import useVyvowTokenStatus from '../../hooks/useVyvowTokenStatus';
+import {VYVOW_TOKEN_CHANGED} from '../../services/vyvow';
+import {trendFile, type TrendResult} from '../../services/investorTrends';
+import {DEFAULT_GROUP_SAMPLE_SIZE} from './groupSampling';
+import InvestorTrends from './InvestorTrends';
 import {toast} from '../common/ToastNotifications/ToastNotifications';
 import type {MarketSummaryAttachmentAction} from '../common/CommunityChat/CommunityChat';
 import {REAL_YIELD_SYMBOL, isGlobalIndicator, stockWatchlistKey, supportsStockFinancials} from '../../utils/stockSymbols';
@@ -185,7 +190,20 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
 
     const [active, setActive] = useState<StockSymbol | null>(null);
     const [bankCredit, setBankCredit] = useState<BankCreditSeries | null>(null);
-    const overview = !active && !bankCredit;
+    const hasVyvowToken = useVyvowTokenStatus();
+    const canViewTrends = market === 'KR' && hasVyvowToken;
+    const [trendsSelected, setTrendsSelected] = useState(false);
+    const [trendResult, setTrendResult] = useState<TrendResult | null>(null);
+    const closeTrends = useCallback(() => {
+        setTrendsSelected(false);
+        setTrendResult(null);
+    }, []);
+    useEffect(() => {
+        window.addEventListener(VYVOW_TOKEN_CHANGED, closeTrends);
+        return () => window.removeEventListener(VYVOW_TOKEN_CHANGED, closeTrends);
+    }, [closeTrends]);
+    const trendsOpen = canViewTrends && trendsSelected;
+    const overview = !active && !bankCredit && !trendsOpen;
     const [bankCreditHistory, setBankCreditHistory] = useState<BankCreditHistory>();
     const bankCreditOpen = bankCredit !== null;
     const bankObservations = bankCredit ? bankCreditHistory?.data?.[bankCredit] : undefined;
@@ -214,7 +232,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
         setPriceError(false);
         setRefreshVersion(0);
     }, []);
-    useStockBackShortcut(!overview, returnToOverview);
+    useStockBackShortcut(!!active || bankCreditOpen, returnToOverview);
     const [chartRefreshSeconds, setChartRefreshSeconds] = useState(readChartRefreshSeconds);
     const changeChartRefreshSeconds = (seconds: number) => {
         setChartRefreshSeconds(seconds);
@@ -299,6 +317,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
         if (value === market) return;
         if (!STOCK_MARKETS.includes(value as StockMarket)) return;
         setSelectedGroupId('');
+        closeTrends();
         setMarket(value as StockMarket);
         saveMarketPreference(value as StockMarket);
         setSymbols([]);
@@ -354,6 +373,10 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
         <StockMarketSelect value={market} onChange={changeMarket}/>
         <button type="button" className="settings-icon-button" aria-label={tr('api.title')} onClick={() => setApiSettingsOpen(true)}><Settings size={16} aria-hidden="true"/></button>
         </section>
+        {canViewTrends && <div className="stock-watchlist-switch trend-menu" role="group" aria-label={tr('KR')}>
+            <button type="button" aria-pressed={!trendsOpen} onClick={() => {closeTrends(); returnToOverview();}}>{tr('trends.overview')}</button>
+            <button type="button" aria-pressed={trendsOpen} onClick={() => {setTrendsSelected(true); returnToOverview();}}>{tr('trends.title')}</button>
+        </div>}
         <div className="stock-watchlist-switch stock-list-tabs" role="group" aria-label={tr('listView')}>
             <button type="button" aria-label={tr('allStocks')} aria-pressed={listView === 'all'} onClick={() => changeListView('all')}><LayoutGrid size={17} aria-hidden="true"/></button>
             <button type="button" aria-label={tr('watchlist')} aria-pressed={watchlistOnly} onClick={() => changeListView('watchlist')}>
@@ -490,13 +513,17 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     <WorkspaceLayout sidebarWidth={sidebarWidth} sidebarToggle={sidebarToggle} sidebarCollapsed={sidebarCollapsed} sidebarOverlay={sidebarHover} onSidebarMouseEnter={onSidebarHoverEnter} onSidebarMouseLeave={onSidebarHoverLeave} className="stock-analysis" label={tr('title')} header={header} sidebar={sidebar}>
         <div className="stock-analysis-inner has-discussion"><main ref={marketContent} tabIndex={-1} className={`stock-analysis-content${active && detailTab === 'news' ? ' stock-analysis-content-news' : ''}`}>
             <GlobalMarketIndicators market={market} hidden={!overview} onOpen={openSymbol} onOpenBankCredit={setBankCredit} quotes={globalQuotes} failed={globalQuotesFailed}/>
+            {trendsOpen && <div hidden={!!active || !!bankCredit} className="trend-workspace">
+                <InvestorTrends result={trendResult} onResult={setTrendResult}
+                    onOpen={item => openSymbol(symbols.find(stock => stock.symbol === item.symbol) ?? item)}/>
+            </div>}
             {overview && (showEmptyGroups
                 ? <div className="stock-watchlist-empty"><strong>{tr('groups.empty')}</strong><p>{tr('groups.emptyHint')}</p>
                     <button type="button" className="modal-action-cancel" onClick={() => setEditingGroup(marketGroups.length === 1 ? marketGroups[0] : 'new')}>{tr(marketGroups.length === 1 ? 'groups.edit' : 'groups.create')}</button></div>
                 : <StockSectorMap key={`${market}:${i18n.resolvedLanguage}:${listView === 'groups' ? 'groups' : 'market'}`} market={market} onOpen={openSymbol} directory={symbols} onCaptureChange={registerMapCapture} onAttachMarketSummary={attachMarketSummary} onSectorsChange={listView === 'groups' ? updateGroupSectors : updateMarketSectors} stockGroups={listView === 'groups' ? marketGroups : undefined} selectedGroupId={mapGroupId} onSelectedGroupChange={setMapGroupId}/>)}
             {bankCredit && <BankCreditDetail market={market} series={bankCredit} history={bankCreditHistory} directory={symbols} captureChart={captureChart} onBack={returnToOverview}/>}
             {active && <div className="stock-analysis-heading">
-                <div className="stock-analysis-chart-title"><button type="button" className="stock-analysis-back" aria-label={tr('sectorMap')} aria-keyshortcuts="Meta+ArrowLeft Control+ArrowLeft" onClick={returnToOverview}><ArrowLeft size={16} aria-hidden="true"/></button>
+                <div className="stock-analysis-chart-title"><button type="button" className="stock-analysis-back" aria-label={tr(trendsOpen ? 'trends.title' : 'sectorMap')} aria-keyshortcuts="Meta+ArrowLeft Control+ArrowLeft" onClick={returnToOverview}><ArrowLeft size={16} aria-hidden="true"/></button>
                     <p className="stock-symbol-label">{active.symbol}</p><h1>{active.name}</h1>
                     <GlobalMarketRiskBadge quote={globalQuotes.find(quote => quote.symbol === active.symbol)}/>
                     <StockExternalLinks market={market} symbol={active.symbol}/></div>
@@ -577,6 +604,18 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                 if (active) return <StockDiscussionSidebar {...visibility} key={`${market}:${active.symbol}`}
                     stock={active} market={instrumentMarket} directory={symbols} priceRows={rows ?? []}
                     captureChart={detailTab === 'chart' ? captureChart : undefined}/>;
+                if (trendsOpen) {
+                    const name = tr('trends.title');
+                    const items = trendResult?.trendItems ?? [];
+                    const sample = items.slice(0, DEFAULT_GROUP_SAMPLE_SIZE);
+                    return <StockDiscussionSidebar {...visibility} key="trends" market="KR" directory={symbols}
+                        stock={{symbol: 'MARKET-KR', name}}
+                        groups={items.length ? [{id: 'trends', market: 'KR', name, symbols: sample.map(item => item.stocksNo),
+                            totalStocks: items.length, selectionLimit: DEFAULT_GROUP_SAMPLE_SIZE}] : []}
+                        groupPicker={<strong>{name}</strong>}
+                        groupSampling={items.length > 0 && <span className="stock-group-sampling">{tr('trends.sample', {count: sample.length})}</span>}
+                        resultFile={trendResult && items.length ? () => trendFile(trendResult, name) : undefined}/>;
+                }
                 if (listView === 'groups') return <StockGroupDiscussionPanel {...visibility} key={`groups:${market}`}
                     groups={marketGroups} market={market} directory={symbols}
                     weights={Object.fromEntries(groupSectors.flatMap(sector => sector.stocks.map(stock => [stock.symbol, stock.weight])))}/>;
