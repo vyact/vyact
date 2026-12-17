@@ -1,0 +1,15 @@
+.stock-search-dialog {position: relative; isolation: isolate; box-sizing: border-box; width: min(420px, 100%); max-height: min(600px, calc(100dvh - 40px)); display: flex; flex-direction: column; gap: 14px; padding: 20px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface2); color: var(--text); box-shadow: var(--shadow-md);}
+.stock-search-dialog header {display: flex; align-items: center; justify-content: space-between; gap: 12px;}
+.stock-search-dialog h2 {margin: 0; font-size: 16px;}
+.stock-search-dialog > input {box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: inherit; font: inherit; font-size: 13px;}
+.stock-search-results {height: min(280px, 45dvh); flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable;}
+.stock-search-dialog ul {margin: 0; padding: 0; list-style: none;}
+.stock-search-dialog li button {display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; min-height: 32px; text-align: start; border: 0; border-radius: 7px; background: transparent; color: inherit; cursor: pointer; font-size: 12px;}
+.stock-search-dialog li button:hover:not(:disabled) {background: var(--bg);}
+.stock-search-dialog li button[data-active="true"] {background: var(--bg); outline: 1px solid var(--accent); outline-offset: -1px;}
+.stock-search-dialog > input:focus {border-color: var(--accent);}
+.stock-search-dialog li strong {min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;}
+.stock-search-dialog li span {flex-shrink: 0; margin-inline-start: auto; color: var(--text-muted);}
+.stock-search-dialog p {font-size: 12px;}
+.stock-search-empty {padding: 20px 10px; text-align: center; color: var(--text-muted);}
+.stock-search-dialog li svg {flex-shrink: 0;}

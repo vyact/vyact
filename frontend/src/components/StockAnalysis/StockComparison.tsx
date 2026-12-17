@@ -2,6 +2,7 @@ import type {ChartSnapshotContext} from './chartSnapshot';
 import {Tooltip} from '../common/Tooltip/Tooltip';
 import StockMarketSelect from './StockMarketSelect';
 import StockLoadingIndicator from './StockLoadingIndicator';
+import StockSearchResults from './StockSearchResults';
 import useStockDirectory from './useStockDirectory';
 import {GLOBAL_INDICATOR_KEYS} from '../../utils/stockSymbols';
 import {BANK_CREDIT_CODES, GLOBAL_CARDS, isBankCreditCard} from './globalIndicatorLayout';
@@ -181,7 +182,7 @@ export default function StockComparison({chart, bars, interval, revision, direct
             ? {symbol: BANK_CREDIT_CODES[id], name: tr(`globalIndicators.bankCredit.${id === 'balance' ? 'title' : id}`), bankCredit: id}
             : {symbol: id, name: tr(`globalIndicators.${GLOBAL_INDICATOR_KEYS[id]}`)});
     const matches = candidates.filter(item => item.symbol !== mainSymbol && !items.some(selected => selected.symbol === item.symbol)
-        && `${item.symbol} ${item.name}`.toLowerCase().includes(query.trim().toLowerCase()));
+        && `${item.symbol} ${item.name}`.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 50);
     const number = new Intl.NumberFormat(i18n.resolvedLanguage, {maximumFractionDigits: 2});
     const percent = new Intl.NumberFormat(i18n.resolvedLanguage, {minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero'});
     const date = new Intl.DateTimeFormat(i18n.resolvedLanguage, {dateStyle: 'medium', timeZone: 'UTC'});
@@ -272,18 +273,12 @@ export default function StockComparison({chart, bars, interval, revision, direct
             {items.map(item => renderComparisonQuote(item))}
         </div>, quoteTarget)}
         {open && <ModalOverlay onClose={loading ? undefined : () => setOpen(false)} closeOnBackdrop captureEscape aria-labelledby="stock-comparison-title">
-            <div className="stock-comparison-dialog" aria-busy={loading || directoryPending}>
+            <div className="stock-search-dialog stock-comparison-dialog" aria-busy={loading || directoryPending}>
                 <header><h2 id="stock-comparison-title">{tr('compareAdd')}</h2><ModalCloseButton disabled={loading} onClick={() => setOpen(false)}/></header>
                 <StockMarketSelect includeGlobal value={searchMarket} compact portal={false}
                     disabled={loading} onChange={value => {setSearchMarket(value); setQuery('');}}/>
-                <input type="search" aria-label={tr('search')} placeholder={tr('search')} value={query} disabled={loading}
-                    onChange={event => setQuery(event.target.value)}/>
-                <div className="stock-comparison-results">
-                <ul>{matches.slice(0, 50).map(item => <li key={item.symbol}>
-                    <button type="button" disabled={loading} onClick={() => {void add(item);}}><strong>{item.name}</strong><span>{item.symbol}</span><Plus size={14}/></button>
-                </li>)}</ul>
-                {!matches.length && !directoryPending && <p className="stock-comparison-empty">{tr('radarNoResults')}</p>}
-                </div>
+                <StockSearchResults key={searchMarket} results={matches} query={query} onQueryChange={setQuery}
+                    disabled={loading} showAdd onSelect={add} emptyMessage={directoryPending ? undefined : tr('radarNoResults')}/>
                 {(loading || directoryPending) && <StockLoadingIndicator title={tr('compareAdd')} overlay iconOnly/>}
                 <div className="stock-comparison-status">
                     {selectedMarket && directoryError && <div className="stock-comparison-directory-error"><p role="alert">{tr('directoryError')}</p><button type="button" className="modal-action-cancel" onClick={() => {retryDirectory();}}>{tr('retry')}</button></div>}

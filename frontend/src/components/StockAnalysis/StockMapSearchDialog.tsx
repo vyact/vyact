@@ -1,12 +1,9 @@
 import {useId, useState} from 'react';
-import {Search} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import type {StockSymbol} from '../../services/stockAnalysis';
 import ModalOverlay from '../common/ModalOverlay/ModalOverlay';
 import ModalCloseButton from '../common/ModalOverlay/ModalCloseButton';
-import useStockSearchNavigation from './useStockSearchNavigation';
-import './StockGroups.css';
-import './StockMapSearchDialog.css';
+import StockSearchResults from './StockSearchResults';
 
 export default function StockMapSearchDialog({stocks, onSelect, onClose}: {
     stocks: StockSymbol[];
@@ -15,41 +12,15 @@ export default function StockMapSearchDialog({stocks, onSelect, onClose}: {
 }) {
     const {t} = useTranslation('main');
     const id = useId();
-    const listId = `${id}-results`;
     const [query, setQuery] = useState('');
     const search = query.trim().toLocaleLowerCase();
     const results = stocks.filter(stock => `${stock.symbol} ${stock.name}`.toLocaleLowerCase().includes(search));
-    const {activeIndex, activeOption, moveSelection, selectedResult, resetSelection} = useStockSearchNavigation(results);
 
     return <ModalOverlay onClose={onClose} closeOnBackdrop captureEscape aria-labelledby={id}>
-        <form className="stock-group-dialog stock-map-search-dialog" onSubmit={event => {
-            event.preventDefault();
-            if (selectedResult) onSelect(selectedResult.symbol);
-        }}>
+        <div className="stock-search-dialog stock-map-search-dialog">
             <header><h2 id={id}>{t('stockAnalysis.mapSearch')}</h2><ModalCloseButton onClick={onClose}/></header>
-            <div className="stock-analysis-search stock-group-search">
-                <Search size={16} aria-hidden="true"/>
-                <input type="search" role="combobox" aria-autocomplete="list" aria-expanded={results.length > 0}
-                    aria-controls={listId} aria-activedescendant={activeIndex < 0 ? undefined : `${listId}-${activeIndex}`}
-                    autoFocus value={query} onChange={event => {
-                        setQuery(event.target.value);
-                        resetSelection();
-                    }}
-                    onKeyDown={moveSelection}
-                    aria-label={t('stockAnalysis.search')} placeholder={t('stockAnalysis.search')}/>
-            </div>
-            <ul id={listId} role="listbox" aria-labelledby={id} className="stock-group-search-results" hidden={!results.length}>
-                {results.map((stock, index) => <li key={stock.symbol} role="presentation">
-                    <button type="button" role="option" tabIndex={-1} id={`${listId}-${index}`}
-                        aria-selected={index === activeIndex} ref={index === activeIndex ? activeOption : undefined}
-                        onMouseDown={event => event.preventDefault()} onClick={() => onSelect(stock.symbol)}>
-                        <span><strong>{stock.name}</strong><small>{stock.symbol}</small></span>
-                    </button>
-                </li>)}
-            </ul>
-            {!results.length && <div className="stock-group-search-results stock-map-search-empty" role="status">
-                {t('stockAnalysis.groups.noResults')}
-            </div>}
-        </form>
+            <StockSearchResults results={results} query={query} onQueryChange={setQuery}
+                onSelect={stock => onSelect(stock.symbol)} emptyMessage={t('stockAnalysis.groups.noResults')}/>
+        </div>
     </ModalOverlay>;
 }

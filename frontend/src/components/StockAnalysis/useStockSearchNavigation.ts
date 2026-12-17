@@ -1,7 +1,7 @@
 import {useEffect, useRef, useState, type KeyboardEvent} from 'react';
 import type {StockSymbol} from '../../services/stockAnalysis';
 
-export default function useStockSearchNavigation(results: readonly StockSymbol[]) {
+export default function useStockSearchNavigation<T extends StockSymbol>(results: readonly T[]) {
     const [activeSymbol, setActiveSymbol] = useState<string>();
     const activeOption = useRef<HTMLButtonElement>(null);
     const focusNextOption = useRef(false);

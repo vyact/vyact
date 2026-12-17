@@ -24,17 +24,13 @@
 .stock-watchlist-tab-icon {position: relative; display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; flex-shrink: 0;}
 .stock-list-tabs .stock-watchlist-count {position: absolute; top: -7px; inset-inline-start: 15px; display: inline-flex; align-items: center; justify-content: center; min-width: 14px; padding: 0 3px; box-sizing: border-box; font-size: 9px; line-height: 14px; white-space: nowrap;}
 
-.stock-group-search {flex-shrink: 0;}
-.stock-group-search-results {list-style: none; margin: 0; padding: 4px; display: grid; gap: 3px; height: min(260px, 34vh); align-content: start; overflow-y: auto; border: 1px solid var(--border); border-radius: 9px; flex-shrink: 0;}
-.stock-group-search-results button {display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; text-align: start; padding: 8px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--text); cursor: pointer;}
-.stock-group-search-results button:hover, .stock-group-search-results button[aria-pressed="true"] {background: var(--surface2);}
-.stock-group-search-results button[aria-pressed="true"] > svg {color: var(--accent);}
-.stock-group-search-results button > span {display: grid; gap: 3px; flex: 1; min-width: 0;}
-.stock-group-search-results button > span > strong {overflow: hidden; text-overflow: ellipsis; white-space: nowrap;}
-.stock-group-search-results button > svg {flex: 0 0 16px; width: 16px; height: 16px;}
-.stock-group-search-results small {color: var(--text-muted);}
-.stock-group-search-results button:disabled {opacity: .45; cursor: default;}
-.stock-group-no-results {padding: 12px; color: var(--text-muted); font-size: 12px;}
+.stock-group-editor {overflow-y: auto;}
+.stock-group-editor > label {font-size: 13px; font-weight: 550;}
+.stock-group-editor footer {display: flex; gap: 8px; justify-content: flex-end;}
+.stock-group-editor .stock-search-results {min-height: 36px;}
+.stock-group-editor [aria-selected="true"] svg {color: var(--accent);}
+.stock-group-editor [role="option"]:disabled {opacity: .45; cursor: default;}
+
 
 .stock-group-dialog-title {display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px 10px; min-width: 0;}
 .stock-group-dialog-title small {font-size: 11px; color: var(--text-muted); font-weight: 400;}
