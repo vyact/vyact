@@ -10,6 +10,7 @@ import {DEFAULT_TREND_QUERY, investorTrends, TREND_CAPS, TREND_INVESTORS, TREND_
     type TrendQuery, type TrendResult, type TrendSettings} from '../../services/investorTrends';
 import {formatHistoryQuantity} from './historyNumberFormat';
 import CopyIconButton from '../common/CopyIconButton/CopyIconButton';
+import StockLoadingIndicator from './StockLoadingIndicator';
 import StockExternalLinks from './StockExternalLinks';
 import './InvestorTrends.css';
 
@@ -190,7 +191,7 @@ export default function InvestorTrends({onOpen, result, onResult}: {
                 <button type="button" className="modal-action-submit" disabled={pending} onClick={refresh}>{tr('search')}</button>
             </div>
         </div>}
-        {pending ? <p role="status">{t('stockAnalysis.loading')}</p> : error ? <div className="stock-history-empty">
+        {pending ? <StockLoadingIndicator title={tr('title')} iconOnly/> : error ? <div className="stock-history-empty">
             <p role="alert">{tr(error)}</p><button className="modal-action-cancel" onClick={refresh}>{t('stockAnalysis.retry')}</button>
         </div> : !settings?.confirmed ? <div className="stock-history-empty">
             <button className="modal-action-cancel" onClick={() => setEditing(true)}>{tr('settings')}</button>

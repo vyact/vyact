@@ -2,6 +2,8 @@
 .trend-menu button {height: auto; min-height: 32px; overflow-wrap: anywhere;}
 .trend-workspace {flex: 1 1 0px; min-height: 0; min-width: 0; container-type: size;}
 .investor-trends {height: 100%; gap: 12px; grid-template-rows: auto auto auto minmax(180px, 1fr); align-content: start;}
+.investor-trends > .stock-loading {position: static; grid-row: 2 / -1; background: none; padding: 0 0 18px;}
+.investor-trends > .trend-filters + .stock-loading {grid-row-start: 3;}
 .investor-trends h2, .trend-controls, .trend-controls > span, .trend-attach {display: flex; gap: 8px; align-items: center;}
 .investor-trends h2 svg {color: var(--accent);}
 .investor-trends .settings-icon-button {width: 32px; height: 32px;}
