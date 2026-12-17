@@ -2464,6 +2464,8 @@
     "chartSettings": "Settings",
     "movingAverage": "MA",
     "chartSyncFailed": "Chart settings sync failed · Retry",
+    "maShort": "MA{{number}}",
+    "comparisonIndicatorValue": "Indicator value",
     "maPeriod": "Moving average {{number}}",
     "maHelp": "Periods count candles in the selected interval.",
     "ruler": "Ruler",

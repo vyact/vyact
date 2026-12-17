@@ -2465,6 +2465,8 @@
     "chartSettings": "Paramètres",
     "movingAverage": "Moyenne mobile",
     "chartSyncFailed": "Échec de la synchronisation des paramètres du graphique · Réessayer",
+    "maShort": "MA{{number}}",
+    "comparisonIndicatorValue": "Valeur de l’indicateur",
     "maPeriod": "Moyenne mobile {{number}}",
     "maHelp": "La moyenne utilise les bougies de la période sélectionnée.",
     "ruler": "Règle",

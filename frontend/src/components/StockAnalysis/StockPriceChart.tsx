@@ -125,6 +125,7 @@ export default function StockPriceChart({symbol, name, rows, interval, onInterva
         let restoringCrosshair = true;
         const instance = createChart(node, {
             autoSize: true,
+            crosshair: {mode: CrosshairMode.Normal},
             layout: {attributionLogo: false},
             localization: {locale},
             timeScale: {rightOffset: 0, fixLeftEdge: true, fixRightEdge: true},
@@ -400,7 +401,6 @@ export default function StockPriceChart({symbol, name, rows, interval, onInterva
     useEffect(() => {
         const activeDrawingMode = !returnMode && !settingsOpen && !indicatorSettingsOpen && !memoDialog ? drawingMode : null;
         const rulerEnabled = !returnMode && measuring && !settingsOpen && !indicatorSettingsOpen && !memoDialog;
-        chart.current?.applyOptions({crosshair: {mode: activeDrawingMode || rulerEnabled ? CrosshairMode.Normal : CrosshairMode.Magnet}});
         drawings.current?.setMode(activeDrawingMode);
         ruler.current?.setEnabled(rulerEnabled);
     }, [bars, interval, market, locale, t, measuring, drawingMode, returnMode, settingsOpen, memoDialog, indicators, indicatorSettings, indicatorSettingsOpen]);

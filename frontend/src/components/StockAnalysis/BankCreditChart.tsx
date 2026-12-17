@@ -75,6 +75,7 @@ export default function BankCreditChart({label, market, symbol, name, captureCha
         const valueFormat = new Intl.NumberFormat(locale, {maximumFractionDigits: 2});
         const instance = createChart(node, {
             autoSize: true,
+            crosshair: {mode: CrosshairMode.Normal},
             layout: {background: {color: color('--bg')}, textColor: color('--text-secondary'), attributionLogo: false},
             localization: {locale},
             grid: {vertLines: {visible: false}, horzLines: {color: border}},
@@ -125,7 +126,6 @@ export default function BankCreditChart({label, market, symbol, name, captureCha
         if (!chart || chart !== chartRef.current) return;
         const activeDrawing = settingsOpen ? null : drawingMode;
         const activeRuler = !settingsOpen && measuring;
-        chart.applyOptions({crosshair: {mode: activeDrawing || activeRuler ? CrosshairMode.Normal : CrosshairMode.Magnet}});
         drawings.current?.setMode(activeDrawing);
         ruler.current?.setEnabled(activeRuler);
     }, [chart, drawingMode, measuring, settingsOpen]);

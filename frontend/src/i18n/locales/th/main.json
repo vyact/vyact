@@ -2461,6 +2461,8 @@
     "chartSettings": "การตั้งค่า",
     "movingAverage": "ค่าเฉลี่ย",
     "chartSyncFailed": "ซิงค์การตั้งค่ากราฟไม่สำเร็จ · ลองอีกครั้ง",
+    "maShort": "MA{{number}}",
+    "comparisonIndicatorValue": "ค่าตัวชี้วัด",
     "maPeriod": "ค่าเฉลี่ยเคลื่อนที่ {{number}}",
     "maHelp": "คำนวณค่าเฉลี่ยจากจำนวนแท่งในช่วงเวลาที่เลือก",
     "ruler": "ไม้บรรทัด",

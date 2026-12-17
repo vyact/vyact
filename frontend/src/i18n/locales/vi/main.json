@@ -2461,6 +2461,8 @@
     "chartSettings": "Cài đặt",
     "movingAverage": "MA",
     "chartSyncFailed": "Không thể đồng bộ cài đặt biểu đồ · Thử lại",
+    "maShort": "MA{{number}}",
+    "comparisonIndicatorValue": "Giá trị chỉ báo",
     "maPeriod": "Đường trung bình {{number}}",
     "maHelp": "Đường trung bình tính theo số nến của khung đã chọn.",
     "ruler": "Thước đo",

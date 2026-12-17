@@ -2464,6 +2464,8 @@
     "chartSettings": "Ajustes",
     "movingAverage": "Media móvil",
     "chartSyncFailed": "Error al sincronizar los ajustes del gráfico · Reintentar",
+    "maShort": "MA{{number}}",
+    "comparisonIndicatorValue": "Valor del indicador",
     "maPeriod": "Media móvil {{number}}",
     "maHelp": "La media se calcula con las velas del intervalo elegido.",
     "ruler": "Regla",

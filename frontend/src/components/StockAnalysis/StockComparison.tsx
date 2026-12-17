@@ -4,7 +4,7 @@ import StockMarketSelect from './StockMarketSelect';
 import StockLoadingIndicator from './StockLoadingIndicator';
 import StockSearchResults from './StockSearchResults';
 import useStockDirectory from './useStockDirectory';
-import {GLOBAL_INDICATOR_KEYS} from '../../utils/stockSymbols';
+import {GLOBAL_INDICATOR_KEYS, isGlobalIndicator} from '../../utils/stockSymbols';
 import {BANK_CREDIT_CODES, GLOBAL_CARDS, isBankCreditCard} from './globalIndicatorLayout';
 import {withMarketIndices} from './stockDirectory';
 import {useEffect, useRef, useState, type ReactNode, type RefObject} from 'react';
@@ -204,11 +204,22 @@ export default function StockComparison({chart, bars, interval, revision, direct
                 }
                 const point = comparisonPoints(bars, item.rows, interval, item.shift, !!item.bankCredit).find(point => point.time === day);
                 const change = point && !isSurvey(item) ? comparisonPeriodChange(item.rows, point.sourceDay, interval) : null;
-                return <div className={`stock-comparison-quote${inline ? ' stock-comparison-quote-inline' : ''}`} data-market={colorMarket} key={item.symbol}>
-                    {!inline && <strong className="stock-comparison-name">{item.name}</strong>}
-                    {point ? <><time dateTime={point.sourceDay}>{date.format(new Date(point.sourceDay))}</time><span>{isSurvey(item) ? t('stockAnalysis.globalIndicators.bankCredit.netValue', {value: number.format(point.value)}) : number.format(point.value)}
-                        {change !== null && <span className="stock-quote-change" data-direction={change > 0 ? 'up' : change < 0 ? 'down' : 'flat'}>({percent.format(change)}%)</span>}
-                    </span></> : <span>{tr('compareNoPoint')}</span>}
+                const value = point ? <span>{isSurvey(item) ? t('stockAnalysis.globalIndicators.bankCredit.netValue', {value: number.format(point.value)}) : number.format(point.value)}
+                    {change !== null && <span className="stock-quote-change" data-direction={change > 0 ? 'up' : change < 0 ? 'down' : 'flat'}>({percent.format(change)}%)</span>}
+                </span> : <span>{tr('compareNoPoint')}</span>;
+                if (inline) return <div className="stock-comparison-quote stock-comparison-quote-inline" data-market={colorMarket} key={item.symbol}>
+                    {point && <time dateTime={point.sourceDay}>{date.format(new Date(point.sourceDay))}</time>}
+                    {value}
+                </div>;
+                return <div key={item.symbol}>
+                    <div className="stock-chart-quote-heading">
+                        <strong className="stock-comparison-name">{item.name}</strong>
+                        {point && <time dateTime={point.sourceDay}>{point.sourceDay}</time>}
+                    </div>
+                    <dl className="stock-price-chart-quote stock-price-chart-quote-detailed" data-market={colorMarket}>
+                        <div><dt>{tr(item.bankCredit || isGlobalIndicator(item.symbol) ? 'comparisonIndicatorValue' : 'close')}</dt>
+                            <dd>{value}</dd></div>
+                    </dl>
                 </div>;
     };
 

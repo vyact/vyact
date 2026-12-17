@@ -20,13 +20,11 @@
 .stock-comparison-shift input[aria-invalid="true"] {color: var(--action-delete);}
 .stock-comparison-quotes:empty {display: none;}
 .stock-comparison-quotes {display: grid; gap: 6px; margin-top: 7px; padding-top: 7px; border-top: 1px solid var(--border);}
-.stock-comparison-quote {display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 8px; font-size: 12px; font-variant-numeric: tabular-nums;}
-.stock-comparison-quote strong {grid-column: 1 / -1; overflow-wrap: anywhere; font-weight: 600;}
 .stock-comparison-quote time {color: var(--text-muted); font-size: 11px;}
 .stock-comparison-quote > span {text-align: end;}
 
 .stock-comparison-quote > span {white-space: nowrap;}
-.stock-comparison-quote.stock-comparison-quote-inline {display: inline-flex; align-items: center; gap: 10px; margin-inline-start: 6px; white-space: nowrap;}
+.stock-comparison-quote-inline {display: inline-flex; font-size: 12px; font-variant-numeric: tabular-nums; align-items: center; gap: 10px; margin-inline-start: 6px; white-space: nowrap;}
 .stock-comparison-row .stock-comparison-help-button, .stock-comparison-row .stock-comparison-reset {width: 26px; height: 26px; padding: 0; flex-shrink: 0; border-radius: 6px;}
 .stock-comparison-row .stock-comparison-help-button {color: var(--info);}
 .stock-comparison-row .stock-comparison-reset:hover:not(:disabled), .stock-comparison-row .stock-comparison-help-button:hover {background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--accent);}
