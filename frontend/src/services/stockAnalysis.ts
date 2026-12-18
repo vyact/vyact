@@ -119,6 +119,8 @@ export const stockAnalysis = {
         if (before) params.set('before', before);
         return request<ChartPage>(`chart/${encodeURIComponent(stockSymbolCode(symbol))}?${params}`, signal, {cache: 'no-store'});
     },
+    indexCloses: (symbol: string, start: string, signal: AbortSignal) => request<Pick<DailyPrice, 'day' | 'close'>[]>(
+        `index-closes/${encodeURIComponent(symbol)}?start=${start}`, signal, {cache: 'no-store'}),
     prices: (symbol: string, signal: AbortSignal) => request<DailyPrice[]>(
         `${isGlobalIndicator(symbol) ? 'global-indicators/prices' : 'prices'}/${encodeURIComponent(stockSymbolCode(symbol))}`, signal, {cache: 'no-store'},
     ),

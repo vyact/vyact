@@ -167,6 +167,7 @@ export default function InvestorTrends({onOpen, result, onResult}: {
         void load();
         return () => controller.abort();
     }, [applied, onResult]);
+    const searchDisabled = pending || !valid;
     const refresh = () => {
         setPending(true);
         setError('');
@@ -208,6 +209,11 @@ export default function InvestorTrends({onOpen, result, onResult}: {
                     ±
                     <input type="number" inputMode="decimal" step="any" min="0" max="100"
                         disabled={!filters.maPeriod} aria-invalid={!valid} aria-label={tr('deviation')}
+                        onKeyDown={event => {
+                            if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+                            event.preventDefault();
+                            if (!searchDisabled && !event.repeat) refresh();
+                        }}
                         value={filters.maMaxPct ?? ''} onChange={({target}) => {
                             if (target.value === '') setFilters({...filters, ...maBounds()});
                             else if (target.valueAsNumber >= 0) setFilters({...filters, ...maBounds(target.valueAsNumber)});
@@ -218,7 +224,7 @@ export default function InvestorTrends({onOpen, result, onResult}: {
             <div className="trend-controls">
                 <span>{tr('improved')}<ToggleSwitch label={tr('improved')} checked={filters.onlyImproved}
                     onChange={onlyImproved => setFilters({...filters, onlyImproved})}/></span>
-                <button type="button" className="modal-action-submit" disabled={pending || !valid} onClick={refresh}>{tr('search')}</button>
+                <button type="button" className="modal-action-submit" disabled={searchDisabled} onClick={refresh}>{tr('search')}</button>
             </div>
         </div>}
         {pending ? <StockLoadingIndicator title={tr('title')} iconOnly/> : error ? <div className="stock-history-empty">

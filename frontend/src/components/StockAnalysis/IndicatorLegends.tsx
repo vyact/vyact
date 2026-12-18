@@ -4,15 +4,14 @@ import {OVERLAY_INDICATORS, type OverlayIndicator} from './overlayIndicators';
 import {createPortal} from 'react-dom';
 import {useTranslation} from 'react-i18next';
 import type {IChartApi} from 'lightweight-charts';
-import type {DailyPrice} from '../../services/stockAnalysis';
-import {calculateIndicator, type Indicator} from './technicalIndicators';
+import {calculateIndicator, type Indicator, type IndicatorBar} from './technicalIndicators';
 import type {IndicatorSettings} from './indicatorSettings';
 import './IndicatorSettings.css';
 
 const INDICATOR_LINE_KEYS: Record<string, string> = {Tenkan: 'conversion', Kijun: 'base', 'Senkou A': 'spanA', 'Senkou B': 'spanB', Chikou: 'lagging', M: 'middle', U: 'upper', L: 'lower'};
 
-export default function IndicatorLegends({chart, indicators, settings, bars, hoveredDay, hasActivity}: {
-    chart: IChartApi | null; indicators: Indicator[]; settings: IndicatorSettings; bars: DailyPrice[]; hoveredDay?: string; hasActivity: boolean;
+export default function IndicatorLegends({interval, benchmark, chart, indicators, settings, bars, hoveredDay, hasActivity}: {
+    chart: IChartApi | null; indicators: Indicator[]; settings: IndicatorSettings; bars: IndicatorBar[]; benchmark?: string; interval: string; hoveredDay?: string; hasActivity: boolean;
 }) {
     const {t, i18n} = useTranslation('main');
     if (!chart) return null;
@@ -44,7 +43,11 @@ export default function IndicatorLegends({chart, indicators, settings, bars, hov
                     onPointerDown={event => event.stopPropagation()}><CircleHelp size={14} aria-hidden="true"/></button>
             </Tooltip>
             <strong>{t(`stockAnalysis.indicators.${kind}`)}</strong>
-            {lines.map(line => <span key={line.label} style={{color: line.color}}>
+            {kind === 'rs' ? <span style={{color: lines[0].color}}>
+                {benchmark} · {interval === 'day' ? t('stockAnalysis.rsDays', {value: settings.rs.days}) : t('stockAnalysis.rsWeeks', {value: settings.rs.weeks})}
+                {' '}{bars[index]?.rs == null ? '—' : number.format(bars[index].rs!) + '%'}
+                {' · '}{t('stockAnalysis.rsRatio')}{' '}{bars[index]?.ratio?.toLocaleString(i18n.resolvedLanguage, {maximumSignificantDigits: 5}) ?? '—'}
+            </span> : lines.map(line => <span key={line.label} style={{color: line.color}}>
                 {line.label.startsWith('Signal') ? `${t('stockAnalysis.indicatorLines.signal')} (${settings[kind].signal})` : line.label === 'Histogram' ? t('stockAnalysis.indicatorHistogram') : INDICATOR_LINE_KEYS[line.label] ? t(`stockAnalysis.indicatorLines.${INDICATOR_LINE_KEYS[line.label]}`) : line.label}
                 {' '}{line.values[index] == null ? '—' : number.format(line.values[index]!)}
             </span>)}

@@ -9,7 +9,7 @@ import IndicatorSettingsDialog from './IndicatorSettingsDialog';
 import IndicatorLegends from './IndicatorLegends';
 import {readIndicatorSettings, INDICATOR_SETTINGS_KEY} from './indicatorSettings';
 import {useEffect, useMemo, useRef, useState, type RefObject} from 'react';
-import {CandlestickSeries, CrosshairMode, createChart, HistogramSeries, LineSeries, LineStyle, type IChartApi, type ISeriesApi, type MouseEventParams} from 'lightweight-charts';
+import {CandlestickSeries, CrosshairMode, createChart, HistogramSeries, LineSeries, LineStyle, type AutoscaleInfoProvider, type IChartApi, type ISeriesApi, type MouseEventParams} from 'lightweight-charts';
 import {ListX, Pencil, Settings} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import {stockAnalysis, type DailyPrice, type StockMarket, type StockMemo, type StockMemoDraft, type StockSymbol} from '../../services/stockAnalysis';
@@ -25,7 +25,9 @@ import useStockMemoMarkers from './useStockMemoMarkers';
 import ChartSettings from './ChartSettings';
 import ChartQuoteTooltip, {type ChartHoverPoint} from './ChartQuoteTooltip';
 import ChartQuoteDetails from './ChartQuoteDetails';
-import {aggregatePrices, chartActivityField, INTERVALS, movingAverage, type ChartInterval} from './chartData';
+import {rsBenchmark} from './relativeStrength';
+import useRelativeStrength from './useRelativeStrength';
+import {chartActivityField, INTERVALS, movingAverage, type ChartInterval} from './chartData';
 import {attachChartRuler, chartDay} from './chartRuler';
 import {attachChartDrawings, type DrawingMode} from './chartDrawings';
 import ChartPeriodShortcuts from './ChartPeriodShortcuts';
@@ -37,6 +39,9 @@ interface Props {
     autoRefreshEnabled: boolean;
     refreshSeconds: number;
     manualRefreshVersion: number;
+    exchange?: StockSymbol['exchange'];
+    history?: DailyPrice[];
+    requestHistory: () => void;
     symbol: string;
     name: string;
     rows: DailyPrice[];
@@ -53,11 +58,18 @@ interface Props {
 }
 
 const MARKET_COLORS = {KR: {rise: '#e64c52', fall: '#2878da'}, US: {rise: '#30ad69', fall: '#e64c52'}, JP: {rise: '#e64c52', fall: '#30ad69'}, TW: {rise: '#e64c52', fall: '#30ad69'}, HK: {rise: '#30ad69', fall: '#e64c52'}, CN: {rise: '#e64c52', fall: '#30ad69'}};
+const includeZero: AutoscaleInfoProvider = base => {
+    const info = base();
+    if (!info?.priceRange) return info;
+    const {minValue, maxValue} = info.priceRange;
+    return {...info, priceRange: {minValue: Math.min(0, minValue), maxValue: Math.max(0, maxValue)}};
+};
+
 const INDICATOR_STORAGE_KEY = 'vyact:stock-analysis:indicators';
 
 
 
-export default function StockPriceChart({symbol, name, rows, interval, onIntervalChange, loadOlder, market, colorMarket = market, label, directory, directoryMarket, comparisonTarget, bankCreditHistory, refreshSeconds, manualRefreshVersion, autoRefreshEnabled, captureChart}: Props) {
+export default function StockPriceChart({symbol, name, rows, exchange, history, requestHistory, interval, onIntervalChange, loadOlder, market, colorMarket = market, label, directory, directoryMarket, comparisonTarget, bankCreditHistory, refreshSeconds, manualRefreshVersion, autoRefreshEnabled, captureChart}: Props) {
     const {t, i18n} = useTranslation('main');
     const container = useRef<HTMLDivElement>(null);
     const drawings = useRef<ReturnType<typeof attachChartDrawings> | null>(null);
@@ -73,7 +85,7 @@ export default function StockPriceChart({symbol, name, rows, interval, onInterva
     const savedRange = useRef<{from: number; to: number} | null>(null);
     const savedRangeInterval = useRef<ChartInterval>('day');
     const crosshairPosition = useRef<{day: string; price: number} | null>(null);
-    const [indicators, setIndicators] = useState<Indicator[]>(() => {
+    const [selectedIndicators, setIndicators] = useState<Indicator[]>(() => {
         try {
             const saved: unknown = JSON.parse(localStorage.getItem(INDICATOR_STORAGE_KEY) ?? '[]');
             return Array.isArray(saved) ? INDICATORS.filter(value => saved.includes(value)) : [];
@@ -96,7 +108,10 @@ export default function StockPriceChart({symbol, name, rows, interval, onInterva
     const [memoDialog, setMemoDialog] = useState<{day: string; editing: boolean}>();
     const locale = i18n.resolvedLanguage;
     const {rise, fall} = MARKET_COLORS[colorMarket];
-    const bars = useMemo(() => aggregatePrices(rows, interval), [rows, interval]);
+    const benchmark = rsBenchmark(market, symbol, exchange ?? (market === 'KR' ? directory.find(item => item.symbol === symbol)?.exchange : undefined));
+    const indicators = useMemo(() => benchmark ? selectedIndicators : selectedIndicators.filter(kind => kind !== 'rs'), [benchmark, selectedIndicators]);
+    const bars = useRelativeStrength(symbol, indicators.includes('rs') ? benchmark?.symbol : undefined, rows, interval,
+        history, requestHistory, interval === 'day' ? indicatorSettings.rs.days : indicatorSettings.rs.weeks, manualRefreshVersion, autoRefreshEnabled);
     const averageLines = useMemo(() => maEnabled && !returnMode
         ? movingAverages.map(entry => ({...entry, points: movingAverage(bars, entry.period)})) : [],
     [bars, movingAverages, maEnabled, returnMode]);
@@ -227,6 +242,7 @@ export default function StockPriceChart({symbol, name, rows, interval, onInterva
                         color: definition.color, priceLineVisible: false, lastValueVisible: false,
                         title: '', visible: !overlay || !returnMode,
                         crosshairMarkerVisible: !overlay,
+                        ...(kind === 'rs' ? {autoscaleInfoProvider: includeZero} : {}),
                         priceFormat: {type: 'custom' as const, minMove: .01, formatter: (value: number) => new Intl.NumberFormat(locale, {notation: 'compact', maximumFractionDigits: 2}).format(value)},
                     };
                     const data = times.map((time, index) => definition.values[index] == null ? {time} : {
@@ -245,7 +261,7 @@ export default function StockPriceChart({symbol, name, rows, interval, onInterva
                         line.setData(data);
                         indicatorSeries.push(line);
                         const settings = indicatorSettings[kind];
-                        const levels = kind === 'rsi' || kind.includes('Stochastic') ? [settings.lower, settings.upper] : kind === 'adx' ? [settings.threshold] : [];
+                        const levels = kind === 'rsi' || kind.includes('Stochastic') ? [settings.lower, settings.upper] : kind === 'adx' ? [settings.threshold] : kind === 'rs' ? [0] : [];
                         if (!overlay) line.priceScale().applyOptions({scaleMargins: {top: .25, bottom: .1}});
                         if (definition === lines[0]) levels.forEach(price => line.createPriceLine({price, color: '#88888880', lineWidth: 1, lineStyle: 2, axisLabelVisible: false}));
                     }
@@ -462,7 +478,7 @@ export default function StockPriceChart({symbol, name, rows, interval, onInterva
             <CustomSelect showGroupLabels dropdownClassName="stock-indicator-dropdown" className="stock-indicator-select" value="" selectedValues={indicators}
                 placeholder={t('stockAnalysis.indicatorSelect', {count: indicators.length})}
                 ariaLabel={t('stockAnalysis.indicatorSelect', {count: indicators.length})}
-                options={[...OVERLAY_INDICATORS, ...INDICATORS.filter(value => !OVERLAY_INDICATORS.includes(value as OverlayIndicator))].map(value => ({value, label: t(`stockAnalysis.indicators.${value}`), group: t(OVERLAY_INDICATORS.includes(value as OverlayIndicator) ? 'stockAnalysis.overlayGroup' : 'stockAnalysis.panelGroup')}))}
+                options={[...OVERLAY_INDICATORS, ...INDICATORS.filter(value => (value !== 'rs' || benchmark) && !OVERLAY_INDICATORS.includes(value as OverlayIndicator))].map(value => ({value, label: t(`stockAnalysis.indicators.${value}`), group: t(OVERLAY_INDICATORS.includes(value as OverlayIndicator) ? 'stockAnalysis.overlayGroup' : 'stockAnalysis.panelGroup')}))}
                 footer={closeDropdown => <div className="stock-indicator-menu-actions">
                     <button type="button" className="modal-action-cancel" aria-label={t('stockAnalysis.indicatorClearAll')} disabled={!indicators.length} onClick={() => {
                         closeDropdown();
@@ -475,7 +491,7 @@ export default function StockPriceChart({symbol, name, rows, interval, onInterva
                 closeOnSelect={false} portal onChange={value => {
                     if (!INDICATORS.includes(value as Indicator)) return;
                     savedRange.current = chart.current?.timeScale().getVisibleLogicalRange() ?? null;
-                    const next = indicators.includes(value as Indicator) ? indicators.filter(item => item !== value) : [...indicators, value as Indicator];
+                    const next = selectedIndicators.includes(value as Indicator) ? selectedIndicators.filter(item => item !== value) : [...selectedIndicators, value as Indicator];
                     setIndicators(next);
                     try {localStorage.setItem(INDICATOR_STORAGE_KEY, JSON.stringify(next));} catch { /* Retain session selection. */ }
                 }}/>
@@ -528,7 +544,7 @@ export default function StockPriceChart({symbol, name, rows, interval, onInterva
                 setMemoDialog(undefined);
             }}
             onClose={() => setMemoDialog(undefined)} onEdit={() => setMemoDialog({...memoDialog, editing: true})}/>}
-        <IndicatorLegends chart={chartInstance} indicators={indicators} settings={indicatorSettings} bars={bars} hoveredDay={hoveredDay} hasActivity={hasActivity}/>
+        <IndicatorLegends interval={interval} benchmark={benchmark && t(`stockAnalysis.${benchmark.key}`)} chart={chartInstance} indicators={indicators} settings={indicatorSettings} bars={bars} hoveredDay={hoveredDay} hasActivity={hasActivity}/>
         {indicatorSettingsOpen && <IndicatorSettingsDialog settings={indicatorSettings} onClose={() => setIndicatorSettingsOpen(false)} onSave={settings => {
             savedRange.current = chart.current?.timeScale().getVisibleLogicalRange() ?? null;
             setIndicatorSettings(settings);

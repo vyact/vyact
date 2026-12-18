@@ -24,7 +24,7 @@ from services.stock_analysis.catalog import Market, get_symbols
 from services.stock_analysis.global_indicators import GLOBAL_INDICATOR_SYMBOLS, get_global_indicators
 from services.stock_analysis.market_indices import MARKET_INDEX_SYMBOLS, get_market_indices
 from services.stock_analysis.market_sessions import active_session, FUTURES_CALENDAR, MARKET_CASH_CALENDARS
-from services.stock_analysis.index_price_store import get_index_prices
+from services.stock_analysis.index_price_store import get_index_closes, get_index_prices, schedule_index_refresh
 from services.stock_analysis.regional_yahoo import korea_preferred_symbols
 from services.stock_analysis.chat_history import append_stock_conversation, list_stock_conversations, get_stock_conversation
 from services.stock_analysis.chat_preparation import prepare_stock_chat
@@ -165,7 +165,9 @@ async def bank_credit_history(response: Response):
 async def market_indices(response: Response, market: Market = "US"):
     response.headers["Cache-Control"] = "no-store"
     custom = await custom_data(market, 'marketIndices')
-    return custom if custom is not None else normalize_market_indices(await asyncio.to_thread(get_market_indices, market))
+    indices = custom if custom is not None else normalize_market_indices(await asyncio.to_thread(get_market_indices, market))
+    schedule_index_refresh(market, indices)
+    return indices
 
 
 @router.get("/sector-map/{market}")
@@ -272,6 +274,17 @@ async def chart_prices(symbol: Symbol, response: Response, interval: ChartInterv
         custom = await custom_data(market, 'prices', symbol=symbol, settings=settings)
     rows = custom if custom is not None else await _builtin_prices(symbol)
     return {'items': rows, 'paged': False, 'hasMore': False}
+
+
+@router.get("/index-closes/{symbol}")
+async def index_closes(symbol: Symbol, response: Response, start: date):
+    response.headers["Cache-Control"] = "no-store"
+    if not is_market_index(symbol):
+        raise HTTPException(400, "invalid_index")
+    try:
+        return await get_index_closes(symbol, start)
+    except Exception as exc:
+        raise HTTPException(502, "price_unavailable") from exc
 
 
 @router.get("/prices/{symbol}")

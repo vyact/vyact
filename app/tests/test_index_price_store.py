@@ -1,6 +1,6 @@
 import asyncio
 import unittest
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from unittest.mock import AsyncMock, Mock, patch
 
 from services.stock_analysis import index_price_store as store
@@ -111,3 +111,124 @@ class IndexStoreTests(unittest.IsolatedAsyncioTestCase):
         now = datetime(2026, 11, 7, 1, tzinfo=timezone.utc)
         self.assertTrue(store._needs_sync({'initialized': True, 'synced_at': '2026-11-06T06:29:00+00:00'}, now, '^KS11'))
         self.assertFalse(store._needs_sync({'initialized': True, 'synced_at': '2026-11-06T06:31:00+00:00'}, now, '^KS11'))
+
+
+class MarketIndexRefreshTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        store._sync_tasks.clear()
+        self.es = Mock()
+        self.es.bulk = AsyncMock(return_value={"errors": False})
+        self.es.index = AsyncMock()
+        self.es.indices.refresh = AsyncMock()
+        self.es.update = AsyncMock()
+
+    async def test_friday_intraday_is_corrected_after_long_weekend_and_paging(self):
+        days = ["2026-05-18", "2026-05-19", "2026-05-20", "2026-05-21", "2026-05-22"]
+        self.es.search = AsyncMock(return_value={"hits": {"hits": [
+            {"_source": {**bar(day), "close": 101}} for day in reversed(days)
+        ]}})
+        pages = [{"items": [bar("2026-05-26")], "hasMore": True},
+                 {"items": [{**bar(day), "tradingValue": 123} for day in days], "hasMore": True}]
+        state = {"initialized": True, "synced_at": "2026-05-22T04:00:00+00:00"}
+        with patch.object(store, "get_es", return_value=self.es), \
+             patch.object(store, "ensure_market_index_prices_index", new=AsyncMock()), \
+             patch.object(store, "_read_state", return_value=state), \
+             patch.object(store, "load_api_settings", new=AsyncMock()), \
+             patch.object(store, "custom_data", side_effect=pages) as api:
+            await store._refresh_market_index("^KS11", {"date": "2026-05-26", "price": 108})
+        self.assertEqual(api.call_args.kwargs["before"].isoformat(), "2026-05-26")
+        ops = self.es.bulk.call_args.kwargs["operations"]
+        self.assertEqual([row["day"] for row in ops[1::2]], days + ["2026-05-26"])
+        self.assertEqual(ops[-4]["index"]["_id"], "^KS11:2026-05-22")
+        self.assertEqual(ops[-3]["close"], 105)
+        self.assertNotIn("tradingValue", ops[-3])
+
+    async def test_prices_only_bootstrap_and_duplicate_refresh(self):
+        with patch.object(store, "load_api_settings", new=AsyncMock()), \
+             patch.object(store, "custom_data", side_effect=[None, [bar("2026-05-22")]]) as api:
+            await store._sync("^KQ11", self.es, [], {}, quote={})
+            self.assertEqual(api.call_args.args, ("KR", "prices"))
+            self.assertEqual(api.call_args.kwargs["symbol"], "KQ11")
+        with patch.object(store, "_refresh_market_index", new=AsyncMock()) as refresh:
+            store.schedule_index_refresh("KR", [])
+            store.schedule_index_refresh("KR", [])
+            await asyncio.gather(*store._sync_tasks.values())
+            self.assertEqual(refresh.await_count, 2)
+
+    def test_intraday_quote_cannot_replace_previous_close_or_final_bar(self):
+        now = datetime(2026, 5, 26, 15, 29, tzinfo=store.index_timezone("^KS11"))
+        quote = {"date": "2026-05-26", "price": 113}
+        self.assertEqual(store._intraday_update("^KS11", bar("2026-05-22"), quote, now), {})
+        self.assertEqual(store._intraday_update("^KS11", bar(quote["date"]), quote, now)["high"], 113)
+        close = now.replace(minute=30)
+        self.assertEqual(store._intraday_update("^KS11", bar(quote["date"]), quote, close), {})
+        state = {"initialized": True, "synced_at": now.replace(second=55).isoformat()}
+        self.assertTrue(store._needs_sync(state, close, "^KS11"))
+
+    async def test_year_away_pages_back_to_stored_trading_days(self):
+        first = date(2025, 12, 12)
+        dates = [first + timedelta(days=i) for i in range(372)]
+        history = [bar(day.isoformat()) for day in dates if day.weekday() < 5]
+
+        async def chart(*args, before, limit, **kwargs):
+            available = [row for row in history if not before or row["day"] < before.isoformat()]
+            size = min(limit, 100)
+            return {"items": available[-size:], "hasMore": len(available) > size}
+
+        with patch.object(store, "load_api_settings", new=AsyncMock()), \
+             patch.object(store, "custom_data", side_effect=chart) as api:
+            await store._sync("^KS11", self.es, history[:5], {"initialized": True}, quote={})
+        self.assertGreater(api.await_count, 2)
+        ops = self.es.bulk.call_args.kwargs["operations"]
+        self.assertEqual([row["day"] for row in ops[1::2]], [row["day"] for row in history])
+
+    async def test_all_markets_schedule_only_cash_indices(self):
+        with patch.object(store, "_refresh_market_index", new=AsyncMock()) as refresh:
+            for market, symbols in store.MARKET_INDEX_SYMBOLS.items():
+                cards = [{"symbol": store.public_symbol(symbol), "price": 105} for symbol in symbols]
+                if market in ("US", "JP"):
+                    cards[0] = {"symbol": "ES=F" if market == "US" else "NIY=F",
+                                "indexSymbol": cards[0]["symbol"], "price": 999}
+                store.schedule_index_refresh(market, cards)
+                await asyncio.gather(*store._sync_tasks.values())
+                for symbol, card in zip(symbols, cards):
+                    refresh.assert_any_await(symbol, {} if "indexSymbol" in card else card)
+        self.assertEqual(refresh.await_count, 10)
+
+    async def test_market_history_uses_correct_market_and_public_symbol(self):
+        for market, symbols in store.MARKET_INDEX_SYMBOLS.items():
+            for symbol in symbols:
+                with self.subTest(symbol=symbol), patch.object(store, "load_api_settings", new=AsyncMock()) as load, \
+                     patch.object(store, "custom_data", return_value={"items": [bar("2026-12-18")], "hasMore": False}) as api:
+                    await store._market_history(symbol, None)
+                    load.assert_awaited_once_with(market)
+                    self.assertEqual(api.call_args.args, (market, "chart"))
+                    self.assertEqual(api.call_args.kwargs["symbol"], store.public_symbol(symbol))
+
+    def test_exchange_close_and_early_close_trigger_final_sync(self):
+        for symbol, day, hour, minute in [
+            ("^GSPC", "2026-11-27", 13, 0), ("^N225", "2026-12-18", 15, 30),
+            ("^TWII", "2026-12-18", 13, 30), ("^HSI", "2026-12-18", 16, 0),
+            ("000001.SS", "2026-12-18", 15, 0),
+        ]:
+            with self.subTest(symbol=symbol):
+                close = datetime.fromisoformat(day).replace(hour=hour, minute=minute, tzinfo=store.index_timezone(symbol))
+                before = close - timedelta(seconds=5)
+                quote = {"date": day, "price": 112}
+                state = {"initialized": True, "synced_at": before.isoformat()}
+                self.assertTrue(store._intraday_update(symbol, bar(day), quote, before))
+                self.assertFalse(store._intraday_update(symbol, bar(day), quote, close))
+                self.assertTrue(store._needs_sync(state, close, symbol))
+
+    async def test_rs_reads_only_requested_closes_and_reuses_cached_bars_on_failure(self):
+        self.es.search = AsyncMock(return_value={"hits": {"hits": [{"_source": bar("2026-12-18")}]}})
+        with patch.object(store, "get_es", return_value=self.es), \
+             patch.object(store, "_refresh_market_index", side_effect=RuntimeError("offline")) as refresh:
+            rows = await store.get_index_closes("KS11", date(2026, 12, 17))
+        refresh.assert_awaited_once_with("^KS11", {})
+        self.assertEqual(rows, [{"day": "2026-12-18", "close": 105}])
+        query = self.es.search.call_args.kwargs
+        self.assertEqual(query["source_includes"], ["day", "close"])
+        self.assertIn({"range": {"day": {"gte": "2026-12-17"}}}, query["query"]["bool"]["filter"])
+        with self.assertRaises(ValueError):
+            await store.get_index_closes("AAPL", date.today())

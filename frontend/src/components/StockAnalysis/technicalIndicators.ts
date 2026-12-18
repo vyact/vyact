@@ -2,7 +2,7 @@ import {OVERLAY_INDICATORS, calculateOverlay, type OverlayIndicator} from './ove
 import {DEFAULT_INDICATOR_SETTINGS, type IndicatorSettings} from './indicatorSettings';
 import type {DailyPrice} from '../../services/stockAnalysis';
 
-export const INDICATORS = ['macd', 'rsi', 'adx', 'obv', 'fastStochastic', 'slowStochastic', ...OVERLAY_INDICATORS] as const;
+export const INDICATORS = ['macd', 'rs', 'rsi', 'adx', 'obv', 'fastStochastic', 'slowStochastic', ...OVERLAY_INDICATORS] as const;
 export type Indicator = typeof INDICATORS[number];
 type Value = number | null;
 export type IndicatorLine = {label: string; color: string; values: Value[]; histogram?: boolean};
@@ -30,7 +30,10 @@ function sma(values: Value[], period: number): Value[] {
 }
 const line = (label: string, values: Value[], color = COLORS.main): IndicatorLine => ({label, values, color});
 
-export function calculateIndicator(kind: Indicator, rows: DailyPrice[], settings: IndicatorSettings = DEFAULT_INDICATOR_SETTINGS): IndicatorLine[] {
+export type IndicatorBar = DailyPrice & {rs?: number | null; ratio?: number};
+
+export function calculateIndicator(kind: Indicator, rows: IndicatorBar[], settings: IndicatorSettings = DEFAULT_INDICATOR_SETTINGS): IndicatorLine[] {
+    if (kind === 'rs') return [line('RS', rows.map(row => row.rs ?? null))];
     const options = settings[kind];
     if (OVERLAY_INDICATORS.includes(kind as OverlayIndicator)) return calculateOverlay(kind as OverlayIndicator, rows, options);
     const period = options.period;

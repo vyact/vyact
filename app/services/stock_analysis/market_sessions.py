@@ -75,6 +75,13 @@ def _session_windows(calendar_name: str, local_day: str) -> tuple[tuple[float, f
     return tuple(windows)
 
 
+def market_close_on(calendar_name: str, local_day: str) -> float | None:
+    schedule = _daily_schedule(calendar_name, local_day)
+    if local_day not in schedule.index:
+        return None
+    return schedule.loc[local_day, "market_close"].timestamp()
+
+
 def active_session(calendar_name: str, now: float) -> tuple[float, float] | None:
     local_day = _local_day(calendar_name, now)
     return next(((start, end) for start, end in _session_windows(calendar_name, local_day)

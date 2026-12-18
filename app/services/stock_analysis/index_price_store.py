@@ -1,35 +1,43 @@
 import asyncio
 import logging
-from datetime import datetime, timedelta, timezone
-from zoneinfo import ZoneInfo
+from datetime import date, datetime, timedelta, timezone
 
 from elasticsearch import NotFoundError
 
 from services.db import MARKET_INDEX_PRICES_INDEX, ensure_market_index_prices_index, get_es
+from services.stock_analysis.api_settings import CHART_LIMIT, custom_data, load_api_settings
 from services.stock_analysis.market_indices import MARKET_INDEX_SYMBOLS, index_timezone
+from services.stock_analysis.market_sessions import MARKET_CASH_CALENDARS, active_session, market_close_on
 from services.stock_analysis.prices import fetch_prices
-from services.stock_analysis.symbols import is_market_index, yahoo_symbol
+from services.stock_analysis.symbols import is_market_index, public_symbol, symbol_market, yahoo_symbol
 
 PAGE_SIZE = 2000
 BULK_SIZE = 1000
 CORRECTION_TRADING_DAYS = 5
 SYNC_INTERVAL_SECONDS = 60
-NEW_YORK = ZoneInfo("America/New_York")
 logger = logging.getLogger(__name__)
 _sync_tasks: dict[str, asyncio.Task] = {}
 
 
-async def _read_rows(es, symbol: str) -> list[dict]:
+def _bar_query(symbol: str) -> dict:
+    return {"bool": {"filter": [{"term": {"symbol": symbol}}, {"term": {"kind": "bar"}}]}}
+
+
+async def _read_rows(es, symbol: str, *, closes_from: date | None = None) -> list[dict]:
+    query = _bar_query(symbol)
+    fields = ["day", "close"] if closes_from else ["day", "open", "high", "low", "close", "volume"]
+    if closes_from:
+        query["bool"]["filter"].append({"range": {"day": {"gte": closes_from.isoformat()}}})
     rows = []
     after = None
     while True:
         result = await es.search(
             index=MARKET_INDEX_PRICES_INDEX,
-            query={"bool": {"filter": [{"term": {"symbol": symbol}}, {"term": {"kind": "bar"}}]}},
+            query=query, source_includes=fields,
             sort=[{"day": "asc"}], size=PAGE_SIZE, search_after=after,
         )
         hits = result["hits"]["hits"]
-        rows.extend({key: hit["_source"][key] for key in ("day", "open", "high", "low", "close", "volume")} for hit in hits)
+        rows.extend({key: hit["_source"][key] for key in fields} for hit in hits)
         if len(hits) < PAGE_SIZE:
             return rows
         after = hits[-1]["sort"]
@@ -48,22 +56,116 @@ def _needs_sync(state: dict, now: datetime, symbol: str = "^GSPC") -> bool:
         return True
     synced = datetime.fromisoformat(state["synced_at"])
     local = now.astimezone(index_timezone(symbol))
-    if local.weekday() >= 5:
-        close_hour, close_minute = next((close for market, close in {"KR": (15, 30), "JP": (15, 30), "TW": (13, 30), "CN": (15, 0)}.items()
-                                       if symbol in MARKET_INDEX_SYMBOLS[market]), (16, 0))
-        friday_close = (local - timedelta(days=local.weekday() - 4)).replace(hour=close_hour, minute=close_minute, second=0, microsecond=0)
-        if synced >= friday_close:
-            return False
-    return (now - synced).total_seconds() >= SYNC_INTERVAL_SECONDS
+    weekend = local.weekday() >= 5
+    if not weekend and (now - synced).total_seconds() >= SYNC_INTERVAL_SECONDS:
+        return True
+    day = local.date() - timedelta(days=local.weekday() - 4) if weekend else local.date()
+    close = market_close_on(MARKET_CASH_CALENDARS[symbol_market(symbol)], day.isoformat())
+    if close is None:
+        return synced.astimezone(local.tzinfo).date() < day
+    return synced.timestamp() < close <= now.timestamp()
 
 
-async def _sync(symbol: str, es, rows: list[dict], state: dict) -> None:
+async def _market_history(symbol: str, start: str | None) -> list[dict]:
+    market = symbol_market(symbol)
+    settings = await load_api_settings(market)
+    pages = []
+    before = None
+    while True:
+        limit = CORRECTION_TRADING_DAYS + 1 if start and before is None else CHART_LIMIT
+        page = await custom_data(market, "chart", symbol=public_symbol(symbol), interval="1d",
+                                 before=before, limit=limit, settings=settings)
+        if page is None:
+            rows = await custom_data(market, "prices", symbol=public_symbol(symbol), settings=settings)
+            if rows is None:
+                return await asyncio.to_thread(fetch_prices, symbol, start=start)
+            pages.append(rows)
+            break
+        items = page["items"]
+        pages.append(items)
+        if not page["hasMore"] or (start and items[0]["day"] <= start):
+            break
+        before = date.fromisoformat(items[0]["day"])
+    # Custom responses may include investor data unsupported by the strict ES mapping.
+    return [{key: row.get(key) for key in ("day", "open", "high", "low", "close", "volume")}
+            for page_rows in reversed(pages) for row in page_rows if not start or row["day"] >= start]
+
+
+def _intraday_update(symbol: str, row: dict, quote: dict, local: datetime) -> dict:
+    price = quote.get("price")
+    if (quote.get("date") == row["day"] == local.date().isoformat()
+            and price and price > 0 and price != row["close"]
+            and active_session(MARKET_CASH_CALENDARS[symbol_market(symbol)], local.timestamp())):
+        return {"close": price, "high": max(price, row["high"]), "low": min(price, row["low"])}
+    return {}
+
+
+async def _refresh_market_index(symbol: str, quote: dict) -> None:
+    try:
+        es = get_es()
+        await ensure_market_index_prices_index(es)
+        state = await _read_state(es, symbol)
+        result = await es.search(
+            index=MARKET_INDEX_PRICES_INDEX,
+            query=_bar_query(symbol),
+            sort=[{"day": "desc"}], size=CORRECTION_TRADING_DAYS,
+        )
+        rows = [hit["_source"] for hit in reversed(result["hits"]["hits"])]
+        now = datetime.now(timezone.utc)
+        day = quote.get("date")
+        if not rows or _needs_sync(state, now, symbol) or (day and day > rows[-1]["day"]):
+            await _sync(symbol, es, rows, state, quote=quote)
+            return
+        # A quote is provisional. Never advance the daily history sync timestamp.
+        update = _intraday_update(symbol, rows[-1], quote, now.astimezone(index_timezone(symbol)))
+        if update:
+            await es.update(index=MARKET_INDEX_PRICES_INDEX, id=f"{symbol}:{day}", doc=update)
+    except Exception:
+        logger.exception("Market index refresh failed for %s", symbol)
+        raise
+
+
+def schedule_index_refresh(market: str, indices: list[dict]) -> None:
+    # Futures cards carry indexSymbol for navigation only. Never use their prices as cash closes.
+    quotes = {item["symbol"]: item for item in indices if not item.get("indexSymbol")}
+    for symbol in MARKET_INDEX_SYMBOLS[market]:
+        _schedule_refresh(symbol, quotes.get(public_symbol(symbol), {}))
+
+
+def _schedule_refresh(symbol: str, quote: dict) -> asyncio.Task:
+    task = _sync_tasks.get(symbol)
+    if task is None or task.done():
+        task = asyncio.create_task(_refresh_market_index(symbol, quote))
+        _sync_tasks[symbol] = task
+        task.add_done_callback(_consume_result)
+    return task
+
+
+async def get_index_closes(symbol: str, start: date) -> list[dict]:
+    if not is_market_index(symbol):
+        raise ValueError("Only market indices may use the history store")
+    symbol = yahoo_symbol(symbol)
+    try:
+        await asyncio.shield(_schedule_refresh(symbol, {}))
+    except Exception:
+        # Keep historical RS available when the provider is temporarily offline.
+        rows = await _read_rows(get_es(), symbol, closes_from=start)
+        if not rows:
+            raise
+        return rows
+    return await _read_rows(get_es(), symbol, closes_from=start)
+
+
+async def _sync(symbol: str, es, rows: list[dict], state: dict, *, quote: dict | None = None) -> None:
     try:
         # Retry the entire bootstrap after any partial/failed initial import.
         start = rows[-CORRECTION_TRADING_DAYS:][0]["day"] if rows and state.get("initialized") else None
-        fresh = await asyncio.to_thread(fetch_prices, symbol, start=start)
+        fresh = (await _market_history(symbol, start) if quote is not None else
+                 await asyncio.to_thread(fetch_prices, symbol, start=start))
         if not fresh:
             raise ValueError(f"No index history returned: {symbol}")
+        if quote:
+            fresh[-1].update(_intraday_update(symbol, fresh[-1], quote, datetime.now(index_timezone(symbol))))
         for offset in range(0, len(fresh), BULK_SIZE):
             operations = []
             for row in fresh[offset:offset + BULK_SIZE]:
