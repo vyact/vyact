@@ -1,4 +1,5 @@
 import {useEffect, useRef, useState} from 'react';
+import {useVirtualizer} from '@tanstack/react-virtual';
 import {useTranslation} from 'react-i18next';
 import {ChartNoAxesCombined, Settings} from 'lucide-react';
 import CustomSelect from '../CustomSelect/CustomSelect';
@@ -11,6 +12,8 @@ import {maBounds, MA_PERIODS, validMaRange, loadTrendFilters, saveTrendFilters, 
 import {formatHistoryQuantity} from './historyNumberFormat';
 import CopyIconButton from '../common/CopyIconButton/CopyIconButton';
 import StockLoadingIndicator from './StockLoadingIndicator';
+import StockExchangeBadge from './StockExchangeBadge';
+import StockWatchlistButton, {type WatchlistActions} from './StockWatchlistButton';
 import StockExternalLinks from './StockExternalLinks';
 import './InvestorTrends.css';
 
@@ -67,29 +70,42 @@ function TrendConnection({initial, onClose, onSaved}: {
     </ModalOverlay>;
 }
 
-function TrendTable({result, onOpen}: {result: TrendResult; onOpen: (stock: StockSymbol) => void}) {
+function TrendTable({result, onOpen, watchlist}: {watchlist: WatchlistActions; result: TrendResult; onOpen: (stock: StockSymbol) => void}) {
     const {t, i18n} = useTranslation('main');
     const locale = i18n.resolvedLanguage ?? i18n.language;
     const history = (key: string) => t(`stockAnalysis.history.${key}`);
     const amount = (value: number | null) => value === null ? history('unavailable')
         : formatHistoryQuantity(value, locale, key => history(`numberUnits.${key}`));
     const percent = new Intl.NumberFormat(locale, {style: 'percent', signDisplay: 'exceptZero', maximumFractionDigits: 2});
-    return <div className="stock-history-table-scroll">
-        <table className="stock-history-table">
+    const scrollRef = useRef<HTMLDivElement>(null);
+    const rows = useVirtualizer({
+        count: result.trendItems.length,
+        getScrollElement: () => scrollRef.current,
+        estimateSize: () => 70,
+        overscan: 5,
+    });
+    const visible = rows.getVirtualItems();
+    const top = visible[0]?.start ?? 0;
+    const bottom = rows.getTotalSize() - (visible[visible.length - 1]?.end ?? 0);
+    return <div className="stock-history-table-scroll" ref={scrollRef}>
+        <table className="stock-history-table" aria-rowcount={result.trendItems.length + 1}>
             <thead><tr>
                 <th>{t('stockAnalysis.symbols')}</th><th>{history('marketCap')}</th>
+                <th title={t('stockAnalysis.indicators.rs')}>{t('stockAnalysis.rsColumn', {period: t('stockAnalysis.rsDays', {value: 200})})}</th>
                 {TREND_INVESTORS.map(id => <th key={id} data-ranked={id.toUpperCase() === result.query.investor}>
                     {history(`groups.${id}`)}{id.toUpperCase() === result.query.investor && (result.query.order === 'DESC' ? ' ↓' : ' ↑')}
                 </th>)}
             </tr></thead>
-            <tbody>{result.trendItems.map((item, index) => {
+            <tbody>
+            {top > 0 && <tr aria-hidden="true" style={{height: top}}/>}
+            {visible.map(({index}) => {
+                const item = result.trendItems[index];
                 const korean = locale.startsWith('ko');
                 const name = korean ? item.name : item.nameEn || item.name;
                 const sector = korean ? item.sectorName || item.sectorNameEn : item.sectorNameEn || item.sectorName;
-                const open = () => onOpen({symbol: item.stocksNo, name});
-                const exchange = item.type === 'KOSPI' ? t('stockAnalysis.indexKospi')
-                    : item.type === 'KOSDAQ' ? t('stockAnalysis.indexKosdaq') : item.type;
-                return <tr key={item.stocksNo} onClick={event => {
+                const exchange = item.type === 'KOSPI' || item.type === 'KOSDAQ' ? item.type : undefined;
+                const open = () => onOpen({symbol: item.stocksNo, name, exchange});
+                return <tr key={item.stocksNo} data-index={index} aria-rowindex={index + 2} ref={rows.measureElement} onClick={event => {
                     if (!(event.target instanceof Element && event.target.closest('a'))) open();
                 }}>
                     <th scope="row">
@@ -100,7 +116,7 @@ function TrendTable({result, onOpen}: {result: TrendResult; onOpen: (stock: Stoc
                                 <StockExternalLinks market="KR" symbol={item.stocksNo}/>
                             </div>
                             <div className="trend-code">
-                                <span className="stock-symbol-exchange" data-exchange={item.type.toLowerCase()}>{exchange}</span>
+                                {exchange ? <StockExchangeBadge exchange={exchange}/> : item.type}
                                 {sector && <span className="trend-sector">{sector}</span>}
                                 <CopyIconButton text={item.stocksNo} className="trend-copy-code" inlineLabels={{
                                     copy: t('stockAnalysis.trends.copyCode', {code: item.stocksNo}),
@@ -108,10 +124,13 @@ function TrendTable({result, onOpen}: {result: TrendResult; onOpen: (stock: Stoc
                                     failed: t('stockAnalysis.trends.copyFailed'),
                                 }}/>
                             </div>
+                            <StockWatchlistButton watchlist={watchlist} market="KR" symbol={item.stocksNo} name={name}/>
                         </div>
                     </th>
                     <td>{amount(item.marketCap)}<small>{item.lastCp.toLocaleString(locale)} {item.beforeCp > 0 &&
                         <span data-direction={direction(item.lastCp - item.beforeCp)}>{percent.format(item.lastCp / item.beforeCp - 1)}</span>}</small></td>
+                    <td>{item.rs200 == null ? history('unavailable') :
+                        <strong data-direction={direction(item.rs200)}>{percent.format(item.rs200 / 100)}</strong>}</td>
                     {TREND_INVESTORS.map(id => {
                         const value = item[`${id}InvWon`];
                         return <td key={id}>
@@ -123,12 +142,15 @@ function TrendTable({result, onOpen}: {result: TrendResult; onOpen: (stock: Stoc
                         </td>;
                     })}
                 </tr>;
-            })}</tbody>
+            })}
+            {bottom > 0 && <tr aria-hidden="true" style={{height: bottom}}/>}
+            </tbody>
         </table>
     </div>;
 }
 
-export default function InvestorTrends({onOpen, result, onResult}: {
+export default function InvestorTrends({onOpen, result, onResult, watchlist}: {
+    watchlist: WatchlistActions;
     onOpen: (stock: StockSymbol) => void; result: TrendResult | null; onResult: (result: TrendResult | null) => void;
 }) {
     const {t, i18n} = useTranslation('main');
@@ -224,6 +246,11 @@ export default function InvestorTrends({onOpen, result, onResult}: {
             <div className="trend-controls">
                 <span>{tr('improved')}<ToggleSwitch label={tr('improved')} checked={filters.onlyImproved}
                     onChange={onlyImproved => setFilters({...filters, onlyImproved})}/></span>
+                {result && !pending && !error && <div className="trend-date-range">
+                    <time dateTime={result.startDate}>{dateFormat.format(new Date(result.startDate))}</time>
+                    {' ~ '}
+                    <time dateTime={result.endDate}>{dateFormat.format(new Date(result.endDate))}</time>
+                </div>}
                 <button type="button" className="modal-action-submit" disabled={searchDisabled} onClick={refresh}>{tr('search')}</button>
             </div>
         </div>}
@@ -232,12 +259,7 @@ export default function InvestorTrends({onOpen, result, onResult}: {
         </div> : !settings?.confirmed ? <div className="stock-history-empty">
             <button className="modal-action-cancel" onClick={() => setEditing(true)}>{tr('settings')}</button>
         </div> : result && <>
-            <div className="trend-date-range">
-                <time dateTime={result.startDate}>{dateFormat.format(new Date(result.startDate))}</time>
-                {' ~ '}
-                <time dateTime={result.endDate}>{dateFormat.format(new Date(result.endDate))}</time>
-            </div>
-            {result.trendItems.length ? <TrendTable result={result} onOpen={onOpen}/> : <p>{t('stockAnalysis.radarNoResults')}</p>}
+            {result.trendItems.length ? <TrendTable watchlist={watchlist} result={result} onOpen={onOpen}/> : <p>{t('stockAnalysis.radarNoResults')}</p>}
         </>}
     </section>;
 }

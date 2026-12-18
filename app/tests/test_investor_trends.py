@@ -75,7 +75,7 @@ async def test_authenticated_query_and_response_fields(monkeypatch, credentials,
             "startDate": "2026-12-01", "endDate": "2026-12-03", "trendItems": [{
                 "stocksNo": "000001", "name": "Example", "type": "KOSPI", "marketCap": 123,
                 "sectorName": "전기제품", "sectorNameEn": "Electrical Products",
-                "beforeCp": 10, "lastCp": 11, "itcInvWon": 120, "itcBuyCnt": 2, "penInvWon": -900, "penSellCnt": 3,
+                "beforeCp": 10, "lastCp": 11, "rs200": -6.97, "itcInvWon": 120, "itcBuyCnt": 2, "penInvWon": -900, "penSellCnt": 3,
                 "forInvWon": 500, "indInvWon": None, "insInvWon": 400, "extra": "ignored",
             }]}})
 
@@ -84,6 +84,7 @@ async def test_authenticated_query_and_response_fields(monkeypatch, credentials,
     result = await trends.search(query)
     assert result.trendItems[0].sectorName == "전기제품"
     assert result.trendItems[0].sectorNameEn == "Electrical Products"
+    assert result.trendItems[0].rs200 == -6.97
     assert result.trendItems[0].itcInvWon == 120
     assert result.trendItems[0].itcBuyCnt == 2
     assert result.trendItems[0].penSellCnt == 3

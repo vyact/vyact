@@ -58,6 +58,7 @@ class TrendRow(BaseModel):
     sectorName: str | None = None
     sectorNameEn: str | None = None
     type: str
+    rs200: float | None = None
     lastCp: float
     beforeCp: float
     marketCap: int

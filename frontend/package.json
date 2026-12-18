@@ -20,6 +20,7 @@
     "@huggingface/gguf": "^0.4.6",
     "@jsquash/oxipng": "^2.3.0",
     "@lezer/highlight": "^1.2.5",
+    "@tanstack/react-virtual": "^3.15.3",
     "@tiptap/extension-code-block-lowlight": "^3.35.2",
     "@tiptap/extension-details": "^3.35.2",
     "@tiptap/extension-link": "^3.35.2",

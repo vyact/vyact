@@ -15,6 +15,7 @@ import GlobalMarketIndicators from './GlobalMarketIndicators';
 import GlobalMarketRiskBadge from './GlobalMarketRiskBadge';
 import useGlobalMarketIndicators from './useGlobalMarketIndicators';
 import PinnedIndexBar from './PinnedIndexBar';
+import StockExchangeBadge from './StockExchangeBadge';
 import StockExternalLinks from './StockExternalLinks';
 import {withMarketIndices} from './stockDirectory';
 import useStockAnalysisShortcut from './useStockAnalysisShortcut';
@@ -63,7 +64,7 @@ import useStockWatchlist from './useStockWatchlist';
 import '../common/SettingsIconButton/SettingsIconButton.css';
 import './StockMarketColors.css';
 import './StockAnalysis.css';
-import './StockWatchlist.css';
+import StockWatchlistButton from './StockWatchlistButton';
 
 const VISIBLE_SYMBOLS = 100;
 const SIDEBAR_WIDTH_KEY = 'vyact:stock-analysis:sidebar-width';
@@ -395,9 +396,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                                 </button>
                                 <button type="button" className="stock-group-member-remove" aria-label={tr('groups.removeStock', {name: stock.name})}
                                     onClick={() => stockGroups.removeStock(group.id, symbol)}><Trash2 size={13} aria-hidden="true"/></button>
-                                <button type="button" className="stock-watchlist-star" aria-pressed={watchlist.contains(market, symbol)}
-                                    aria-label={tr(watchlist.contains(market, symbol) ? 'removeFromRadar' : 'addToRadar', {name: stock.name})}
-                                    onClick={() => watchlist.toggle(market, symbol)}><Star size={15} strokeWidth={1.5} aria-hidden="true"/></button>
+                                <StockWatchlistButton watchlist={watchlist} market={market} symbol={symbol} name={stock.name}/>
                             </li>;
                         })}
                         {!group.symbols.length && <li className="stock-group-members-empty">{tr('groups.stocks', {count: 0})}</li>}
@@ -444,15 +443,10 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                             openSymbol(item);
                         }}>
                         <strong className="stock-symbol-code">{item.symbol}
-                            {market === 'KR' && item.exchange && <small className="stock-symbol-exchange" data-exchange={item.exchange === 'KOSPI' ? 'kospi' : 'kosdaq'}
-                                    aria-label={tr(item.exchange === 'KOSPI' ? 'indexKospi' : 'indexKosdaq')}>
-                                    {tr(item.exchange === 'KOSPI' ? 'exchangeBadgeKospi' : 'exchangeBadgeKosdaq')}
-                                </small>}
+                            {market === 'KR' && item.exchange && <StockExchangeBadge exchange={item.exchange}/>}
                         </strong><span>{item.name}{item.preferred && <small className="stock-symbol-preferred">{tr('preferredShare')}</small>}</span>
                     </button>
-                    <button type="button" className="stock-watchlist-star" aria-pressed={watchlist.contains(market, item.symbol)}
-                        aria-label={tr(watchlist.contains(market, item.symbol) ? 'removeFromRadar' : 'addToRadar', {name: item.name})}
-                        onClick={() => watchlist.toggle(market, item.symbol)}><Star size={15} strokeWidth={1.5} aria-hidden="true"/></button>
+                    <StockWatchlistButton watchlist={watchlist} market={market} symbol={item.symbol} name={item.name}/>
                 </li>)}
             </ul>
             {watchlistOnly && !filtered.length && <div className="stock-watchlist-empty">
@@ -482,7 +476,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
         <div className="stock-analysis-inner has-discussion"><main ref={marketContent} tabIndex={-1} className={`stock-analysis-content${active && detailTab === 'news' ? ' stock-analysis-content-news' : ''}`}>
             <GlobalMarketIndicators market={market} hidden={!overview} onOpen={openSymbol} onOpenBankCredit={setBankCredit} quotes={globalQuotes} failed={globalQuotesFailed}/>
             {trendsOpen && <div hidden={!!active || !!bankCredit} className="trend-workspace">
-                <InvestorTrends result={trendResult} onResult={setTrendResult}
+                <InvestorTrends watchlist={watchlist} result={trendResult} onResult={setTrendResult}
                     onOpen={item => openSymbol(symbols.find(stock => stock.symbol === item.symbol) ?? item)}/>
             </div>}
             {overview && (showEmptyGroups
@@ -493,6 +487,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
             {active && <div className="stock-analysis-heading">
                 <div className="stock-analysis-chart-title"><button type="button" className="stock-analysis-back" aria-label={tr(trendsOpen ? 'trends.title' : 'sectorMap')} aria-keyshortcuts="Meta+ArrowLeft Control+ArrowLeft" onClick={returnToOverview}><ArrowLeft size={16} aria-hidden="true"/></button>
                     <p className="stock-symbol-label">{active.symbol}</p><h1>{active.name}</h1>
+                    {!globalIndicator && <StockWatchlistButton watchlist={watchlist} market={market} symbol={active.symbol} name={active.name}/>}
                     <GlobalMarketRiskBadge quote={globalQuotes.find(quote => quote.symbol === active.symbol)}/>
                     <StockExternalLinks market={market} symbol={active.symbol}/></div>
                 <div className="stock-analysis-header-actions">

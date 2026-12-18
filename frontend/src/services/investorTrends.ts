@@ -48,7 +48,7 @@ type Investor = typeof TREND_INVESTORS[number];
 export type TrendRow = {
     stocksNo: string; name: string; nameEn?: string | null; type: string;
     sectorName?: string | null; sectorNameEn?: string | null;
-    lastCp: number; beforeCp: number; marketCap: number;
+    lastCp: number; beforeCp: number; marketCap: number; rs200?: number | null;
 } & Record<`${Investor}InvWon`, number | null> & Record<`${Investor}${'Buy' | 'Sell'}Cnt`, number>;
 export type TrendResult = {startDate: string; endDate: string; trendItems: TrendRow[]; query: TrendQuery};
 export type TrendSettings = {origin: string; confirmed: boolean};

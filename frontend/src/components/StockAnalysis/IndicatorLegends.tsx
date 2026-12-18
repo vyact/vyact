@@ -29,7 +29,9 @@ export default function IndicatorLegends({interval, benchmark, chart, indicators
         const target = pane?.children[1]?.firstElementChild;
         if (!target) return null;
         const lines = calculateIndicator(kind, bars, settings);
-        const reading = t(`stockAnalysis.indicatorHelp.${kind}.reading`);
+        const reading = t(`stockAnalysis.indicatorHelp.${kind}.reading`, {
+            period: kind === 'rs' && interval === 'day' ? t('stockAnalysis.rsTradingDays', {value: settings.rs.days}) : period,
+        });
         return createPortal(<div className="stock-indicator-legend" style={overlayIndex >= 0 ? {top: 6 + overlayIndex * 24} : undefined}>
             <Tooltip multiline size="medium" placement="below" align="start" content={<div className="rich-tooltip-content stock-indicator-help">
                 <strong className="rich-tooltip-title">{t(`stockAnalysis.indicators.${kind}`)}</strong>
