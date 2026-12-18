@@ -21,13 +21,33 @@ export interface ChartSnapshot {canvas: HTMLCanvasElement; context: ChartSnapsho
 export function addChartSnapshotHeading(source: HTMLCanvasElement, chartElement: HTMLElement, symbol: string, name: string) {
     const canvas = document.createElement('canvas');
     const scale = source.width / (chartElement.clientWidth || source.width || 1);
-    const headerHeight = Math.round(48 * scale);
-    canvas.width = source.width;
-    canvas.height = source.height + headerHeight;
+    const inset = 16;
+    const width = source.width / scale;
+    const swatches = chartElement.closest('.stock-price-chart')?.querySelectorAll<HTMLElement>('.stock-chart-ma-legend i');
     const context = canvas.getContext('2d');
     if (!context) throw new Error('canvas_unavailable');
-
     const style = getComputedStyle(chartElement);
+    const fontFamily = style.fontFamily || 'sans-serif';
+    const legendFont = `600 13px ${fontFamily}`;
+    const labelOffset = 26;
+    const legendGap = 12;
+    context.font = legendFont;
+    let nextX = inset;
+    let row = 0;
+    const legend = Array.from(swatches ?? [], swatch => {
+        const label = swatch.parentElement?.textContent ?? '';
+        const itemWidth = labelOffset + context.measureText(label).width;
+        if (nextX > inset && nextX + itemWidth > width - inset) {
+            nextX = inset;
+            row++;
+        }
+        const x = nextX;
+        nextX += itemWidth + legendGap;
+        return {swatch, label, x, y: 52 + row * 24};
+    });
+    const headerHeight = Math.round((48 + (legend.length ? row + 1 : 0) * 24) * scale);
+    canvas.width = source.width;
+    canvas.height = source.height + headerHeight;
     const background = style.getPropertyValue('--bg').trim() || '#171717';
     const foreground = style.getPropertyValue('--text').trim() || '#ffffff';
     const accent = style.getPropertyValue('--accent').trim() || foreground;
@@ -36,9 +56,7 @@ export function addChartSnapshotHeading(source: HTMLCanvasElement, chartElement:
     context.fillStyle = background;
     context.fillRect(0, 0, source.width / scale, headerHeight / scale);
     context.textBaseline = 'middle';
-    const inset = 16;
     const center = 24;
-    const fontFamily = style.fontFamily || 'sans-serif';
     context.font = `600 12px ${fontFamily}`;
     const badgeWidth = context.measureText(symbol).width + 20;
     context.beginPath();
@@ -56,6 +74,13 @@ export function addChartSnapshotHeading(source: HTMLCanvasElement, chartElement:
         context.font = `700 16px ${fontFamily}`;
         context.fillText(name, nameLeft, center, nameWidth);
     }
+    context.font = legendFont;
+    legend.forEach(({swatch, label, x, y}) => {
+        context.fillStyle = getComputedStyle(swatch).backgroundColor;
+        context.fillRect(x, y - 2, 20, 4);
+        context.fillStyle = foreground;
+        context.fillText(label, x + labelOffset, y);
+    });
     return canvas;
 }
 

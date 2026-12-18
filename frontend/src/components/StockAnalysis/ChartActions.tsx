@@ -1,31 +1,14 @@
-import {useEffect, useRef, useState} from 'react';
+import {type RefObject, useEffect, useRef, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {Check, Copy, Download, RotateCcw, StepForward} from 'lucide-react';
 import type {IChartApi} from 'lightweight-charts';
+import {chartSnapshotPng, type ChartSnapshot} from './chartSnapshot';
 import {Tooltip} from '../common/Tooltip/Tooltip';
 
 const LATEST_SCROLL_DURATION_MS = 180;
 const SUCCESS_FEEDBACK_MS = 1500;
 
-async function chartImage(chart: IChartApi, title: string): Promise<Blob> {
-    const source = chart.takeScreenshot(true, false);
-    const canvas = document.createElement('canvas');
-    const headerHeight = 48;
-    canvas.width = source.width;
-    canvas.height = source.height + headerHeight;
-    const context = canvas.getContext('2d');
-    if (!context) throw new Error('canvas_unavailable');
-    const style = getComputedStyle(chart.chartElement());
-    context.fillStyle = style.getPropertyValue('--surface').trim() || '#171717';
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.fillStyle = style.getPropertyValue('--text').trim() || '#ffffff';
-    context.font = '600 16px sans-serif';
-    context.fillText(title, 16, 30, Math.max(0, canvas.width - 32));
-    context.drawImage(source, 0, headerHeight);
-    return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('capture_failed')), 'image/png'));
-}
-
-export default function ChartActions({chart, symbol, name, onReset, latestOffset}: {chart: IChartApi | null; symbol: string; name: string; onReset: () => void; latestOffset?: (scale: ReturnType<IChartApi['timeScale']>) => number}) {
+export default function ChartActions({chart, symbol, captureChart, onReset, latestOffset}: {chart: IChartApi | null; symbol: string; captureChart: RefObject<(() => ChartSnapshot) | null>; onReset: () => void; latestOffset?: (scale: ReturnType<IChartApi['timeScale']>) => number}) {
     const {t} = useTranslation('main');
     const tr = (key: string) => t(`stockAnalysis.chartActions.${key}`);
     const scrollFrame = useRef<number | null>(null);
@@ -70,7 +53,8 @@ export default function ChartActions({chart, symbol, name, onReset, latestOffset
         try {
             // Begin clipboard.write in the click event to preserve browser user activation.
             if (copy && !window.ragAPI?.copyChartImage && (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined')) throw new Error('clipboard_unavailable');
-            const blob = chartImage(chart, `${name} · ${symbol}`);
+            if (!captureChart.current) throw new Error('capture_failed');
+            const blob = chartSnapshotPng(captureChart.current().canvas);
             if (copy && window.ragAPI?.copyChartImage) {
                 const image = await blob;
                 await window.ragAPI.copyChartImage(new Uint8Array(await image.arrayBuffer()));

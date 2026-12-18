@@ -7,6 +7,7 @@ import './ChartTools.css';
 import {movingAverage} from './chartData';
 import {addChartSnapshotHeading, drawChartIndicatorLegends, type ChartSnapshot, type ChartSnapshotContext} from './chartSnapshot';
 import useChartPreferences from './useChartPreferences';
+import MovingAverageLegend from './MovingAverageLegend';
 import ChartActions from './ChartActions';
 import ChartDrawingTools from './ChartDrawingTools';
 import ChartQuoteTooltip, {type ChartHoverPoint} from './ChartQuoteTooltip';
@@ -197,8 +198,7 @@ export default function BankCreditChart({label, market, symbol, name, captureCha
             onLayoutChange={() => setHover(undefined)}>
             <button type="button" className="modal-action-cancel" aria-pressed={averagesEnabled}
                 onClick={preferences.toggle}>{t('stockAnalysis.movingAverage')}</button>
-            {averagesEnabled && <span className="stock-chart-ma-legend">{averages.filter(({period}) => period <= rows.length)
-                .map(({period, color}, index) => <span key={index} style={{color}}>{period}</span>)}</span>}
+            <MovingAverageLegend averages={averageLines.filter(line => line.points.length)}/>
             <button type="button" className="modal-action-cancel" aria-pressed="true" aria-disabled="true">
                 {t(survey ? 'stockAnalysis.globalIndicators.bankCredit.quarterly' : 'stockAnalysis.interval.week')}
             </button>
@@ -219,7 +219,7 @@ export default function BankCreditChart({label, market, symbol, name, captureCha
                         setResetVersion(value => value + 1);
                     }}>{t(option === 0 ? 'stockAnalysis.chartTools.all' : 'stockAnalysis.globalIndicators.bankCredit.rangeYears', {years: option})}</button>)}
             </div>
-            <ChartActions chart={chart} symbol={symbol} name={label} latestOffset={scale => {
+            <ChartActions chart={chart} symbol={symbol} captureChart={captureChart} latestOffset={scale => {
                 const last = observations.length - 1;
                 if (last < 1) return 0;
                 const right = scale.timeToCoordinate(observations[last].date);

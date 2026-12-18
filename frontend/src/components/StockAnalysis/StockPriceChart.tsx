@@ -32,6 +32,7 @@ import {attachChartRuler, chartDay} from './chartRuler';
 import {attachChartDrawings, type DrawingMode} from './chartDrawings';
 import ChartPeriodShortcuts from './ChartPeriodShortcuts';
 import {readChartPeriod} from './chartPeriodPreference';
+import MovingAverageLegend from './MovingAverageLegend';
 import ChartActions from './ChartActions';
 
 interface Props {
@@ -119,8 +120,8 @@ export default function StockPriceChart({symbol, name, rows, exchange, history, 
     const hasActivity = rows.some(row => (row[activityField] ?? 0) > 0);
     const chartRevision = useMemo(() => ({locale, market, t, indicators, indicatorSettings, returnMode}), [locale, market, t, indicators, indicatorSettings, returnMode]);
     const comparisonSnapshot = useRef<ChartSnapshotContext['comparisons']>([]);
-    const snapshotSettings = useRef({symbol, name, interval, maEnabled, movingAverages, indicators, indicatorSettings, returnMode});
-    snapshotSettings.current = {symbol, name, interval, maEnabled, movingAverages, indicators, indicatorSettings, returnMode};
+    const snapshotSettings = useRef({symbol, name, interval, averageLines, indicators, indicatorSettings, returnMode});
+    snapshotSettings.current = {symbol, name, interval, averageLines, indicators, indicatorSettings, returnMode};
     const latestBars = useRef(bars);
     latestBars.current = bars;
     const updateChartData = useRef<((rows: DailyPrice[]) => void) | null>(null);
@@ -157,7 +158,7 @@ export default function StockPriceChart({symbol, name, rows, exchange, history, 
                 captured_at: new Date().toISOString(),
                 visible_from: visible ? chartDay(visible.from) ?? null : null,
                 visible_to: visible ? chartDay(visible.to) ?? null : null,
-                moving_averages: settings.maEnabled ? settings.movingAverages.map(value => ({...value})) : [],
+                moving_averages: settings.averageLines.filter(line => line.points.length).map(({period, color}) => ({period, color})),
                 indicators: settings.indicators.map(value => ({name: value, settings: {...settings.indicatorSettings[value]}})),
                 comparisons: comparisonSnapshot.current.map(value => ({...value})),
             }};
@@ -465,7 +466,7 @@ export default function StockPriceChart({symbol, name, rows, exchange, history, 
             onLayoutChange={() => {setHoveredDay(undefined); setHoverPoint(undefined);}}>
             <button type="button" className="modal-action-cancel" aria-pressed={maEnabled}
                     onClick={preferences.toggle}>{t('stockAnalysis.movingAverage')}</button>
-            {maEnabled && <span className="stock-chart-ma-legend">{movingAverages.map(({period, color}, index) => <span key={index} style={{color}}>{period}</span>)}</span>}
+            <MovingAverageLegend averages={averageLines.filter(line => line.points.length)}/>
             {INTERVALS.map(value => <button key={value} type="button" className="modal-action-cancel"
                 aria-pressed={interval === value} onClick={() => {setHoveredDay(undefined); onIntervalChange(value);}}>
                 {t(`stockAnalysis.interval.${value}`)}
@@ -500,7 +501,7 @@ export default function StockPriceChart({symbol, name, rows, exchange, history, 
         </StockComparison>
         <div className="stock-chart-navigation">
             <ChartPeriodShortcuts loadOlder={loadOlder} chart={chartInstance} bars={bars} resetVersion={resetVersion}/>
-            <ChartActions chart={chartInstance} symbol={symbol} name={name} onReset={() => {
+            <ChartActions chart={chartInstance} symbol={symbol} captureChart={captureChart} onReset={() => {
                 chart.current?.priceScale('right').applyOptions({autoScale: true});
                 chart.current?.priceScale('left').applyOptions({autoScale: true});
                 chart.current?.panes().forEach((pane, index) => pane.setStretchFactor(index === 0 ? 4 : 1));
