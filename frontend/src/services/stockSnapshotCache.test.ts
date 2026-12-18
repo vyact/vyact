@@ -30,6 +30,15 @@ describe('stock snapshot cache', () => {
         expect(stock?.symbol).toBe('0001A0');
         expect(stock?.exchange).toBe('KOSDAQ');
     });
+    it('restores Korean summary with the index and drops it when the next response omits it', async () => {
+        const {stockSnapshotCache: cache} = await import('./stockSnapshotCache');
+        const index = {symbol: 'KS11', price: 100, change: 1, changePercent: 1, date: '2026-12-18', closes: [100]};
+        const koreaSummary = {k200: null, k200Future: null, flows: null, reports: [{year: 2026, quarter: 3, count: 2492}]};
+        cache.writeIndices([{...index, koreaSummary}]);
+        expect(cache.readIndices()?.[0].koreaSummary).toEqual(koreaSummary);
+        cache.writeIndices([index]);
+        expect(cache.readIndices()?.[0].koreaSummary).toBeUndefined();
+    });
     it('retains valid indices after a partial or failed response', async () => {
         const {stockSnapshotCache: cache} = await import('./stockSnapshotCache');
         const index = {symbol: '^GSPC', price: 100, change: 1, changePercent: 1, date: '2026-11-06', closes: [99, 100]};

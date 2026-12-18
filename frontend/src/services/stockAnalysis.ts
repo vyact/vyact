@@ -14,7 +14,14 @@ export interface StockSymbol {symbol: string; name: string; preferred?: boolean;
 export interface SectorStock extends StockSymbol {industry?: string | null; weight: number; change: number | null; price: number | null; regularPrice?: number | null; regularChange?: number | null; quoteTime?: string | null}
 export interface MarketSector {stockCount?: number | null; name: string; weight: number; change: number | null; stocks: SectorStock[]}
 export interface StockQuote {symbol: string; date: string; price: number | null; change: number | null; marketCap: number; session?: 'regular' | 'premarket'; regularPrice?: number | null; regularChange?: number | null; quoteTime?: string | null}
-export interface MarketIndex {nextRefreshAt?: number; stale?: boolean;symbol: string; indexSymbol?: string; quoteTime?: number; nextRegularOpen?: number; price: number | null; change: number | null; changePercent: number | null; date: string | null; closes: number[]}
+type IndexQuote = {price: number; changePercent: number};
+export interface KoreaSummary {
+    k200: IndexQuote | null;
+    k200Future: IndexQuote | null;
+    flows: Record<'foreign' | 'individual' | 'institution', number> | null;
+    reports: {year: number; quarter: number; count: number}[];
+}
+export interface MarketIndex {koreaSummary?: KoreaSummary; nextRefreshAt?: number; stale?: boolean;symbol: string; indexSymbol?: string; quoteTime?: number; nextRegularOpen?: number; price: number | null; change: number | null; changePercent: number | null; date: string | null; closes: number[]}
 export interface BankCreditObservation {date: string; value: number}
 export type BankCreditSeries = 'balance' | 'standards' | 'demand';
 export interface BankCreditHistory {

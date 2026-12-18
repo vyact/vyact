@@ -10,6 +10,21 @@ from services.stock_analysis import api_settings as api
 
 
 class MarketApiSettingsTests(unittest.IsolatedAsyncioTestCase):
+    async def test_korean_summary_follows_index_response_without_api_key(self):
+        endpoint = api.ApiEndpoint(url='https://example.org/indices')
+        settings = api.MarketApiSettings(endpoints={'marketIndices': endpoint})
+        row = dict(symbol='KS11', price=100, change=1, changePercent=1, date='2026-12-18', closes=[100])
+        summary = dict(reports=[dict(year=2026, quarter=3, count=2492)])
+        with patch.object(api.httpx, 'AsyncClient') as client:
+            request = client.return_value.__aenter__.return_value.request = AsyncMock()
+            request.side_effect = [
+                httpx.Response(200, json=[item], request=httpx.Request('GET', endpoint.url))
+                for item in [{**row, 'koreaSummary': summary}, row]
+            ]
+            result = await api.custom_data('KR', 'marketIndices', settings=settings)
+            self.assertEqual(result[0]['koreaSummary']['reports'], summary['reports'])
+            self.assertEqual(await api.custom_data('KR', 'marketIndices', settings=settings), [row])
+
     def test_templates_encode_url_values_and_preserve_json_types(self):
         tokens = {'symbol': '^GSPC', 'market': 'US', 'language': 'en', 'period': 'max', 'interval': '1d'}
         self.assertEqual(api.render_template('http://localhost/prices/{symbol}?period={period}', tokens, url=True),

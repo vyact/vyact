@@ -121,7 +121,34 @@ class StockQuoteResponse(BaseModel):
     marketCap: float = Field(gt=0)
 
 
+class IndexQuote(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
+    price: float
+    changePercent: float
+
+
+class InvestorFlows(BaseModel):
+    model_config = ConfigDict(allow_inf_nan=False)
+    foreign: float
+    individual: float
+    institution: float
+
+
+class ReportCount(BaseModel):
+    year: int
+    quarter: int = Field(ge=1, le=4)
+    count: int = Field(ge=0)
+
+
+class KoreaSummary(BaseModel):
+    k200: IndexQuote | None = None
+    k200Future: IndexQuote | None = None
+    flows: InvestorFlows | None = None
+    reports: list[ReportCount]
+
+
 class IndexResponse(BaseModel):
+    koreaSummary: KoreaSummary | None = None
     model_config = ConfigDict(allow_inf_nan=False)
     symbol: str = Field(pattern=STOCK_SYMBOL_PATTERN)
     price: float | None
@@ -365,6 +392,9 @@ async def execute_api_request(settings: MarketApiSettings, market: str, kind: En
             raise ApiValidationFailure('invalid_schema', response.status_code, ['symbol'])
     elif kind == 'marketIndices':
         normalized = normalize_market_indices(normalized)
+        for row in normalized:
+            if row['koreaSummary'] is None:
+                row.pop('koreaSummary')
     elif kind == 'sectorMap':
         normalized = normalize_sector_map(normalized)
     if kind in ('prices', 'chart'):

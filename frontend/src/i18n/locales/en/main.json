@@ -2496,6 +2496,13 @@
     "sectorMap": "Sector map",
     "mapKorea": "Korean market sectors",
     "mapUs": "S&P 500 sector map",
+    "koreaSummary": {
+      "foreign": "Foreign",
+      "individual": "Retail",
+      "institution": "Institutions",
+      "unit": "₩100M",
+      "reports": "Quarterly reports"
+    },
     "marketIndices": "Major market indices",
     "indexChartPeriod": "{{count}} trading days",
     "indexKospi": "KOSPI",

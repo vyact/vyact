@@ -2493,6 +2493,13 @@
     "sectorMap": "セクターマップ",
     "mapKorea": "韓国市場のセクターマップ",
     "mapUs": "S&P 500 セクターマップ",
+    "koreaSummary": {
+      "foreign": "外国人",
+      "individual": "個人",
+      "institution": "機関",
+      "unit": "億ウォン",
+      "reports": "四半期報告書"
+    },
     "marketIndices": "主要市場指数",
     "indexChartPeriod": "{{count}}取引日",
     "indexKospi": "KOSPI",

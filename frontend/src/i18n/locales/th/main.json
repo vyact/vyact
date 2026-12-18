@@ -2493,6 +2493,13 @@
     "sectorMap": "แผนที่กลุ่มอุตสาหกรรม",
     "mapKorea": "แผนที่กลุ่มอุตสาหกรรมตลาดเกาหลี",
     "mapUs": "แผนที่กลุ่มอุตสาหกรรม S&P 500",
+    "koreaSummary": {
+      "foreign": "ต่างชาติ",
+      "individual": "รายย่อย",
+      "institution": "สถาบัน",
+      "unit": "100 ล้านวอน",
+      "reports": "รายงานรายไตรมาส"
+    },
     "marketIndices": "ดัชนีตลาดหลัก",
     "indexChartPeriod": "{{count}} วันทำการ",
     "indexKospi": "KOSPI",

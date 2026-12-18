@@ -6,6 +6,8 @@ import {useTranslation} from 'react-i18next';
 import {stockSnapshotCache} from '../../services/stockSnapshotCache';
 import {stockAnalysis, type MarketSector, type MarketSectorMap, type SectorStock, type StockMarket, type StockSymbol} from '../../services/stockAnalysis';
 import StockLoadingIndicator from './StockLoadingIndicator';
+import useMarketIndexQuotes from './useMarketIndexQuotes';
+import {QuarterReports} from './KoreaMarketSummary';
 import MarketIndexSummary from './MarketIndexSummary';
 import {US_PREMARKET_LEAD_SECONDS} from './marketOpeningCountdown';
 import MarketOpenCountdown, {UsMarketHoursHelp} from './MarketOpenCountdown';
@@ -111,6 +113,8 @@ export default function StockSectorMap({market, onOpen, directory = [], stockGro
         ? nextRegularOpen - US_PREMARKET_LEAD_SECONDS : undefined, market);
     const openingRefreshVersion = regularOpeningRefresh + premarketOpeningRefresh;
     const [refreshSeconds, setRefreshSeconds] = useState(readMapRefreshSeconds);
+    const indices = useMarketIndexQuotes([market], refreshSeconds, openingRefreshVersion);
+    const koreaSummary = market === 'KR' ? indices.find(index => index.symbol === 'KS11')?.koreaSummary : undefined;
     const [marketIndicesExpanded, setMarketIndicesExpanded] = useState(() => {
         try {return localStorage.getItem(MARKET_INDICES_COLLAPSED_STORAGE_KEY) !== 'true';}
         catch {return true;}
@@ -367,6 +371,7 @@ export default function StockSectorMap({market, onOpen, directory = [], stockGro
                     <OverviewIcon className="stock-sector-map-heading-icon" size={15} aria-hidden="true"/>
                     {overviewTitle}
                 </h1>
+                {!!koreaSummary?.reports.length && <QuarterReports reports={koreaSummary.reports}/>}
                 <button type="button" className="stock-global-toggle stock-sector-map-index-toggle"
                     aria-label={t('stockAnalysis.marketIndices')}
                     aria-expanded={marketIndicesExpanded} aria-controls={marketIndicesId}
@@ -394,7 +399,7 @@ export default function StockSectorMap({market, onOpen, directory = [], stockGro
             </div>
         </header>
         <div id={marketIndicesId} hidden={!marketIndicesExpanded}>
-            <MarketIndexSummary key={market} refreshVersion={openingRefreshVersion} market={market} refreshSeconds={refreshSeconds} onOpen={onOpen} onOpeningChange={setNextRegularOpen}/>
+            <MarketIndexSummary key={market} market={market} indices={indices} koreaSummary={koreaSummary} onOpen={onOpen} onOpeningChange={setNextRegularOpen}/>
         </div>
         <div className="stock-sector-map-frame">
         {selectedSector && <header className="stock-sector-map-selection">

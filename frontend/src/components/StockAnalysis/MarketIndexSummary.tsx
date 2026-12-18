@@ -1,8 +1,8 @@
+import KoreaMarketSummary from './KoreaMarketSummary';
 import {useEffect} from 'react';
 import {ArrowUpRight} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
-import {type StockSymbol, type StockMarket} from '../../services/stockAnalysis';
-import useMarketIndexQuotes from './useMarketIndexQuotes';
+import {type StockSymbol, type StockMarket, type MarketIndex, type KoreaSummary} from '../../services/stockAnalysis';
 import {INDEX_DRAG_TYPE} from './pinnedIndexPreferences';
 import StockSparkline from './StockSparkline';
 
@@ -10,10 +10,9 @@ import {MARKET_INDEX_LABELS, INDEX_FUTURE_LABELS, CASH_INDEX_CHART_LABELS} from 
 
 const INDEX_CHART_DAYS = 60;
 
-export default function MarketIndexSummary({market, refreshSeconds, onOpen, onOpeningChange, refreshVersion = 0}: {refreshVersion?: number; onOpeningChange?: (opening: number | undefined) => void; market: StockMarket; refreshSeconds: number; onOpen: (item: StockSymbol) => void}) {
+export default function MarketIndexSummary({market, indices, koreaSummary, onOpen, onOpeningChange}: {indices: MarketIndex[]; koreaSummary?: KoreaSummary; onOpeningChange?: (opening: number | undefined) => void; market: StockMarket; onOpen: (item: StockSymbol) => void}) {
     const labels = MARKET_INDEX_LABELS[market];
     const {t, i18n} = useTranslation('main');
-    const indices = useMarketIndexQuotes([market], refreshSeconds, refreshVersion);
     const nextOpening = indices.find(index => INDEX_FUTURE_LABELS[index.symbol])?.nextRegularOpen;
     useEffect(() => {onOpeningChange?.(nextOpening);}, [nextOpening, onOpeningChange]);
     const price = new Intl.NumberFormat(i18n.resolvedLanguage, {minimumFractionDigits: 2, maximumFractionDigits: 2});
@@ -58,5 +57,6 @@ export default function MarketIndexSummary({market, refreshSeconds, onOpen, onOp
                 </button>}
             </div>;
         })}
+        {koreaSummary && <KoreaMarketSummary summary={koreaSummary}/>}
     </div>;
 }

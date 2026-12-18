@@ -2493,6 +2493,13 @@
     "sectorMap": "板块热力图",
     "mapKorea": "韩国股市板块热力图",
     "mapUs": "标普 500 板块热力图",
+    "koreaSummary": {
+      "foreign": "外资",
+      "individual": "个人",
+      "institution": "机构",
+      "unit": "亿韩元",
+      "reports": "季报"
+    },
     "marketIndices": "主要市场指数",
     "indexChartPeriod": "{{count}}个交易日",
     "indexKospi": "KOSPI",

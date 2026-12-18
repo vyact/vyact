@@ -2496,6 +2496,13 @@
     "sectorMap": "Mapa sectorial",
     "mapKorea": "Sectores de la bolsa coreana",
     "mapUs": "Mapa sectorial del S&P 500",
+    "koreaSummary": {
+      "foreign": "Extranjeros",
+      "individual": "Particulares",
+      "institution": "Instituciones",
+      "unit": "100 M₩",
+      "reports": "Informes trimestrales"
+    },
     "marketIndices": "Principales índices bursátiles",
     "indexChartPeriod": "{{count}} sesiones",
     "indexKospi": "KOSPI",

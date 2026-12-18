@@ -2503,6 +2503,13 @@
     "sectorMap": "섹터맵",
     "mapKorea": "한국 증시 섹터맵",
     "mapUs": "S&P 500 섹터맵",
+    "koreaSummary": {
+      "foreign": "외국인",
+      "individual": "개인",
+      "institution": "기관",
+      "unit": "억",
+      "reports": "분기보고서"
+    },
     "marketIndices": "주요 시장 지수",
     "indexChartPeriod": "{{count}}거래일",
     "indexKospi": "코스피",

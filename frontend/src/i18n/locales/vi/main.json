@@ -2493,6 +2493,13 @@
     "sectorMap": "Bản đồ ngành",
     "mapKorea": "Bản đồ ngành thị trường Hàn Quốc",
     "mapUs": "Bản đồ ngành S&P 500",
+    "koreaSummary": {
+      "foreign": "Khối ngoại",
+      "individual": "Cá nhân",
+      "institution": "Tổ chức",
+      "unit": "100 triệu ₩",
+      "reports": "Báo cáo quý"
+    },
     "marketIndices": "Chỉ số thị trường chính",
     "indexChartPeriod": "{{count}} phiên giao dịch",
     "indexKospi": "KOSPI",
