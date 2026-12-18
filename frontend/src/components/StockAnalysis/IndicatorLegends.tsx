@@ -18,6 +18,8 @@ export default function IndicatorLegends({interval, benchmark, chart, indicators
     const number = new Intl.NumberFormat(i18n.resolvedLanguage, {maximumFractionDigits: 2, notation: 'compact'});
     const hoverIndex = bars.findIndex(row => row.day === hoveredDay);
     const index = hoveredDay ? hoverIndex : bars.length - 1;
+    const period = interval === 'day' ? t('stockAnalysis.rsDays', {value: settings.rs.days}) : t('stockAnalysis.rsWeeks', {value: settings.rs.weeks});
+    const rs = bars[index]?.rs;
     const firstPane = hasActivity ? 2 : 1;
     const panels = indicators.filter(kind => !OVERLAY_INDICATORS.includes(kind as OverlayIndicator));
     const overlays = indicators.filter(kind => OVERLAY_INDICATORS.includes(kind as OverlayIndicator));
@@ -27,15 +29,16 @@ export default function IndicatorLegends({interval, benchmark, chart, indicators
         const target = pane?.children[1]?.firstElementChild;
         if (!target) return null;
         const lines = calculateIndicator(kind, bars, settings);
+        const reading = t(`stockAnalysis.indicatorHelp.${kind}.reading`);
         return createPortal(<div className="stock-indicator-legend" style={overlayIndex >= 0 ? {top: 6 + overlayIndex * 24} : undefined}>
-            <Tooltip multiline size="medium" placement="below" content={<div className="rich-tooltip-content stock-indicator-help">
+            <Tooltip multiline size="medium" placement="below" align="start" content={<div className="rich-tooltip-content stock-indicator-help">
                 <strong className="rich-tooltip-title">{t(`stockAnalysis.indicators.${kind}`)}</strong>
                 <p className="rich-tooltip-description">{t(`stockAnalysis.indicatorHelp.${kind}.description`)}</p>
                 <strong className="stock-indicator-help-heading">{t('stockAnalysis.indicatorHelp.reading')}</strong>
-                {t(`stockAnalysis.indicatorHelp.${kind}.reading`).includes('\n') ? <ul className="stock-indicator-help-list">
-                    {t(`stockAnalysis.indicatorHelp.${kind}.reading`).split('\n').map(text => <li key={text}>{text}</li>)}
+                {reading.includes('\n') ? <ul className="stock-indicator-help-list">
+                    {reading.split('\n').map(text => <li key={text}>{text}</li>)}
                 </ul> : <>
-                    <p className="rich-tooltip-description">{t(`stockAnalysis.indicatorHelp.${kind}.reading`)}</p>
+                    <p className="rich-tooltip-description">{reading}</p>
                     <div className="rich-tooltip-callout">{t('stockAnalysis.indicatorHelp.caution')}</div>
                 </>}
             </div>}>
@@ -44,9 +47,8 @@ export default function IndicatorLegends({interval, benchmark, chart, indicators
             </Tooltip>
             <strong>{t(`stockAnalysis.indicators.${kind}`)}</strong>
             {kind === 'rs' ? <span style={{color: lines[0].color}}>
-                {benchmark} · {interval === 'day' ? t('stockAnalysis.rsDays', {value: settings.rs.days}) : t('stockAnalysis.rsWeeks', {value: settings.rs.weeks})}
-                {' '}{bars[index]?.rs == null ? '—' : number.format(bars[index].rs!) + '%'}
-                {' · '}{t('stockAnalysis.rsRatio')}{' '}{bars[index]?.ratio?.toLocaleString(i18n.resolvedLanguage, {maximumSignificantDigits: 5}) ?? '—'}
+                {benchmark} · {period}
+                {' '}{rs == null ? '—' : number.format(rs) + '%'}
             </span> : lines.map(line => <span key={line.label} style={{color: line.color}}>
                 {line.label.startsWith('Signal') ? `${t('stockAnalysis.indicatorLines.signal')} (${settings[kind].signal})` : line.label === 'Histogram' ? t('stockAnalysis.indicatorHistogram') : INDICATOR_LINE_KEYS[line.label] ? t(`stockAnalysis.indicatorLines.${INDICATOR_LINE_KEYS[line.label]}`) : line.label}
                 {' '}{line.values[index] == null ? '—' : number.format(line.values[index]!)}

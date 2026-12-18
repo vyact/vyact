@@ -61,6 +61,7 @@
     width: min(420px, calc(100vw - 24px));
     max-width: min(420px, calc(100vw - 24px));
 }
+.instant-tooltip.align-start:has(.stock-indicator-help) {--tooltip-offset-x: 0px;}
 .rich-tooltip-content.stock-indicator-help {width: 100%;}
 
 .stock-indicator-accordion-heading {display: flex; align-items: center; gap: 4px; padding-inline-start: 8px;}
