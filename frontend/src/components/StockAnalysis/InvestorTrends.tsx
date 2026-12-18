@@ -1,5 +1,5 @@
 import {useEffect, useRef, useState} from 'react';
-import {useVirtualizer} from '@tanstack/react-virtual';
+import {measureElement, useVirtualizer} from '@tanstack/react-virtual';
 import {useTranslation} from 'react-i18next';
 import {ChartNoAxesCombined, Settings} from 'lucide-react';
 import CustomSelect from '../CustomSelect/CustomSelect';
@@ -82,6 +82,13 @@ function TrendTable({result, onOpen, watchlist}: {watchlist: WatchlistActions; r
         count: result.trendItems.length,
         getScrollElement: () => scrollRef.current,
         estimateSize: () => 70,
+        // Hidden rows report zero height while the stock detail is open.
+        measureElement: (row, entry, instance) => {
+            const height = measureElement(row, entry, instance);
+            if (height > 0) return height;
+            const index = instance.indexFromElement(row);
+            return instance.itemSizeCache.get(instance.options.getItemKey(index)) ?? instance.options.estimateSize(index);
+        },
         overscan: 5,
     });
     const visible = rows.getVirtualItems();
