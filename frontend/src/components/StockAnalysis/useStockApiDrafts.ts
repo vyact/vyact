@@ -14,7 +14,7 @@ function createDraft(settings: StockApiSettings): StockApiDraft {
     return {settings, bodies, dirty: false, savedSignature: stockApiDraftSignature(settings, bodies)};
 }
 
-export default function useStockApiDrafts(onSaved: () => void, initialKoreanDomain = '') {
+export default function useStockApiDrafts(onSaved: () => void) {
     const [drafts, setDrafts] = useState<Partial<Record<StockMarket, StockApiDraft>>>({});
     const [errors, setErrors] = useState<Partial<Record<StockMarket, string>>>({});
     const [saving, setSaving] = useState(false);
@@ -30,20 +30,16 @@ export default function useStockApiDrafts(onSaved: () => void, initialKoreanDoma
         return () => controller.abort();
     }, [retry]);
 
-    const withDefaultDomain = (draft?: StockApiDraft) =>
-        initialKoreanDomain && draft && !draft.dirty && draft.settings.baseUrl == null
-            ? createDraft({...draft.settings, baseUrl: initialKoreanDomain}) : draft;
-
     const updateDraft = (market: StockMarket, update: (draft: StockApiDraft) => StockApiDraft) => {
         setDrafts(previous => {
-            const draft = market === 'KR' ? withDefaultDomain(previous.KR) : previous[market];
+            const draft = previous[market];
             if (!draft) return previous;
             const updated = update(draft);
             return {...previous, [market]: {...updated, dirty: stockApiDraftSignature(updated.settings, updated.bodies) !== draft.savedSignature}};
         });
         setErrors(previous => ({...previous, [market]: undefined}));
     };
-    const save = async (onInvalid: (market: StockMarket) => void, saveDomain?: () => Promise<boolean>) => {
+    const save = async (onInvalid: (market: StockMarket) => void) => {
         const pending: {market: StockMarket; settings: StockApiSettings}[] = [];
         for (const market of STOCK_API_MARKETS) {
             const draft = drafts[market];
@@ -67,10 +63,6 @@ export default function useStockApiDrafts(onSaved: () => void, initialKoreanDoma
                     return;
                 }
             }
-            if (saveDomain && !await saveDomain()) {
-                onInvalid('KR');
-                return;
-            }
             onSaved();
         } finally {setSaving(false);}
     };
@@ -86,5 +78,5 @@ export default function useStockApiDrafts(onSaved: () => void, initialKoreanDoma
             return false;
         } finally {setSaving(false);}
     };
-    return {drafts: {...drafts, KR: withDefaultDomain(drafts.KR)}, errors, saving, updateDraft, save, deleteKey, retryLoad: () => {setErrors({}); setRetry(value => value + 1);}};
+    return {drafts, errors, saving, updateDraft, save, deleteKey, retryLoad: () => {setErrors({}); setRetry(value => value + 1);}};
 }

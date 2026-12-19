@@ -1,6 +1,5 @@
 import {ChartPreferenceContext, useChartPreferenceStore} from './useChartPreferences';
 import useVyvowTokenStatus from '../../hooks/useVyvowTokenStatus';
-import {STOCK_DOMAIN_CHANGED} from '../../services/vyvowStock';
 import {VYVOW_TOKEN_CHANGED} from '../../services/vyvow';
 import {trendFile, type TrendResult} from '../../services/investorTrends';
 import {DEFAULT_GROUP_SAMPLE_SIZE} from './groupSampling';
@@ -207,10 +206,8 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     }, []);
     useEffect(() => {
         window.addEventListener(VYVOW_TOKEN_CHANGED, closeVyvow);
-        window.addEventListener(STOCK_DOMAIN_CHANGED, closeVyvow);
         return () => {
             window.removeEventListener(VYVOW_TOKEN_CHANGED, closeVyvow);
-            window.removeEventListener(STOCK_DOMAIN_CHANGED, closeVyvow);
         };
     }, [closeVyvow]);
     const trendsOpen = canViewVyvow && stockView === 'trends';

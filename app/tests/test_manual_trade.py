@@ -4,14 +4,15 @@ import pytest
 from fastapi import HTTPException
 from pydantic import ValidationError
 
+from services.stock_analysis.api_settings import MarketApiSettings
 from services import manual_trade, vyvow_stock
 
 
 @pytest.mark.asyncio
-async def test_manual_reads_and_writes_require_confirmed_destination(monkeypatch):
+async def test_manual_reads_and_writes_require_korean_domain(monkeypatch):
     token = AsyncMock(return_value="")
     monkeypatch.setattr(vyvow_stock, "read_token", token)
-    monkeypatch.setattr(vyvow_stock, "read_credentials", AsyncMock(return_value={}))
+    monkeypatch.setattr(vyvow_stock, "load_api_settings", AsyncMock(return_value=MarketApiSettings()))
     with pytest.raises(HTTPException) as missing:
         await manual_trade.accounts()
     assert missing.value.status_code == 401

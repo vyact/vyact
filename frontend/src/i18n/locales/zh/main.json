@@ -1867,9 +1867,8 @@
   },
   "stockAnalysis": {
     "connection": {
-      "settings": "请在股市数据 API 设置 → 韩国股市中保存 域名 URL。",
-      "origin": "投资者动向和手动交易认证地址",
-      "invalid": "请输入不含路径的 HTTPS 地址。本地服务器也可使用 HTTP。",
+      "settings": "请在股市数据 API 设置中设置韩国股市的默认域名。请使用 HTTPS 或本地服务器。",
+      "domainHint": "投资者动向和手动交易请求会将认证密钥发送到此域名。",
       "failed": "请检查连接设置和服务器响应。",
       "auth": "请检查 密钥和访问权限。"
     },

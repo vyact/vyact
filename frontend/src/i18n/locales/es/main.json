@@ -1869,9 +1869,8 @@
   },
   "stockAnalysis": {
     "connection": {
-      "settings": "Guarda la URL del dominio en Ajustes de API bursátil → Mercado coreano.",
-      "origin": "URL de autenticación de tendencias y operaciones manuales",
-      "invalid": "Introduce una dirección HTTPS sin ruta. Los servidores locales también admiten HTTP.",
+      "settings": "Configura el dominio base del mercado coreano en los ajustes de API bursátil. Usa HTTPS o un servidor local.",
+      "domainHint": "Las solicitudes de tendencias de inversores y operaciones manuales envían tu clave de autenticación a este dominio.",
       "failed": "Revisa la conexión y la respuesta del servidor.",
       "auth": "Comprueba la clave y tus permisos."
     },

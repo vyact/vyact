@@ -1870,9 +1870,8 @@
   },
   "stockAnalysis": {
     "connection": {
-      "settings": "Enregistrez l’URL du domaine dans Paramètres API boursière → Marché coréen.",
-      "origin": "Adresse d’authentification des tendances et des opérations manuelles",
-      "invalid": "Saisissez une adresse HTTPS sans chemin. HTTP est aussi accepté en local.",
+      "settings": "Définissez le domaine de base du marché coréen dans les paramètres API boursière. Utilisez HTTPS ou un serveur local.",
+      "domainHint": "Les requêtes de tendances des investisseurs et d’opérations manuelles envoient votre clé d’authentification à ce domaine.",
       "failed": "Vérifiez la connexion et la réponse du serveur.",
       "auth": "Vérifiez la clé et vos droits d’accès."
     },

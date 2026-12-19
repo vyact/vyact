@@ -1,5 +1,4 @@
 """User-authorized destination for Vyvow stock features."""
-import hmac
 import re
 from urllib.parse import urlsplit
 
@@ -7,10 +6,9 @@ import httpx
 from fastapi import HTTPException
 from pydantic import BaseModel, Field, model_validator
 
-from services.vyvow_credentials import read_credentials, read_token, save_credentials
+from services.stock_analysis.api_settings import load_api_settings
+from services.vyvow_credentials import read_token
 
-# Preserve the saved origin and its existing token-bound signature.
-DOCUMENT_ID = "investor_trends"
 QUERY_PATH = "/api/s/searchTrend"
 
 
@@ -26,9 +24,6 @@ class Destination(BaseModel):
             raise ValueError("Invalid origin")
         return self
 
-    def signature(self, token: str) -> str:
-        return hmac.digest(token.encode(), (self.origin + QUERY_PATH).encode(), "sha256").hex()
-
 
 async def require_token() -> str:
     token = await read_token()
@@ -37,30 +32,17 @@ async def require_token() -> str:
     return token
 
 
-async def settings(token: str) -> dict:
-    stored = await read_credentials(DOCUMENT_ID)
-    if not stored:
-        return {"origin": "", "confirmed": False}
-    destination = Destination.model_validate(stored)
-    confirmed = hmac.compare_digest(destination.signature(token), stored.get("signature", ""))
-    return {**destination.model_dump(), "confirmed": confirmed}
-
-
-async def configure(request: Destination) -> dict:
-    token = await require_token()
-    await save_credentials(DOCUMENT_ID, {**request.model_dump(), "signature": request.signature(token)})
-    return {**request.model_dump(), "confirmed": True}
-
-
 async def request_stock(path: str, data: dict, method: str = "POST") -> dict:
     token = await require_token()
-    destination = await settings(token)
-    if not destination["confirmed"]:
-        raise HTTPException(409)
+    settings = await load_api_settings("KR")
+    try:
+        destination = Destination(origin=settings.baseUrl or "")
+    except ValueError:
+        raise HTTPException(409) from None
     try:
         async with httpx.AsyncClient(timeout=30, follow_redirects=False, trust_env=False) as client:
             kwargs = {"json": data} if method == "POST" else {"params": data}
-            response = await client.request(method, destination["origin"] + path,
+            response = await client.request(method, destination.origin + path,
                                             headers={"X-Api-Key": token}, **kwargs)
         if response.status_code in (401, 403):
             raise HTTPException(401)

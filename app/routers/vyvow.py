@@ -41,16 +41,6 @@ async def delete_household_entry(entry_id: int = Path(gt=0)):
     return {"deleted": True}
 
 
-@router.get("/stock/settings")
-async def stock_settings():
-    return await vyvow_stock.settings(await vyvow_stock.require_token())
-
-
-@router.put("/stock/settings")
-async def configure_stock(request: vyvow_stock.Destination):
-    return await vyvow_stock.configure(request)
-
-
 @router.post("/investor-trends")
 async def investor_flows(query: investor_trends.TrendQuery):
     return await investor_trends.search(query)

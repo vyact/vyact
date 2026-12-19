@@ -1869,9 +1869,8 @@
   },
   "stockAnalysis": {
     "connection": {
-      "settings": "Save the domain URL in Stock Data API Settings → Korean market.",
-      "origin": "Investor trends and manual trading authentication URL",
-      "invalid": "Enter an HTTPS origin without a path. Local servers can also use HTTP.",
+      "settings": "Set the Korean market base domain in Stock Data API Settings. Use HTTPS or a local server.",
+      "domainHint": "Investor trends and manual trades send your authentication key to this domain.",
       "failed": "Check your connection settings and server response.",
       "auth": "Check your key and access permissions."
     },

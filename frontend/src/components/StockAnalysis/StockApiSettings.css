@@ -110,6 +110,3 @@
     font-size: var(--modal-body); font-weight: 600; color: var(--text);
 }
 .stock-api-domain label svg {color: var(--accent);}
-.stock-api-domain [role=alert] {font-size: var(--modal-sub); color: var(--danger);}
-.stock-api-domain summary {cursor: pointer; font-size: var(--modal-sub); color: var(--muted);}
-.stock-api-domain details input {margin-top: 8px;}

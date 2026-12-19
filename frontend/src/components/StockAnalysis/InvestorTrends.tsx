@@ -1,4 +1,3 @@
-import {vyvowStock, type StockConnection} from '../../services/vyvowStock';
 import {useEffect, useRef, useState} from 'react';
 import {measureElement, useVirtualizer} from '@tanstack/react-virtual';
 import {useTranslation} from 'react-i18next';
@@ -114,7 +113,6 @@ export default function InvestorTrends({onOpen, result, onResult, watchlist}: {
     });
     const tr = (key: string) => t(`stockAnalysis.trends.${key}`);
     const history = (key: string) => t(`stockAnalysis.history.${key}`);
-    const [settings, setSettings] = useState<StockConnection>();
     const [filters, setFilters] = useState(loadTrendFilters);
     const [applied, setApplied] = useState<TrendQuery>(filters);
     const valid = validMaRange(filters);
@@ -128,14 +126,11 @@ export default function InvestorTrends({onOpen, result, onResult, watchlist}: {
         const {signal} = controller;
         async function load() {
             try {
-                const connection = await vyvowStock.settings(signal);
-                if (signal.aborted) return;
-                setSettings(connection);
-                if (!connection.confirmed) return;
                 const data = await investorTrends.search(applied, signal);
                 if (!signal.aborted) onResult(data);
             } catch (reason) {
-                if (!signal.aborted) setError(reason instanceof Error && reason.message === '401' ? 'auth' : 'failed');
+                if (!signal.aborted) setError(reason instanceof Error && reason.message === '409' ? 'settings'
+                    : reason instanceof Error && reason.message === '401' ? 'auth' : 'failed');
             } finally {
                 if (!signal.aborted) setPending(false);
             }
@@ -159,7 +154,7 @@ export default function InvestorTrends({onOpen, result, onResult, watchlist}: {
         <header className="stock-history-heading">
             <h2><ChartNoAxesCombined size={18}/>{tr('title')}</h2>
         </header>
-        {settings?.confirmed && <div className="stock-history-summary trend-filters">
+        {error !== 'settings' && <div className="stock-history-summary trend-filters">
             {select('market', t('stockAnalysis.market'), TREND_MARKETS, key => key === 'ALL' ? t('stockAnalysis.allStocks') : key)}
             {select('marketCap', history('marketCap'), TREND_CAPS, key => key === 'ALL' ? t('stockAnalysis.allStocks') : tr(key))}
             {select('investor', history('investor'), TREND_GROUPS, id => history(`groups.${id.toLowerCase()}`))}
@@ -206,8 +201,6 @@ export default function InvestorTrends({onOpen, result, onResult, watchlist}: {
         </div>}
         {pending ? <StockLoadingIndicator title={tr('title')} iconOnly/> : error ? <div className="stock-history-empty">
             <p role="alert">{t(`stockAnalysis.connection.${error}`)}</p><button className="modal-action-cancel" onClick={refresh}>{t('stockAnalysis.retry')}</button>
-        </div> : !settings?.confirmed ? <div className="stock-history-empty">
-            {t('stockAnalysis.connection.settings')}
         </div> : result && <>
             {result.trendItems.length ? <TrendTable watchlist={watchlist} result={result} onOpen={onOpen}/> : <p>{t('stockAnalysis.radarNoResults')}</p>}
         </>}

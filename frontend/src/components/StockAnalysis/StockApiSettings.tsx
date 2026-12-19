@@ -1,4 +1,4 @@
-import useStockDomain from './useStockDomain';
+import useVyvowTokenStatus from '../../hooks/useVyvowTokenStatus';
 import {useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {ChartNoAxesCombined, Globe2, Check, CircleHelp, Clock3, Plus, Trash2} from 'lucide-react';
@@ -22,9 +22,9 @@ export default function StockApiSettings({market, onClose, onSaved}: {market: St
     const [deleteKeyMarket, setDeleteKeyMarket] = useState<StockMarket | null>(null);
     const [activeMarket, setActiveMarket] = useState(market);
     const [expandedEndpoints, setExpandedEndpoints] = useState<Partial<Record<StockMarket, StockApiKind | null>>>({});
-    const domain = useStockDomain();
-    const {drafts, errors, saving, updateDraft, save, deleteKey, retryLoad} = useStockApiDrafts(onSaved, domain.saved);
-    const isDirty = (key: StockMarket) => drafts[key]?.dirty || (key === 'KR' && domain.dirty);
+    const hasToken = useVyvowTokenStatus();
+    const {drafts, errors, saving, updateDraft, save, deleteKey, retryLoad} = useStockApiDrafts(onSaved);
+    const isDirty = (key: StockMarket) => drafts[key]?.dirty;
     const requestClose = () => {
         if (saving) return;
         if (STOCK_API_MARKETS.some(isDirty)) setConfirmClose(true);
@@ -69,13 +69,7 @@ export default function StockApiSettings({market, onClose, onSaved}: {market: St
                             placeholder="https://api.example.com" value={settings.baseUrl ?? ''}
                             onChange={event => updateSettings(previous => ({...previous, baseUrl: event.target.value}))}/>
                         <p>{tr('baseUrlHint')}</p>
-                        {activeMarket === 'KR' && domain.enabled && <details open={Boolean(domain.error)}>
-                            <summary>{t('main:stockAnalysis.connection.origin')}</summary>
-                            <input type="url" dir="ltr" autoComplete="off" spellCheck={false}
-                                aria-label={t('main:stockAnalysis.connection.origin')} disabled={domain.pending}
-                                value={domain.origin} onChange={event => domain.change(event.target.value)}/>
-                            {domain.error && <span role="alert">{t(`main:stockAnalysis.connection.${domain.error}`)}</span>}
-                        </details>}
+                        {activeMarket === 'KR' && hasToken && <p>{t('main:stockAnalysis.connection.domainHint')}</p>}
                     </section>
                     <section className="provider-editor-section stock-api-auth">
                         <div className="stock-api-key-field">
@@ -127,7 +121,7 @@ export default function StockApiSettings({market, onClose, onSaved}: {market: St
                 {!draft && error && <button type="button" className="modal-action-cancel" onClick={retryLoad}>{t('main:stockAnalysis.retry')}</button>}
             </div>
             <footer><button type="button" className="modal-action-cancel" disabled={saving} onClick={onClose}>{t('common:cancel')}</button>
-                <button type="button" className="modal-action-submit" disabled={saving || !draft} onClick={() => void save(setActiveMarket, domain.save)}>{tr(saving ? 'saving' : 'saveAll')}</button></footer>
+                <button type="button" className="modal-action-submit" disabled={saving || !draft} onClick={() => void save(setActiveMarket)}>{tr(saving ? 'saving' : 'saveAll')}</button></footer>
         </div>
         {deleteKeyMarket && <ConfirmModal title={tr('deleteKeyTitle')} description={tr('deleteKeyDescription')} actionLayout="horizontal"
             loading={saving} loadingValue="delete"

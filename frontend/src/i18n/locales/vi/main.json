@@ -1867,9 +1867,8 @@
   },
   "stockAnalysis": {
     "connection": {
-      "settings": "Lưu URL miền trong Cài đặt API dữ liệu chứng khoán → Thị trường Hàn Quốc.",
-      "origin": "Địa chỉ xác thực xu hướng nhà đầu tư và giao dịch thủ công",
-      "invalid": "Nhập địa chỉ HTTPS không có đường dẫn. Máy chủ cục bộ cũng có thể dùng HTTP.",
+      "settings": "Đặt tên miền mặc định của thị trường Hàn Quốc trong cài đặt API chứng khoán. Dùng HTTPS hoặc máy chủ cục bộ.",
+      "domainHint": "Yêu cầu xu hướng nhà đầu tư và giao dịch thủ công sẽ gửi khóa xác thực tới tên miền này.",
       "failed": "Kiểm tra kết nối và phản hồi máy chủ.",
       "auth": "Kiểm tra khóa và quyền truy cập."
     },
