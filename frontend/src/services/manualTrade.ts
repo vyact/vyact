@@ -90,13 +90,25 @@ export function balance(account: Brokerage) {
 }
 
 const root = 'stock/manual';
+export interface PurchaseSnapshot {
+    psId: number; sbsId: number; buyTtP: number; assignedTtP: number;
+    usingTtP: number | null; buyProvisionalTtP: number | null;
+}
+
+export function purchaseMatches(portfolio: Portfolio, snapshot: PurchaseSnapshot) {
+    const row = portfolio.strategies.find(item => item.psId === snapshot.psId)
+        ?.positions.find(item => item.id === snapshot.sbsId);
+    return row?.buyTtP === snapshot.buyTtP && row.assignedTtP === snapshot.buyTtP
+        && row.usingTtP === snapshot.buyTtP && row.buyProvisionalTtP === snapshot.buyTtP;
+}
+
 export const manualTrade = {
     portfolio: (signal: AbortSignal) => stockRequest<Portfolio>(root, 'GET', signal),
     stocks: (signal: AbortSignal) => stockRequest<Instrument[]>(root + '/stocks', 'GET', signal),
     transactions: (positions: Position[], filters: typeof defaultTransactionFilters, signal: AbortSignal) => stockRequest<Transaction[]>(root + '/transactions',
         'POST', signal, transactionQuery(positions, filters)),
     update: (path: 'sync-purchase' | 'strategy' | 'memo' | 'sell' | `assets/${number}` | `stop/${number}`, body: unknown, signal: AbortSignal) =>
-        stockRequest<{psId?: number; status?: string}>(root + '/' + path, 'POST', signal, body),
+        stockRequest<{psId?: number; status?: string; updated?: boolean}>(root + '/' + path, 'POST', signal, body),
 };
 
 export type FinishedOrder = 'rate' | 'sellDate';

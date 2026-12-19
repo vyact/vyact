@@ -1,3 +1,4 @@
+import TradePriceViews from './TradePriceViews';
 import useStockBackShortcut from './useStockBackShortcut';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {StockDetails, TradeHelp} from './TradeStockDetails';
@@ -9,15 +10,20 @@ import {ArrowLeft, ChevronRight, RefreshCw, WalletCards} from 'lucide-react';
 import ConfirmModal from '../common/ConfirmModal/ConfirmModal';
 import CustomSelect from '../CustomSelect/CustomSelect';
 import ToggleSwitch from '../common/ToggleSwitch/ToggleSwitch';
-import {allocationPurchase, averageBuyPrice, sellTarget, type Rule, balance, copyTradeDates, DEFAULT_COMMISSION, conditionsFor, emptyConditions, levels, manualTrade, valuation, groupPositions, positionTotals, type FinishedOrder,
+import {purchaseMatches, type PurchaseSnapshot, allocationPurchase, averageBuyPrice, sellTarget, type Rule, balance, copyTradeDates, DEFAULT_COMMISSION, conditionsFor, emptyConditions, levels, manualTrade, valuation, groupPositions, positionTotals, type FinishedOrder,
     type Brokerage, type Conditions, type Instrument, type Portfolio, type Position, type Strategy,
 } from '../../services/manualTrade';
 import StockLoadingIndicator from './StockLoadingIndicator';
 import ManualTradeForm from './ManualTradeForm';
 import './ManualTrade.css';
 
+const SYNC_FEEDBACK_MS = 3000;
+
 type Selection = {account: Brokerage; strategy?: Strategy; view: 'stocks' | 'transactions' | 'memo'};
-type Change = {title: string; details: string[]; path: Parameters<typeof manualTrade.update>[0]; body?: unknown};
+type Change = {title: string; details: string[]} & (
+    {path: 'sync-purchase'; body: PurchaseSnapshot} |
+    {path: Exclude<Parameters<typeof manualTrade.update>[0], 'sync-purchase'>; body?: unknown}
+);
 
 function AccountCard({account, strategy, open, request}: Omit<Selection, 'view'> & {request: (change: Change) => void; open: (selection: Selection) => void}) {
     const {tr, format, profit} = useTradeLabels();
@@ -108,7 +114,7 @@ function AccountSummary({account}: {account: Brokerage}) {
     </>;
 }
 
-function TradeDetails({selection, request}: {selection: Selection; request: (change: Change) => void}) {
+function TradeDetails({selection, request, syncedId}: {selection: Selection; syncedId?: number; request: (change: Change) => void}) {
     const {account, strategy, view} = selection;
     const {tr, t, format, profit, name} = useTradeLabels();
     const [stocks, setStocks] = useState<Instrument[]>([]);
@@ -203,6 +209,7 @@ function TradeDetails({selection, request}: {selection: Selection; request: (cha
                         };
                         return <article className="trade-card trade-position" key={row.id} data-finished={row.status === 'FINISH'}>
                             <header className="trade-line">
+                                <TradePriceViews row={row} buyDay={initial?.buyDate || row.buyDate}/>
                                 <strong>{name(row)}</strong>
                                 <StockExternalLinks market="KR" symbol={row.stocksNo}/>
                                 <StockDetails row={row}/>
@@ -210,6 +217,7 @@ function TradeDetails({selection, request}: {selection: Selection; request: (cha
                             </header>
                             <div className="trade-metrics">
                                 <span><TradeHelp field="allocationPair"/> <b>{format(row.assignedTtP)} / {format(allocationPurchase(row))}</b></span>
+                                {syncedId === row.id && <small role="status" className="trade-synced">{tr('syncDone')}</small>}
                                 {strategy && row.assignedTtP != null && row.buyTtP > row.assignedTtP &&
                                     <button type="button" className="modal-action-cancel trade-sync" onClick={() => request({
                                         title: tr('syncPurchase'), path: 'sync-purchase',
@@ -253,6 +261,12 @@ export default function ManualTrade({visible}: {visible: boolean}) {
     const [revision, setRevision] = useState(0);
     const [error, setError] = useState('');
     const [change, setChange] = useState<Change>();
+    const [syncedId, setSyncedId] = useState<number>();
+    const [syncError, setSyncError] = useState('');
+    const closeChange = () => {
+        setChange(undefined);
+        setSyncError('');
+    };
     const [saving, setSaving] = useState(false);
     const writing = useRef<AbortController | null>(null);
     useEffect(() => () => writing.current?.abort(), []);
@@ -271,12 +285,18 @@ export default function ManualTrade({visible}: {visible: boolean}) {
         });
         return () => controller.abort();
     }, [revision]);
+    useEffect(() => {
+        if (syncedId === undefined) return;
+        const timer = window.setTimeout(() => setSyncedId(undefined), SYNC_FEEDBACK_MS);
+        return () => window.clearTimeout(timer);
+    }, [syncedId]);
     const returnToAccounts = useCallback(() => {
+        setSyncedId(undefined);
         setSelected(undefined);
         setError('');
     }, []);
     useStockBackShortcut(visible && !!selected && !change, returnToAccounts);
-    const refresh = () => {setPortfolio(undefined); setError(''); setRevision(value => value + 1);};
+    const refresh = () => {setSyncedId(undefined); setPortfolio(undefined); setError(''); setRevision(value => value + 1);};
     const save = async () => {
         if (!change || writing.current) return;
         const controller = new AbortController();
@@ -285,18 +305,40 @@ export default function ManualTrade({visible}: {visible: boolean}) {
         try {
             const result = await manualTrade.update(change.path, change.body, controller.signal);
             if (controller.signal.aborted) return;
-            if (change.path.startsWith('stop/')) {
+            if (change.path === 'sync-purchase') {
+                if (!result.updated) throw new Error('unverified');
+                const latest = await manualTrade.portfolio(controller.signal);
+                if (controller.signal.aborted) return;
+                if (!purchaseMatches(latest, change.body)) throw new Error('unverified');
+                setPortfolio(latest);
+                setSelected(previous => {
+                    if (!previous) return previous;
+                    const strategy = latest.strategies.find(item => item.psId === change.body.psId);
+                    const account = latest.accounts.find(item => item.id === previous.account.id) ?? previous.account;
+                    return {...previous, account, strategy};
+                });
+                setSyncedId(change.body.sbsId);
+                setError('');
+            } else if (change.path.startsWith('stop/')) {
                 if (result.status !== 'STOP' || change.path !== `stop/${result.psId}`) throw new Error('failed');
                 setPortfolio(current => current && {...current, strategies: current.strategies.map(strategy =>
                     strategy.psId === result.psId ? {...strategy, status: 'STOP'} : strategy)});
                 setError('');
             } else refresh();
+            closeChange();
         } catch (reason) {
-            if (!controller.signal.aborted) setError(reason instanceof Error && reason.message === '401' ? 'auth' : 'failed');
+            if (controller.signal.aborted) return;
+            const code = reason instanceof Error ? reason.message : '';
+            if (change.path === 'sync-purchase') {
+                setSyncError(code === '404' ? tr('syncUnavailable') : code === '401'
+                    ? t('stockAnalysis.connection.auth') : tr('syncUnverified'));
+            } else {
+                setError(code === '401' ? 'auth' : 'failed');
+                closeChange();
+            }
         } finally {
             writing.current = null;
             setSaving(false);
-            setChange(undefined);
         }
     };
     return <section className="manual-trade trade-stack stock-market-colors" data-market="KR">
@@ -315,12 +357,14 @@ export default function ManualTrade({visible}: {visible: boolean}) {
         </header>
         {error && <p role="alert">{t(`stockAnalysis.connection.${error}`)}</p>}
         {!portfolio && !error && <StockLoadingIndicator title={tr('title')} iconOnly/>}
-        {portfolio && (selected ? <TradeDetails selection={selected} request={setChange}/> :
+        {portfolio && (selected ? <TradeDetails syncedId={syncedId} selection={selected} request={setChange}/> :
             portfolio.accounts.length ? <div className="trade-stack trade-scroll">{portfolio.accounts.map(account => <AccountCard key={account.id} account={account}
                 strategy={portfolio.strategies.find(item => item.brokerageApiId === account.id)} open={setSelected} request={setChange}/>)}</div>
                 : <p>{t('stockAnalysis.radarNoResults')}</p>)}
-        {change && <ConfirmModal title={change.title} details={change.details} loading={saving} actionLayout="horizontal"
-            options={[{value: 'cancel', label: t('common:cancel')}, {value: 'apply', label: change.path.startsWith('stop/') ? tr('stopSession') : t('common:confirm'), variant: 'primary'}]}
-            onClose={() => setChange(undefined)} onSelect={value => value === 'apply' ? void save() : setChange(undefined)}/>}
+        {change && <ConfirmModal title={change.title} details={change.details} loading={saving} loadingValue="apply"
+            loadingLabel={change.path === 'sync-purchase' ? tr('syncSaving') : undefined}
+            description={syncError} actionLayout="horizontal"
+            options={syncError ? [{value: 'cancel', label: t('common:close')}] : [{value: 'cancel', label: t('common:cancel')}, {value: 'apply', label: change.path.startsWith('stop/') ? tr('stopSession') : t('common:confirm'), variant: 'primary'}]}
+            onClose={closeChange} onSelect={value => value === 'apply' ? void save() : closeChange()}/>}
     </section>;
 }

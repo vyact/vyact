@@ -1870,11 +1870,11 @@
   },
   "stockAnalysis": {
     "connection": {
-      "settings": "Enregistrez l’URL du domaine Vyvow dans Paramètres > Général.",
-      "origin": "Vyvow · URL du domaine",
+      "settings": "Enregistrez l’URL du domaine dans Paramètres API boursière → Marché coréen.",
+      "origin": "Adresse d’authentification des tendances et des opérations manuelles",
       "invalid": "Saisissez une adresse HTTPS sans chemin. HTTP est aussi accepté en local.",
       "failed": "Vérifiez la connexion et la réponse du serveur.",
-      "auth": "Vérifiez la clé Vyvow et vos droits d’accès."
+      "auth": "Vérifiez la clé et vos droits d’accès."
     },
     "trade": {
       "title": "Ordres manuels",
@@ -1892,6 +1892,12 @@
       "sell": "Vendus",
       "profit": "Gain",
       "s_register": "Enregistrée",
+      "syncSaving": "Mise à jour…",
+      "syncDone": "Montants mis à jour",
+      "syncUnavailable": "API indisponible. Redémarrez le serveur mis à jour.",
+      "syncUnverified": "Modification non confirmée. Actualisez et vérifiez les trois montants.",
+      "monthlyTrend": "Évolution mensuelle",
+      "buyChart": "Graphique avec date d’achat",
       "syncPurchase": "Aligner sur le montant acheté",
       "assigned": "Allocation",
       "syncSoldWarning": "Des ventes ont eu lieu. Le montant utilisé reviendra au total acheté, y compris la part libérée par les ventes.",
@@ -2498,6 +2504,8 @@
       "apiKey": "Clé API",
       "keySaved": "Clé enregistrée · vide pour conserver",
       "optional": "Facultatif",
+      "baseUrl": "Domaine de base",
+      "baseUrlHint": "Les chemins utilisent ce domaine. Les URL complètes restent inchangées.",
       "headerName": "En-tête de la clé API",
       "keyPrefix": "Préfixe de la clé (espace final inclus)",
       "clearKey": "Supprimer la clé enregistrée",

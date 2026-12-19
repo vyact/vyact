@@ -56,7 +56,7 @@ export default function StockApiEndpointSettings({market, kind, endpoint, body, 
             <div className="stock-api-endpoint-fields">
                 <div className="stock-api-url-field">
                     <label htmlFor={`${id}-url`}>{tr('url')}</label>
-                    <div className="stock-api-url-input-row"><input id={`${id}-url`} type="url" value={endpoint?.url ?? ''} placeholder={examples.url} onChange={event => onChange({url: event.target.value})}/>
+                    <div className="stock-api-url-input-row"><input id={`${id}-url`} type="text" inputMode="url" spellCheck={false} value={endpoint?.url ?? ''} placeholder={settings.baseUrl ? new URL(examples.url).pathname : examples.url} onChange={event => onChange({url: event.target.value})}/>
                         <button type="button" className="modal-action-cancel stock-api-validate-button" disabled={disabled || !configured || validating}
                             aria-label={t('stockAnalysis.api.validateEndpoint', {name: tr(kind)})} onClick={() => void validate()}>
                             {validating ? <LoaderCircle size={15} className="stock-api-validation-spinner" aria-hidden="true"/> : <ShieldCheck size={15} aria-hidden="true"/>}{tr(validating ? 'validating' : 'validate')}

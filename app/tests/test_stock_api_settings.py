@@ -51,6 +51,24 @@ class MarketApiSettingsTests(unittest.IsolatedAsyncioTestCase):
             self.assertIsNone(await api.custom_data('KR', 'prices', symbol='005930.KS'))
             client.assert_not_called()
 
+    async def test_market_domain_only_applies_to_relative_endpoints(self):
+        for path, expected in [('/{market}/prices', 'https://base.test/JP/prices'),
+                               ('prices', 'https://base.test/prices'),
+                               ('https://other.test/prices', 'https://other.test/prices')]:
+            settings = api.MarketApiSettings(baseUrl='https://base.test/', endpoints={'prices': api.ApiEndpoint(url=path)})
+            client = AsyncMock()
+            client.request.return_value = httpx.Response(200, json=[], request=httpx.Request('GET', expected))
+            with patch.object(api, 'load_api_settings', AsyncMock(return_value=settings)), patch.object(api.httpx, 'AsyncClient') as factory:
+                factory.return_value.__aenter__.return_value = client
+                await api.custom_data('JP', 'prices', symbol='7203.T')
+                self.assertEqual(client.request.await_args.args[1].split('?')[0], expected)
+                self.assertEqual(api.public_settings(settings)['endpoints']['prices']['url'], path)
+
+    def test_relative_endpoint_requires_valid_base(self):
+        for base, path in [('', '/prices'), ('https://base.test/path', '/prices'), ('https://base.test', '//other.test')]:
+            with self.assertRaises(ValidationError):
+                api.MarketApiSettings(baseUrl=base, endpoints={'prices': {'url': path}})
+
     async def test_post_request_and_response_validation(self):
         settings = api.MarketApiSettings(apiKey='secret', endpoints={'prices': api.ApiEndpoint(
             url='https://example.com/{market}/prices', method='POST', body={'symbol': '{symbol}', 'period': '{period}'})})

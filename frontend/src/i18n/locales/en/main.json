@@ -1869,11 +1869,11 @@
   },
   "stockAnalysis": {
     "connection": {
-      "settings": "Save the Vyvow domain URL in Settings > General.",
-      "origin": "Vyvow · Domain URL",
+      "settings": "Save the domain URL in Stock Data API Settings → Korean market.",
+      "origin": "Investor trends and manual trading authentication URL",
       "invalid": "Enter an HTTPS origin without a path. Local servers can also use HTTP.",
       "failed": "Check your connection settings and server response.",
-      "auth": "Check your Vyvow key and access permissions."
+      "auth": "Check your key and access permissions."
     },
     "trade": {
       "title": "Manual trading",
@@ -1891,6 +1891,12 @@
       "sell": "Sell",
       "profit": "Profit",
       "s_register": "Register",
+      "syncSaving": "Updating amounts…",
+      "syncDone": "Amounts updated",
+      "syncUnavailable": "Purchase sync API unavailable. Restart the updated backend.",
+      "syncUnverified": "Could not verify the update. Refresh and check all three amounts.",
+      "monthlyTrend": "Monthly trends",
+      "buyChart": "Buy date chart",
       "syncPurchase": "Match purchase amount",
       "assigned": "Allocation",
       "syncSoldWarning": "This position has sales. The amount used will reset to the full purchase amount, including amounts released by sales.",
@@ -2497,6 +2503,8 @@
       "apiKey": "API key",
       "keySaved": "Key saved · leave blank to keep",
       "optional": "Optional",
+      "baseUrl": "Base domain",
+      "baseUrlHint": "Paths use this domain. Full URLs are used as entered.",
       "headerName": "API key header",
       "keyPrefix": "API key prefix (include trailing space)",
       "clearKey": "Delete saved API key",

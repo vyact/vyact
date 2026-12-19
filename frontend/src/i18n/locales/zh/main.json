@@ -1867,11 +1867,11 @@
   },
   "stockAnalysis": {
     "connection": {
-      "settings": "请在设置 > 常规中保存 Vyvow 域名 URL。",
-      "origin": "Vyvow · 域名 URL",
+      "settings": "请在股市数据 API 设置 → 韩国股市中保存 域名 URL。",
+      "origin": "投资者动向和手动交易认证地址",
       "invalid": "请输入不含路径的 HTTPS 地址。本地服务器也可使用 HTTP。",
       "failed": "请检查连接设置和服务器响应。",
-      "auth": "请检查 Vyvow 密钥和访问权限。"
+      "auth": "请检查 密钥和访问权限。"
     },
     "trade": {
       "title": "手动交易",
@@ -1889,6 +1889,12 @@
       "sell": "已卖出",
       "profit": "收益",
       "s_register": "已注册",
+      "syncSaving": "正在更新金额…",
+      "syncDone": "金额已更新",
+      "syncUnavailable": "找不到金额同步接口。请重启最新版后端。",
+      "syncUnverified": "未能确认更新。请刷新并核对三项金额。",
+      "monthlyTrend": "月度走势",
+      "buyChart": "买入日图表",
       "syncPurchase": "与买入金额同步",
       "assigned": "分配金额",
       "syncSoldWarning": "此持仓已有卖出记录。已扣减的使用金额也将重置为总买入金额。",
@@ -2494,6 +2500,8 @@
       "apiKey": "API 密钥",
       "keySaved": "已保存 · 留空保留",
       "optional": "可选",
+      "baseUrl": "默认域名",
+      "baseUrlHint": "仅输入路径时使用此域名。完整 URL 保持不变。",
       "headerName": "API 密钥请求头",
       "keyPrefix": "API 密钥前缀（含末尾空格）",
       "clearKey": "删除已保存密钥",

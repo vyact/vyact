@@ -4,6 +4,18 @@ import {EMPTY_STOCK_API_SETTINGS, prepareStockApiSettings, stockApiDraftSignatur
 afterEach(() => vi.unstubAllGlobals());
 
 describe('stock API settings validation', () => {
+    it('keeps paths and absolute URLs distinct and tracks domain changes', () => {
+        const settings = {...EMPTY_STOCK_API_SETTINGS, baseUrl: 'https://base.test/', endpoints: {
+            prices: {url: '/prices/{symbol}', method: 'GET' as const, body: {}},
+            quotes: {url: 'https://other.test/quotes', method: 'POST' as const, body: {}},
+        }};
+        const prepared = prepareStockApiSettings(settings, {});
+        expect(prepared.baseUrl).toBe('https://base.test');
+        expect(prepared.endpoints).toMatchObject(settings.endpoints);
+        expect(() => prepareStockApiSettings({...settings, baseUrl: ''}, {})).toThrow();
+        expect(stockApiDraftSignature(settings, {})).not.toBe(stockApiDraftSignature({...settings, baseUrl: ''}, {}));
+    });
+
     it('parses POST bodies without changing placeholder strings or numeric types', () => {
         const draft = prepareStockApiSettings({...EMPTY_STOCK_API_SETTINGS,
             endpoints: {prices: {url: ' https://example.com/{symbol} ', method: 'POST', body: {}}}},

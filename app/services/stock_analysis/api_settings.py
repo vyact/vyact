@@ -27,7 +27,11 @@ class ApiEndpoint(BaseModel):
     @model_validator(mode='after')
     def validate_url(self):
         if self.url:
+            if self.url.startswith('//') or '\\' in self.url or any(c.isspace() for c in self.url):
+                raise ValueError('Invalid endpoint')
             parsed = urlsplit(self.url)
+            if not parsed.scheme and not parsed.netloc and parsed.path:
+                return self
             if parsed.scheme not in ('http', 'https') or not parsed.hostname or parsed.username or parsed.password:
                 raise ValueError('Use an HTTP(S) URL without embedded credentials')
         return self
@@ -46,6 +50,7 @@ class ApiHeader(BaseModel):
 
 class MarketApiSettings(BaseModel):
     model_config = ConfigDict(extra='forbid')
+    baseUrl: str | None = Field(default=None, max_length=260)
     endpoints: dict[EndpointKind, ApiEndpoint] = Field(default_factory=dict)
     apiKey: str | None = Field(default=None, max_length=8000)
     clearApiKey: bool = False
@@ -55,6 +60,16 @@ class MarketApiSettings(BaseModel):
 
     @model_validator(mode='after')
     def validate_headers(self):
+        if self.baseUrl:
+            base = urlsplit(self.baseUrl)
+            if (base.scheme not in ('http', 'https') or not base.hostname or '@' in base.netloc
+                    or base.path not in ('', '/') or base.query or base.fragment or base.port == 0
+                    or re.search(r'[\s\\{}?#]', self.baseUrl)):
+                raise ValueError('Invalid base URL')
+            self.baseUrl = self.baseUrl.rstrip('/')
+        for endpoint in self.endpoints.values():
+            if endpoint.url and not urlsplit(endpoint.url).scheme and not self.baseUrl:
+                raise ValueError('A relative endpoint requires a base URL')
         names = [header.name.lower() for header in self.headers]
         if len(names) != len(set(names)):
             raise ValueError('Duplicate HTTP header')
@@ -353,6 +368,8 @@ async def execute_api_request(settings: MarketApiSettings, market: str, kind: En
         headers[settings.headerName] = settings.keyPrefix + settings.apiKey
     try:
         async with httpx.AsyncClient(timeout=30, follow_redirects=False, trust_env=False) as client:
+            if not urlsplit(endpoint.url).scheme:
+                endpoint = endpoint.model_copy(update={'url': f"{settings.baseUrl}/{endpoint.url.lstrip('/')}"})
             url, payload = build_api_request(endpoint, kind, tokens)
             response = await client.request(endpoint.method, url, headers=headers, **payload)
             response.raise_for_status()

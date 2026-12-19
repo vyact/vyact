@@ -1867,11 +1867,11 @@
   },
   "stockAnalysis": {
     "connection": {
-      "settings": "Lưu URL miền Vyvow trong Cài đặt > Chung.",
-      "origin": "Vyvow · URL miền",
+      "settings": "Lưu URL miền trong Cài đặt API dữ liệu chứng khoán → Thị trường Hàn Quốc.",
+      "origin": "Địa chỉ xác thực xu hướng nhà đầu tư và giao dịch thủ công",
       "invalid": "Nhập địa chỉ HTTPS không có đường dẫn. Máy chủ cục bộ cũng có thể dùng HTTP.",
       "failed": "Kiểm tra kết nối và phản hồi máy chủ.",
-      "auth": "Kiểm tra khóa Vyvow và quyền truy cập."
+      "auth": "Kiểm tra khóa và quyền truy cập."
     },
     "trade": {
       "title": "Giao dịch thủ công",
@@ -1889,6 +1889,12 @@
       "sell": "Bán",
       "profit": "Lợi nhuận",
       "s_register": "Đăng ký",
+      "syncSaving": "Đang cập nhật…",
+      "syncDone": "Đã cập nhật",
+      "syncUnavailable": "Không tìm thấy API điều chỉnh. Hãy khởi động lại máy chủ phiên bản mới nhất.",
+      "syncUnverified": "Chưa xác minh được. Hãy tải lại và kiểm tra cả ba số tiền.",
+      "monthlyTrend": "Xu hướng tháng",
+      "buyChart": "Biểu đồ ngày mua",
       "syncPurchase": "Khớp với số tiền mua",
       "assigned": "Phân bổ",
       "syncSoldWarning": "Đã có giao dịch bán. Số tiền sử dụng sau khi trừ phần đã bán sẽ được đặt lại bằng tổng tiền mua.",
@@ -2494,6 +2500,8 @@
       "apiKey": "Khóa API",
       "keySaved": "Đã lưu khóa · để trống để giữ",
       "optional": "Tùy chọn",
+      "baseUrl": "Tên miền mặc định",
+      "baseUrlHint": "Đường dẫn dùng tên miền này. URL đầy đủ được giữ nguyên.",
       "headerName": "Tên header khóa API",
       "keyPrefix": "Tiền tố khóa (gồm dấu cách cuối)",
       "clearKey": "Xóa khóa đã lưu",

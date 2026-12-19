@@ -1,0 +1,94 @@
+import {useEffect, useRef, useState} from 'react';
+import {ChartNoAxesCombined, ListTree} from 'lucide-react';
+import ModalOverlay from '../common/ModalOverlay/ModalOverlay';
+import ModalCloseButton from '../common/ModalOverlay/ModalCloseButton';
+import type {Position} from '../../services/manualTrade';
+import {stockAnalysis, type DailyPrice} from '../../services/stockAnalysis';
+import {aggregatePrices, type ChartInterval} from './chartData';
+import {useTradeLabels} from './useTradeLabels';
+import StockLoadingIndicator from './StockLoadingIndicator';
+import StockPriceChart from './StockPriceChart';
+import './TradePriceViews.css';
+
+type View = 'monthlyTrend' | 'buyChart';
+type Props = {row: Position; buyDay: string};
+
+function Frequency({changes}: {changes: (number | undefined)[]}) {
+    const valid = changes.filter(value => value !== undefined);
+    if (!valid.length) return null;
+    const up = valid.filter(value => value > 0).length;
+    const rate = up / valid.length * 100;
+    return <small data-majority={Math.sign(rate - 50)}>{Number(rate.toFixed(2))}% ({up}/{valid.length})</small>;
+}
+
+function MonthlyTrend({rows}: {rows: DailyPrice[]}) {
+    const {t, format} = useTradeLabels();
+    const bars = aggregatePrices(rows, 'month');
+    const years = [...new Set(bars.map(bar => bar.day.slice(0, 4)))].reverse();
+    const byMonth = new Map(bars.map(({day, close}, index) => {
+        const previous = bars[index - 1]?.close;
+        return [day.slice(0, 7), {close, change: previous > 0 ? (close / previous - 1) * 100 : undefined}];
+    }));
+    const months = Array.from({length: 12}, (_, i) => String(i + 1).padStart(2, '0'));
+    const cell = (year: string, month: string) => byMonth.get(year + '-' + month);
+    return <div className="trade-months"><table>
+        <thead><tr><th>{t('stockAnalysis.interval.month')}</th>
+            {years.map(year => <th key={year}>{year}<Frequency changes={months.map(month => cell(year, month)?.change)}/></th>)}
+        </tr></thead>
+        <tbody>{months.map(month => <tr key={month}>
+            <th scope="row">{month}<Frequency changes={years.map(year => cell(year, month)?.change)}/></th>
+            {years.map(year => {
+                const item = cell(year, month);
+                const change = item?.change;
+                return <td key={year} data-sign={Math.sign(change ?? 0)}>{format(item?.close)}
+                    {change !== undefined && ' (' + change.toFixed(2) + '%)'}</td>;
+            })}
+        </tr>)}</tbody>
+    </table></div>;
+}
+
+function PriceDialog({row, buyDay, view, close}: Props & {view: View; close: () => void}) {
+    const {tr, name, t} = useTradeLabels();
+    const [rows, setRows] = useState<DailyPrice[]>();
+    const [failed, setFailed] = useState(false);
+    const [interval, setInterval] = useState<ChartInterval>('day');
+    const capture = useRef(null);
+    const symbol = row.stocksNo;
+    const title = name(row) + ' · ' + tr(view);
+    useEffect(() => {
+        const controller = new AbortController();
+        const {signal} = controller;
+        stockAnalysis.prices(symbol, signal).then(data => {
+            if (!signal.aborted) setRows(data);
+        }).catch(() => {if (!signal.aborted) setFailed(true);});
+        return () => controller.abort();
+    }, [symbol]);
+    return <ModalOverlay onClose={close} closeOnBackdrop captureEscape aria-label={title}>
+        <div className="trade-prices stock-market-colors" data-market="KR">
+            <header><strong>{title}</strong>{view === 'buyChart' && buyDay && <span>{tr('buyDay')} {buyDay}</span>}
+                <ModalCloseButton onClick={close}/></header>
+            {failed ? <p role="alert">{t('stockAnalysis.connection.failed')}</p>
+                : !rows ? <StockLoadingIndicator title={title}/>
+                : !rows.length ? <p>{t('stockAnalysis.noPrices')}</p>
+                : view === 'monthlyTrend' ? <MonthlyTrend rows={rows}/>
+                : <StockPriceChart symbol={symbol} name={name(row)} label={title} buyDay={buyDay}
+                    rows={rows} history={rows} requestHistory={() => {}} interval={interval} onIntervalChange={setInterval}
+                    market="KR" directoryMarket="KR" directory={[]} comparisonTarget={null}
+                    exchange={row.stocksType === 'KOSPI' || row.stocksType === 'KOSDAQ' ? row.stocksType : undefined}
+                    captureChart={capture} manualRefreshVersion={0} autoRefreshEnabled={false} refreshSeconds={0}/>}
+        </div>
+    </ModalOverlay>;
+}
+
+export default function TradePriceViews(props: Props) {
+    const {tr} = useTradeLabels();
+    const [view, setView] = useState<View>();
+    return <>
+        <div className="trade-price-actions">
+            {([['monthlyTrend', ListTree], ['buyChart', ChartNoAxesCombined]] as const).map(([key, Icon]) =>
+                <button type="button" className="settings-icon-button" key={key} title={tr(key)} aria-label={tr(key)}
+                    onClick={() => setView(key)}><Icon size={15}/></button>)}
+        </div>
+        {view && <PriceDialog {...props} view={view} close={() => setView(undefined)}/>}
+    </>;
+}

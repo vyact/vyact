@@ -184,3 +184,4 @@
 .trade-target {display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; color: var(--trade-label);}
 .trade-target small {flex-basis: 100%; text-align: end;}
 .trade-position .trade-sync {justify-self: end; padding: 4px 9px; color: var(--accent); font-size: 12px;}
+.manual-trade .trade-metrics .trade-synced {color: var(--success); text-align: end;}

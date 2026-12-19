@@ -8,6 +8,7 @@ export type StockApiEndpoint = {url: string; method: 'GET' | 'POST'; body: Recor
 export const STOCK_API_MARKETS = STOCK_MARKETS;
 export type StockApiHeader = {name: string; value?: string; hasValue?: boolean};
 export type StockApiSettings = {
+    baseUrl?: string | null;
     headers?: StockApiHeader[];
     endpoints: Partial<Record<StockApiKind, StockApiEndpoint>>;
     headerName: string;
@@ -99,9 +100,14 @@ export function stockApiExamples(market: StockMarket, kind: StockApiKind, langua
 }
 
 export function prepareStockApiSettings(settings: StockApiSettings, bodies: Partial<Record<StockApiKind, string>>): StockApiSettings {
+    const baseUrl = settings.baseUrl?.trim().replace(/\/$/, '');
+    if (baseUrl) {
+        const base = new URL(baseUrl);
+        if (!/^https?:\/\/[^/?#@\s\\{}]+$/i.test(baseUrl) || base.port === '0') throw new Error('invalid');
+    }
     const headerNames = (settings.headers ?? []).map(header => header.name.trim().toLowerCase());
     if (new Set(headerNames).size !== headerNames.length) throw new Error('invalid');
-    return {...settings, headers: (settings.headers ?? []).map(header => {
+    return {...settings, baseUrl, headers: (settings.headers ?? []).map(header => {
         const name = header.name.trim();
         if (!/^[A-Za-z0-9-]+$/.test(name) || ['host', 'content-length', 'connection', 'transfer-encoding'].includes(name.toLowerCase())
             || /[\r\n]/.test(header.value ?? '') || (!header.value && !header.hasValue)) throw new Error('invalid');
@@ -111,7 +117,11 @@ export function prepareStockApiSettings(settings: StockApiSettings, bodies: Part
         const body: unknown = endpoint.method === 'POST' ? JSON.parse(bodies[kind] || '{}') : endpoint.body;
         if (!body || Array.isArray(body) || typeof body !== 'object') throw new Error('invalid');
         if (endpoint.url.trim()) {
-            const url = new URL(endpoint.url.trim());
+            const value = endpoint.url.trim();
+            if (/^\/\/|[\s\\]/.test(value) || /^[?#]/.test(value)) throw new Error('invalid');
+            const absolute = /^[a-z][\w+.-]*:/i.test(value);
+            if (absolute && !/^https?:\/\/[^/]/i.test(value)) throw new Error('invalid');
+            const url = new URL(value, baseUrl || undefined);
             if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password) throw new Error('invalid');
         }
         return [kind, {...endpoint, url: endpoint.url.trim(), body}];
@@ -127,7 +137,7 @@ export function stockApiDraftSignature(settings: StockApiSettings, bodies: Parti
         }
         return {kind, url: endpoint?.url ?? '', method: endpoint?.method ?? 'GET', body};
     });
-    return JSON.stringify({endpoints, headerName: settings.headerName, keyPrefix: settings.keyPrefix,
+    return JSON.stringify({baseUrl: settings.baseUrl ?? '', endpoints, headerName: settings.headerName, keyPrefix: settings.keyPrefix,
         apiKey: settings.apiKey || '', clearApiKey: Boolean(settings.clearApiKey),
         headers: (settings.headers ?? []).map(header => ({name: header.name, value: header.value || '', hasValue: Boolean(header.hasValue)}))});
 }

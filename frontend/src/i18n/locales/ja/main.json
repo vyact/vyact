@@ -1867,11 +1867,11 @@
   },
   "stockAnalysis": {
     "connection": {
-      "settings": "設定 > 一般でVyvowのドメインURLを保存してください。",
-      "origin": "Vyvow · ドメイン URL",
+      "settings": "株価データAPI設定 → 韓国株式市場でドメインURLを保存してください。",
+      "origin": "投資家動向・手動取引の認証先",
       "invalid": "パスを含まない HTTPS アドレスを入力してください。ローカルでは HTTP も使用できます。",
       "failed": "接続設定とサーバーの応答を確認してください。",
-      "auth": "Vyvow キーと閲覧権限を確認してください。"
+      "auth": "キーと閲覧権限を確認してください。"
     },
     "trade": {
       "title": "手動売買",
@@ -1889,6 +1889,12 @@
       "sell": "売却",
       "profit": "収益",
       "s_register": "登録",
+      "syncSaving": "金額を更新中…",
+      "syncDone": "更新完了",
+      "syncUnavailable": "金額調整APIがありません。最新のバックエンドを再起動してください。",
+      "syncUnverified": "更新を確認できません。再読み込みして3つの金額を確認してください。",
+      "monthlyTrend": "月別推移",
+      "buyChart": "買付日チャート",
       "syncPurchase": "買付額に合わせる",
       "assigned": "割当額",
       "syncSoldWarning": "売却履歴があります。売却で減った使用額も総買付額に戻ります。",
@@ -2494,6 +2500,8 @@
       "apiKey": "APIキー",
       "keySaved": "保存済み · 空欄で維持",
       "optional": "任意",
+      "baseUrl": "基本ドメイン",
+      "baseUrlHint": "パスのみの場合はこのドメインを使用し、完全なURLはそのまま使用します。",
       "headerName": "APIキーヘッダー名",
       "keyPrefix": "APIキー接頭辞（末尾の空白を含む）",
       "clearKey": "保存済みキーを削除",

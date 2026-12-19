@@ -104,3 +104,12 @@
 .stock-api-key-actions {display: flex; align-items: center; flex-wrap: wrap; gap: 8px;}
 .stock-api-delete-key {display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px; border: 1px solid var(--border); border-radius: 7px; background: transparent; color: var(--action-delete); cursor: pointer; font-size: 12px;}
 .stock-api-delete-key:hover {border-color: var(--action-delete); background: color-mix(in srgb, var(--action-delete) 10%, transparent);}
+
+.stock-api-domain label {
+    display: flex; align-items: center; gap: 8px;
+    font-size: var(--modal-body); font-weight: 600; color: var(--text);
+}
+.stock-api-domain label svg {color: var(--accent);}
+.stock-api-domain [role=alert] {font-size: var(--modal-sub); color: var(--danger);}
+.stock-api-domain summary {cursor: pointer; font-size: var(--modal-sub); color: var(--muted);}
+.stock-api-domain details input {margin-top: 8px;}

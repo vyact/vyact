@@ -1869,11 +1869,11 @@
   },
   "stockAnalysis": {
     "connection": {
-      "settings": "Guarda la URL del dominio de Vyvow en Configuración > General.",
-      "origin": "Vyvow · URL del dominio",
+      "settings": "Guarda la URL del dominio en Ajustes de API bursátil → Mercado coreano.",
+      "origin": "URL de autenticación de tendencias y operaciones manuales",
       "invalid": "Introduce una dirección HTTPS sin ruta. Los servidores locales también admiten HTTP.",
       "failed": "Revisa la conexión y la respuesta del servidor.",
-      "auth": "Comprueba la clave de Vyvow y tus permisos."
+      "auth": "Comprueba la clave y tus permisos."
     },
     "trade": {
       "title": "Operaciones manuales",
@@ -1891,6 +1891,12 @@
       "sell": "Vendidas",
       "profit": "Beneficio",
       "s_register": "Registrada",
+      "syncSaving": "Actualizando…",
+      "syncDone": "Importes actualizados",
+      "syncUnavailable": "API no disponible. Reinicia el servidor actualizado.",
+      "syncUnverified": "No se pudo verificar el cambio. Actualiza y comprueba los tres importes.",
+      "monthlyTrend": "Tendencia mensual",
+      "buyChart": "Gráfico con fecha de compra",
       "syncPurchase": "Igualar al importe de compra",
       "assigned": "Asignación",
       "syncSoldWarning": "Ya hubo ventas. El importe utilizado volverá al total comprado, incluida la parte liberada por ventas.",
@@ -2497,6 +2503,8 @@
       "apiKey": "Clave API",
       "keySaved": "Clave guardada · deje vacío para conservar",
       "optional": "Opcional",
+      "baseUrl": "Dominio base",
+      "baseUrlHint": "Las rutas usan este dominio. Las URL completas se usan sin cambios.",
       "headerName": "Cabecera de la clave API",
       "keyPrefix": "Prefijo de clave (incluya espacio final)",
       "clearKey": "Eliminar clave guardada",

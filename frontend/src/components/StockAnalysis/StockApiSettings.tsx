@@ -1,6 +1,7 @@
+import useStockDomain from './useStockDomain';
 import {useState} from 'react';
 import {useTranslation} from 'react-i18next';
-import {ChartNoAxesCombined, Check, CircleHelp, Clock3, Plus, Trash2} from 'lucide-react';
+import {ChartNoAxesCombined, Globe2, Check, CircleHelp, Clock3, Plus, Trash2} from 'lucide-react';
 import ModalOverlay from '../common/ModalOverlay/ModalOverlay';
 import ModalCloseButton from '../common/ModalOverlay/ModalCloseButton';
 import ConfirmModal from '../common/ConfirmModal/ConfirmModal';
@@ -21,10 +22,12 @@ export default function StockApiSettings({market, onClose, onSaved}: {market: St
     const [deleteKeyMarket, setDeleteKeyMarket] = useState<StockMarket | null>(null);
     const [activeMarket, setActiveMarket] = useState(market);
     const [expandedEndpoints, setExpandedEndpoints] = useState<Partial<Record<StockMarket, StockApiKind | null>>>({});
-    const {drafts, errors, saving, updateDraft, save, deleteKey, retryLoad} = useStockApiDrafts(onSaved);
+    const domain = useStockDomain();
+    const {drafts, errors, saving, updateDraft, save, deleteKey, retryLoad} = useStockApiDrafts(onSaved, domain.saved);
+    const isDirty = (key: StockMarket) => drafts[key]?.dirty || (key === 'KR' && domain.dirty);
     const requestClose = () => {
         if (saving) return;
-        if (STOCK_API_MARKETS.some(key => drafts[key]?.dirty)) setConfirmClose(true);
+        if (STOCK_API_MARKETS.some(isDirty)) setConfirmClose(true);
         else onClose();
     };
     const draft = drafts[activeMarket];
@@ -44,7 +47,7 @@ export default function StockApiSettings({market, onClose, onSaved}: {market: St
                 <ModalCloseButton disabled={saving} onClick={requestClose}/>
             </header>
             <nav className="stock-api-market-tabs" aria-label={t('main:stockAnalysis.market')}>
-                <ModalTabs tabs={STOCK_API_MARKETS.map(key => ({key, label: <>{t(`main:stockAnalysis.${key}`)}{drafts[key]?.dirty && <span className="stock-api-unsaved-dot" aria-label={tr('unsaved')}/>}</>}))}
+                <ModalTabs tabs={STOCK_API_MARKETS.map(key => ({key, label: <>{t(`main:stockAnalysis.${key}`)}{isDirty(key) && <span className="stock-api-unsaved-dot" aria-label={tr('unsaved')}/>}</>}))}
                     activeKey={activeMarket} onChange={setActiveMarket} disabled={saving}/>
             </nav>
             {error && <p className="stock-api-settings-error" role="alert">{tr(error)}</p>}
@@ -60,6 +63,20 @@ export default function StockApiSettings({market, onClose, onSaved}: {market: St
                 </div>
                 {!draft && !error && <p role="status">{t('main:stockAnalysis.loading')}</p>}
                 {settings && draft && <fieldset disabled={saving} key={activeMarket}>
+                    <section className="provider-editor-section stock-api-domain">
+                        <label htmlFor="stock-base-url"><Globe2 size={16} aria-hidden="true"/>{tr('baseUrl')}</label>
+                        <input id="stock-base-url" type="url" dir="ltr" autoComplete="off" spellCheck={false}
+                            placeholder="https://api.example.com" value={settings.baseUrl ?? ''}
+                            onChange={event => updateSettings(previous => ({...previous, baseUrl: event.target.value}))}/>
+                        <p>{tr('baseUrlHint')}</p>
+                        {activeMarket === 'KR' && domain.enabled && <details open={Boolean(domain.error)}>
+                            <summary>{t('main:stockAnalysis.connection.origin')}</summary>
+                            <input type="url" dir="ltr" autoComplete="off" spellCheck={false}
+                                aria-label={t('main:stockAnalysis.connection.origin')} disabled={domain.pending}
+                                value={domain.origin} onChange={event => domain.change(event.target.value)}/>
+                            {domain.error && <span role="alert">{t(`main:stockAnalysis.connection.${domain.error}`)}</span>}
+                        </details>}
+                    </section>
                     <section className="provider-editor-section stock-api-auth">
                         <div className="stock-api-key-field">
                             <div className="stock-api-key-label-row"><label htmlFor="stock-api-key">{tr('apiKey')}</label>
@@ -110,7 +127,7 @@ export default function StockApiSettings({market, onClose, onSaved}: {market: St
                 {!draft && error && <button type="button" className="modal-action-cancel" onClick={retryLoad}>{t('main:stockAnalysis.retry')}</button>}
             </div>
             <footer><button type="button" className="modal-action-cancel" disabled={saving} onClick={onClose}>{t('common:cancel')}</button>
-                <button type="button" className="modal-action-submit" disabled={saving || !draft} onClick={() => void save(setActiveMarket)}>{tr(saving ? 'saving' : 'saveAll')}</button></footer>
+                <button type="button" className="modal-action-submit" disabled={saving || !draft} onClick={() => void save(setActiveMarket, domain.save)}>{tr(saving ? 'saving' : 'saveAll')}</button></footer>
         </div>
         {deleteKeyMarket && <ConfirmModal title={tr('deleteKeyTitle')} description={tr('deleteKeyDescription')} actionLayout="horizontal"
             loading={saving} loadingValue="delete"

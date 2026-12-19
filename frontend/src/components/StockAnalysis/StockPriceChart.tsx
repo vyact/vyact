@@ -27,7 +27,7 @@ import ChartQuoteTooltip, {type ChartHoverPoint} from './ChartQuoteTooltip';
 import ChartQuoteDetails from './ChartQuoteDetails';
 import {rsBenchmark} from './relativeStrength';
 import useRelativeStrength from './useRelativeStrength';
-import {chartActivityField, INTERVALS, movingAverage, type ChartInterval} from './chartData';
+import {chartActivityField, periodKey, INTERVALS, movingAverage, type ChartInterval} from './chartData';
 import {attachChartRuler, chartDay} from './chartRuler';
 import {attachChartDrawings, type DrawingMode} from './chartDrawings';
 import ChartPeriodShortcuts from './ChartPeriodShortcuts';
@@ -36,6 +36,7 @@ import MovingAverageLegend from './MovingAverageLegend';
 import ChartActions from './ChartActions';
 
 interface Props {
+    buyDay?: string;
     captureChart: RefObject<(() => ChartSnapshot) | null>;
     autoRefreshEnabled: boolean;
     refreshSeconds: number;
@@ -70,7 +71,7 @@ const INDICATOR_STORAGE_KEY = 'vyact:stock-analysis:indicators';
 
 
 
-export default function StockPriceChart({symbol, name, rows, exchange, history, requestHistory, interval, onIntervalChange, loadOlder, market, colorMarket = market, label, directory, directoryMarket, comparisonTarget, bankCreditHistory, refreshSeconds, manualRefreshVersion, autoRefreshEnabled, captureChart}: Props) {
+export default function StockPriceChart({buyDay, symbol, name, rows, exchange, history, requestHistory, interval, onIntervalChange, loadOlder, market, colorMarket = market, label, directory, directoryMarket, comparisonTarget, bankCreditHistory, refreshSeconds, manualRefreshVersion, autoRefreshEnabled, captureChart}: Props) {
     const {t, i18n} = useTranslation('main');
     const container = useRef<HTMLDivElement>(null);
     const drawings = useRef<ReturnType<typeof attachChartDrawings> | null>(null);
@@ -122,6 +123,7 @@ export default function StockPriceChart({symbol, name, rows, exchange, history, 
     const comparisonSnapshot = useRef<ChartSnapshotContext['comparisons']>([]);
     const snapshotSettings = useRef({symbol, name, interval, averageLines, indicators, indicatorSettings, returnMode});
     snapshotSettings.current = {symbol, name, interval, averageLines, indicators, indicatorSettings, returnMode};
+    const buyMarker = useRef<HTMLDivElement>(null);
     const latestBars = useRef(bars);
     latestBars.current = bars;
     const updateChartData = useRef<((rows: DailyPrice[]) => void) | null>(null);
@@ -329,9 +331,24 @@ export default function StockPriceChart({symbol, name, rows, exchange, history, 
             } finally {restoringCrosshair = false;}
             if (position) instance.setCrosshairPosition(position.price, position.day, series);
         };
+        const marker = buyMarker.current;
+        const scale = instance.timeScale();
+        const buyIndex = buyDay ? bars.findIndex(bar => periodKey(bar.day, interval) === periodKey(buyDay, interval)) : -1;
+        const positionMarker = () => {
+            if (!marker) return;
+            const x = buyIndex < 0 ? null : scale.timeToCoordinate(bars[buyIndex].day);
+            marker.hidden = x === null || x < 0 || x > scale.width();
+            if (x !== null) marker.style.left = (x + instance.priceScale('left').width()) + 'px';
+        };
+        if (marker) {
+            scale.subscribeVisibleLogicalRangeChange(positionMarker);
+            scale.subscribeSizeChange(positionMarker);
+        }
         if (sameInterval && savedRange.current) {
             instance.timeScale().setVisibleLogicalRange(savedRange.current);
             savedRange.current = null;
+        } else if (buyIndex >= 0 && interval === 'day' && bars.length > 1) {
+            scale.setVisibleLogicalRange({from: Math.max(0, buyIndex - 100), to: Math.min(bars.length - 1, buyIndex + 40)});
         } else if (interval === 'day' && bars.length > 1) {
             const cutoff = new Date(bars[bars.length - 1].day);
             cutoff.setUTCFullYear(cutoff.getUTCFullYear() - 1);
@@ -341,6 +358,7 @@ export default function StockPriceChart({symbol, name, rows, exchange, history, 
         } else {
             instance.timeScale().fitContent();
         }
+        positionMarker();
         savedRange.current = null;
         const applyTheme = () => {
             const style = getComputedStyle(node);
@@ -379,6 +397,10 @@ export default function StockPriceChart({symbol, name, rows, exchange, history, 
             drawings.current = null;
             savedRange.current = instance.timeScale().getVisibleLogicalRange();
             savedRangeInterval.current = interval;
+            if (marker) {
+                scale.unsubscribeVisibleLogicalRangeChange(positionMarker);
+                scale.unsubscribeSizeChange(positionMarker);
+            }
             instance.remove();
             updateChartData.current = null;
             ruler.current = null;
@@ -387,7 +409,7 @@ export default function StockPriceChart({symbol, name, rows, exchange, history, 
             priceSeries.current = null;
             averages.current = [];
         };
-    }, [interval, market, locale, t, rise, fall, indicators, indicatorSettings, captureChart, activityField, hasActivity, symbol, returnMode]);
+    }, [buyDay, interval, market, locale, t, rise, fall, indicators, indicatorSettings, captureChart, activityField, hasActivity, symbol, returnMode]);
 
     const previousBars = useRef({bars, interval});
     useEffect(() => {
@@ -518,6 +540,7 @@ export default function StockPriceChart({symbol, name, rows, exchange, history, 
         </div>}
         <div className="stock-chart-plot">
             <div ref={container} className="stock-price-chart-canvas"/>
+            {buyDay && <div hidden ref={buyMarker} className="stock-buy-marker"><span>{t('stockAnalysis.trade.buyDay')}</span></div>}
             {quoteMode === 'tooltip' && hoverPoint && hoveredIndex >= 0 && (returnMode || (!drawingInProgress && !measurementInProgress)) && !settingsOpen && !memoDialog &&
                 <ChartQuoteTooltip point={hoverPoint} className="stock-chart-quote-tooltip-with-comparisons">
                 {!returnMode && <div className="stock-chart-quote-heading">
