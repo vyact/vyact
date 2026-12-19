@@ -12,3 +12,6 @@
 .stock-context-calendar-grid button[aria-pressed="true"] {background: var(--accent); color: var(--bg);}
 .stock-context-calendar-latest {display: block; margin: 10px 0 0 auto; padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface2); color: var(--accent); font: inherit; font-size: 12px; cursor: pointer;}
 .stock-context-date-trigger:focus-visible, .stock-context-calendar button:focus-visible {outline: 2px solid var(--accent); outline-offset: 2px;}
+.stock-context-calendar-actions {display: flex; justify-content: space-between; margin-top: 6px;}
+.stock-context-calendar-actions button {color: var(--accent); padding: 5px 10px; background: none; border: none; cursor: pointer;}
+.stock-context-calendar-actions button:disabled {opacity: .45; cursor: default;}

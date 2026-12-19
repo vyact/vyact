@@ -1,15 +1,12 @@
 import {useMemo, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {Plus, X} from 'lucide-react';
+import StockContextDateInput from './StockContextDateInput';
 import AmountInput from '../CalcStudio/AmountInput';
 import CustomSelect from '../CustomSelect/CustomSelect';
-import {buys, sells, orderTypes, type Conditions, type Instrument, type Rule} from '../../services/manualTrade';
+import {localTradeDay, buys, sells, orderTypes, type Conditions, type Instrument, type Rule} from '../../services/manualTrade';
 
 const BUDGET_STEPS = [10_000_000, 1_000_000, 100_000, 10_000];
-
-function openCalendar(event: React.MouseEvent<HTMLInputElement>) {
-    if (event.nativeEvent.isTrusted) event.currentTarget.showPicker?.();
-}
 
 function RuleEditor({buy, rules, onChange}: {buy: boolean; rules: Rule[]; onChange: (rules: Rule[]) => void}) {
     const {t} = useTranslation('main');
@@ -55,7 +52,8 @@ export default function ManualTradeForm({initial, instruments, editing, onApply,
     const options = useMemo(() => instruments.map(item => ({value: String(item.id),
         label: (i18n.resolvedLanguage === 'ko' ? item.name : item.nameEn || item.name) + ' · ' + item.stocksNo,
     })), [instruments, i18n.resolvedLanguage]);
-    const valid = stock && form.budget > 0 && Number.isSafeInteger(form.budget) && form.buyConditions.length && (form.sellDate || form.sellConditions.length)
+    const today = localTradeDay();
+    const valid = stock && form.buyDate && (!form.sellDate || form.sellDate >= form.buyDate) && form.budget > 0 && Number.isSafeInteger(form.budget) && form.buyConditions.length && (form.sellDate || form.sellConditions.length)
         && form.buyConditions.every(rule => !buys.slice(2).includes(rule.type) || rule.subValue1);
     return <form className="trade-card trade-form" onSubmit={event => {
         event.preventDefault();
@@ -65,10 +63,14 @@ export default function ManualTradeForm({initial, instruments, editing, onApply,
             {editing ? <strong>{editing.name} · {editing.stocksNo}</strong> :
                 <CustomSelect portal searchable optionsPageSize={60} options={options} value={id} onChange={setId}
                     placeholder={tr('search')} searchPlaceholder={tr('search')} ariaLabel={tr('search')}/>}
-            <label>{tr('buyDay')}<input type="date" onClick={openCalendar} required value={form.buyDate}
-                onChange={e => setForm({...form, buyDate: e.target.value})}/></label>
-            <label>{tr('sellDay')}<input type="date" onClick={openCalendar} min={form.buyDate} value={form.sellDate}
-                onChange={e => setForm({...form, sellDate: e.target.value})}/></label>
+            {(['buyDate', 'sellDate'] as const).map(field => {
+                const label = tr(field === 'buyDate' ? 'buyDay' : 'sellDay');
+                return <div key={field} className="trade-date">{label}
+                    <StockContextDateInput label={label} value={form[field]} today={today}
+                        min={field === 'sellDate' ? form.buyDate || undefined : undefined} disabled={false}
+                        onChange={value => setForm({...form, [field]: value})}/>
+                </div>;
+            })}
             <label>{tr('budget')} · KRW<AmountInput required value={form.budget ? String(form.budget) : ''}
                 onChange={value => {
                     if (/^\d*$/.test(value) && Number.isSafeInteger(Number(value))) setForm({...form, budget: Number(value)});

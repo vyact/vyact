@@ -3,11 +3,11 @@ import {useCallback, useEffect, useRef, useState} from 'react';
 import ManualTransactions from './ManualTransactions';
 import TradeCounts from './TradeCounts';
 import {useTradeLabels} from './useTradeLabels';
-import {ArrowLeft, RefreshCw, WalletCards} from 'lucide-react';
+import {ArrowLeft, ChevronRight, RefreshCw, WalletCards} from 'lucide-react';
 import ConfirmModal from '../common/ConfirmModal/ConfirmModal';
 import CustomSelect from '../CustomSelect/CustomSelect';
 import ToggleSwitch from '../common/ToggleSwitch/ToggleSwitch';
-import {balance, DEFAULT_COMMISSION, conditionsFor, emptyConditions, levels, manualTrade, valuation, groupPositions, positionTotals, type FinishedOrder,
+import {balance, copyTradeDates, DEFAULT_COMMISSION, conditionsFor, emptyConditions, levels, manualTrade, valuation, groupPositions, positionTotals, type FinishedOrder,
     type Brokerage, type Conditions, type Instrument, type Portfolio, type Position, type Strategy,
 } from '../../services/manualTrade';
 import StockLoadingIndicator from './StockLoadingIndicator';
@@ -76,6 +76,16 @@ function AllocationRow({rows, funds}: {
     </div>;
 }
 
+function AccountSummary({account}: {account: Brokerage}) {
+    const {tr, format} = useTradeLabels();
+    const funds = balance(account);
+    return <>
+            <strong>{account.accountName}</strong>
+            <span>{tr('total')} <b>{format(funds.total)}</b></span>
+            <span>{tr('available')} <b className="trade-cash">{format(funds.available)}</b></span>
+    </>;
+}
+
 function TradeDetails({selection, request}: {selection: Selection; request: (change: Change) => void}) {
     const {account, strategy, view} = selection;
     const {tr, t, format, profit, name} = useTradeLabels();
@@ -86,6 +96,7 @@ function TradeDetails({selection, request}: {selection: Selection; request: (cha
     const [formVersion, setFormVersion] = useState(0);
     const [draft, setDraft] = useState<{initial: Conditions; editing?: Instrument}>({initial: emptyConditions});
     const [level, setLevel] = useState(levels[0]);
+    const editor = useRef<HTMLDetailsElement>(null);
     const top = useRef<HTMLDivElement>(null);
     const funds = balance(account);
     const positions = strategy?.positions ?? [];
@@ -116,14 +127,12 @@ function TradeDetails({selection, request}: {selection: Selection; request: (cha
         body: {...form, sellDate: form.sellDate || null, brokerageApiId: account.id, stocksId: stock.id, modify: draft.editing ? 'Y' : 'N'},
     });
     return <>
-        <div className="trade-card trade-line trade-summary">
-            <strong>{account.accountName}</strong>
-            <span>{tr('total')} <b>{format(funds.total)}</b></span>
-            <span>{tr('available')} <b className="trade-cash">{format(funds.available)}</b></span>
+        {view !== 'transactions' && <div className="trade-card trade-line trade-summary">
+            <AccountSummary account={account}/>
             {view === 'stocks' && <button className="modal-action-cancel" onClick={() => request({
                 title: tr('update_asset'), path: `assets/${account.id}`, details: [account.accountName],
             })}>{tr('update_asset')}</button>}
-        </div>
+        </div>}
         {view === 'transactions' && strategy ? <ManualTransactions account={account} strategy={strategy}/> :
         state === 'pending' ? <StockLoadingIndicator title={tr('title')} iconOnly/> :
             <div className="trade-stack trade-scroll" ref={top}>
@@ -134,8 +143,15 @@ function TradeDetails({selection, request}: {selection: Selection; request: (cha
                         path: 'memo', body: {psId: strategy?.psId, memo}})}>{t('common:save')}</button>
                 </div>}
                 {view === 'stocks' && <>
-                    {state === 'ready' && <ManualTradeForm key={formVersion} {...draft} instruments={stocks}
-                        onReset={() => {setDraft({initial: emptyConditions}); setFormVersion(v => v + 1);}} onApply={apply}/>}
+                    {state === 'ready' && <details ref={editor} className="trade-editor">
+                        <summary><ChevronRight size={16}/>{tr('tradeConditions')}</summary>
+                        <ManualTradeForm key={formVersion} {...draft} instruments={stocks} onApply={apply}
+                            onReset={() => {
+                                setDraft({initial: emptyConditions});
+                                setFormVersion(v => v + 1);
+                                if (editor.current) editor.current.open = false;
+                            }}/>
+                    </details>}
                     <div className="trade-card trade-allocations">
                         <AllocationRow rows={active}/>
                         {finished && <AllocationRow rows={all} funds={funds}/>}
@@ -157,7 +173,8 @@ function TradeDetails({selection, request}: {selection: Selection; request: (cha
                         const edit = (copy: boolean) => {
                             if (!initial) return;
                             setFormVersion(v => v + 1);
-                            setDraft(copy ? {initial: {...initial, buyDate: '', sellDate: ''}} : {initial, editing: {
+                            if (editor.current) editor.current.open = true;
+                            setDraft(copy ? {initial: {...initial, ...copyTradeDates()}} : {initial, editing: {
                                 id: row.stocksId, stocksNo: row.stocksNo, name: name(row),
                             }});
                             top.current?.scrollTo({top: 0});
@@ -247,6 +264,9 @@ export default function ManualTrade({visible}: {visible: boolean}) {
                 onClick={returnToAccounts}><ArrowLeft size={17}/></button> : <WalletCards size={18}/>}
                 {selected?.view === 'memo' ? tr('memo_btn') : selected?.view === 'transactions' ? tr('s_tx') : tr('title')}
             </h2>
+            {selected?.view === 'transactions' && <div className="tx-account">
+                <AccountSummary account={selected.account}/>
+            </div>}
             <button className="settings-icon-button" aria-label={t('common:refresh')} onClick={refresh}><RefreshCw size={16}/></button>
         </header>
         {error && <p role="alert">{t(`stockAnalysis.connection.${error}`)}</p>}

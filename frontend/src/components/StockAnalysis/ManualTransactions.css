@@ -1,12 +1,33 @@
 .trade-totals {justify-content: center; gap: 6px 14px; font-size: 13px;}
 .trade-totals b {margin-inline-start: 3px; font-size: 15px;}
 .transaction-view {
-    flex: 1; min-height: 0; display: grid; gap: 10px;
-    grid-template-rows: auto minmax(0, 1fr) auto minmax(0, 1fr);
+    flex: 1; min-height: 0; overflow-y: auto; display: grid; gap: 8px;
+    grid-template-rows: auto minmax(140px, 38fr) auto minmax(155px, 62fr);
 }
 .transaction-view .stock-loading {position: static; padding: 0; background: none;}
-.tx-summary {color: var(--trade-label); gap: 6px 16px;}
-.tx-summary > .custom-select-wrap {margin-inline-start: auto;}
+.manual-trade:has(.tx-account) {gap: 8px;}
+.stock-history-heading > .tx-account {flex-wrap: wrap; gap: 4px 20px; font-size: 13px;}
+.tx-account strong {margin-inline-end: auto; padding-inline-start: 12px; border-inline-start: 1px solid var(--border); overflow-wrap: anywhere;}
+.tx-account span, .tx-summary > span {display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; color: var(--trade-label); font-size: 12px;}
+.tx-account b, .tx-summary b {font-size: 14px;}
+.transaction-view .tx-summary {
+    padding: 5px 8px 5px 14px; border: 1px solid var(--border); border-radius: 10px;
+    background: var(--surface); gap: 6px 16px;
+}
+.tx-summary .trade-totals {gap: 6px 12px;}
+.tx-summary > span {border-inline-start: 1px solid var(--border); padding-inline-start: 16px;}
+.transaction-view .tx-summary > .custom-select-wrap {margin-inline-start: auto; width: 156px; flex: 0 0 156px;}
+.tx-table.tx-positions :is(th, td) {padding-block: 6px;}
+.tx-table.tx-positions td > div {line-height: 1.4;}
+@container (max-width: 1000px) {
+    .transaction-view .tx-summary {column-gap: 10px;}
+    .tx-summary > span {padding-inline-start: 8px;}
+}
+@container (max-width: 820px) {
+    .tx-summary > .custom-select-wrap {order: -1;}
+    .tx-summary .trade-totals {order: -2; flex: 1 0 calc(100% - 176px); justify-content: start;}
+    .tx-summary > span:first-of-type {border: 0; padding: 0;}
+}
 .tx-table {overflow: auto; border-radius: 10px; border: 1px solid var(--border); overscroll-behavior: contain;}
 .tx-table table {width: 100%; border-collapse: separate; border-spacing: 0; white-space: nowrap; text-align: start; font-size: 13px;}
 .tx-table th, .tx-table td {padding: 9px 13px; text-align: start; border-bottom: 1px solid var(--border);}
@@ -15,9 +36,9 @@
 .tx-table tr:hover {background: var(--surface);}
 .tx-table tr[data-selected=true] {background: color-mix(in srgb, var(--accent) 9%, transparent);}
 .tx-table td > div {display: flex; justify-content: space-between; gap: 14px; color: var(--trade-label); line-height: 1.6;}
-.tx-table small {display: block; margin-top: 3px;}
+.tx-table td > small {display: block; margin-top: 3px;}
 .tx-table button {padding: 0; border: none; background: none; color: var(--text); font: inherit; font-weight: 650; cursor: pointer;}
-.tx-table button:hover, .tx-table tr[data-selected=true] button {color: var(--accent); text-decoration: underline;}
+.tx-table button:hover, .tx-table tr[data-selected=true] .tx-stock > button {color: var(--accent); text-decoration: underline;}
 .tx-table .stock-external-links {margin-top: 6px;}
 .tx-filters {display: grid; grid-template-columns: 1.4fr 1fr 1.15fr 1fr auto; gap: 8px; align-items: center;}
 .tx-filters input {min-width: 0; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px; height: 34px; box-sizing: border-box; padding: 0 10px;}
@@ -26,8 +47,8 @@
     .tx-filters {grid-template-columns: repeat(3, minmax(0, 1fr));}
     .tx-filters input {grid-column: span 2;}
 }
-@container (max-height: 620px) or (max-width: 540px) {
-    .transaction-view {overflow-y: auto; grid-template-rows: auto minmax(190px, 35%) auto minmax(220px, 1fr);}
+@container (max-height: 440px) or (max-width: 540px) {
+    .transaction-view {overflow-y: auto; grid-template-rows: auto minmax(138px, 32%) auto minmax(178px, 1fr);}
     .tx-table {overscroll-behavior: auto;}
 }
 @container (max-width: 540px) {
@@ -38,3 +59,15 @@
 .tx-positions tbody tr:hover .tx-stock > button, .tx-stock > button:focus-visible {color: var(--accent); text-decoration: underline;}
 .tx-help {display: inline-flex; gap: 4px; align-items: center; vertical-align: middle;}
 .tx-table .tx-help button {display: inline-flex; align-items: center; color: var(--stock-market-down); cursor: help;}
+
+.tx-table td {vertical-align: middle;}
+.tx-table td > small.tx-inline, .tx-table .tx-copy {display: flex; align-items: center; gap: 5px;}
+.tx-table .tx-copy {display: inline-flex; gap: 2px; font-weight: inherit; color: inherit;}
+.tx-copy:not(:hover, :focus-visible) .lucide-copy {opacity: 0;}
+.tx-table td > small.tx-status {
+    display: table; padding: 2px 6px; border-radius: 5px; font-weight: 600;
+    background: color-mix(in srgb, currentColor 11%, transparent);
+}
+.tx-table td > .tx-status[data-status^="DONE_BUY"] {color: var(--stock-market-up);}
+.tx-table td > .tx-status[data-status^="DONE_SELL"] {color: var(--stock-market-down);}
+.tx-table td > .tx-status[data-status="DONE_CANCEL"] {color: var(--warn);}

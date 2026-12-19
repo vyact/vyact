@@ -128,3 +128,16 @@ export function positionTotals(rows: ReturnType<typeof groupPositions>['all']) {
         return sum;
     }, {assigned: 0, bought: 0, profit: 0, fee: 0, up: 0, down: 0});
 }
+
+export function localTradeDay(date = new Date()) {
+    return new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())).toISOString().slice(0, 10);
+}
+
+export function copyTradeDates(today = new Date()) {
+    const buy = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
+    while (buy.getDay() === 0 || buy.getDay() === 6) buy.setDate(buy.getDate() + 1);
+    const sell = new Date(buy);
+    sell.setDate(sell.getDate() + 30);
+    while (sell.getDay() === 0 || sell.getDay() === 6) sell.setDate(sell.getDate() - 1);
+    return {buyDate: localTradeDay(buy), sellDate: localTradeDay(sell)};
+}

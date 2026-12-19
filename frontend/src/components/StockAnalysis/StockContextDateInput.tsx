@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import {useTranslation} from 'react-i18next';
-import {ChevronLeft, ChevronRight} from 'lucide-react';
+import {CalendarDays, ChevronLeft, ChevronRight} from 'lucide-react';
 import ActionMenu from '../common/ActionMenu/ActionMenu';
 import CustomSelect from '../CustomSelect/CustomSelect';
 import './StockContextDateInput.css';
@@ -10,13 +10,15 @@ const GRID_DAYS = 42;
 const toDay = (timestamp: number) => new Date(timestamp).toISOString().slice(0, 10);
 
 /** Date selection constrained to the available price history, with a latest-date shortcut. */
-export default function StockContextDateInput({label, value, min, max, disabled, onChange}: {
-    label: string; value: string; min?: string; max?: string; disabled: boolean; onChange: (value: string) => void;
+export default function StockContextDateInput({label, value, min, max, today, disabled, onChange}: {
+    label: string; value: string; min?: string; max?: string; today?: string; disabled: boolean; onChange: (value: string) => void;
 }) {
     const {t, i18n} = useTranslation('main');
     const locale = i18n.resolvedLanguage ?? i18n.language;
     const [open, setOpen] = useState(false);
-    const [month, setMonth] = useState(value.slice(0, 7));
+    const anchor = value || today || min || max || toDay(Date.now());
+    const initialMonth = (min && anchor < min ? min : anchor).slice(0, 7);
+    const [month, setMonth] = useState(initialMonth);
     const timestamp = Date.parse(`${month}-01T00:00:00Z`);
     const firstDay = new Date(timestamp);
     const year = firstDay.getUTCFullYear();
@@ -32,15 +34,19 @@ export default function StockContextDateInput({label, value, min, max, disabled,
         if ((min && day < min) || (max && day > max)) return;
         onChange(day); setOpen(false);
     };
-    const years = Array.from({length: Number(maxMonth?.slice(0, 4) ?? year) - Number(minMonth?.slice(0, 4) ?? year) + 1},
-        (_, offset) => String(Number(minMonth?.slice(0, 4) ?? year) + offset));
+    const firstYear = minMonth ? Number(minMonth.slice(0, 4)) : year - 10;
+    const lastYear = maxMonth ? Number(maxMonth.slice(0, 4)) : year + 10;
+    const years = Array.from({length: lastYear - firstYear + 1}, (_, offset) => String(firstYear + offset));
     const changeMonth = (nextYear: number, nextIndex: number) => {
         const candidate = toDay(Date.UTC(nextYear, nextIndex, 1)).slice(0, 7);
         setMonth(minMonth && candidate < minMonth ? minMonth : maxMonth && candidate > maxMonth ? maxMonth : candidate);
     };
-    return <ActionMenu isOpen={open} onOpenChange={next => {if (next) setMonth(value.slice(0, 7)); setOpen(next);}}
-        preferredSide="top" disabled={disabled} className="stock-context-date-input" triggerClassName="stock-context-date-trigger"
-        menuClassName="stock-context-calendar" ariaLabel={label} trigger={dateFormatter.format(new Date(`${value}T00:00:00Z`))}>
+    return <ActionMenu isOpen={open} onOpenChange={next => {if (next) setMonth(initialMonth); setOpen(next);}}
+        preferredSide={today ? 'bottom' : 'top'} disabled={disabled} className="stock-context-date-input" triggerClassName="stock-context-date-trigger"
+        menuClassName="stock-context-calendar" ariaLabel={label} trigger={<>
+            {value ? dateFormatter.format(new Date(`${value}T00:00:00Z`)) : '–'}
+            {today && <CalendarDays size={15}/>}
+        </>}>
         <div className="stock-context-calendar-header">
             <button type="button" aria-label={t('stockAnalysis.discussion.previousMonth')} disabled={!!minMonth && previousMonth < minMonth}
                 onClick={() => setMonth(previousMonth)}><ChevronLeft size={16}/></button>
@@ -62,8 +68,11 @@ export default function StockContextDateInput({label, value, min, max, disabled,
                     disabled={!!min && day < min || !!max && day > max} onClick={() => chooseDate(day)}>{Number(day.slice(-2))}</button>;
             })}
         </div>
-        <button type="button" className="stock-context-calendar-latest" disabled={!max} onClick={() => {if (max) chooseDate(max);}}>
+        {today ? <div className="stock-context-calendar-actions">
+            <button type="button" disabled={!value} onClick={() => {onChange(''); setOpen(false);}}>{t('common:delete')}</button>
+            <button type="button" disabled={!!min && today < min} onClick={() => chooseDate(today)}>{t('googleWorkspace.calendar.today')}</button>
+        </div> : <button type="button" className="stock-context-calendar-latest" disabled={!max} onClick={() => {if (max) chooseDate(max);}}>
             {t('stockAnalysis.discussion.latestDate')}
-        </button>
+        </button>}
     </ActionMenu>;
 }

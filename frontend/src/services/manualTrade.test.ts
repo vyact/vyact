@@ -1,5 +1,5 @@
 import {expect, it} from 'vitest';
-import {groupPositions, positionTotals, balance, conditionsFor, valuation, defaultTransactionFilters, positionCounts, transactionQuery, type Brokerage, type Position} from './manualTrade';
+import {copyTradeDates, groupPositions, positionTotals, balance, conditionsFor, valuation, defaultTransactionFilters, positionCounts, transactionQuery, type Brokerage, type Position} from './manualTrade';
 
 const account = {feeRate: 0.015, ordAbleAmt: 5000, outAbleAmt: 4500, allowedAmt: 3000,
     balEvalAmt: 50000, fixedDepositAmt: 60000, fixedWithdrawalAmt: 15000} as Brokerage;
@@ -53,4 +53,9 @@ it('keeps active returns first and orders closed rows by actual sale day or retu
     expect(groupPositions(rows, account, 'sellDate').all.map(item => item.row.id)).toEqual([1, 2, 4, 3, 5]);
     expect(positionTotals(sorted.active)).toEqual({assigned: 4000, bought: 2000, fee: 3, profit: -3, up: 1, down: 1});
     expect(positionTotals(sorted.all)).toMatchObject({assigned: 10000, bought: 5000, up: 4, down: 1});
+});
+
+it('copies a strategy to the next weekday and moves weekend exits back to Friday', () => {
+    expect(copyTradeDates(new Date(2026, 11, 19))).toEqual({buyDate: '2026-12-21', sellDate: '2027-01-20'});
+    expect(copyTradeDates(new Date(2026, 11, 17))).toEqual({buyDate: '2026-12-18', sellDate: '2027-01-15'});
 });

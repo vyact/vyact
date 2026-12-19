@@ -2,15 +2,17 @@ import {useEffect, useState} from 'react';
 import {Tooltip} from '../common/Tooltip/Tooltip';
 import {CircleHelp, RotateCcw} from 'lucide-react';
 import {defaultTransactionFilters, manualTrade, transactionOrders, transactionStatuses, valuation,
-    type Brokerage, type Strategy, type Transaction} from '../../services/manualTrade';
+    type Brokerage, type Position, type Strategy, type Transaction} from '../../services/manualTrade';
 import CustomSelect from '../CustomSelect/CustomSelect';
+import CopyIconButton from '../common/CopyIconButton/CopyIconButton';
+import StockExchangeBadge from './StockExchangeBadge';
 import StockExternalLinks from './StockExternalLinks';
 import StockLoadingIndicator from './StockLoadingIndicator';
 import TradeCounts from './TradeCounts';
 import {useTradeLabels} from './useTradeLabels';
 import './ManualTransactions.css';
 
-const positionOrders = ['rate', 'item', 'rank'];
+const positionOrders = ['rate', 'item'];
 const timestamp = (date?: string) => date?.replace('T', ' ').slice(0, 19) || '–';
 type Filters = typeof defaultTransactionFilters;
 
@@ -23,6 +25,37 @@ function TradeHelp({field}: {field: 'used' | 'reservedBuy' | 'reservedSell' | 't
         </Tooltip>
         {tr(field)}
     </span>;
+}
+
+function CopyIdentifier({value}: {value: string | number}) {
+    const {t} = useTradeLabels();
+    const text = String(value);
+    return <CopyIconButton text={text} className="tx-copy" inlineLabels={{
+        copy: `${t('codeFileViewer.copy')} ${text}`,
+        copied: t('codeFileViewer.copied'),
+        failed: t('common:error'),
+    }}/>;
+}
+
+function StockDetails({row, transactionId}: {row?: Position; transactionId?: number}) {
+    const {tr} = useTradeLabels();
+    const exchange = row?.stocksType;
+    return <>
+        {row && <>
+            <small className="tx-inline">
+                {exchange === 'KOSPI' || exchange === 'KOSDAQ' ? <StockExchangeBadge exchange={exchange}/> : exchange}
+                {tr('stockCode')} <CopyIdentifier value={row.stocksNo}/>
+                <span className="trade-status" data-status={row.status}>{tr('s_' + row.status.toLowerCase())}</span>
+            </small>
+            <small className="tx-inline">
+                {tr('stockDbId')} <CopyIdentifier value={row.stocksId}/>
+                {tr('positionId')} <CopyIdentifier value={row.id}/>
+            </small>
+        </>}
+        {transactionId != null && <small className="tx-inline">
+            {tr('transactionId')} <CopyIdentifier value={transactionId}/>
+        </small>}
+    </>;
 }
 
 function OrderHistory({strategy, filters}: {strategy: Strategy; filters: Filters}) {
@@ -56,12 +89,14 @@ function OrderHistory({strategy, filters}: {strategy: Strategy; filters: Filters
                 const price = tx.txCP > 0 ? tx.txCP : tx.txP;
                 const difference = price && reference ? (buy ? reference / price - 1 : price / reference - 1) * 100 : null;
                 return <tr key={tx.id}>
-                    <td><strong>{row ? name(row) : '–'}</strong><small>{row?.stocksNo} · #{tx.id}</small></td>
-                    <td>{tx.txId || '–'}<small>{tx.txSubId}</small></td>
+                    <td><strong>{row ? name(row) : '–'}</strong><StockDetails row={row} transactionId={tx.id}/></td>
+                    <td>{tx.txId ? <CopyIdentifier value={tx.txId}/> : '–'}
+                        {tx.txSubId && <small>{tx.txSubId === 'NONE' ? tx.txSubId : <CopyIdentifier value={tx.txSubId}/>}</small>}
+                    </td>
                     <td><b data-direction={buy ? 'up' : 'down'}>{tr(buy ? 'buySide' : 'sell')}</b>
-                        <small>{tr(tx.txStatus)}</small></td>
+                        <small className="tx-status" data-status={tx.txStatus}>{tr(tx.txStatus)}</small></td>
                     <td>{format(tx.txP)} × {format(tx.txVol)}
-                        <small><TradeHelp field={buy ? 'buyOp' : 'cp'}/> {format(reference)}{' '}
+                        <small className="tx-inline"><TradeHelp field={buy ? 'buyOp' : 'cp'}/> {format(reference)}{' '}
                             {difference !== null && <span data-direction={difference > 0 ? 'up' : difference < 0 ? 'down' : undefined}>
                             ({difference.toFixed(2)}%)</span>}
                         </small></td>
@@ -85,8 +120,7 @@ export default function ManualTransactions({account, strategy}: {account: Broker
     });
     const [field, direction] = sort.split('-');
     rows.sort((a, b) => {
-        const delta = field === 'rate' ? a.rate - b.rate : field === 'item' ? name(a.row).localeCompare(name(b.row))
-            : (a.row.ranking ?? 0) - (b.row.ranking ?? 0) || a.row.id - b.row.id;
+        const delta = field === 'rate' ? a.rate - b.rate : name(a.row).localeCompare(name(b.row));
         return direction === '↑' ? delta : -delta;
     });
     const total = (key: 'assignedTtP' | 'buyTtP' | 'sellTtP') => positions.reduce((sum, row) => sum + row[key], 0);
@@ -121,8 +155,7 @@ export default function ManualTransactions({account, strategy}: {account: Broker
                     }}>
                         <td className="tx-stock">
                             <button type="button" aria-pressed={isSelected} onClick={selectPosition}>{name(row)}</button>
-                            <small>{row.stocksType && row.stocksType + ' · '}{row.stocksNo} · #{row.id}</small>
-                            <small>{tr('s_' + row.status.toLowerCase())} · {tr('rank')} {row.ranking ?? 0}</small>
+                            <StockDetails row={row}/>
                             <StockExternalLinks market="KR" symbol={row.stocksNo}/></td>
                         <td>{([['buyStart', row.startBuyDate], ['buyEnd', row.endBuyDate], ['sellStart', row.startSellDate],
                             ['sellEnd', row.endSellDate]] as const).map(([key, date]) =>
