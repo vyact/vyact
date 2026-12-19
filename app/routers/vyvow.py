@@ -92,3 +92,13 @@ async def change_sell_strategy(request: manual_trade.SellStrategy):
 async def change_memo(request: manual_trade.Memo):
     await vyvow_stock.request_stock(manual_trade.TRADE + "saveMemo", request.model_dump())
     return {"updated": True}
+
+
+@router.post("/stock/manual/stop/{ps_id}")
+async def stop_manual_session(ps_id: int = Path(gt=0)):
+    return await manual_trade.stop_session(ps_id)
+
+
+@router.post("/stock/manual/sync-purchase")
+async def sync_manual_purchase(request: manual_trade.PurchaseSync):
+    return await manual_trade.sync_purchase(request)

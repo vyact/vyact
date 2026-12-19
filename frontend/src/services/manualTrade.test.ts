@@ -1,5 +1,5 @@
 import {expect, it} from 'vitest';
-import {copyTradeDates, groupPositions, positionTotals, balance, conditionsFor, valuation, defaultTransactionFilters, positionCounts, transactionQuery, type Brokerage, type Position} from './manualTrade';
+import {sellTarget, copyTradeDates, groupPositions, positionTotals, balance, conditionsFor, valuation, defaultTransactionFilters, positionCounts, transactionQuery, type Brokerage, type Position} from './manualTrade';
 
 const account = {feeRate: 0.015, ordAbleAmt: 5000, outAbleAmt: 4500, allowedAmt: 3000,
     balEvalAmt: 50000, fixedDepositAmt: 60000, fixedWithdrawalAmt: 15000} as Brokerage;
@@ -58,4 +58,15 @@ it('keeps active returns first and orders closed rows by actual sale day or retu
 it('copies a strategy to the next weekday and moves weekend exits back to Friday', () => {
     expect(copyTradeDates(new Date(2026, 11, 19))).toEqual({buyDate: '2026-12-21', sellDate: '2027-01-20'});
     expect(copyTradeDates(new Date(2026, 11, 17))).toEqual({buyDate: '2026-12-18', sellDate: '2027-01-15'});
+});
+
+it('shows tick-adjusted targets and signed gaps from purchase and close', () => {
+    const row = {buyTtVol: 2, buyTtP: 22600, lastP: 12150} as Position;
+    const target = {type: 'UP_RATE_ON_BUY_PRICE', subValue1: '50'};
+    const limit = {type: 'SELL_PRICE', subValue1: '15000'};
+    expect(sellTarget(row, target)).toEqual({price: 16950, fromBuy: 50, fromClose: 39.51});
+    expect(sellTarget(row, limit)).toEqual({price: 15000, fromBuy: 32.74, fromClose: 23.46});
+    expect(sellTarget({...row, buyTtP: 67000, lastP: 51000}, target)).toEqual({price: 50200, fromBuy: 49.85, fromClose: -1.57});
+    expect(sellTarget({...row, buyTtVol: 0}, target).price).toBeNull();
+    expect(sellTarget({...row, buyTtVol: 0, lastP: 0}, limit)).toEqual({price: 15000, fromBuy: null, fromClose: null});
 });

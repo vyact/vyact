@@ -1,11 +1,9 @@
 import {useEffect, useState} from 'react';
-import {Tooltip} from '../common/Tooltip/Tooltip';
-import {CircleHelp, RotateCcw} from 'lucide-react';
-import {defaultTransactionFilters, manualTrade, transactionOrders, transactionStatuses, valuation,
-    type Brokerage, type Position, type Strategy, type Transaction} from '../../services/manualTrade';
+import {CopyIdentifier, StockDetails, TradeHelp} from './TradeStockDetails';
+import {RotateCcw} from 'lucide-react';
+import {averageBuyPrice, defaultTransactionFilters, manualTrade, transactionOrders, transactionStatuses, valuation,
+    type Brokerage, type Strategy, type Transaction} from '../../services/manualTrade';
 import CustomSelect from '../CustomSelect/CustomSelect';
-import CopyIconButton from '../common/CopyIconButton/CopyIconButton';
-import StockExchangeBadge from './StockExchangeBadge';
 import StockExternalLinks from './StockExternalLinks';
 import StockLoadingIndicator from './StockLoadingIndicator';
 import TradeCounts from './TradeCounts';
@@ -15,48 +13,6 @@ import './ManualTransactions.css';
 const positionOrders = ['rate', 'item'];
 const timestamp = (date?: string) => date?.replace('T', ' ').slice(0, 19) || '–';
 type Filters = typeof defaultTransactionFilters;
-
-function TradeHelp({field}: {field: 'used' | 'reservedBuy' | 'reservedSell' | 'txId' | 'buyOp' | 'cp'}) {
-    const {tr} = useTradeLabels();
-    const description = tr(field + 'Help');
-    return <span className="tx-help">
-        <Tooltip multiline content={<><strong>{tr(field)}</strong><br/>{description}</>}>
-            <button type="button" aria-label={tr(field)} aria-description={description}><CircleHelp size={14}/></button>
-        </Tooltip>
-        {tr(field)}
-    </span>;
-}
-
-function CopyIdentifier({value}: {value: string | number}) {
-    const {t} = useTradeLabels();
-    const text = String(value);
-    return <CopyIconButton text={text} className="tx-copy" inlineLabels={{
-        copy: `${t('codeFileViewer.copy')} ${text}`,
-        copied: t('codeFileViewer.copied'),
-        failed: t('common:error'),
-    }}/>;
-}
-
-function StockDetails({row, transactionId}: {row?: Position; transactionId?: number}) {
-    const {tr} = useTradeLabels();
-    const exchange = row?.stocksType;
-    return <>
-        {row && <>
-            <small className="tx-inline">
-                {exchange === 'KOSPI' || exchange === 'KOSDAQ' ? <StockExchangeBadge exchange={exchange}/> : exchange}
-                {tr('stockCode')} <CopyIdentifier value={row.stocksNo}/>
-                <span className="trade-status" data-status={row.status}>{tr('s_' + row.status.toLowerCase())}</span>
-            </small>
-            <small className="tx-inline">
-                {tr('stockDbId')} <CopyIdentifier value={row.stocksId}/>
-                {tr('positionId')} <CopyIdentifier value={row.id}/>
-            </small>
-        </>}
-        {transactionId != null && <small className="tx-inline">
-            {tr('transactionId')} <CopyIdentifier value={transactionId}/>
-        </small>}
-    </>;
-}
 
 function OrderHistory({strategy, filters}: {strategy: Strategy; filters: Filters}) {
     const {tr, format, t, name} = useTradeLabels();
@@ -164,7 +120,7 @@ export default function ManualTransactions({account, strategy}: {account: Broker
                             <div><TradeHelp field="used"/> <b>{format(row.usingTtP)}</b></div>
                             <div>{tr('bought')} <b>{format(row.buyTtP)}</b></div>
                             <div><TradeHelp field="reservedBuy"/> <b>{format(row.buyProvisionalTtP)}</b></div>
-                            <div>{tr('buy')} <b>{row.buyTtVol ? format(Math.floor(row.buyTtP / row.buyTtVol)) + ' (' + format(row.buyTtVol) + ')' : '–'}</b></div></td>
+                            <div>{tr('buy')} <b>{row.buyTtVol ? format(averageBuyPrice(row)) + ' (' + format(row.buyTtVol) + ')' : '–'}</b></div></td>
                         <td><div>{tr('sellQty')} <b>{format(row.sellTtVol)}</b></div>
                             <div><TradeHelp field="reservedSell"/> <b>{format(row.sellProvisionalTtVol)}</b></div>
                             <div>{tr('sold')} <b>{format(row.sellTtP)}</b></div>

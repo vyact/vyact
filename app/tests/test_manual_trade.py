@@ -83,3 +83,48 @@ async def test_order_number_preserves_leading_zeros_and_excludes_other_accounts(
 def test_reject_invalid_transaction_filters(invalid):
     with pytest.raises(ValidationError):
         manual_trade.Transactions.model_validate({"sbsIds": [1], **invalid})
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status", ["STOP", "FINISH", None])
+async def test_stop_requires_running_manual_strategy(monkeypatch, status):
+    strategies = [{"psId": 41, "status": status}] if status else []
+    monkeypatch.setattr(manual_trade, "accounts", AsyncMock(return_value={"strategies": strategies}))
+    request = AsyncMock()
+    monkeypatch.setattr(manual_trade, "request_stock", request)
+    with pytest.raises(HTTPException) as error:
+        await manual_trade.stop_session(41)
+    assert error.value.status_code == 409
+    request.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_stop_only_reports_confirmed_change(monkeypatch):
+    portfolio = {"strategies": [{"psId": 41, "status": "RUNNING"}]}
+    monkeypatch.setattr(manual_trade, "accounts", AsyncMock(return_value=portfolio))
+    request = AsyncMock(return_value={"code": 200})
+    monkeypatch.setattr(manual_trade, "request_stock", request)
+    change = {"psId": 41, "status": "STOP"}
+    assert await manual_trade.stop_session(41) == change
+    request.assert_awaited_once_with("/api/s/trade/changePsStatus", change)
+    request.return_value = {}
+    with pytest.raises(HTTPException) as error:
+        await manual_trade.stop_session(41)
+    assert error.value.status_code == 502
+
+
+@pytest.mark.asyncio
+async def test_sync_purchase_only_for_excess(monkeypatch):
+    snapshot = dict(psId=41, sbsId=921, buyTtP=25674420, assignedTtP=13192238,
+                    usingTtP=13182380, buyProvisionalTtP=13182380)
+    request = AsyncMock(return_value={"code": 200})
+    monkeypatch.setattr(manual_trade, "request_stock", request)
+    for bought in (13192238, 13192237):
+        with pytest.raises(ValidationError):
+            manual_trade.PurchaseSync(**{**snapshot, "buyTtP": bought})
+    result = await manual_trade.sync_purchase(manual_trade.PurchaseSync(**snapshot))
+    assert result == {"updated": True}
+    request.assert_awaited_once_with("/api/s/trade/syncManualPurchase", snapshot)
+    request.return_value = {}
+    with pytest.raises(HTTPException):
+        await manual_trade.sync_purchase(manual_trade.PurchaseSync(**snapshot))

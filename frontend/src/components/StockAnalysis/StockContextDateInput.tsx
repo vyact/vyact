@@ -16,7 +16,8 @@ export default function StockContextDateInput({label, value, min, max, today, di
     const {t, i18n} = useTranslation('main');
     const locale = i18n.resolvedLanguage ?? i18n.language;
     const [open, setOpen] = useState(false);
-    const anchor = value || today || min || max || toDay(Date.now());
+    const [fallbackDay] = useState(() => toDay(Date.now()));
+    const anchor = value || today || min || max || fallbackDay;
     const initialMonth = (min && anchor < min ? min : anchor).slice(0, 7);
     const [month, setMonth] = useState(initialMonth);
     const timestamp = Date.parse(`${month}-01T00:00:00Z`);

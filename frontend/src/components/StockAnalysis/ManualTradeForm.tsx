@@ -52,7 +52,7 @@ export default function ManualTradeForm({initial, instruments, editing, onApply,
     const options = useMemo(() => instruments.map(item => ({value: String(item.id),
         label: (i18n.resolvedLanguage === 'ko' ? item.name : item.nameEn || item.name) + ' · ' + item.stocksNo,
     })), [instruments, i18n.resolvedLanguage]);
-    const today = localTradeDay();
+    const [today] = useState(() => localTradeDay());
     const valid = stock && form.buyDate && (!form.sellDate || form.sellDate >= form.buyDate) && form.budget > 0 && Number.isSafeInteger(form.budget) && form.buyConditions.length && (form.sellDate || form.sellConditions.length)
         && form.buyConditions.every(rule => !buys.slice(2).includes(rule.type) || rule.subValue1);
     return <form className="trade-card trade-form" onSubmit={event => {

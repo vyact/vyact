@@ -133,3 +133,37 @@ class SellStrategy(BaseModel):
 class Memo(BaseModel):
     psId: PositiveInt
     memo: str = Field(max_length=10000)
+
+
+async def stop_session(ps_id: int) -> dict:
+    portfolio = await accounts()
+    if not any(item.get("psId") == ps_id and item.get("status") == "RUNNING"
+               for item in portfolio["strategies"]):
+        raise HTTPException(409)
+    change = {"psId": ps_id, "status": "STOP"}
+    payload = await request_stock(TRADE + "changePsStatus", change)
+    if payload.get("code") != 200:
+        raise HTTPException(502)
+    return change
+
+
+class PurchaseSync(BaseModel):
+    psId: PositiveInt
+    sbsId: PositiveInt
+    buyTtP: PositiveInt
+    assignedTtP: int = Field(ge=0)
+    usingTtP: int | None
+    buyProvisionalTtP: int | None
+
+    @model_validator(mode="after")
+    def validate_excess(self):
+        if self.buyTtP <= self.assignedTtP:
+            raise ValueError("Purchase must exceed allocation")
+        return self
+
+
+async def sync_purchase(request: PurchaseSync) -> dict:
+    payload = await request_stock(TRADE + "syncManualPurchase", request.model_dump())
+    if payload.get("code") != 200:
+        raise HTTPException(502)
+    return {"updated": True}

@@ -95,8 +95,8 @@ export const manualTrade = {
     stocks: (signal: AbortSignal) => stockRequest<Instrument[]>(root + '/stocks', 'GET', signal),
     transactions: (positions: Position[], filters: typeof defaultTransactionFilters, signal: AbortSignal) => stockRequest<Transaction[]>(root + '/transactions',
         'POST', signal, transactionQuery(positions, filters)),
-    update: (path: 'strategy' | 'memo' | 'sell' | `assets/${number}`, body: unknown, signal: AbortSignal) =>
-        stockRequest<{psId?: number}>(root + '/' + path, 'POST', signal, body),
+    update: (path: 'sync-purchase' | 'strategy' | 'memo' | 'sell' | `assets/${number}` | `stop/${number}`, body: unknown, signal: AbortSignal) =>
+        stockRequest<{psId?: number; status?: string}>(root + '/' + path, 'POST', signal, body),
 };
 
 export type FinishedOrder = 'rate' | 'sellDate';
@@ -115,6 +115,10 @@ export function groupPositions(positions: Position[], account: Brokerage, order:
         return (order === 'sellDate' ? byDay || byRate : byRate || byDay) || a.row.id - b.row.id;
     });
     return {active, closed, all: [...active, ...closed]};
+}
+
+export function allocationPurchase(row: Position) {
+    return row.endBuyDate ? row.buyTtP : row.buyProvisionalTtP ?? row.buyTtP;
 }
 
 export function positionTotals(rows: ReturnType<typeof groupPositions>['all']) {
@@ -140,4 +144,21 @@ export function copyTradeDates(today = new Date()) {
     sell.setDate(sell.getDate() + 30);
     while (sell.getDay() === 0 || sell.getDay() === 6) sell.setDate(sell.getDate() - 1);
     return {buyDate: localTradeDay(buy), sellDate: localTradeDay(sell)};
+}
+
+// Vyvow rounds percentage-based sell targets down to the tick at the target price.
+const sellTicks = [[2000, 1], [5000, 5], [20000, 10], [50000, 50], [200000, 100], [500000, 500]] as const;
+
+export function averageBuyPrice(row: Position) {
+    return row.buyTtVol > 0 ? Math.floor(row.buyTtP / row.buyTtVol) : 0;
+}
+
+export function sellTarget(row: Position, rule: Rule) {
+    const average = averageBuyPrice(row);
+    const value = Number(rule.subValue1);
+    const raw = average * (1 + value / 100);
+    const tick = sellTicks.find(([limit]) => raw < limit)?.[1] ?? 1000;
+    const price = rule.type === 'SELL_PRICE' ? value : Math.floor(raw / tick) * tick;
+    const rate = (base: number) => price > 0 && base > 0 ? Math.round((price - base) / base * 10000) / 100 : null;
+    return {price: price > 0 ? price : null, fromBuy: rate(average), fromClose: rate(row.lastP)};
 }

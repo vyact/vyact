@@ -39,6 +39,19 @@
     display: inline-flex; align-items: center; justify-content: center; text-align: center;
     padding: 7px 12px; min-height: 32px; height: auto; font-size: 13px; white-space: normal;
 }
+.manual-trade:has(.trade-header-account) {gap: 8px;}
+.stock-history-heading > .trade-header-account {flex-wrap: wrap; gap: 4px 20px; font-size: 13px;}
+.trade-header-account strong {margin-inline-end: auto; padding-inline-start: 12px; border-inline-start: 1px solid var(--border); overflow-wrap: anywhere;}
+.trade-header-account span, .tx-summary > span {display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; color: var(--trade-label); font-size: 12px;}
+.trade-header-account b, .tx-summary b {font-size: 14px;}
+.trade-header-account > button {flex-shrink: 0; white-space: nowrap;}
+@container (max-width: 800px) {
+    .stock-history-heading > .trade-header-account {gap: 4px 8px;}
+    .trade-header-account strong {padding-inline-start: 8px;}
+    .trade-header-account b {font-size: 13px;}
+    .manual-trade .trade-header-account > button.modal-action-cancel {padding-inline: 7px;}
+    .manual-trade .stock-history-heading {gap: 8px;}
+}
 .trade-summary {padding: 12px 16px; gap: 10px 24px;}
 .trade-summary strong {margin-inline-end: auto; overflow-wrap: anywhere;}
 .trade-summary span {display: grid; color: var(--trade-label); font-size: 12px; gap: 2px;}
@@ -51,7 +64,7 @@
 .trade-actions > :is(small, .custom-select-wrap, button:only-of-type) {grid-column: 1/-1;}
 .trade-toolbar {padding: 6px 2px; gap: 10px 16px;}
 .trade-toolbar > .trade-batch {margin-inline-start: auto; max-width: 100%;}
-.trade-toolbar .trade-batch > .trade-sell-select {width: 220px; max-width: 100%;}
+.trade-toolbar .trade-batch > .trade-level {width: 242px; max-width: 100%;}
 .manual-trade .custom-select-wrap {min-width: 0; max-width: 100%;}
 .trade-line > .custom-select-wrap {width: auto;}
 .trade-fields {align-items: end;}
@@ -90,7 +103,7 @@
         display: flex; grid-column: 1/-1; flex-wrap: wrap; align-items: center; justify-content: end;
     }
     .trade-actions > small {margin-inline-end: auto;}
-    .trade-actions > .custom-select-wrap {width: auto;}
+    .trade-actions > .trade-level {width: 242px; max-width: 100%;}
     .trade-columns {grid-template-columns: minmax(0, 1fr);}
     .trade-fields > .custom-select-wrap {flex-basis: 100%;}
 }
@@ -134,10 +147,7 @@
     .trade-allocation {display: flex; flex-wrap: wrap;}
     .trade-allocation > span:first-child {width: 100%;}
 }
-.manual-trade:has(.trade-editor), .trade-scroll:has(.trade-editor) {gap: 8px;}
-.trade-summary:has(button) {padding: 6px 12px; gap: 6px 16px;}
-.trade-summary:has(button) span {display: flex; align-items: baseline; gap: 6px;}
-.trade-summary:has(button) b {font-size: 14px;}
+.trade-scroll:has(.trade-editor) {gap: 8px;}
 .trade-editor {border: 1px solid var(--border); background: var(--surface); border-radius: 10px;}
 .trade-editor summary {
     display: flex; align-items: center; gap: 6px; cursor: pointer; padding: 8px 12px;
@@ -154,3 +164,23 @@
 .trade-toolbar {padding-block: 0;}
 .trade-position {padding: 10px 14px; row-gap: 9px;}
 .trade-position header {padding-bottom: 6px;}
+.trade-identity .trade-stop {
+    justify-self: start; padding: 4px 12px; color: var(--warn);
+    border-color: color-mix(in srgb, var(--warn) 50%, var(--border));
+}
+.trade-identity .trade-stop:hover {background: color-mix(in srgb, var(--warn) 12%, transparent);}
+.trade-level {display: flex; align-items: center; gap: 6px; grid-column: 1/-1; min-width: 0;}
+.trade-level .trade-sell-select {flex: 1;}
+.trade-position header .tx-inline {display: inline-flex; align-items: center; gap: 5px;}
+.trade-position .tx-copy, .manual-trade .tx-help button {
+    display: inline-flex; align-items: center; gap: 2px; background: none; border: none;
+    padding: 0; font: inherit; color: inherit; cursor: pointer;
+}
+.trade-position .tx-copy:hover {color: var(--accent); text-decoration: underline;}
+.manual-trade .tx-help button {color: var(--info); cursor: help;}
+.trade-tip, .trade-tip > span {display: grid; gap: 3px;}
+.trade-tip strong {color: var(--accent);}
+.trade-tip > span {margin-top: 4px;}
+.trade-target {display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; color: var(--trade-label);}
+.trade-target small {flex-basis: 100%; text-align: end;}
+.trade-position .trade-sync {justify-self: end; padding: 4px 9px; color: var(--accent); font-size: 12px;}

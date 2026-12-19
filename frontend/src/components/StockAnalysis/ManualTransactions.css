@@ -5,11 +5,6 @@
     grid-template-rows: auto minmax(140px, 38fr) auto minmax(155px, 62fr);
 }
 .transaction-view .stock-loading {position: static; padding: 0; background: none;}
-.manual-trade:has(.tx-account) {gap: 8px;}
-.stock-history-heading > .tx-account {flex-wrap: wrap; gap: 4px 20px; font-size: 13px;}
-.tx-account strong {margin-inline-end: auto; padding-inline-start: 12px; border-inline-start: 1px solid var(--border); overflow-wrap: anywhere;}
-.tx-account span, .tx-summary > span {display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; color: var(--trade-label); font-size: 12px;}
-.tx-account b, .tx-summary b {font-size: 14px;}
 .transaction-view .tx-summary {
     padding: 5px 8px 5px 14px; border: 1px solid var(--border); border-radius: 10px;
     background: var(--surface); gap: 6px 16px;
