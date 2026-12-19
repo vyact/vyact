@@ -1,3 +1,4 @@
+import useVyvowTokenStatus from '../../hooks/useVyvowTokenStatus';
 import {restoreProjectionCache} from '../CalcStudio/projectionPersistence';
 import {getKokoroVoiceLanguage, KOKORO_LANGUAGE_DEFAULTS, resolveConfiguredKokoroVoice} from '../../services/tts/kokoroVoice';
 import {ensureJapaneseTtsDictionary, JapaneseTtsDictionaryCancelledError} from '../../services/tts/japaneseTtsDictionary';
@@ -201,6 +202,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({isOpen, onClose, initialTa
         initialTab === 'plugins' ? DEFAULT_SETTINGS_TAB : (initialTab as Tab) || DEFAULT_SETTINGS_TAB
     );
     const [isPluginTabVisible, setIsPluginTabVisible] = useState(false);
+    const hasVyvowToken = useVyvowTokenStatus(isOpen);
     const [isVyvowTokenVisible, setIsVyvowTokenVisible] = useState(false);
 
     useEffect(() => {
@@ -1607,7 +1609,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({isOpen, onClose, initialTa
                                         </div>
                                     </div>
                                 </div>
-                                {isVyvowTokenVisible && <VyvowTokenSection/>}
+                                {(isVyvowTokenVisible || hasVyvowToken) && <VyvowTokenSection/>}
                             </div>
                         )}
 

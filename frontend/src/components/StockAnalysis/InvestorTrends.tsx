@@ -1,14 +1,13 @@
+import {vyvowStock, type StockConnection} from '../../services/vyvowStock';
 import {useEffect, useRef, useState} from 'react';
 import {measureElement, useVirtualizer} from '@tanstack/react-virtual';
 import {useTranslation} from 'react-i18next';
-import {ChartNoAxesCombined, Settings} from 'lucide-react';
+import {ChartNoAxesCombined} from 'lucide-react';
 import CustomSelect from '../CustomSelect/CustomSelect';
 import ToggleSwitch from '../common/ToggleSwitch/ToggleSwitch';
-import ModalOverlay from '../common/ModalOverlay/ModalOverlay';
-import ModalCloseButton from '../common/ModalOverlay/ModalCloseButton';
 import type {StockSymbol} from '../../services/stockAnalysis';
 import {maBounds, MA_PERIODS, validMaRange, loadTrendFilters, saveTrendFilters, TREND_MARKETS, TREND_ORDERS, TREND_GROUPS, investorTrends, TREND_CAPS, TREND_INVESTORS, TREND_PERIODS,
-    type TrendQuery, type TrendResult, type TrendSettings} from '../../services/investorTrends';
+    type TrendQuery, type TrendResult} from '../../services/investorTrends';
 import {formatHistoryQuantity} from './historyNumberFormat';
 import CopyIconButton from '../common/CopyIconButton/CopyIconButton';
 import StockLoadingIndicator from './StockLoadingIndicator';
@@ -17,58 +16,7 @@ import StockWatchlistButton, {type WatchlistActions} from './StockWatchlistButto
 import StockExternalLinks from './StockExternalLinks';
 import './InvestorTrends.css';
 
-const EMPTY_SETTINGS: TrendSettings = {origin: '', confirmed: false};
 const direction = (value: number | null) => !value ? undefined : value > 0 ? 'up' : 'down';
-
-function TrendConnection({initial, onClose, onSaved}: {
-    initial: TrendSettings; onClose: () => void; onSaved: (settings: TrendSettings) => void;
-}) {
-    const {t} = useTranslation('main');
-    const tr = (key: string) => t(`stockAnalysis.trends.${key}`);
-    const [origin, setOrigin] = useState(initial.origin);
-    const [saving, setSaving] = useState(false);
-    const [error, setError] = useState('');
-    const request = useRef<AbortController | null>(null);
-    useEffect(() => () => request.current?.abort(), []);
-    const save = async () => {
-        const controller = new AbortController();
-        request.current = controller;
-        setSaving(true);
-        try {
-            const settings = await investorTrends.save(origin.trim(), controller.signal);
-            if (!controller.signal.aborted) onSaved(settings);
-        } catch (reason) {
-            if (controller.signal.aborted) return;
-            setError(reason instanceof Error && reason.message === '422' ? 'invalid' : 'failed');
-            setSaving(false);
-        }
-    };
-    return <ModalOverlay onClose={saving ? undefined : onClose} captureEscape aria-labelledby="trend-settings-title">
-        <div className="provider-editor trend-settings" role="dialog" aria-modal="true" aria-labelledby="trend-settings-title">
-            <header className="provider-editor-header">
-                <div className="provider-editor-title-icon"><ChartNoAxesCombined size={20}/></div>
-                <h2 id="trend-settings-title">{tr('settings')}</h2>
-                <ModalCloseButton disabled={saving} onClick={onClose}/>
-            </header>
-            <form onSubmit={event => {event.preventDefault(); void save();}}>
-                <div className="trend-fields">
-                    <label>{tr('origin')}
-                        <input type="url" required disabled={saving} autoComplete="off" spellCheck={false}
-                            value={origin} onChange={event => {
-                                setError('');
-                                setOrigin(event.target.value);
-                            }}/>
-                    </label>
-                    {error && <p role="alert">{tr(error)}</p>}
-                </div>
-                <footer className="modal-action-footer">
-                    <button type="button" className="modal-action-cancel" disabled={saving} onClick={onClose}>{t('common:cancel')}</button>
-                    <button type="submit" className="modal-action-submit" disabled={saving || !origin.trim()}>{t('common:save')}</button>
-                </footer>
-            </form>
-        </div>
-    </ModalOverlay>;
-}
 
 function TrendTable({result, onOpen, watchlist}: {watchlist: WatchlistActions; result: TrendResult; onOpen: (stock: StockSymbol) => void}) {
     const {t, i18n} = useTranslation('main');
@@ -166,8 +114,7 @@ export default function InvestorTrends({onOpen, result, onResult, watchlist}: {
     });
     const tr = (key: string) => t(`stockAnalysis.trends.${key}`);
     const history = (key: string) => t(`stockAnalysis.history.${key}`);
-    const [settings, setSettings] = useState<TrendSettings>();
-    const [editing, setEditing] = useState(false);
+    const [settings, setSettings] = useState<StockConnection>();
     const [filters, setFilters] = useState(loadTrendFilters);
     const [applied, setApplied] = useState<TrendQuery>(filters);
     const valid = validMaRange(filters);
@@ -181,7 +128,7 @@ export default function InvestorTrends({onOpen, result, onResult, watchlist}: {
         const {signal} = controller;
         async function load() {
             try {
-                const connection = await investorTrends.settings(signal);
+                const connection = await vyvowStock.settings(signal);
                 if (signal.aborted) return;
                 setSettings(connection);
                 if (!connection.confirmed) return;
@@ -211,11 +158,7 @@ export default function InvestorTrends({onOpen, result, onResult, watchlist}: {
     return <section className="stock-history investor-trends" data-market="KR">
         <header className="stock-history-heading">
             <h2><ChartNoAxesCombined size={18}/>{tr('title')}</h2>
-            <button className="settings-icon-button" type="button" aria-label={tr('settings')} disabled={pending}
-                onClick={() => setEditing(true)}><Settings size={16}/></button>
         </header>
-        {editing && <TrendConnection initial={settings ?? EMPTY_SETTINGS} onClose={() => setEditing(false)}
-            onSaved={connection => {setSettings(connection); setEditing(false); refresh();}}/>}
         {settings?.confirmed && <div className="stock-history-summary trend-filters">
             {select('market', t('stockAnalysis.market'), TREND_MARKETS, key => key === 'ALL' ? t('stockAnalysis.allStocks') : key)}
             {select('marketCap', history('marketCap'), TREND_CAPS, key => key === 'ALL' ? t('stockAnalysis.allStocks') : tr(key))}
@@ -262,9 +205,9 @@ export default function InvestorTrends({onOpen, result, onResult, watchlist}: {
             </div>
         </div>}
         {pending ? <StockLoadingIndicator title={tr('title')} iconOnly/> : error ? <div className="stock-history-empty">
-            <p role="alert">{tr(error)}</p><button className="modal-action-cancel" onClick={refresh}>{t('stockAnalysis.retry')}</button>
+            <p role="alert">{t(`stockAnalysis.connection.${error}`)}</p><button className="modal-action-cancel" onClick={refresh}>{t('stockAnalysis.retry')}</button>
         </div> : !settings?.confirmed ? <div className="stock-history-empty">
-            <button className="modal-action-cancel" onClick={() => setEditing(true)}>{tr('settings')}</button>
+            {t('stockAnalysis.connection.settings')}
         </div> : result && <>
             {result.trendItems.length ? <TrendTable watchlist={watchlist} result={result} onOpen={onOpen}/> : <p>{t('stockAnalysis.radarNoResults')}</p>}
         </>}

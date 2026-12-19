@@ -1,3 +1,5 @@
+import {stockRequest} from './vyvowStock';
+
 export const TREND_INVESTORS = ['for', 'ind', 'ins', 'itc', 'pen'] as const;
 export const TREND_PERIODS = [1, 3, 5, 10, 20] as const;
 export const TREND_CAPS = ['ALL', 'MEGA_CAP', 'LARGE_CAP', 'MID_CAP', 'SMALL_CAP', 'MICRO_CAP'] as const;
@@ -51,22 +53,10 @@ export type TrendRow = {
     lastCp: number; beforeCp: number; marketCap: number; rs200?: number | null;
 } & Record<`${Investor}InvWon`, number | null> & Record<`${Investor}${'Buy' | 'Sell'}Cnt`, number>;
 export type TrendResult = {startDate: string; endDate: string; trendItems: TrendRow[]; query: TrendQuery};
-export type TrendSettings = {origin: string; confirmed: boolean};
-
-async function request<T>(method: 'GET' | 'PUT' | 'POST', signal: AbortSignal, body?: {origin: string} | TrendQuery): Promise<T> {
-    const route = '/api/vyvow/investor-trends';
-    const response = await fetch(method === 'POST' ? route : route + '/settings', {
-        method, signal, headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body), cache: 'no-store',
-    });
-    if (!response.ok) throw new Error(String(response.status));
-    return response.json();
-}
 
 export const investorTrends = {
-    settings: (signal: AbortSignal) => request<TrendSettings>('GET', signal),
-    save: (origin: string, signal: AbortSignal) => request<TrendSettings>('PUT', signal, {origin}),
     search: async (query: TrendQuery, signal: AbortSignal): Promise<TrendResult> => ({
-        ...await request<Omit<TrendResult, 'query'>>('POST', signal, query), query,
+        ...await stockRequest<Omit<TrendResult, 'query'>>('investor-trends', 'POST', signal, query), query,
     }),
 };
 

@@ -1,0 +1,93 @@
+import {useMemo, useState} from 'react';
+import {useTranslation} from 'react-i18next';
+import {Plus, X} from 'lucide-react';
+import AmountInput from '../CalcStudio/AmountInput';
+import CustomSelect from '../CustomSelect/CustomSelect';
+import {buys, sells, orderTypes, type Conditions, type Instrument, type Rule} from '../../services/manualTrade';
+
+const BUDGET_STEPS = [10_000_000, 1_000_000, 100_000, 10_000];
+
+function openCalendar(event: React.MouseEvent<HTMLInputElement>) {
+    if (event.nativeEvent.isTrusted) event.currentTarget.showPicker?.();
+}
+
+function RuleEditor({buy, rules, onChange}: {buy: boolean; rules: Rule[]; onChange: (rules: Rule[]) => void}) {
+    const {t} = useTranslation('main');
+    const tr = (key: string) => t(`stockAnalysis.trade.${key}`);
+    const choices = buy ? buys : sells;
+    const next = choices.find(type => !rules.some(rule => rule.type === type));
+    const label = tr(buy ? 'buyCondition' : 'sellCondition');
+    const patch = (index: number, rule: Rule) => onChange(rules.map((old, i) => i === index ? rule : old));
+    return <div className="trade-rules" data-side={buy ? 'buy' : 'sell'}>
+        <div className="trade-line"><strong>{label}</strong>
+            <button type="button" className="settings-icon-button" disabled={!next} aria-label={label}
+                onClick={() => next && onChange([...rules, {type: next}])}><Plus size={15}/></button>
+        </div>
+        {rules.map((rule, index) => <div className="trade-line trade-rule" key={rule.type}>
+            <CustomSelect portal ariaLabel={label} value={rule.type} options={choices.map(type => ({
+                value: type, label: tr(type), disabled: rules.some(other => other !== rule && other.type === type),
+            }))} onChange={type => patch(index, {type})}/>
+            {buy && ['BUY_MORNING', 'BUY_AFTERNOON'].includes(rule.type) && <>
+                <CustomSelect portal ariaLabel={tr('orderStrategy')} placeholder={tr('orderStrategy')} value={rule.subValue1 || ''}
+                    options={orderTypes.map(value => ({value, label: tr(value)}))}
+                    onChange={subValue1 => patch(index, {...rule, subValue1})}/>
+                <label>{tr('orderGap')}<input type="number" min="1" max={Math.floor(2147483647 / 60)} required value={rule.subValue2 ?? ''}
+                    onChange={e => patch(index, {...rule, subValue2: e.target.value})}/></label>
+            </>}
+            {!buy && <label>{rule.type === sells[0] ? '%' : 'KRW'}<input type="number" required
+                max={rule.type === sells[1] ? 2147483647 : undefined} min={rule.type === sells[0] ? 0.01 : 1} step={rule.type === sells[0] ? 0.01 : 1}
+                value={rule.subValue1 ?? ''} onChange={e => patch(index, {...rule, subValue1: e.target.value})}/></label>}
+            <button type="button" className="settings-icon-button" aria-label={t('common:delete')}
+                onClick={() => onChange(rules.filter(item => item !== rule))}><X size={15}/></button>
+        </div>)}
+    </div>;
+}
+
+export default function ManualTradeForm({initial, instruments, editing, onApply, onReset}: {
+    initial: Conditions; instruments: Instrument[]; editing?: Instrument;
+    onApply: (instrument: Instrument, conditions: Conditions) => void; onReset: () => void;
+}) {
+    const {t, i18n} = useTranslation('main');
+    const tr = (key: string) => t(`stockAnalysis.trade.${key}`);
+    const [form, setForm] = useState(initial);
+    const [id, setId] = useState('');
+    const stock = editing ?? instruments.find(item => String(item.id) === id);
+    const options = useMemo(() => instruments.map(item => ({value: String(item.id),
+        label: (i18n.resolvedLanguage === 'ko' ? item.name : item.nameEn || item.name) + ' · ' + item.stocksNo,
+    })), [instruments, i18n.resolvedLanguage]);
+    const valid = stock && form.budget > 0 && Number.isSafeInteger(form.budget) && form.buyConditions.length && (form.sellDate || form.sellConditions.length)
+        && form.buyConditions.every(rule => !buys.slice(2).includes(rule.type) || rule.subValue1);
+    return <form className="trade-card trade-form" onSubmit={event => {
+        event.preventDefault();
+        if (stock && valid) onApply(stock, form);
+    }}>
+        <div className="trade-line trade-fields">
+            {editing ? <strong>{editing.name} · {editing.stocksNo}</strong> :
+                <CustomSelect portal searchable optionsPageSize={60} options={options} value={id} onChange={setId}
+                    placeholder={tr('search')} searchPlaceholder={tr('search')} ariaLabel={tr('search')}/>}
+            <label>{tr('buyDay')}<input type="date" onClick={openCalendar} required value={form.buyDate}
+                onChange={e => setForm({...form, buyDate: e.target.value})}/></label>
+            <label>{tr('sellDay')}<input type="date" onClick={openCalendar} min={form.buyDate} value={form.sellDate}
+                onChange={e => setForm({...form, sellDate: e.target.value})}/></label>
+            <label>{tr('budget')} · KRW<AmountInput required value={form.budget ? String(form.budget) : ''}
+                onChange={value => {
+                    if (/^\d*$/.test(value) && Number.isSafeInteger(Number(value))) setForm({...form, budget: Number(value)});
+                }}/></label>
+            <div className="trade-line trade-amounts">
+                {BUDGET_STEPS.map(amount => <button type="button" key={amount} className="modal-action-cancel"
+                    disabled={!Number.isSafeInteger(form.budget + amount)} title={amount.toLocaleString(i18n.language) + ' KRW'}
+                    onClick={() => setForm({...form, budget: form.budget + amount})}>+{tr('step' + amount)}</button>)}
+                <button type="button" className="modal-action-cancel trade-reset" disabled={!form.budget}
+                    onClick={() => setForm({...form, budget: 0})}>{tr('budgetReset')}</button>
+            </div>
+        </div>
+        <div className="trade-columns">
+            <RuleEditor buy rules={form.buyConditions} onChange={buyConditions => setForm({...form, buyConditions})}/>
+            <RuleEditor buy={false} rules={form.sellConditions} onChange={sellConditions => setForm({...form, sellConditions})}/>
+        </div>
+        <div className="trade-line trade-submit">
+            <button type="button" className="modal-action-cancel" onClick={onReset}>{t('common:cancel')}</button>
+            <button type="submit" className="modal-action-submit" disabled={!valid}>{editing ? t('common:edit') : tr('add')}</button>
+        </div>
+    </form>;
+}

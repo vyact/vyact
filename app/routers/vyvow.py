@@ -2,7 +2,7 @@
 from fastapi import APIRouter, Path
 from pydantic import BaseModel, SecretStr
 
-from services import investor_trends
+from services import investor_trends, manual_trade, vyvow_stock
 from services.vyvow_credentials import read_token, save_token
 from services.vyvow_ledger import LedgerEntry, LedgerQuery, request_api, save_entry, search_ledger
 
@@ -41,16 +41,54 @@ async def delete_household_entry(entry_id: int = Path(gt=0)):
     return {"deleted": True}
 
 
-@router.get("/investor-trends/settings")
-async def trend_settings():
-    return await investor_trends.settings(await investor_trends.require_token())
+@router.get("/stock/settings")
+async def stock_settings():
+    return await vyvow_stock.settings(await vyvow_stock.require_token())
 
 
-@router.put("/investor-trends/settings")
-async def configure_trends(request: investor_trends.Destination):
-    return await investor_trends.configure(request)
+@router.put("/stock/settings")
+async def configure_stock(request: vyvow_stock.Destination):
+    return await vyvow_stock.configure(request)
 
 
 @router.post("/investor-trends")
 async def investor_flows(query: investor_trends.TrendQuery):
     return await investor_trends.search(query)
+
+
+@router.get("/stock/manual")
+async def manual_accounts():
+    return await manual_trade.accounts()
+
+
+@router.post("/stock/manual/transactions")
+async def manual_transactions(query: manual_trade.Transactions):
+    return await manual_trade.transactions(query)
+
+
+@router.post("/stock/manual/strategy")
+async def manual_strategy(strategy: manual_trade.Strategy):
+    return await manual_trade.apply(strategy)
+
+
+@router.post("/stock/manual/assets/{brokerage_id}")
+async def refresh_assets(brokerage_id: int = Path(gt=0)):
+    await vyvow_stock.request_stock("/api/s/account/updateAsset", {"brokerageId": brokerage_id}, "GET")
+    return {"updated": True}
+
+
+@router.get("/stock/manual/stocks")
+async def manual_stocks():
+    return await manual_trade.stocks()
+
+
+@router.post("/stock/manual/sell")
+async def change_sell_strategy(request: manual_trade.SellStrategy):
+    await vyvow_stock.request_stock(manual_trade.TRADE + "changeSbses", request.model_dump(mode="json"))
+    return {"updated": True}
+
+
+@router.post("/stock/manual/memo")
+async def change_memo(request: manual_trade.Memo):
+    await vyvow_stock.request_stock(manual_trade.TRADE + "saveMemo", request.model_dump())
+    return {"updated": True}

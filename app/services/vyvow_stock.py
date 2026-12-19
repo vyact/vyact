@@ -1,0 +1,75 @@
+"""User-authorized destination for Vyvow stock features."""
+import hmac
+import re
+from urllib.parse import urlsplit
+
+import httpx
+from fastapi import HTTPException
+from pydantic import BaseModel, Field, model_validator
+
+from services.vyvow_credentials import read_credentials, read_token, save_credentials
+
+# Preserve the saved origin and its existing token-bound signature.
+DOCUMENT_ID = "investor_trends"
+QUERY_PATH = "/api/s/searchTrend"
+
+
+class Destination(BaseModel):
+    origin: str = Field(max_length=260)
+
+    @model_validator(mode="after")
+    def validate_address(self):
+        self.origin = self.origin.strip().removesuffix("/").lower()
+        local = re.fullmatch(r"https?://(?:localhost|127\.0\.0\.1|\[::1\])(?::[0-9]{1,5})?", self.origin)
+        secure = re.fullmatch(r"https://(?:[a-z0-9][a-z0-9-]*\.)+[a-z]{2,63}(?::[0-9]{1,5})?", self.origin)
+        if not (local or secure) or urlsplit(self.origin).port == 0:
+            raise ValueError("Invalid origin")
+        return self
+
+    def signature(self, token: str) -> str:
+        return hmac.digest(token.encode(), (self.origin + QUERY_PATH).encode(), "sha256").hex()
+
+
+async def require_token() -> str:
+    token = await read_token()
+    if not token:
+        raise HTTPException(401)
+    return token
+
+
+async def settings(token: str) -> dict:
+    stored = await read_credentials(DOCUMENT_ID)
+    if not stored:
+        return {"origin": "", "confirmed": False}
+    destination = Destination.model_validate(stored)
+    confirmed = hmac.compare_digest(destination.signature(token), stored.get("signature", ""))
+    return {**destination.model_dump(), "confirmed": confirmed}
+
+
+async def configure(request: Destination) -> dict:
+    token = await require_token()
+    await save_credentials(DOCUMENT_ID, {**request.model_dump(), "signature": request.signature(token)})
+    return {**request.model_dump(), "confirmed": True}
+
+
+async def request_stock(path: str, data: dict, method: str = "POST") -> dict:
+    token = await require_token()
+    destination = await settings(token)
+    if not destination["confirmed"]:
+        raise HTTPException(409)
+    try:
+        async with httpx.AsyncClient(timeout=30, follow_redirects=False, trust_env=False) as client:
+            kwargs = {"json": data} if method == "POST" else {"params": data}
+            response = await client.request(method, destination["origin"] + path,
+                                            headers={"X-Api-Key": token}, **kwargs)
+        if response.status_code in (401, 403):
+            raise HTTPException(401)
+        response.raise_for_status()
+        payload = response.json()
+        if payload.get("code") in (401, 403):
+            raise HTTPException(401)
+        if payload.get("code", 200) != 200:
+            raise HTTPException(502)
+        return payload
+    except (httpx.HTTPError, ValueError, AttributeError):
+        raise HTTPException(502) from None

@@ -6,7 +6,7 @@ import pytest
 from fastapi import HTTPException
 from pydantic import ValidationError
 
-from services import investor_trends as trends
+from services import investor_trends as trends, vyvow_stock as connection
 
 
 @pytest.fixture
@@ -14,18 +14,18 @@ def credentials(monkeypatch):
     stored = {}
 
     async def save(document_id, value):
-        assert document_id == trends.DOCUMENT_ID
+        assert document_id == connection.DOCUMENT_ID
         stored.update(value)
 
-    monkeypatch.setattr(trends, "save_credentials", save)
-    monkeypatch.setattr(trends, "read_credentials", AsyncMock(return_value=stored))
-    monkeypatch.setattr(trends, "read_token", AsyncMock(return_value="private-token"))
+    monkeypatch.setattr(connection, "save_credentials", save)
+    monkeypatch.setattr(connection, "read_credentials", AsyncMock(return_value=stored))
+    monkeypatch.setattr(connection, "read_token", AsyncMock(return_value="private-token"))
     return stored
 
 
 @pytest.fixture
 def destination():
-    return trends.Destination(origin="https://feed.invalid/")
+    return connection.Destination(origin="https://feed.invalid/")
 
 
 @pytest.mark.parametrize("origin", [
@@ -35,12 +35,12 @@ def destination():
 ])
 def test_reject_invalid_destinations(origin):
     with pytest.raises(ValidationError):
-        trends.Destination(origin=origin)
+        connection.Destination(origin=origin)
 
 
 @pytest.mark.parametrize("origin", ["http://localhost:9090", "http://127.0.0.1:9090", "http://[::1]:9090"])
 def test_local_development_origins(origin):
-    assert trends.Destination(origin=origin + "/").origin == origin
+    assert connection.Destination(origin=origin + "/").origin == origin
 
 
 @pytest.mark.asyncio
@@ -48,12 +48,12 @@ async def test_requires_token_and_matching_saved_origin(credentials, destination
     with pytest.raises(HTTPException) as error:
         await trends.search(trends.TrendQuery())
     assert error.value.status_code == 409
-    await trends.configure(destination)
-    assert (await trends.settings("private-token"))["confirmed"]
-    assert not (await trends.settings("another-token"))["confirmed"]
+    await connection.configure(destination)
+    assert (await connection.settings("private-token"))["confirmed"]
+    assert not (await connection.settings("another-token"))["confirmed"]
     credentials["origin"] = "https://other.invalid"
-    assert not (await trends.settings("private-token"))["confirmed"]
-    trends.read_token.return_value = ""
+    assert not (await connection.settings("private-token"))["confirmed"]
+    connection.read_token.return_value = ""
     with pytest.raises(HTTPException) as error:
         await trends.search(trends.TrendQuery())
     assert error.value.status_code == 401
@@ -61,7 +61,7 @@ async def test_requires_token_and_matching_saved_origin(credentials, destination
 
 @pytest.mark.asyncio
 async def test_authenticated_query_and_response_fields(monkeypatch, credentials, destination):
-    saved = await trends.configure(destination)
+    saved = await connection.configure(destination)
     assert saved == {"origin": "https://feed.invalid", "confirmed": True}
     assert "private-token" not in str(credentials)
     query = trends.TrendQuery(groupDay=3, market="KOSPI", investor="ITC", maPeriod=60, maMinPct=-3, maMaxPct=3, marketCap="MID_CAP",
@@ -96,7 +96,7 @@ async def test_authenticated_query_and_response_fields(monkeypatch, credentials,
 @pytest.mark.parametrize("status,body,expected", [(307, {}, 502), (200, {"code": 401}, 401),
                                                    (403, {}, 401), (200, {"result": {}}, 502)])
 async def test_reject_redirect_auth_and_format_errors(monkeypatch, credentials, destination, status, body, expected):
-    await trends.configure(destination)
+    await connection.configure(destination)
     requests = []
 
     def handle(request):

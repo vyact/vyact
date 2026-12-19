@@ -1750,3 +1750,8 @@ button.settings-api-server-copy--copied:hover:not(:disabled) { background: color
     .settings-modal--prompt-processing .settings-sidebar { width: 150px; }
     .settings-body.settings-body--prompt-processing { padding: 12px; }
 }
+
+.vyvow-domain {display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; margin-top: 14px; font-size: 13px;}
+.vyvow-domain label, .vyvow-domain [role=alert] {grid-column: 1/-1;}
+.vyvow-domain [role=alert] {color: var(--action-delete);}
+.vyvow-domain input {min-width: 0; padding: 8px 10px; border-radius: 7px; color: var(--text); background: var(--bg); border: 1px solid var(--border);}
