@@ -2108,7 +2108,7 @@
     "chartTools": {
       "pointerClick": "Clic — posición del puntero",
       "period": "Periodo",
-      "months": "{{count}} meses",
+      "years": "{{count}} años",
       "year": "1 año",
       "all": "Todo",
       "draw": "Herramientas de dibujo",

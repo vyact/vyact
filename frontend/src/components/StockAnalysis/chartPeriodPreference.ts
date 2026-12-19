@@ -1,4 +1,4 @@
-export const CHART_PERIODS = [1, 3, 6, 12, 0] as const;
+export const CHART_PERIODS = [12, 24, 36, 60, 0] as const;
 export type ChartPeriod = typeof CHART_PERIODS[number];
 const STORAGE_KEY = 'vyact:stock-analysis:chart-period';
 const CHANGE_EVENT = 'vyact:stock-analysis:chart-period-change';

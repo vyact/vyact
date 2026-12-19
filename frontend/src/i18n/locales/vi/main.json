@@ -2106,7 +2106,7 @@
     "chartTools": {
       "pointerClick": "Nhấp — vị trí con trỏ",
       "period": "Khoảng thời gian",
-      "months": "{{count}} tháng",
+      "years": "{{count}} năm",
       "year": "1 năm",
       "all": "Tất cả",
       "draw": "Công cụ vẽ",

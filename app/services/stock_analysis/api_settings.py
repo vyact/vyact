@@ -118,7 +118,8 @@ class PriceResponse(BaseModel):
 
 
 CHART_LIMIT = 500
-MAX_CHART_LIMIT = 1000
+LEGACY_CHART_LIMIT = 1000
+MAX_CHART_LIMIT = 2000
 ChartInterval = Literal['1d', '1wk', '1mo', '1y']
 
 
@@ -440,9 +441,18 @@ async def custom_data(market: str, kind: EndpointKind, *, symbol: str = '', lang
     endpoint = settings.endpoints.get(kind)
     if endpoint is None or not endpoint.url.strip():
         return None
-    try:
+
+    async def fetch_page(size: int):
         return (await execute_api_request(settings, market, kind, symbol=symbol, language=language, symbols=symbols,
-                                          interval=interval, before=before, limit=limit)).data
+                                          interval=interval, before=before, limit=size)).data
+
+    try:
+        try:
+            return await fetch_page(limit)
+        except ApiValidationFailure as error:
+            if kind != 'chart' or limit <= LEGACY_CHART_LIMIT or error.status not in (400, 422):
+                raise
+            return await fetch_page(LEGACY_CHART_LIMIT)
     except Exception as exc:
         # Never expose credentials, URLs, request bodies, or provider responses.
         raise HTTPException(502, 'custom_stock_api_failed') from exc

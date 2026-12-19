@@ -14,6 +14,17 @@ class ChartPageTests(IsolatedAsyncioTestCase):
     bar = dict(day='2026-02-02', open=10, high=11, low=9, close=10)
 
     @patch('services.stock_analysis.api_settings.httpx.AsyncClient.request')
+    async def test_large_initial_page_and_legacy_limit(self, request):
+        req = httpx.Request('GET', 'https://example.org/chart')
+        ok = httpx.Response(200, json=dict(items=[self.bar], hasMore=True), request=req)
+        request.side_effect = [ok, httpx.Response(400, request=req), ok]
+        with patch('routers.stock_analysis.load_api_settings', return_value=self.settings):
+            await chart_prices('005930', Response(), limit=1930)
+            self.assertEqual(request.await_count, 1)
+            await chart_prices('005930', Response(), limit=1930)
+        self.assertEqual([call.args[1].split('limit=')[-1] for call in request.await_args_list], ['1930', '1930', '1000'])
+
+    @patch('services.stock_analysis.api_settings.httpx.AsyncClient.request')
     async def test_cursor_and_order(self, request):
         def reply(items):
             request.return_value = httpx.Response(200, json=dict(items=items, hasMore=True),

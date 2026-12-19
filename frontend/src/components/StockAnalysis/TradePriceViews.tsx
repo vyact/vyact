@@ -1,3 +1,4 @@
+import {useTranslation} from 'react-i18next';
 import {useEffect, useRef, useState} from 'react';
 import {ChartNoAxesCombined, ListTree} from 'lucide-react';
 import ModalOverlay from '../common/ModalOverlay/ModalOverlay';
@@ -23,6 +24,8 @@ function Frequency({changes}: {changes: (number | undefined)[]}) {
 
 function MonthlyTrend({rows}: {rows: DailyPrice[]}) {
     const {t, format} = useTradeLabels();
+    const {i18n} = useTranslation();
+    const monthLabel = new Intl.DateTimeFormat(i18n.language, {month: 'short'});
     const bars = aggregatePrices(rows, 'month');
     const years = [...new Set(bars.map(bar => bar.day.slice(0, 4)))].reverse();
     const byMonth = new Map(bars.map(({day, close}, index) => {
@@ -36,7 +39,7 @@ function MonthlyTrend({rows}: {rows: DailyPrice[]}) {
             {years.map(year => <th key={year}>{year}<Frequency changes={months.map(month => cell(year, month)?.change)}/></th>)}
         </tr></thead>
         <tbody>{months.map(month => <tr key={month}>
-            <th scope="row">{month}<Frequency changes={years.map(year => cell(year, month)?.change)}/></th>
+            <th scope="row">{monthLabel.format(new Date(2000, Number(month) - 1, 1))}<Frequency changes={years.map(year => cell(year, month)?.change)}/></th>
             {years.map(year => {
                 const item = cell(year, month);
                 const change = item?.change;
@@ -86,7 +89,7 @@ export default function TradePriceViews(props: Props) {
     return <>
         <div className="trade-price-actions">
             {([['monthlyTrend', ListTree], ['buyChart', ChartNoAxesCombined]] as const).map(([key, Icon]) =>
-                <button type="button" className="settings-icon-button" key={key} title={tr(key)} aria-label={tr(key)}
+                <button type="button" className="settings-icon-button" key={key} aria-label={tr(key)}
                     onClick={() => setView(key)}><Icon size={15}/></button>)}
         </div>
         {view && <PriceDialog {...props} view={view} close={() => setView(undefined)}/>}

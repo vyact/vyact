@@ -114,9 +114,10 @@ export const stockAnalysis = {
         if (rows.length) stockSnapshotCache.writeSymbols(market, rows, language);
         return rows;
     },
-    chart: (symbol: string, signal: AbortSignal, interval: string, before?: string) => {
+    chart: (symbol: string, signal: AbortSignal, interval: string, before?: string, limit?: number) => {
         const params = new URLSearchParams({interval});
         if (before) params.set('before', before);
+        if (limit) params.set('limit', String(limit));
         return request<ChartPage>(`chart/${encodeURIComponent(stockSymbolCode(symbol))}?${params}`, signal, {cache: 'no-store'});
     },
     indexCloses: (symbol: string, start: string, signal: AbortSignal) => request<Pick<DailyPrice, 'day' | 'close'>[]>(

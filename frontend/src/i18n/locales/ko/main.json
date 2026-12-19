@@ -2116,7 +2116,7 @@
     "chartTools": {
       "pointerClick": "클릭 — 포인터 위치",
       "period": "조회 기간",
-      "months": "{{count}}개월",
+      "years": "{{count}}년",
       "year": "1년",
       "all": "전체",
       "draw": "그리기 도구",

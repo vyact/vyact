@@ -1,9 +1,16 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {stockAnalysis, type ChartPage, type DailyPrice} from '../../services/stockAnalysis';
+import {readChartPeriod, type ChartPeriod} from './chartPeriodPreference';
 import type {ChartInterval} from './chartData';
 import {useMarketRefresh} from './useStockPriceRefresh';
 
 const API_INTERVALS = {day: '1d', week: '1wk', month: '1mo', year: '1y'};
+// Include a scroll buffer and allow for instruments trading every calendar day.
+export function chartPageSize(interval: ChartInterval, months: ChartPeriod) {
+    if (interval !== 'day') return 500;
+    return months ? Math.max(500, months / 12 * 366 + 100) : 2000;
+}
+
 type ChartState = ChartPage & {symbol: string; interval: ChartInterval};
 
 export function mergeLatest(current: ChartPage, page: ChartPage): ChartPage {
@@ -46,7 +53,7 @@ export default function useChartPages(symbol: string | undefined, visible: boole
     useEffect(() => {
         if (!symbol) return;
         const controller = new AbortController();
-        void stockAnalysis.chart(symbol, controller.signal, API_INTERVALS[queryInterval]).then(page => {
+        void stockAnalysis.chart(symbol, controller.signal, API_INTERVALS[queryInterval], undefined, chartPageSize(queryInterval, readChartPeriod())).then(page => {
             if (controller.signal.aborted) return;
             if (!page.items.length) {
                 setPriceError(true);
@@ -75,7 +82,7 @@ export default function useChartPages(symbol: string | undefined, visible: boole
         const controller = new AbortController();
         olderRequest.current = controller;
         const before = current.items[0].day;
-        void stockAnalysis.chart(current.symbol, controller.signal, API_INTERVALS[interval], before).then(page => {
+        void stockAnalysis.chart(current.symbol, controller.signal, API_INTERVALS[interval], before, chartPageSize(interval, readChartPeriod())).then(page => {
             if (controller.signal.aborted || !page.paged) return;
             setData(previous => previous?.symbol === current.symbol && previous.interval === interval && previous.items[0].day === before
                 ? {...previous, items: [...page.items, ...previous.items], hasMore: page.hasMore} : previous);

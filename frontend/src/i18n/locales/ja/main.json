@@ -2106,7 +2106,7 @@
     "chartTools": {
       "pointerClick": "クリック — ポインター位置",
       "period": "表示期間",
-      "months": "{{count}}か月",
+      "years": "{{count}}年",
       "year": "1年",
       "all": "全期間",
       "draw": "描画ツール",
