@@ -312,5 +312,13 @@
     position: absolute; inset-inline: 0; top: 100%; font-size: min(11px, 15cqw); line-height: 18px;
     border-radius: 0 0 3px 3px;
 }
-.stock-buy-marker {position: absolute; inset-block: 0; border-left: 1px solid var(--stock-market-up); pointer-events: none; z-index: 2;}
-.stock-buy-marker span {display: block; transform: translateX(-50%); background: var(--stock-market-up); color: white; padding: 2px 6px; border-radius: 4px; font-size: .75rem; white-space: nowrap;}
+.stock-trade-marker {
+    --marker-color: #ffb47d;
+    position: absolute; inset-block: 0; border-left: 1px solid var(--marker-color); pointer-events: none; z-index: 2;
+}
+.stock-sell-marker {--marker-color: #83c5ff;}
+.stock-trade-marker.stacked span {transform: translate(-50%, 110%);}
+.stock-trade-marker span {
+    display: block; transform: translateX(-50%); background: var(--marker-color); color: #17202e;
+    padding: 2px 7px; border-radius: 5px; font-size: .75rem; font-weight: 600; white-space: nowrap;
+}

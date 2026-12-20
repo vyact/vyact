@@ -1,3 +1,4 @@
+import {chartLocalization} from './chartLocalization';
 import MovingAverageValues from './MovingAverageValues';
 import {useEffect, useMemo, useRef, useState, type RefObject} from 'react';
 import {createChart, CrosshairMode, LineSeries, type IChartApi, type MouseEventParams} from 'lightweight-charts';
@@ -78,7 +79,7 @@ export default function BankCreditChart({label, market, symbol, name, captureCha
             autoSize: true,
             crosshair: {mode: CrosshairMode.Normal},
             layout: {background: {color: color('--bg')}, textColor: color('--text-secondary'), attributionLogo: false},
-            localization: {locale},
+            localization: chartLocalization(locale),
             grid: {vertLines: {visible: false}, horzLines: {color: border}},
             rightPriceScale: {borderColor: border},
             timeScale: {borderColor: border, minBarSpacing: 0.05, fixLeftEdge: true, fixRightEdge: true},

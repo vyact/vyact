@@ -12,7 +12,7 @@ import StockPriceChart from './StockPriceChart';
 import './TradePriceViews.css';
 
 type View = 'monthlyTrend' | 'buyChart';
-type Props = {row: Pick<Position, 'stocksNo' | 'stocksName' | 'stocksNameEn' | 'stocksType'>; buyDay: string};
+type Props = {row: Pick<Position, 'stocksNo' | 'stocksName' | 'stocksNameEn' | 'stocksType'>; buyDay: string; sellDay?: string};
 
 function Frequency({changes}: {changes: (number | undefined)[]}) {
     const valid = changes.filter(value => value !== undefined);
@@ -50,7 +50,7 @@ function MonthlyTrend({rows}: {rows: DailyPrice[]}) {
     </table></div>;
 }
 
-function PriceDialog({row, buyDay, view, close}: Props & {view: View; close: () => void}) {
+function PriceDialog({row, buyDay, sellDay, view, close}: Props & {view: View; close: () => void}) {
     const {tr, name, t} = useTradeLabels();
     const [rows, setRows] = useState<DailyPrice[]>();
     const [failed, setFailed] = useState(false);
@@ -69,12 +69,13 @@ function PriceDialog({row, buyDay, view, close}: Props & {view: View; close: () 
     return <ModalOverlay onClose={close} closeOnBackdrop captureEscape aria-label={title}>
         <div className="trade-prices stock-market-colors" data-market="KR">
             <header><strong>{title}</strong>{view === 'buyChart' && buyDay && <span>{tr('buyDay')} {buyDay}</span>}
+                {view === 'buyChart' && sellDay && <span>{tr('sellDay')} {sellDay}</span>}
                 <ModalCloseButton onClick={close}/></header>
             {failed ? <p role="alert">{t('stockAnalysis.connection.failed')}</p>
                 : !rows ? <StockLoadingIndicator title={title}/>
                 : !rows.length ? <p>{t('stockAnalysis.noPrices')}</p>
                 : view === 'monthlyTrend' ? <MonthlyTrend rows={rows}/>
-                : <StockPriceChart symbol={symbol} name={name(row)} label={title} buyDay={buyDay}
+                : <StockPriceChart symbol={symbol} name={name(row)} label={title} buyDay={buyDay} sellDay={sellDay}
                     rows={rows} history={rows} requestHistory={() => {}} interval={interval} onIntervalChange={setInterval}
                     market="KR" directoryMarket="KR" directory={[]} comparisonTarget={null}
                     exchange={row.stocksType === 'KOSPI' || row.stocksType === 'KOSDAQ' ? row.stocksType : undefined}

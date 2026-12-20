@@ -1,3 +1,4 @@
+import {chartDateFormatter} from './chartLocalization';
 import MovingAverageValues, {type AverageLine} from './MovingAverageValues';
 import {useTranslation} from 'react-i18next';
 import type {DailyPrice, StockMarket} from '../../services/stockAnalysis';
@@ -21,11 +22,11 @@ export default function ChartQuoteDetails({quote, previous, lines, quoteIndex, m
     quote: DailyPrice; previous?: DailyPrice; market: StockMarket; colorMarket?: StockMarket; detailed?: boolean; showActivity?: boolean;
 }) {
     const {t, i18n} = useTranslation('main');
-    const weekday = new Intl.DateTimeFormat(i18n.resolvedLanguage, {weekday: 'short', timeZone: 'UTC'}).format(new Date(`${quote.day}T00:00:00Z`));
+    const formatDay = chartDateFormatter(i18n.resolvedLanguage);
     const number = new Intl.NumberFormat(i18n.resolvedLanguage, {maximumFractionDigits: market === 'KR' ? 0 : 2});
     const activityNumber = chartActivityFormatter(market);
     return <dl className={`stock-price-chart-quote${detailed ? ' stock-price-chart-quote-detailed' : ''}`} data-market={colorMarket}>
-        {!detailed && <div><dt>{t('stockAnalysis.day')}</dt><dd>{quote.day} ({weekday})</dd></div>}
+        {!detailed && <div><dt>{t('stockAnalysis.day')}</dt><dd>{formatDay(quote.day)}</dd></div>}
         {(['open', 'high', 'low', 'close'] as const).map(key => <div key={key}>
             <dt>{t(`stockAnalysis.${key}`)}</dt><dd>{number.format(quote[key])}
                 {(detailed || key === 'close') && <ChartQuoteChange rate={quoteChange(quote[key], previous?.close)}/>}

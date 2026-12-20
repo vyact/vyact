@@ -239,7 +239,8 @@ function TradeDetails({favorites, selection, request, syncedId, saving, onCancel
                         };
                         const card = <article className="trade-card trade-position" data-running={row.status === 'RUNNING'} data-finished={row.status === 'FINISH'}>
                             <header className="trade-line">
-                                <TradePriceViews row={row} buyDay={initial?.buyDate || row.buyDate}/>
+                                <TradePriceViews row={row} buyDay={initial?.buyDate || row.buyDate}
+                                    sellDay={initial?.sellDate || row.sellDate || row.endSellDate?.slice(0, 10)}/>
                                 <strong>{name(row)}</strong>
                                 <StockExternalLinks market="KR" symbol={row.stocksNo}/>
                                 <StockDetails row={row}/>

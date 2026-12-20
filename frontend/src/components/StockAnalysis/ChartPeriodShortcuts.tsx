@@ -1,3 +1,4 @@
+import {chartPeriodRange} from './chartPeriodRange';
 import {useEffect, useRef, useSyncExternalStore} from 'react';
 import type {IChartApi} from 'lightweight-charts';
 import {useTranslation} from 'react-i18next';
@@ -8,7 +9,7 @@ import {CHART_PERIODS, readChartPeriod, saveChartPeriod, subscribeChartPeriod} f
 
 const PREFETCH_THRESHOLD = 100;
 
-export default function ChartPeriodShortcuts({chart, bars, loadOlder, resetVersion = 0}: {loadOlder?: () => void; chart: IChartApi | null; bars: DailyPrice[]; resetVersion?: number}) {
+export default function ChartPeriodShortcuts({chart, bars, loadOlder, sellDay, resetVersion = 0}: {sellDay?: string; loadOlder?: () => void; chart: IChartApi | null; bars: DailyPrice[]; resetVersion?: number}) {
     const {t} = useTranslation('main');
     const selected = useSyncExternalStore(subscribeChartPeriod, readChartPeriod);
     const previous = useRef<{chart: IChartApi; selected: number; resetVersion: number; first: string; needsOlder: boolean} | undefined>(undefined);
@@ -19,22 +20,14 @@ export default function ChartPeriodShortcuts({chart, bars, loadOlder, resetVersi
         if (selected && lastSelection?.chart === chart && lastSelection.selected === selected &&
             lastSelection.resetVersion === resetVersion && lastSelection.first >= bars[0].day &&
             !(prepended && lastSelection.needsOlder)) return;
-        const months = selected;
-        const last = new Date(`${bars[bars.length - 1].day}T00:00:00Z`);
-        const originalDay = last.getUTCDate();
-        last.setUTCDate(1);
-        last.setUTCMonth(last.getUTCMonth() - months);
-        const monthEnd = new Date(Date.UTC(last.getUTCFullYear(), last.getUTCMonth() + 1, 0)).getUTCDate();
-        last.setUTCDate(Math.min(originalDay, monthEnd));
-        const start = last.toISOString().slice(0, 10);
-        const index = months ? bars.findIndex(bar => bar.day >= start) : 0;
-        previous.current = {chart, selected, resetVersion, first: bars[0].day, needsOlder: bars[0].day > start};
-        const applyRange = () => chart.timeScale().setVisibleLogicalRange({from: Math.min(Math.max(0, index), bars.length - 2), to: bars.length - 1});
+        const {range, needsOlder} = chartPeriodRange(bars, selected, sellDay);
+        previous.current = {chart, selected, resetVersion, first: bars[0].day, needsOlder};
+        const applyRange = () => chart.timeScale().setVisibleLogicalRange(range);
         if (!prepended) return applyRange();
         // The parent installs the older bars and restores the scrolled range after this effect.
         const frame = requestAnimationFrame(applyRange);
         return () => cancelAnimationFrame(frame);
-    }, [chart, bars, selected, resetVersion]);
+    }, [chart, bars, selected, resetVersion, sellDay]);
     useEffect(() => {
         if (!chart || !loadOlder) return;
         const scale = chart.timeScale();
