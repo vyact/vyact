@@ -1905,6 +1905,8 @@
       "s_running": "Activa",
       "s_finish": "Finalizada",
       "s_tx": "Operaciones",
+      "psId": "PS ID",
+      "viewMemo": "Ver nota",
       "memo_btn": "Nota",
       "update_asset": "Actualizar activos",
       "show_finished": "Ver finalizadas",

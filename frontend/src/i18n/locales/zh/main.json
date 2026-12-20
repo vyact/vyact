@@ -1903,6 +1903,8 @@
       "s_running": "运行中",
       "s_finish": "已结束",
       "s_tx": "交易记录",
+      "psId": "PS ID",
+      "viewMemo": "查看备注",
       "memo_btn": "备注",
       "update_asset": "更新资产",
       "show_finished": "显示已结束策略",

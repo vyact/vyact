@@ -1913,6 +1913,8 @@
       "s_running": "실행중",
       "s_finish": "전략종료",
       "s_tx": "Tx조회",
+      "psId": "PS ID",
+      "viewMemo": "메모 보기",
       "memo_btn": "메모",
       "update_asset": "자산 업데이트",
       "show_finished": "전략종료 보기",

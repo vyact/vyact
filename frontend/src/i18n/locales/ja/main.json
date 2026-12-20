@@ -1903,6 +1903,8 @@
       "s_running": "実行中",
       "s_finish": "戦略終了",
       "s_tx": "取引照会",
+      "psId": "PS ID",
+      "viewMemo": "メモを表示",
       "memo_btn": "メモ",
       "update_asset": "資産更新",
       "show_finished": "終了した戦略を表示",

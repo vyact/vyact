@@ -1905,6 +1905,8 @@
       "s_running": "Running",
       "s_finish": "Strategy Completed",
       "s_tx": "View Transactions",
+      "psId": "PS ID",
+      "viewMemo": "View memo",
       "memo_btn": "Memo",
       "update_asset": "Update Asset",
       "show_finished": "Show completed",

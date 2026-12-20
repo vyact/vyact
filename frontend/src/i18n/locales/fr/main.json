@@ -1906,6 +1906,8 @@
       "s_running": "En cours",
       "s_finish": "Terminée",
       "s_tx": "Transactions",
+      "psId": "PS ID",
+      "viewMemo": "Voir la note",
       "memo_btn": "Note",
       "update_asset": "Actualiser les actifs",
       "show_finished": "Afficher les stratégies terminées",
