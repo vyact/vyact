@@ -2646,6 +2646,17 @@
 
     "indicatorSignal": "信号线 (9)",
     "indicatorHistogram": "柱状图",
+    "patternSelect": "形态 ({{count}})",
+    "patternClear": "清除所有形态",
+    "patterns": {
+      "zones": "支撑与阻力区",
+      "range": "箱体区间",
+      "trend": "自动趋势线",
+      "trendBreaks": "△▽ 趋势线突破",
+      "breaks": "▲▼ 突破与跌破",
+      "retest": "◆ 回测关键位",
+      "pivots": "● 主要高低点"
+    },
     "indicatorSelect": "技术指标 ({{count}})",
     "rsTradingDays": "{{value}}个交易日",
     "rsColumn": "RS ({{period}})",

@@ -2649,6 +2649,17 @@
 
     "indicatorSignal": "Signal (9)",
     "indicatorHistogram": "Histogram",
+    "patternSelect": "Patterns ({{count}})",
+    "patternClear": "Clear all patterns",
+    "patterns": {
+      "zones": "Support & resistance",
+      "range": "Trading ranges",
+      "trend": "Trend lines",
+      "trendBreaks": "△▽ Trend line breaks",
+      "breaks": "▲▼ Breakouts & breakdowns",
+      "retest": "◆ Retests",
+      "pivots": "● Swing highs & lows"
+    },
     "indicatorSelect": "Indicators ({{count}})",
     "rsTradingDays": "{{value}} trading days",
     "rsColumn": "RS ({{period}})",

@@ -1,3 +1,5 @@
+import {PATTERNS, type Pattern} from './chartPatterns';
+import {patternOverlay} from './patternOverlay';
 import {chartLocalization} from './chartLocalization';
 import {chartPeriodRange} from './chartPeriodRange';
 import {REAL_YIELD_SYMBOL} from '../../utils/stockSymbols';
@@ -70,6 +72,7 @@ const includeZero: AutoscaleInfoProvider = base => {
     return {...info, priceRange: {minValue: Math.min(0, minValue), maxValue: Math.max(0, maxValue)}};
 };
 
+const PATTERN_STORAGE_KEY = 'vyact:stock-analysis:patterns';
 const INDICATOR_STORAGE_KEY = 'vyact:stock-analysis:indicators';
 
 
@@ -90,6 +93,16 @@ export default function StockPriceChart({buyDay, sellDay, symbol, name, rows, ex
     const savedRange = useRef<{from: number; to: number} | null>(null);
     const savedRangeInterval = useRef<ChartInterval>('day');
     const crosshairPosition = useRef<{day: string; price: number} | null>(null);
+    const [patterns, setPatterns] = useState<Pattern[]>(() => {
+        try {
+            const saved: unknown = JSON.parse(localStorage.getItem(PATTERN_STORAGE_KEY) ?? '[]');
+            return Array.isArray(saved) ? PATTERNS.filter(value => saved.includes(value)) : [];
+        } catch {return [];}
+    });
+    const savePatterns = (next: Pattern[]) => {
+        setPatterns(next);
+        try {localStorage.setItem(PATTERN_STORAGE_KEY, JSON.stringify(next));} catch { /* Retain session selection. */ }
+    };
     const [selectedIndicators, setIndicators] = useState<Indicator[]>(() => {
         try {
             const saved: unknown = JSON.parse(localStorage.getItem(INDICATOR_STORAGE_KEY) ?? '[]');
@@ -427,6 +440,16 @@ export default function StockPriceChart({buyDay, sellDay, symbol, name, rows, ex
         };
     }, [buyDay, sellDay, interval, market, precision, locale, t, rise, fall, indicators, indicatorSettings, captureChart, activityField, hasActivity, symbol, returnMode]);
 
+    useEffect(() => {
+        const series = priceSeries.current;
+        if (!chartInstance || chart.current !== chartInstance || !series || returnMode || !patterns.length) return;
+        const overlay = patternOverlay(chartInstance, series, bars, patterns, rise, fall);
+        series.attachPrimitive(overlay);
+        return () => {
+            if (chart.current === chartInstance) series.detachPrimitive(overlay);
+        };
+    }, [chartInstance, bars, patterns, rise, fall, returnMode]);
+
     const previousBars = useRef({bars, interval});
     useEffect(() => {
         const previous = previousBars.current;
@@ -536,6 +559,18 @@ export default function StockPriceChart({buyDay, sellDay, symbol, name, rows, ex
                     const next = selectedIndicators.includes(value as Indicator) ? selectedIndicators.filter(item => item !== value) : [...selectedIndicators, value as Indicator];
                     setIndicators(next);
                     try {localStorage.setItem(INDICATOR_STORAGE_KEY, JSON.stringify(next));} catch { /* Retain session selection. */ }
+                }}/>
+            <CustomSelect dropdownClassName="stock-indicator-dropdown" className="stock-indicator-select" value="" selectedValues={patterns}
+                placeholder={t('stockAnalysis.patternSelect', {count: patterns.length})} disabled={returnMode}
+                ariaLabel={t('stockAnalysis.patternSelect', {count: patterns.length})}
+                options={PATTERNS.map(value => ({value, label: t(`stockAnalysis.patterns.${value}`)}))}
+                footer={close => <div className="stock-indicator-menu-actions">
+                    <button type="button" className="modal-action-cancel" aria-label={t('stockAnalysis.patternClear')} disabled={!patterns.length}
+                        onClick={() => {close(); savePatterns([]);}}><ListX size={16} aria-hidden="true"/></button>
+                </div>}
+                closeOnSelect={false} portal onChange={value => {
+                    const pattern = PATTERNS.find(item => item === value);
+                    if (pattern) savePatterns(patterns.includes(pattern) ? patterns.filter(item => item !== pattern) : [...patterns, pattern]);
                 }}/>
             <button type="button" className="modal-action-cancel stock-chart-settings-button"
                     onClick={() => setSettingsOpen(true)}><Settings size={16}/>{t('stockAnalysis.chartSettings')}</button>

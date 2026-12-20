@@ -2646,6 +2646,17 @@
 
     "indicatorSignal": "シグナル (9)",
     "indicatorHistogram": "ヒストグラム",
+    "patternSelect": "パターン ({{count}})",
+    "patternClear": "すべてのパターンを解除",
+    "patterns": {
+      "zones": "支持帯・抵抗帯",
+      "range": "ボックス圏",
+      "trend": "自動トレンドライン",
+      "trendBreaks": "△▽ トレンドライン突破",
+      "breaks": "▲▼ 上抜け・下抜け",
+      "retest": "◆ リテスト",
+      "pivots": "● 主要な高値・安値"
+    },
     "indicatorSelect": "指標 ({{count}})",
     "rsTradingDays": "{{value}}取引日",
     "rsColumn": "RS ({{period}})",

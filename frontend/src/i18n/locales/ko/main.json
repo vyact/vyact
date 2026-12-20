@@ -2656,6 +2656,17 @@
 
     "indicatorSignal": "신호선 (9)",
     "indicatorHistogram": "히스토그램",
+    "patternSelect": "패턴 ({{count}})",
+    "patternClear": "패턴 전체 해제",
+    "patterns": {
+      "zones": "지지·저항 영역",
+      "range": "박스권",
+      "trend": "자동 추세선",
+      "trendBreaks": "△▽ 추세선 돌파·이탈",
+      "breaks": "▲▼ 돌파·이탈",
+      "retest": "◆ 풀백",
+      "pivots": "● 주요 고점·저점"
+    },
     "indicatorSelect": "보조지표 ({{count}})",
     "rsTradingDays": "{{value}}거래일",
     "rsColumn": "RS ({{period}})",

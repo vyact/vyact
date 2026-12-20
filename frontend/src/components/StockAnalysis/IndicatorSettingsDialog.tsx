@@ -14,7 +14,7 @@ export default function IndicatorSettingsDialog({settings, onSave, onClose}: {
 }) {
     const {t} = useTranslation(['main', 'common']);
     const [draft, setDraft] = useState(() => structuredClone(settings));
-    const [expanded, setExpanded] = useState<string | null>('macd');
+    const [expanded, setExpanded] = useState<string | null>(null);
     const valid = validIndicatorSettings(draft);
     return <ModalOverlay onClose={onClose} closeOnBackdrop captureEscape aria-labelledby="indicator-settings-title">
         <form className="stock-indicator-settings" onSubmit={event => {event.preventDefault(); if (valid) onSave(draft);}}>

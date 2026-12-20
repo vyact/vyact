@@ -2646,6 +2646,17 @@
 
     "indicatorSignal": "เส้นสัญญาณ (9)",
     "indicatorHistogram": "ฮิสโตแกรม",
+    "patternSelect": "รูปแบบ ({{count}})",
+    "patternClear": "ล้างรูปแบบทั้งหมด",
+    "patterns": {
+      "zones": "แนวรับและแนวต้าน",
+      "range": "กรอบราคา",
+      "trend": "เส้นแนวโน้ม",
+      "trendBreaks": "△▽ ทะลุเส้นแนวโน้ม",
+      "breaks": "▲▼ ทะลุแนวต้านหรือหลุดแนวรับ",
+      "retest": "◆ ทดสอบซ้ำ",
+      "pivots": "● จุดสูงสุดและต่ำสุด"
+    },
     "indicatorSelect": "ตัวชี้วัด ({{count}})",
     "rsTradingDays": "{{value}} วันซื้อขาย",
     "rsColumn": "RS ({{period}})",

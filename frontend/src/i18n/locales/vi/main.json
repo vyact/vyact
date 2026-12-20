@@ -2646,6 +2646,17 @@
 
     "indicatorSignal": "Đường tín hiệu (9)",
     "indicatorHistogram": "Biểu đồ cột",
+    "patternSelect": "Mẫu hình ({{count}})",
+    "patternClear": "Xóa mọi mẫu hình",
+    "patterns": {
+      "zones": "Hỗ trợ và kháng cự",
+      "range": "Vùng đi ngang",
+      "trend": "Đường xu hướng",
+      "trendBreaks": "△▽ Phá đường xu hướng",
+      "breaks": "▲▼ Phá vỡ lên/xuống",
+      "retest": "◆ Kiểm định lại",
+      "pivots": "● Đỉnh và đáy"
+    },
     "indicatorSelect": "Chỉ báo ({{count}})",
     "rsTradingDays": "{{value}} phiên",
     "rsColumn": "RS ({{period}})",

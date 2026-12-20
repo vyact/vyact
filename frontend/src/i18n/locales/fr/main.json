@@ -2650,6 +2650,17 @@
 
     "indicatorSignal": "Signal (9)",
     "indicatorHistogram": "Histogramme",
+    "patternSelect": "Figures ({{count}})",
+    "patternClear": "Effacer toutes les figures",
+    "patterns": {
+      "zones": "Supports et résistances",
+      "range": "Zones de consolidation",
+      "trend": "Lignes de tendance",
+      "trendBreaks": "△▽ Cassures de tendance",
+      "breaks": "▲▼ Cassures",
+      "retest": "◆ Retests",
+      "pivots": "● Sommets et creux"
+    },
     "indicatorSelect": "Indicateurs ({{count}})",
     "rsTradingDays": "{{value}} séances",
     "rsColumn": "RS ({{period}})",
