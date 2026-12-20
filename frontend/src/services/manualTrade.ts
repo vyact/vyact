@@ -43,7 +43,7 @@ export interface Transaction {
 export type Rule = {type: string; subValue1?: string; subValue2?: string};
 export const buys = ['BUY_OP', 'BUY_CP', 'BUY_MORNING', 'BUY_AFTERNOON'];
 export const sells = ['UP_RATE_ON_BUY_PRICE', 'SELL_PRICE', 'STOP_LOSS'];
-export const levels = ['DEPEND_ON_DATE', 'SAFE_SELL', 'LOSS_CUT_SELL', 'MODERATE_SELL', 'IMMEDIATELY_SELL'];
+export const levels = ['DEPEND_ON_DATE', 'SAFE_SELL', 'STOP_LOSS_SELL', 'MODERATE_SELL', 'IMMEDIATELY_SELL'];
 export const orderTypes = ['BUY_DEFENSIVE', 'BUY_AGGRESSIVE'];
 export function validStopLoss(rule: Rule) {
     const value = Number(rule.subValue2);

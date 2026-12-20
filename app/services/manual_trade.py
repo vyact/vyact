@@ -136,7 +136,7 @@ async def stocks() -> list:
 class SellUpdate(BaseModel):
     id: PositiveInt
     sellDate: date | None
-    sellLevel: Literal["DEPEND_ON_DATE", "SAFE_SELL", "LOSS_CUT_SELL", "MODERATE_SELL", "IMMEDIATELY_SELL"]
+    sellLevel: Literal["DEPEND_ON_DATE", "SAFE_SELL", "STOP_LOSS_SELL", "MODERATE_SELL", "IMMEDIATELY_SELL"]
 
 
 class SellStrategy(BaseModel):

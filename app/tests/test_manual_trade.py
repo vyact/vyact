@@ -137,8 +137,8 @@ def test_stop_loss_with_other_exits(kind, value):
              {"type": "STOP_LOSS", "subValue1": kind, "subValue2": value}]
     strategy = manual_trade.Strategy(**{**STRATEGY, "sellConditions": rules})
     assert strategy.model_dump(mode="json")["sellConditions"] == rules
-    update = manual_trade.SellUpdate(id=1, sellDate=None, sellLevel="LOSS_CUT_SELL")
-    assert update.sellLevel == "LOSS_CUT_SELL"
+    update = manual_trade.SellUpdate(id=1, sellDate=None, sellLevel="STOP_LOSS_SELL")
+    assert update.sellLevel == "STOP_LOSS_SELL"
 
 
 @pytest.mark.parametrize("kind,value", [("PRICE", 0), ("PRICE", 1.5), ("PRICE", 2147483648),
