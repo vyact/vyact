@@ -7,6 +7,7 @@ from fastapi import HTTPException
 from pydantic import ValidationError
 
 from services.stock_analysis.api_settings import MarketApiSettings
+from routers import stock_accounts
 from services import manual_trade, vyvow_stock
 
 
@@ -305,3 +306,43 @@ async def test_register_stocks_only_for_registered_quarterly_strategy(monkeypatc
     item["status"] = "REGISTER"
     assert await manual_trade.register_quarterly_stocks(target) == {"updated": True}
     request.assert_awaited_once_with("/api/s/trade/registerSbses", {"psId": 9})
+
+
+@pytest.mark.asyncio
+async def test_brokerage_search_and_switch(monkeypatch):
+    request = AsyncMock(return_value={"result": [{"id": 1, "account": "123", "appSecret": "private", "authKey": "private"}]})
+    monkeypatch.setattr(vyvow_stock, "request_stock", request)
+    query = stock_accounts.AccountSearch(searchVal="123")
+    assert await stock_accounts.stock_accounts(query) == [{"id": 1, "account": "123", "adminUser": {}}]
+    request.assert_awaited_once_with("/api/s/account/searchBrokerages", {"includeTest": False, "searchVal": "123"})
+    await stock_accounts.switch_account(stock_accounts.AccountSwitch(brokerageId=1, test=False, enabled=False))
+    request.assert_awaited_with("/api/s/account/modifyBrokerageSwitch", {"brokerageId": 1, "test": False, "yn": "N"}, "PUT")
+
+
+@pytest.mark.asyncio
+async def test_brokerage_edit_preserves_secrets_and_rejects_duplicate(monkeypatch):
+    existing = {"id": 1, "account": "123", "type": "LS", "appKey": "key", "appSecret": "secret",
+                "fixedDepositAmt": 600, "fixedWithdrawalAmt": 30}
+    request = AsyncMock(return_value={"result": [existing]})
+    monkeypatch.setattr(vyvow_stock, "request_stock", request)
+    form = stock_accounts.BrokerageForm(id=1, account="123", accountName="alias", type="LS", isTest="N",
+                                        isActive="Y", appKey="", appSecret="", expireDate="2027-01-01", feeRate=0.015)
+    assert await stock_accounts.save_brokerage(form) == {"updated": True}
+    path, payload = request.await_args.args
+    assert path == "/api/s/account/applyBrokerage"
+    assert existing.items() <= payload.items()
+    request.reset_mock()
+    with pytest.raises(HTTPException) as duplicate:
+        await stock_accounts.save_brokerage(form.model_copy(update={"id": None}))
+    assert duplicate.value.status_code == 412
+    assert request.await_count == 1
+
+
+@pytest.mark.asyncio
+async def test_daily_memo_does_not_clear_amounts(monkeypatch):
+    request = AsyncMock(return_value={})
+    monkeypatch.setattr(vyvow_stock, "request_stock", request)
+    await stock_accounts.save_entry(stock_accounts.EditEntry(id=5, memo="updated"))
+    request.assert_awaited_once_with("/api/s/account/saveDailyDetailMemo", {"id": 5, "memo": "updated"})
+    with pytest.raises(ValidationError):
+        stock_accounts.EditEntry(id=5, memo="", depositAmount=-1)

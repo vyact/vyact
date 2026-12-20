@@ -366,3 +366,7 @@
     border-color: color-mix(in srgb, var(--accent) 48%, transparent);
 }
 .trade-submit .quarterly-locked:hover {background: color-mix(in srgb, var(--accent) 20%, transparent);}
+.trade-account .broker-site {color: var(--accent); text-decoration: none; width: fit-content;}
+.trade-account .broker-site:hover {text-decoration: underline;}
+.trade-account .broker-site svg {vertical-align: middle;}
+.trade-account summary {cursor: pointer; color: var(--accent);}

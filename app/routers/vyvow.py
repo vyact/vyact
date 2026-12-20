@@ -2,6 +2,7 @@
 from fastapi import APIRouter, Path, Query
 from pydantic import BaseModel, SecretStr
 
+from routers import stock_accounts
 from services import investor_trends, manual_trade, vyvow_stock
 from services.vyvow_credentials import read_token, save_token
 from services.vyvow_ledger import LedgerEntry, LedgerQuery, request_api, save_entry, search_ledger
@@ -54,6 +55,9 @@ async def quarterly_strategies(showFinished: bool = False, brokerageApiId: int =
 @router.post("/stock/quarterly/stop/{ps_id}")
 async def stop_quarterly_strategy(ps_id: int = Path(gt=0)):
     return await manual_trade.stop_session(ps_id, quarterly=True)
+
+
+router.include_router(stock_accounts.router)
 
 
 @router.get("/stock/manual")

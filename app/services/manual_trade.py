@@ -78,6 +78,9 @@ class Strategy(BaseModel):
         return self
 
 
+BROKERAGE_FIELDS = "id accountName type feeRate isTest ordAbleAmt allowedAmt balEvalAmt outAbleAmt fixedDepositAmt fixedWithdrawalAmt"
+
+
 def fields(item: dict, names: str) -> dict:
     return {key: item[key] for key in names.split() if key in item}
 
@@ -103,7 +106,7 @@ async def accounts(strategy_type: Literal["MANUAL", "BACK_TEST"] = "MANUAL", *,
                          for row in strategy.get("sbses") or []]
             strategies.append({**fields(strategy, strategy_fields), "positions": positions})
         return {
-            "accounts": [fields(row, "id accountName type feeRate isTest ordAbleAmt allowedAmt balEvalAmt outAbleAmt fixedDepositAmt fixedWithdrawalAmt")
+            "accounts": [fields(row, BROKERAGE_FIELDS)
                          for row in result["brokerageApis"]],
             "strategies": strategies,
             **({"schedules": [fields(row, "quarter buyDate sellDate")
