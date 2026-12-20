@@ -2651,7 +2651,6 @@
     "indicatorHistogram": "Histogram",
     "patternSelect": "Patterns ({{count}})",
     "strength": {
-      "minimum": "Min. strength",
       "weak": "Weak",
       "medium": "Medium",
       "strong": "Strong",
@@ -2677,11 +2676,21 @@
       "zones": "Support & resistance",
       "currentZones": "Current support & resistance",
       "range": "Trading ranges",
-      "trend": "Trend lines",
-      "trendBreaks": "△▽ Trend line breaks",
-      "breaks": "▲▼ Breakouts & breakdowns",
-      "retest": "◆ Retests",
-      "pivots": "● Swing highs & lows"
+      "trend": "Trend lines"
+    },
+    "patternHelp": {
+      "range": {
+        "description": "Price has alternated between similar highs and lows at least twice on each side.",
+        "first": "At the floor, look for a close back inside. At the ceiling, check whether closes hold above it.",
+        "second": "In a 90–100 range, a price of 98 is 2 below the ceiling and 8 above the floor.",
+        "note": "Wicks alone do not end the box. A close beyond either edge by more than {{margin}}% of the box height ends it."
+      },
+      "trend": {
+        "description": "Solid lines connect rising lows or falling highs. Dashes extend the line beyond the second point.",
+        "first": "On a pullback, check whether the close stays above rising support.",
+        "second": "After a close above falling resistance, check if the next close holds above the line. A wick alone does not count.",
+        "note": "Extensions stop on a close through the line or after the span between the two points, capped at {{limit}} bars. An ending alone need not mean a reversal."
+      }
     },
     "indicatorSelect": "Indicators ({{count}})",
     "rsTradingDays": "{{value}} trading days",

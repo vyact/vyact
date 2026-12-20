@@ -54,6 +54,8 @@ describe('level strength', () => {
         const all = analyzePatterns(history, ['zones', 'currentZones']).zones;
         expect(all.some(z => z.historical)).toBe(true);
         expect(all.some(z => !z.historical)).toBe(true);
-        expect(analyzePatterns(history, ['zones', 'currentZones'], 'strong').zones.every(z => z.score >= 75)).toBe(true);
+        expect(all.every(z => z.score >= 45)).toBe(true);
+        const stale = [...history, ...rows(Array(300).fill(15))];
+        expect(analyzePatterns(stale, ['currentZones']).zones).toHaveLength(0);
     });
 });

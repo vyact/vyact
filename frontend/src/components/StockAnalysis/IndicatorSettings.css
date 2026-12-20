@@ -71,10 +71,6 @@
     .stock-indicator-panel, .stock-indicator-accordion, .stock-indicator-accordion h3 button svg {transition: none;}
 }
 
-.stock-level-filter {display: grid; gap: 2px; padding: 6px; border-top: 1px solid var(--border);}
-.stock-level-filter strong {padding: 2px 6px; font-size: 11px; color: var(--text-muted);}
-.stock-level-filter button {background: transparent; color: var(--text); border: 0; border-radius: 5px; padding: 4px 6px; text-align: start; font-size: 12px; cursor: pointer;}
-.stock-level-filter button:hover, .stock-level-filter button[aria-pressed="true"] {background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent);}
 
 .stock-level-details {font-variant-numeric: tabular-nums;}
 .stock-level-details .stock-price-chart-quote-detailed > div > span,

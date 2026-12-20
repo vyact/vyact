@@ -2648,7 +2648,6 @@
     "indicatorHistogram": "Biểu đồ cột",
     "patternSelect": "Mẫu hình ({{count}})",
     "strength": {
-      "minimum": "Độ mạnh tối thiểu",
       "weak": "Yếu",
       "medium": "Vừa",
       "strong": "Mạnh",
@@ -2674,11 +2673,21 @@
       "zones": "Hỗ trợ và kháng cự",
       "currentZones": "Hỗ trợ và kháng cự hiện tại",
       "range": "Vùng đi ngang",
-      "trend": "Đường xu hướng",
-      "trendBreaks": "△▽ Phá đường xu hướng",
-      "breaks": "▲▼ Phá vỡ lên/xuống",
-      "retest": "◆ Kiểm định lại",
-      "pivots": "● Đỉnh và đáy"
+      "trend": "Đường xu hướng"
+    },
+    "patternHelp": {
+      "range": {
+        "description": "Giá luân phiên tạo đỉnh và đáy ở các mức tương tự, mỗi bên ít nhất hai lần.",
+        "first": "Gần đáy, xem giá đóng cửa có trở lại trong vùng không. Khi vượt đỉnh, xem giá đóng cửa có giữ được phía trên không.",
+        "second": "Trong vùng 90–100, giá 98 cách đỉnh 2 và cách đáy 8.",
+        "note": "Râu nến không làm vùng kết thúc. Vùng kết thúc khi giá đóng cửa vượt biên quá {{margin}}% chiều cao vùng."
+      },
+      "trend": {
+        "description": "Nét liền nối các đáy cao dần hoặc đỉnh thấp dần. Nét đứt là phần kéo dài.",
+        "first": "Khi giá giảm về đường tăng, xem giá đóng cửa có giữ trên đường không.",
+        "second": "Sau khi vượt đường giảm, xem nến kế tiếp có đóng cửa phía trên không. Chỉ râu nến vượt qua thì chưa đủ.",
+        "note": "Đường dừng khi giá đóng cửa cắt qua hoặc khi kéo dài bằng khoảng cách giữa hai điểm, tối đa {{limit}} nến. Đường kết thúc chưa chắc là đảo chiều."
+      }
     },
     "indicatorSelect": "Chỉ báo ({{count}})",
     "rsTradingDays": "{{value}} phiên",

@@ -1,8 +1,7 @@
 import type {DailyPrice} from '../../services/stockAnalysis';
 import {currentLevels, detectPatterns, type Level, type Pattern} from './chartPatterns';
 
-export const STRENGTHS = ['weak', 'medium', 'strong'] as const;
-export type Strength = typeof STRENGTHS[number];
+type Strength = keyof typeof LEVEL_STYLE;
 export const LEVEL_STYLE = {
     weak: {min: 0, width: 1, alpha: 0.05, dash: [2, 4]},
     medium: {min: 45, width: 1.5, alpha: 0.11, dash: [6, 4]},
@@ -100,10 +99,10 @@ export function rateLevel(level: Level, bars: DailyPrice[], end: number) {
     return {...level, strength, score, reactions, visits, last, flipped, crossings};
 }
 
-export function analyzePatterns(bars: DailyPrice[], selected: Pattern[], minimum: Strength = 'weak') {
+export function analyzePatterns(bars: DailyPrice[], selected: Pattern[]) {
     const {levels, ...patterns} = detectPatterns(bars);
     const latest = bars.length - 1;
-    const qualifies = (level: ReturnType<typeof rateLevel>) => level.score >= LEVEL_STYLE[minimum].min;
+    const qualifies = (level: ReturnType<typeof rateLevel>) => level.score >= LEVEL_STYLE.medium.min;
     const historical = selected.includes('zones') ? levels.map(level => rateLevel(level, bars, level.end)).filter(qualifies) : [];
     const current = selected.includes('currentZones') && latest >= 0 ? currentLevels(
         levels.map(level => rateLevel(level, bars, latest)).filter(qualifies), bars[latest].close,

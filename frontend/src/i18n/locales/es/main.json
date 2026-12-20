@@ -2651,7 +2651,6 @@
     "indicatorHistogram": "Histograma",
     "patternSelect": "Patrones ({{count}})",
     "strength": {
-      "minimum": "Fuerza mínima",
       "weak": "Débil",
       "medium": "Media",
       "strong": "Fuerte",
@@ -2677,11 +2676,21 @@
       "zones": "Soporte y resistencia",
       "currentZones": "Soporte y resistencia actuales",
       "range": "Rangos laterales",
-      "trend": "Líneas de tendencia",
-      "trendBreaks": "△▽ Rupturas de tendencia",
-      "breaks": "▲▼ Rupturas",
-      "retest": "◆ Retesteos",
-      "pivots": "● Máximos y mínimos"
+      "trend": "Líneas de tendencia"
+    },
+    "patternHelp": {
+      "range": {
+        "description": "El precio alternó entre máximos y mínimos similares al menos dos veces por lado.",
+        "first": "Cerca del suelo, mira si el cierre vuelve al rango. Sobre el techo, comprueba si se mantiene arriba.",
+        "second": "En un rango de 90 a 100, desde 98 faltan 2 hasta el techo y 8 hasta el suelo.",
+        "note": "Las mechas no cierran el rango. Termina si el cierre supera un borde en más del {{margin}} % de la altura del rango."
+      },
+      "trend": {
+        "description": "La línea continua une mínimos crecientes o máximos decrecientes. La discontinua es su prolongación.",
+        "first": "En un retroceso, observa si el cierre se mantiene sobre la línea ascendente.",
+        "second": "Tras superar la línea descendente, comprueba si el siguiente cierre sigue arriba. Una mecha no basta.",
+        "note": "La extensión termina al cruzar el cierre la línea o al alcanzar la distancia entre puntos, hasta {{limit}} velas. Su fin no implica un giro."
+      }
     },
     "indicatorSelect": "Indicadores ({{count}})",
     "rsTradingDays": "{{value}} sesiones",

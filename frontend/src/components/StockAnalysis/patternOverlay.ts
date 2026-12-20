@@ -18,9 +18,9 @@ export function levelColor(role: RatedZone['role'], colors = getTrendColors()) {
 }
 
 export function patternOverlay(chart: IChartApi, series: ISeriesApi<'Candlestick' | 'Line'>,
-    bars: DailyPrice[], selected: Pattern[], rise: string, fall: string,
+    bars: DailyPrice[], selected: Pattern[],
     analysis = analyzePatterns(bars, selected)): ISeriesPrimitive {
-    const {zones, ranges, trends, marks} = analysis;
+    const {zones, ranges, trends} = analysis;
     const view: IPrimitivePaneView = {
         renderer: () => ({
             draw(target) {
@@ -104,30 +104,6 @@ export function patternOverlay(chart: IChartApi, series: ISeriesApi<'Candlestick
                         ctx.stroke();
                     }
                     ctx.restore();
-                    for (const m of marks) {
-                        if (!selected.includes(m.kind)) continue;
-                        const left = x(m.index), top = y(m.price);
-                        if (left === null || top === null || left < 0 || left > mediaSize.width) continue;
-                        ctx.fillStyle = m.up ? rise : fall;
-                        const sign = m.up ? 1 : -1;
-                        ctx.beginPath();
-                        if (m.kind === 'pivots') ctx.arc(left, top + sign * 4, 2.5, 0, Math.PI * 2);
-                        else {
-                            const triangle = m.kind !== 'retest';
-                            const offset = m.kind === 'trendBreaks' ? 25 : 13;
-                            const center = top + (triangle ? -sign : sign) * offset;
-                            ctx.moveTo(left, center - 5 * sign);
-                            ctx.lineTo(left + 5, center + (triangle ? 4 * sign : 0));
-                            if (m.kind === 'retest') ctx.lineTo(left, center + 5 * sign);
-                            ctx.lineTo(left - 5, center + (triangle ? 4 * sign : 0));
-                        }
-                        if (m.kind === 'trendBreaks') {
-                            ctx.closePath();
-                            ctx.strokeStyle = ctx.fillStyle;
-                            ctx.lineWidth = 1.5;
-                            ctx.stroke();
-                        } else ctx.fill();
-                    }
                     ctx.restore();
                 });
             },

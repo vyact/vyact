@@ -2648,7 +2648,6 @@
     "indicatorHistogram": "柱状图",
     "patternSelect": "形态 ({{count}})",
     "strength": {
-      "minimum": "最低强度",
       "weak": "弱",
       "medium": "中",
       "strong": "强",
@@ -2674,11 +2673,21 @@
       "zones": "支撑与阻力区",
       "currentZones": "当前支撑与阻力",
       "range": "箱体区间",
-      "trend": "自动趋势线",
-      "trendBreaks": "△▽ 趋势线突破",
-      "breaks": "▲▼ 突破与跌破",
-      "retest": "◆ 回测关键位",
-      "pivots": "● 主要高低点"
+      "trend": "自动趋势线"
+    },
+    "patternHelp": {
+      "range": {
+        "description": "高点和低点在相近价位交替出现，上下各至少两次。",
+        "first": "靠近下沿时看收盘价能否回到区间内，突破上沿后看收盘价能否站稳。",
+        "second": "区间为90至100、现价为98时，距上沿2，距下沿8。",
+        "note": "仅影线越界不会结束箱体。收盘价越界超过箱体高度的{{margin}}%时结束。"
+      },
+      "trend": {
+        "description": "实线连接逐步抬高的低点或逐步降低的高点，虚线为延长线。",
+        "first": "回落时观察收盘价能否守住上升线。",
+        "second": "突破下降线后，观察下一根K线是否仍收在线上方。仅影线越过不算突破。",
+        "note": "收盘价穿线或延长达到两点间的K线数（最多{{limit}}根）时结束。虚线结束不一定表示反转。"
+      }
     },
     "indicatorSelect": "技术指标 ({{count}})",
     "rsTradingDays": "{{value}}个交易日",

@@ -2652,7 +2652,6 @@
     "indicatorHistogram": "Histogramme",
     "patternSelect": "Figures ({{count}})",
     "strength": {
-      "minimum": "Force minimale",
       "weak": "Faible",
       "medium": "Moyenne",
       "strong": "Forte",
@@ -2678,11 +2677,21 @@
       "zones": "Supports et résistances",
       "currentZones": "Supports et résistances actuels",
       "range": "Zones de consolidation",
-      "trend": "Lignes de tendance",
-      "trendBreaks": "△▽ Cassures de tendance",
-      "breaks": "▲▼ Cassures",
-      "retest": "◆ Retests",
-      "pivots": "● Sommets et creux"
+      "trend": "Lignes de tendance"
+    },
+    "patternHelp": {
+      "range": {
+        "description": "Les sommets et creux alternent à des niveaux similaires au moins deux fois de chaque côté.",
+        "first": "Au plancher, vérifiez si le cours clôture de nouveau dans la zone. Au plafond, voyez si les clôtures restent au-dessus.",
+        "second": "Entre 90 et 100, un cours de 98 est à 2 du plafond et à 8 du plancher.",
+        "note": "Une mèche ne suffit pas. La zone prend fin si la clôture dépasse une borne de plus de {{margin}} % de sa hauteur."
+      },
+      "trend": {
+        "description": "Le trait plein relie les creux ascendants ou les sommets descendants. Les pointillés le prolongent.",
+        "first": "Lors d’un repli, vérifiez si la clôture reste au-dessus de la ligne ascendante.",
+        "second": "Après le franchissement de la ligne descendante, vérifiez si la clôture suivante reste au-dessus. Une mèche ne suffit pas.",
+        "note": "Le prolongement cesse si la clôture franchit la ligne ou après la distance entre les points, limitée à {{limit}} bougies. Sa fin ne signifie pas forcément un retournement."
+      }
     },
     "indicatorSelect": "Indicateurs ({{count}})",
     "rsTradingDays": "{{value}} séances",

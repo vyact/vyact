@@ -1,5 +1,5 @@
-import LevelHelp from './LevelHelp';
-import {analyzePatterns, LEVEL_STYLE, STRENGTHS, type Strength} from './levelStrength';
+import PatternHelp from './PatternHelp';
+import {analyzePatterns} from './levelStrength';
 import LevelDetails from './LevelDetails';
 import {PATTERNS, type Pattern} from './chartPatterns';
 import {patternOverlay} from './patternOverlay';
@@ -75,7 +75,6 @@ const includeZero: AutoscaleInfoProvider = base => {
     return {...info, priceRange: {minValue: Math.min(0, minValue), maxValue: Math.max(0, maxValue)}};
 };
 
-const STRENGTH_KEY = 'vyact:stock-analysis:minimum-strength';
 const PATTERN_STORAGE_KEY = 'vyact:stock-analysis:patterns';
 const INDICATOR_STORAGE_KEY = 'vyact:stock-analysis:indicators';
 
@@ -97,10 +96,6 @@ export default function StockPriceChart({buyDay, sellDay, symbol, name, rows, ex
     const savedRange = useRef<{from: number; to: number} | null>(null);
     const savedRangeInterval = useRef<ChartInterval>('day');
     const crosshairPosition = useRef<{day: string; price: number} | null>(null);
-    const [minimum, setMinimum] = useState<Strength>(() => {
-        try {return STRENGTHS.find(value => value === localStorage.getItem(STRENGTH_KEY)) ?? 'weak';}
-        catch {return 'weak';}
-    });
     const [patterns, setPatterns] = useState<Pattern[]>(() => {
         try {
             const saved: unknown = JSON.parse(localStorage.getItem(PATTERN_STORAGE_KEY) ?? '[]');
@@ -448,17 +443,17 @@ export default function StockPriceChart({buyDay, sellDay, symbol, name, rows, ex
         };
     }, [buyDay, sellDay, interval, market, precision, locale, t, rise, fall, indicators, indicatorSettings, captureChart, activityField, hasActivity, symbol, returnMode]);
 
-    const analysis = useMemo(() => !returnMode && patterns.length ? analyzePatterns(bars, patterns, minimum) : null,
-        [bars, patterns, minimum, returnMode]);
+    const analysis = useMemo(() => !returnMode && patterns.length ? analyzePatterns(bars, patterns) : null,
+        [bars, patterns, returnMode]);
     useEffect(() => {
         const series = priceSeries.current;
         if (!chartInstance || chart.current !== chartInstance || !series || !analysis) return;
-        const overlay = patternOverlay(chartInstance, series, bars, patterns, rise, fall, analysis);
+        const overlay = patternOverlay(chartInstance, series, bars, patterns, analysis);
         series.attachPrimitive(overlay);
         return () => {
             if (chart.current === chartInstance) series.detachPrimitive(overlay);
         };
-    }, [chartInstance, bars, patterns, rise, fall, analysis]);
+    }, [chartInstance, bars, patterns, analysis]);
 
     const previousBars = useRef({bars, interval});
     useEffect(() => {
@@ -578,26 +573,17 @@ export default function StockPriceChart({buyDay, sellDay, symbol, name, rows, ex
                 }}/>
             <CustomSelect dropdownClassName="stock-indicator-dropdown stock-pattern-dropdown" className="stock-indicator-select" value="" selectedValues={patterns}
                 renderOption={({value, label}, selected) => <>
-                    {(value === 'zones' || value === 'currentZones') && <LevelHelp title={label} current={value === 'currentZones'}/>}
+                    <PatternHelp title={label} pattern={value as Pattern}/>
                     <span className="custom-select-item-copy"><span className="custom-select-item-label">{label}</span></span>
                     {selected && <span className="custom-select-check">✓</span>}
                 </>}
                 placeholder={t('stockAnalysis.patternSelect', {count: patterns.length})} disabled={returnMode}
                 ariaLabel={t('stockAnalysis.patternSelect', {count: patterns.length})}
                 options={PATTERNS.map(value => ({value, label: t(`stockAnalysis.patterns.${value}`)}))}
-                footer={close => <div>
-                    <div className="stock-level-filter" role="group" aria-label={t('stockAnalysis.strength.minimum')}>
-                        <strong>{t('stockAnalysis.strength.minimum')}</strong>
-                        {STRENGTHS.map(value => <button key={value} type="button" aria-pressed={minimum === value}
-                            onClick={() => {
-                                setMinimum(value);
-                                try {localStorage.setItem(STRENGTH_KEY, value);} catch { /* Session only. */ }
-                            }}>{t(`stockAnalysis.strength.${value}`)} ≥{LEVEL_STYLE[value].min}</button>)}
-                    </div>
-                    <div className="stock-indicator-menu-actions">
+                footer={close => <div className="stock-indicator-menu-actions">
                     <button type="button" className="modal-action-cancel" aria-label={t('stockAnalysis.patternClear')} disabled={!patterns.length}
                         onClick={() => {close(); savePatterns([]);}}><ListX size={16} aria-hidden="true"/></button>
-                </div></div>}
+                </div>}
                 closeOnSelect={false} portal onChange={value => {
                     const pattern = PATTERNS.find(item => item === value);
                     if (pattern) savePatterns(patterns.includes(pattern) ? patterns.filter(item => item !== pattern) : [...patterns, pattern]);

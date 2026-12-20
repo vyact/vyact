@@ -1,21 +1,20 @@
 import type {DailyPrice} from '../../services/stockAnalysis';
 
-export const PATTERNS = ['zones', 'currentZones', 'range', 'trend', 'trendBreaks', 'breaks', 'retest', 'pivots'] as const;
+export const PATTERNS = ['zones', 'currentZones', 'range', 'trend'] as const;
 export type Pattern = typeof PATTERNS[number];
 type Bar = Pick<DailyPrice, 'high' | 'low' | 'close'>;
 type Point = {index: number; price: number};
 export type Level = Point & {end: number; width: number; high: boolean; touches: number[]};
 type Trend = Point & {anchor: number; end: number; slope: number; high: boolean};
-type Mark = Point & {kind: 'trendBreaks' | 'breaks' | 'retest' | 'pivots'; up: boolean};
 type Range = {index: number; end: number; top: number; bottom: number};
 const TREND_LOOKBACK = 120;
 const MIN_TREND_SPAN = 7;
-const MAX_EXTENSION = 30;
+export const MAX_EXTENSION = 30;
 const PIVOT_RADIUS = 3;
 const LOOKBACK = 60;
 const MIN_RANGE_SPAN = 12;
+export const RANGE_MARGIN_PERCENT = 8;
 const MAX_IDLE_BARS = 30;
-const RETEST_WINDOW = 15;
 const VOLATILITY_PERIOD = 14;
 
 // Scan local price action independently of long-lived support and resistance.
@@ -47,7 +46,8 @@ function findRange(bars: Bar[], end: number, earliest: number, volatility: numbe
             previous = j;
             turns++;
         }
-        if (turns < 4 || previous - first < MIN_RANGE_SPAN) continue;
+        // Bounds must come from the bars that will actually be inside the box.
+        if (first !== start || turns < 4 || previous - first < MIN_RANGE_SPAN) continue;
         if (bars.slice(last + 1, end + 1).some(bar => bar.close > top || bar.close < bottom)) continue;
         return {index: first, end, top, bottom};
     }
@@ -87,10 +87,10 @@ function selectTrend(bars: Bar[], pivots: Point[], anchor: Point, high: boolean,
 }
 
 export function detectPatterns(bars: Bar[]) {
-    const levels: Level[] = [], trends: Trend[] = [], marks: Mark[] = [], ranges: Range[] = [];
+    const levels: Level[] = [], trends: Trend[] = [], ranges: Range[] = [];
     const sides = [true, false].map(high => ({
         high, pivots: [] as Point[], points: [] as Point[], level: undefined as Level | undefined,
-        trend: undefined as Trend | undefined, broken: undefined as Level | undefined,
+        trend: undefined as Trend | undefined,
     }));
     let range: Range | undefined;
     let lastRangeEnd = -1;
@@ -102,24 +102,11 @@ export function detectPatterns(bars: Bar[]) {
         for (const side of sides) {
             const upper = side.high;
             const direction = upper ? 1 : -1;
-            const broken = side.broken;
-            if (broken) {
-                const distance = direction * (close - broken.price);
-                if (i - broken.end > RETEST_WINDOW || distance < -broken.width) side.broken = undefined;
-                else if (low <= broken.price + broken.width && high >= broken.price - broken.width && distance > broken.width) {
-                    marks.push({kind: 'retest', index: i, price: upper ? low : high, up: upper});
-                    side.broken = undefined;
-                }
-            }
             const level = side.level;
             if (level) {
                 level.end = i;
-                if (direction * (close - level.price) > level.width) {
-                    marks.push({kind: 'breaks', index: i, price: upper ? high : low, up: upper});
-                    side.broken = level;
-                    side.level = undefined;
-                    side.points = [];
-                } else if (i - level.touches[level.touches.length - 1] > MAX_IDLE_BARS) {
+                if (direction * (close - level.price) > level.width ||
+                    i - level.touches[level.touches.length - 1] > MAX_IDLE_BARS) {
                     side.level = undefined;
                     side.points = [];
                 }
@@ -133,7 +120,6 @@ export function detectPatterns(bars: Bar[]) {
                     trend.end = i - 1;
                     side.trend = undefined;
                 } else if (direction * (close - projected) > 0) {
-                    marks.push({kind: 'trendBreaks', index: i, price: upper ? high : low, up: upper});
                     side.trend = undefined;
                 }
                 if (!side.trend) side.pivots = side.pivots.filter(point => point.index >= trend.anchor);
@@ -146,7 +132,6 @@ export function detectPatterns(bars: Bar[]) {
             const window = bars.slice(index - PIVOT_RADIUS, i + 1);
             if (window.some((bar, j) => direction * (bar[field] - price) > 0 ||
                 (j < PIVOT_RADIUS && bar[field] === price))) continue;
-            marks.push({kind: 'pivots', index, price, up: !upper});
             const width = volatility * 0.5;
             side.points = side.points.filter(point => index - point.index < LOOKBACK);
             const active = side.level;
@@ -179,7 +164,7 @@ export function detectPatterns(bars: Bar[]) {
             side.points.push({index, price});
         }
         if (range) {
-            const margin = (range.top - range.bottom) * 0.08;
+            const margin = (range.top - range.bottom) * RANGE_MARGIN_PERCENT / 100;
             if (close <= range.top + margin && close >= range.bottom - margin) {
                 range.end = i;
                 return;
@@ -190,7 +175,7 @@ export function detectPatterns(bars: Bar[]) {
         range = findRange(bars, i, lastRangeEnd + 1, volatility);
         if (range) ranges.push(range);
     });
-    return {levels, trends, marks, ranges};
+    return {levels, trends, ranges};
 }
 
 const LEVELS_PER_SIDE = 3;
