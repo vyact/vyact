@@ -1,4 +1,4 @@
-"""Vyvow manual strategies. Only expose fields used by the stock workspace."""
+"""Vyvow manual and quarterly strategies. Only expose fields used by the stock workspace."""
 from datetime import date
 from typing import Literal
 
@@ -74,11 +74,7 @@ class Strategy(BaseModel):
     def validate_rules(self):
         if not self.sellDate and not self.sellConditions:
             raise ValueError("Missing exit")
-        if self.sellDate and self.sellDate < self.buyDate:
-            raise ValueError("Invalid dates")
-        for rules in (self.buyConditions, self.sellConditions):
-            if len({rule.type for rule in rules}) != len(rules):
-                raise ValueError("Duplicate conditions")
+        validate_conditions(self)
         return self
 
 
@@ -86,24 +82,31 @@ def fields(item: dict, names: str) -> dict:
     return {key: item[key] for key in names.split() if key in item}
 
 
-async def accounts() -> dict:
+async def accounts(strategy_type: Literal["MANUAL", "BACK_TEST"] = "MANUAL") -> dict:
     payload = await request_stock(TRADE + "searchTradeQuarterly", {
-        "strategy": "MANUAL", "needBrokerage": True, "brokerageApiId": 0,
+        "strategy": strategy_type, "needBrokerage": True, "brokerageApiId": 0,
     })
     try:
         result = payload["result"]
         strategies = []
+        strategy_fields = "psId brokerageApiId status memo"
+        if strategy_type == "BACK_TEST":
+            strategy_fields += (" detailStrategy turnoverLimitRate quarter buyDate sellDate elapsedDays maxBudget maxStockBudget spiOp spiEndOp "
+                                "daqOp daqEndOp spiOpPbr spiCpPbr daqOpPbr daqCpPbr")
         for strategy in result.get("tradeQuarterlyItems") or []:
             positions = [fields(row, "id stocksId stocksName stocksNameEn stocksNo status buyDate sellDate "
-                                     "stocksType ranking usingTtP buyProvisionalTtP sellProvisionalTtVol "
+                                     "byProgram stocksType ranking usingTtP buyProvisionalTtP sellProvisionalTtVol "
                                      "assignedTtP buyTtP sellTtP buyTtVol sellTtVol lastP op detailStrategy "
                                      "startBuyDate endBuyDate startSellDate endSellDate sellLevel")
                          for row in strategy.get("sbses") or []]
-            strategies.append({**fields(strategy, "psId brokerageApiId status memo"), "positions": positions})
+            strategies.append({**fields(strategy, strategy_fields), "positions": positions})
         return {
             "accounts": [fields(row, "id accountName type feeRate isTest ordAbleAmt allowedAmt balEvalAmt outAbleAmt fixedDepositAmt fixedWithdrawalAmt")
                          for row in result["brokerageApis"]],
             "strategies": strategies,
+            **({"schedules": [fields(row, "quarter buyDate sellDate")
+                              for row in result.get("tradeQuarterlySchedules") or []]}
+               if strategy_type == "BACK_TEST" else {}),
         }
     except (AttributeError, KeyError, TypeError):
         raise HTTPException(502) from None
@@ -149,8 +152,8 @@ class Memo(BaseModel):
     memo: str = Field(max_length=10000)
 
 
-async def stop_session(ps_id: int) -> dict:
-    portfolio = await accounts()
+async def stop_session(ps_id: int, *, quarterly: bool = False) -> dict:
+    portfolio = await accounts("BACK_TEST" if quarterly else "MANUAL")
     if not any(item.get("psId") == ps_id and item.get("status") == "RUNNING"
                for item in portfolio["strategies"]):
         raise HTTPException(409)
@@ -179,5 +182,74 @@ class PurchaseSync(BaseModel):
 async def sync_purchase(request: PurchaseSync) -> dict:
     payload = await request_stock(TRADE + "syncManualPurchase", request.model_dump())
     if payload.get("code") != 200:
+        raise HTTPException(502)
+    return {"updated": True}
+
+
+class QuarterlyTarget(BaseModel):
+    psId: PositiveInt
+    brokerageApiId: PositiveInt
+
+    async def current(self, statuses: tuple[str, ...]) -> dict:
+        portfolio = await accounts("BACK_TEST")
+        for item in portfolio["strategies"]:
+            if (item.get("psId") == self.psId and item.get("brokerageApiId") == self.brokerageApiId
+                    and item.get("status") in statuses):
+                return item
+        raise HTTPException(409)
+
+
+class AdditionalBuy(QuarterlyTarget):
+    amount: StrictInt = Field(gt=0, le=9007199254740991)
+    positionIds: list[PositiveInt] = Field(min_length=1)
+
+
+async def additional_buy(request: AdditionalBuy) -> dict:
+    strategy = await request.current(("RUNNING", "STOP"))
+    eligible = [row["id"] for row in strategy["positions"] if row.get("status") == "RUNNING"
+                and row.get("endBuyDate") and not row.get("startSellDate")]
+    if sorted(eligible) != sorted(request.positionIds):
+        raise HTTPException(409)
+    result = await request_stock(TRADE + "additionalBuy", request.model_dump(exclude={"positionIds"}), "PUT")
+    if result.get("code") != 200:
+        raise HTTPException(502)
+    return {"updated": True}
+
+
+class QuarterlySellRule(SellRule):
+    type: Literal["UP_RATE_OP_ON_BUY_DATE"]
+
+
+class QuarterlyConditions(QuarterlyTarget):
+    quarter: int = Field(ge=1, le=4)
+    buyDate: date
+    sellDate: date
+    itemCnt: PositiveInt = Field(le=2147483647)
+    minTradingValue: int = Field(ge=100000000, le=2147483647)
+    maxBudget: PositiveInt = Field(le=9007199254740991)
+    maxStockBudget: PositiveInt = Field(le=9007199254740991)
+    buyConditions: list[BuyRule] = Field(min_length=1, max_length=4)
+    sellConditions: list[QuarterlySellRule | StopLossRule] = Field(max_length=2)
+
+    @model_validator(mode="after")
+    def validate_rules(self):
+        validate_conditions(self)
+        return self
+
+
+def validate_conditions(form: Strategy | QuarterlyConditions) -> None:
+    if form.sellDate and form.sellDate < form.buyDate:
+        raise ValueError("Invalid dates")
+    for rules in (form.buyConditions, form.sellConditions):
+        if len({rule.type for rule in rules}) != len(rules):
+            raise ValueError("Duplicate conditions")
+
+
+async def update_quarterly(request: QuarterlyConditions) -> dict:
+    strategy = await request.current(("REGISTER",))
+    data = {**request.model_dump(mode="json"), **fields(strategy, "turnoverLimitRate")}
+    result = await request_stock(TRADE + "applyStrategyCondition", data)
+    if not any(item.get("psId") == request.psId and item.get("status") == "REGISTER"
+               for item in (result.get("result") or {}).get("tradeQuarterlyItems", [])):
         raise HTTPException(502)
     return {"updated": True}

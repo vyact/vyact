@@ -5,7 +5,7 @@ import {Tooltip} from '../common/Tooltip/Tooltip';
 import StockExchangeBadge from './StockExchangeBadge';
 import {useTradeLabels} from './useTradeLabels';
 
-export function TradeHelp({field, label, iconOnly}: {field: 'used' | 'reservedBuy' | 'reservedSell' | 'txId' | 'buyOp' | 'cp' | 'allocationPair' | 'targetPrice' | 'limitPrice' | 'sellLevel'; label?: string; iconOnly?: boolean}) {
+export function TradeHelp({field, label, iconOnly}: {field: 'additionalAmount' | 'openBuy' | 'openSell' | 'used' | 'reservedBuy' | 'reservedSell' | 'txId' | 'buyOp' | 'cp' | 'allocationPair' | 'targetPrice' | 'limitPrice' | 'sellLevel'; label?: string; iconOnly?: boolean}) {
     const {tr} = useTradeLabels();
     const sell = field === 'sellLevel';
     const description = sell ? levels.map(level => tr(level) + ' ' + tr(level + 'Help')).join(' ') : tr(field + 'Help');

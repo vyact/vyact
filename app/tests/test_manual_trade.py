@@ -1,5 +1,7 @@
+import json
 from unittest.mock import AsyncMock
 
+import httpx
 import pytest
 from fastapi import HTTPException
 from pydantic import ValidationError
@@ -146,3 +148,76 @@ def test_stop_loss_with_other_exits(kind, value):
 def test_invalid_stop_loss(kind, value):
     with pytest.raises(ValidationError):
         manual_trade.StopLossRule(type="STOP_LOSS", subValue1=kind, subValue2=value)
+
+
+@pytest.mark.asyncio
+async def test_quarterly_portfolio_and_stop(monkeypatch):
+    request = AsyncMock(return_value={"code": 200, "result": {
+        "brokerageApis": [{"id": 2, "appSecret": "hidden"}],
+        "tradeQuarterlyItems": [{"psId": 3, "brokerageApiId": 2, "quarter": 4, "status": "RUNNING",
+                                 "sbses": [{"byProgram": "Y"}]}],
+    }})
+    monkeypatch.setattr(manual_trade, "request_stock", request)
+    portfolio = await manual_trade.accounts("BACK_TEST")
+    assert portfolio["accounts"] == [{"id": 2}]
+    assert portfolio["strategies"][0]["quarter"] == 4
+    assert portfolio["strategies"][0]["positions"] == [{"byProgram": "Y"}]
+    await manual_trade.stop_session(3, quarterly=True)
+    assert request.await_args_list[-2].args[1]["strategy"] == "BACK_TEST"
+    assert request.await_args.args[1] == {"psId": 3, "status": "STOP"}
+
+
+@pytest.mark.asyncio
+async def test_quarterly_buy_checks_account_and_eligible_positions(monkeypatch):
+    row = {"id": 12, "status": "RUNNING", "endBuyDate": "2026-01-02"}
+    strategy = {"psId": 9, "brokerageApiId": 2, "status": "STOP",
+                "positions": [row, {**row, "id": 15, "startSellDate": "2026-02-02"}]}
+    monkeypatch.setattr(manual_trade, "accounts", AsyncMock(return_value={"strategies": [strategy]}))
+    request = AsyncMock(return_value={"code": 200})
+    monkeypatch.setattr(manual_trade, "request_stock", request)
+    payload = {"psId": 9, "brokerageApiId": 2, "amount": 100000}
+    for invalid in ({"positionIds": [15]}, {"positionIds": [12], "brokerageApiId": 3}):
+        with pytest.raises(HTTPException):
+            await manual_trade.additional_buy(manual_trade.AdditionalBuy(**{**payload, **invalid}))
+    request.assert_not_called()
+    await manual_trade.additional_buy(manual_trade.AdditionalBuy(**payload, positionIds=[12]))
+    request.assert_awaited_once_with("/api/s/trade/additionalBuy", payload, "PUT")
+    strategy["status"] = "FINISH"
+    with pytest.raises(HTTPException):
+        await manual_trade.additional_buy(manual_trade.AdditionalBuy(**payload, positionIds=[12]))
+
+
+@pytest.mark.asyncio
+async def test_quarterly_conditions_only_for_registered_strategy(monkeypatch):
+    item = {"psId": 3, "brokerageApiId": 1, "status": "RUNNING", "quarter": 4, "turnoverLimitRate": 20}
+    monkeypatch.setattr(manual_trade, "accounts", AsyncMock(return_value={"strategies": [item]}))
+    request = AsyncMock(return_value={"result": {"tradeQuarterlyItems": [item]}})
+    monkeypatch.setattr(manual_trade, "request_stock", request)
+    form = manual_trade.QuarterlyConditions(
+        psId=3, brokerageApiId=1, quarter=4, buyDate="2026-03-30", sellDate="2026-05-15", itemCnt=15,
+        minTradingValue=100000000, maxBudget=20000000, maxStockBudget=2000000,
+        buyConditions=[{"type": "BUY_OP"}], sellConditions=[{"type": "UP_RATE_OP_ON_BUY_DATE", "subValue1": "90"}])
+    with pytest.raises(HTTPException):
+        await manual_trade.update_quarterly(form)
+    request.assert_not_called()
+    item["status"] = "REGISTER"
+    await manual_trade.update_quarterly(form)
+    request.assert_awaited_once_with("/api/s/trade/applyStrategyCondition",
+                                     {**form.model_dump(mode="json"), "quarter": 4, "turnoverLimitRate": 20})
+
+
+@pytest.mark.asyncio
+async def test_additional_buy_put_uses_json(monkeypatch):
+    payload = {"psId": 2, "brokerageApiId": 3, "amount": 1000000}
+    monkeypatch.setattr(vyvow_stock, "load_api_settings", AsyncMock(return_value=MarketApiSettings(baseUrl="https://feed.invalid")))
+    monkeypatch.setattr(vyvow_stock, "read_token", AsyncMock(return_value="mock-token"))
+
+    async def handle(request):
+        assert request.method == "PUT"
+        assert str(request.url) == "https://feed.invalid/api/s/trade/additionalBuy"
+        assert json.loads(request.content) == payload
+        return httpx.Response(200, json={"code": 200})
+
+    client = httpx.AsyncClient
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **kw: client(transport=httpx.MockTransport(handle), **kw))
+    await vyvow_stock.request_stock("/api/s/trade/additionalBuy", payload, "PUT")

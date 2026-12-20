@@ -1,4 +1,8 @@
+import QuarterlyOverview from './QuarterlyOverview';
+import {tradeMemoText} from './tradeMemoText';
 import {copyToClipboard} from '../../utils/helpers';
+import StockContextDateInput from './StockContextDateInput';
+import QuarterlyIndices from './QuarterlyIndices';
 import TradePriceViews from './TradePriceViews';
 import useStockBackShortcut from './useStockBackShortcut';
 import {Fragment, useCallback, useEffect, useRef, useState} from 'react';
@@ -7,11 +11,11 @@ import StockExternalLinks from './StockExternalLinks';
 import ManualTransactions from './ManualTransactions';
 import TradeCounts from './TradeCounts';
 import {useTradeLabels} from './useTradeLabels';
-import {ArrowLeft, Check, Copy, Eye, ChevronRight, RefreshCw, WalletCards} from 'lucide-react';
+import {ArrowLeft, CalendarRange, Check, Copy, Eye, ChevronRight, RefreshCw, WalletCards} from 'lucide-react';
 import ConfirmModal from '../common/ConfirmModal/ConfirmModal';
 import CustomSelect from '../CustomSelect/CustomSelect';
 import ToggleSwitch from '../common/ToggleSwitch/ToggleSwitch';
-import {purchaseMatches, type PurchaseSnapshot, allocationPurchase, averageBuyPrice, sellPayload, sellTarget, type Rule, balance, copyTradeDates, DEFAULT_COMMISSION, conditionsFor, emptyConditions, levels, manualTrade, valuation, groupPositions, positionTotals, type FinishedOrder,
+import {tradeCards, quarterlySummary, localTradeDay, type TradeMode, purchaseMatches, type PurchaseSnapshot, allocationPurchase, averageBuyPrice, sellPayload, sellTarget, type Rule, balance, copyTradeDates, DEFAULT_COMMISSION, conditionsFor, emptyConditions, levels, manualTrade, valuation, groupPositions, positionTotals, type PositionOrder,
     type Brokerage, type Conditions, type Instrument, type Portfolio, type Position, type Strategy,
 } from '../../services/manualTrade';
 import StockLoadingIndicator from './StockLoadingIndicator';
@@ -41,24 +45,30 @@ function StrategyId({id}: {id: number}) {
     </button>;
 }
 
-function AccountCard({account, strategy, open, request}: Omit<Selection, 'view'> & {request: (change: Change) => void; open: (selection: Selection) => void}) {
+function AccountCard({mode, account, strategy, open, request}: Omit<Selection, 'view'> & {mode: TradeMode; request: (change: Change) => void; open: (selection: Selection) => void}) {
     const {tr, t, format, profit} = useTradeLabels();
     const [viewingMemo, setViewingMemo] = useState(false);
     const closeMemo = () => setViewingMemo(false);
     const funds = balance(account);
     const positions = strategy?.positions ?? [];
+    const summary = mode === 'quarterly' && strategy ? quarterlySummary(strategy, account) : null;
     const values = positions.map(row => valuation(row, account));
     const select = (view: Selection['view']) => open({account, strategy, view});
-    return <article className="trade-card trade-account">
+    return <article className="trade-card trade-account" data-mode={mode} data-finished={summary && strategy?.status === 'FINISH'}>
         <div className="trade-identity">
-            <div className="trade-line"><strong>{account.accountName}</strong>
+            <div className="trade-line"><strong>{summary && summary.label + ' · '}{account.accountName}</strong>
                 {strategy && <small className="trade-status" data-status={strategy.status}>{tr('s_' + strategy.status.toLowerCase())}</small>}
             </div>
             {strategy && strategy.psId > 0 && strategy.status === 'RUNNING' &&
                 <button type="button" className="modal-action-cancel trade-stop" onClick={() => request({
-                    title: tr('confirmStop'), details: [account.accountName], path: `stop/${strategy.psId}`,
-                })}>{tr('stopSession')}</button>}
-            <small>{account.type} · {tr('fee')} {account.feeRate ?? DEFAULT_COMMISSION}%</small>
+                    title: tr(summary ? 'confirmStrategyStop' : 'confirmStop'),
+                    details: [account.accountName, ...(summary ? [summary.label + ' · ' + tr('psId') + ' ' + strategy.psId] : [])], path: `stop/${strategy.psId}`,
+                })}>{tr(summary ? 'stopStrategy' : 'stopSession')}</button>}
+            {!summary && <small>{account.type} · {tr('fee')} {account.feeRate ?? DEFAULT_COMMISSION}%</small>}
+            {summary && strategy && <>
+                <span>{strategy.buyDate} → {strategy.sellDate || '–'}</span>
+                <small>{tr('elapsed')} {format(strategy.elapsedDays)}</small>
+            </>}
             {strategy && strategy.psId > 0 && <StrategyId id={strategy.psId}/>}
         </div>
         <div className="trade-metrics">
@@ -70,15 +80,21 @@ function AccountCard({account, strategy, open, request}: Omit<Selection, 'view'>
                         <b data-direction="down">↓ {values.filter(v => v.profit < 0).length}</b>
                     </div>}
                 </div>
-                <span>{tr('profit')} {profit(funds.profit, funds.deposit)}</span>
-                <span>{tr('fee')} <b>{format(values.reduce((sum, item) => sum + item.fee, 0))}</b></span>
+                <span>{tr('profit')} {summary ? profit(summary.profit, summary.cost) : profit(funds.profit, funds.deposit)}</span>
+                {!summary && <span>{tr('fee')} <b>{format(values.reduce((sum, item) => sum + item.fee, 0))}</b></span>}
             </> : <small className="trade-no-strategy">–</small>}
         </div>
         <div className="trade-metrics">
+            {summary && strategy ? <>
+                <span>{tr('budgetPair')} <b>{format(strategy.maxBudget)} / {format(summary.cost)}</b></span>
+                <span>{tr('perStock')} <b>{format(strategy.maxStockBudget)}</b></span>
+            </> : <>
             <span>{tr('available')} <b className="trade-cash">{format(funds.available)}</b></span>
             <span>{tr('value')} <b>{format(account.balEvalAmt)}</b></span>
             <span>{tr('total')} <b>{format(funds.total)}</b></span>
+            </>}
         </div>
+        {summary && strategy && <QuarterlyIndices strategy={strategy}/>}
         <div className="trade-actions">
             <button className="modal-action-submit" onClick={() => select('stocks')}>{tr('item')}</button>
             {!!positions.length && <button className="modal-action-cancel" onClick={() => select('transactions')}>{tr('s_tx')}</button>}
@@ -88,7 +104,7 @@ function AccountCard({account, strategy, open, request}: Omit<Selection, 'view'>
                     aria-label={tr('viewMemo')} onClick={() => setViewingMemo(true)}><Eye size={16}/></button>}
             </div>}
             {viewingMemo && <ConfirmModal className="trade-memo-viewer" title={account.accountName + ' · ' + tr('memo_btn')}
-                description={strategy?.memo} options={[{label: t('common:close'), value: 'close'}]}
+                description={tradeMemoText(strategy?.memo)} options={[{label: t('common:close'), value: 'close'}]}
                 onClose={closeMemo} onSelect={closeMemo}/>}
         </div>
     </article>;
@@ -144,13 +160,14 @@ function AccountSummary({account}: {account: Brokerage}) {
     </>;
 }
 
-function TradeDetails({favorites, selection, request, syncedId, saving, onCancel}: {favorites: string[]; saving: boolean; onCancel: () => void; selection: Selection; syncedId?: number; request: (change: Change) => void}) {
+function TradeDetails({mode, schedules, favorites, selection, request, syncedId, saving, onCancel}: {mode: TradeMode; schedules: Portfolio['schedules']; favorites: string[]; saving: boolean; onCancel: () => void; selection: Selection; syncedId?: number; request: (change: Change) => void}) {
     const {account, strategy, view} = selection;
     const {tr, t, format, profit, name} = useTradeLabels();
     const [stocks, setStocks] = useState<Instrument[]>([]);
     const [memo, setMemo] = useState(strategy?.memo ?? '');
     const [state, setState] = useState<'pending' | 'failed' | 'ready'>('pending');
-    const [finished, setFinished] = useState(false);
+    const manual = mode === 'manual';
+    const [finished, setFinished] = useState(!manual);
     const [formVersion, setFormVersion] = useState(0);
     const [draft, setDraft] = useState<{initial: Conditions; editing?: Instrument}>({initial: emptyConditions});
     const [level, setLevel] = useState(levels[0]);
@@ -158,8 +175,8 @@ function TradeDetails({favorites, selection, request, syncedId, saving, onCancel
     const top = useRef<HTMLDivElement>(null);
     const funds = balance(account);
     const positions = strategy?.positions ?? [];
-    const [finishedOrder, setFinishedOrder] = useState<FinishedOrder>('rate');
-    const {active, closed, all} = groupPositions(positions, account, finishedOrder);
+    const [positionOrder, setPositionOrder] = useState<PositionOrder>('rate');
+    const {active, closed, all} = groupPositions(positions, account, positionOrder, mode);
     const sellSelect = (value: string, label: string, onChange: (value: string) => void) =>
         <div className="trade-level">
             <TradeHelp field="sellLevel" iconOnly/>
@@ -170,14 +187,15 @@ function TradeDetails({favorites, selection, request, syncedId, saving, onCancel
         const controller = new AbortController();
         const {signal} = controller;
         const load = async () => {
-            if (view === 'stocks') setStocks(await manualTrade.stocks(signal));
+            if (manual && view === 'stocks') setStocks(await manualTrade.stocks(signal));
             if (!signal.aborted) setState('ready');
         };
         load().catch(() => { if (!signal.aborted) setState('failed'); });
         return () => controller.abort();
-    }, [view, strategy]);
+    }, [view, strategy, manual]);
+    const strategyDetails = !manual && strategy ? [quarterlySummary(strategy, account).label + ' · ' + tr('psId') + ' ' + strategy.psId] : [];
     const sell = (rows: Position[], sellLevel: string) => request({
-        title: tr(sellLevel), details: [account.accountName, ...rows.map(name)], path: 'sell',
+        title: tr(sellLevel), details: [account.accountName, ...strategyDetails, ...rows.map(name)], path: 'sell',
         body: {psId: strategy?.psId, sbses: rows.map(row => ({id: row.id, sellDate: row.sellDate || null, sellLevel}))},
     });
     const apply = (stock: Instrument, form: Conditions) => request({
@@ -197,11 +215,11 @@ function TradeDetails({favorites, selection, request, syncedId, saving, onCancel
     </div>;
     return <>
         {view === 'transactions' && strategy ? <ManualTransactions account={account} strategy={strategy}/> :
-        state === 'pending' ? <StockLoadingIndicator title={tr('title')} iconOnly/> :
+        state === 'pending' ? <StockLoadingIndicator title={tr(manual ? 'title' : 'quarterly')} iconOnly/> :
             <div className="trade-stack trade-scroll" ref={top}>
                 {state === 'failed' && <p role="alert">{t('stockAnalysis.connection.failed')}</p>}
                 {view === 'stocks' && <>
-                    {state === 'ready' && <details ref={editor} className="trade-editor">
+                    {manual && state === 'ready' && <details ref={editor} className="trade-editor">
                         <summary><ChevronRight size={16}/>{tr('tradeConditions')}</summary>
                         <ManualTradeForm favorites={favorites} key={formVersion} {...draft} instruments={stocks} onApply={apply}
                             onReset={() => {
@@ -210,24 +228,26 @@ function TradeDetails({favorites, selection, request, syncedId, saving, onCancel
                                 if (editor.current) editor.current.open = false;
                             }}/>
                     </details>}
+                    {!manual && strategy ? <QuarterlyOverview schedules={schedules} strategy={strategy} rows={all} saving={saving}
+                        identity={[account.accountName, ...strategyDetails]} request={request}/> :
                     <div className="trade-card trade-allocations">
                         <AllocationRow rows={active}/>
-                        {finished && <AllocationRow rows={all} funds={funds}/>}
-                    </div>
+                        {manual && finished && <AllocationRow rows={all} funds={funds}/>}
+                    </div>}
                     <div className="trade-line trade-toolbar">
-                        <div className="trade-line"><span>{tr('show_finished')}</span>
+                        {manual && <div className="trade-line"><span>{tr('show_finished')}</span>
                             <ToggleSwitch checked={finished} onChange={setFinished} label={tr('show_finished')}/>
-                        </div>
+                        </div>}
                         {finished && <CustomSelect portal className="trade-finished-order" ariaLabel={t('stockAnalysis.trends.rank')}
-                            value={finishedOrder} onChange={value => setFinishedOrder(value === 'sellDate' ? 'sellDate' : 'rate')}
-                            options={[{value: 'rate', label: tr('finishedRate')}, {value: 'sellDate', label: tr('finishedDate')}]}/>}
+                            value={positionOrder} onChange={value => setPositionOrder(value === 'sellDate' ? 'sellDate' : 'rate')}
+                            options={[{value: 'rate', label: tr(manual ? 'finishedRate' : 'orderRate')}, {value: 'sellDate', label: tr(manual ? 'finishedDate' : 'orderDate')}]}/>}
                         {!!active.length && <div className="trade-line trade-batch">
                             {sellSelect(level, 'batch', setLevel)}
                             <button className="modal-action-cancel" onClick={() => sell(active.map(item => item.row), level)}>{tr('batch')}</button>
                         </div>}
                     </div>
                     {(finished ? all : active).map(({row, profit: gain}) => {
-                        const initial = conditionsFor(row);
+                        const initial = manual ? conditionsFor(row) : null;
                         const edit = (copy: boolean) => {
                             if (!initial) return;
                             setFormVersion(v => v + 1);
@@ -249,7 +269,7 @@ function TradeDetails({favorites, selection, request, syncedId, saving, onCancel
                             <div className="trade-metrics">
                                 <span><TradeHelp field="allocationPair"/> <b>{format(row.assignedTtP)} / {format(allocationPurchase(row))}</b></span>
                                 {syncedId === row.id && <small role="status" className="trade-synced">{tr('syncDone')}</small>}
-                                {strategy && row.assignedTtP != null && row.buyTtP > row.assignedTtP &&
+                                {manual && strategy && row.assignedTtP != null && row.buyTtP > row.assignedTtP &&
                                     <button type="button" className="modal-action-cancel trade-sync" onClick={() => request({
                                         title: tr('syncPurchase'), path: 'sync-purchase',
                                         details: [
@@ -273,14 +293,25 @@ function TradeDetails({favorites, selection, request, syncedId, saving, onCancel
                             <div className="trade-actions">
                                 <small>{row.buyDate} → {row.sellDate || '–'}</small>
                                 {row.status !== 'FINISH' && <>
+                                    {!manual && row.sellLevel && <div className="trade-date">
+                                        <StockContextDateInput label={tr('sellDay')} value={row.sellDate || ''}
+                                            min={row.buyDate} today={localTradeDay()} disabled={saving}
+                                            onChange={sellDate => {
+                                                if (sellDate !== row.sellDate) request({
+                                                    title: tr('sellDay'), path: 'sell',
+                                                    details: [account.accountName, ...strategyDetails, name(row), (row.sellDate || '–') + ' → ' + sellDate],
+                                                    body: {psId: strategy?.psId, sbses: [{id: row.id, sellDate, sellLevel: row.sellLevel}]},
+                                                });
+                                            }}/>
+                                    </div>}
                                     {sellSelect(row.sellLevel || levels[0], 'orderStrategy', value => sell([row], value))}
-                                    <button className="modal-action-cancel" disabled={!initial} onClick={() => edit(false)}>{t('common:edit')}</button>
+                                    {manual && <button className="modal-action-cancel" disabled={!initial} onClick={() => edit(false)}>{t('common:edit')}</button>}
                                 </>}
-                                <button className="modal-action-cancel" disabled={!initial} onClick={() => edit(true)}>{tr('copy')}</button>
+                                {manual && <button className="modal-action-cancel" disabled={!initial} onClick={() => edit(true)}>{tr('copy')}</button>}
                             </div>
                         </article>;
                         return <Fragment key={row.id}>
-                            {row === closed[0]?.row && <div className="trade-finished-divider">
+                            {manual && row === closed[0]?.row && <div className="trade-finished-divider">
                                 {tr('s_finish')} ({format(closed.length)})
                             </div>}
                             {card}
@@ -291,8 +322,11 @@ function TradeDetails({favorites, selection, request, syncedId, saving, onCancel
     </>;
 }
 
-export default function ManualTrade({visible, favorites}: {favorites: string[]; visible: boolean}) {
+export default function TradeWorkspace({mode, visible, favorites}: {mode: TradeMode; favorites: string[]; visible: boolean}) {
     const {t, tr} = useTradeLabels();
+    const quarterly = mode === 'quarterly';
+    const title = tr(quarterly ? 'quarterly' : 'title');
+    const [accountId, setAccountId] = useState('');
     const [portfolio, setPortfolio] = useState<Portfolio>();
     const [selected, setSelected] = useState<Selection>();
     const [revision, setRevision] = useState(0);
@@ -309,19 +343,22 @@ export default function ManualTrade({visible, favorites}: {favorites: string[]; 
     useEffect(() => () => writing.current?.abort(), []);
     useEffect(() => {
         const controller = new AbortController();
-        manualTrade.portfolio(controller.signal).then(result => {
+        manualTrade.portfolio(controller.signal, mode).then(result => {
             if (controller.signal.aborted) return;
             setPortfolio(result);
+            setAccountId(id => result.accounts.some(item => String(item.id) === id) ? id : '');
             setSelected(previous => {
                 const account = result.accounts.find(item => item.id === previous?.account.id);
                 if (!account || !previous) return undefined;
-                return {...previous, account, strategy: result.strategies.find(item => item.brokerageApiId === account.id)};
+                const strategy = result.strategies.find(item => item.brokerageApiId === account.id &&
+                    (!quarterly || item.psId === previous.strategy?.psId));
+                return quarterly && !strategy ? undefined : {...previous, account, strategy};
             });
         }).catch(reason => {
             if (!controller.signal.aborted) setError(reason.message === '409' ? 'settings' : reason.message === '401' ? 'auth' : 'failed');
         });
         return () => controller.abort();
-    }, [revision]);
+    }, [revision, mode, quarterly]);
     useEffect(() => {
         if (syncedId === undefined) return;
         const timer = window.setTimeout(() => setSyncedId(undefined), SYNC_FEEDBACK_MS);
@@ -340,7 +377,7 @@ export default function ManualTrade({visible, favorites}: {favorites: string[]; 
         writing.current = controller;
         setSaving(true);
         try {
-            const result = await manualTrade.update(change.path, change.body, controller.signal);
+            const result = await manualTrade.update(change.path, change.body, controller.signal, mode);
             if (controller.signal.aborted) return;
             if (change.path === 'sync-purchase') {
                 if (!result.updated) throw new Error('unverified');
@@ -381,14 +418,22 @@ export default function ManualTrade({visible, favorites}: {favorites: string[]; 
             setSaving(false);
         }
     };
+    const cards = portfolio ? tradeCards(portfolio, mode, accountId) : [];
+    const firstFinished = quarterly ? cards.findIndex(card => card.strategy?.status === 'FINISH') : -1;
+    const stopLabel = tr(quarterly ? 'stopStrategy' : 'stopSession');
     return <section className="manual-trade trade-stack stock-market-colors" data-market="KR">
         <header className="stock-history-heading">
             <h2>{selected ? <button className="settings-icon-button" aria-label={t('common:back')} aria-keyshortcuts="Meta+ArrowLeft Control+ArrowLeft"
-                disabled={saving} onClick={returnToAccounts}><ArrowLeft size={17}/></button> : <WalletCards size={18}/>}
-                {selected?.view === 'memo' ? tr('memo_btn') : selected?.view === 'transactions' ? tr('s_tx') : tr('title')}
+                disabled={saving} onClick={returnToAccounts}><ArrowLeft size={17}/></button> : quarterly ? <CalendarRange size={18}/> : <WalletCards size={18}/>}
+                {selected?.view === 'memo' ? tr('memo_btn') : selected?.view === 'transactions' ? tr('s_tx') : title}
             </h2>
+            {quarterly && !selected && portfolio && <CustomSelect portal ariaLabel={tr('account')} value={accountId}
+                options={[{value: '', label: tr('ALL')}, ...portfolio.accounts.map(account => ({
+                    value: String(account.id), label: account.accountName,
+                }))]} onChange={setAccountId}/>}
             {selected && <div className="trade-header-account">
                 <AccountSummary account={selected.account}/>
+                {quarterly && selected.strategy && <StrategyId id={selected.strategy.psId}/>}
                 {selected.view === 'stocks' && <button type="button" className="modal-action-cancel" onClick={() => setChange({
                     title: tr('update_asset'), path: `assets/${selected.account.id}`, details: [selected.account.accountName],
                 })}>{tr('update_asset')}</button>}
@@ -396,16 +441,21 @@ export default function ManualTrade({visible, favorites}: {favorites: string[]; 
             <button className="settings-icon-button" aria-label={t('common:refresh')} disabled={saving} onClick={refresh}><RefreshCw size={16}/></button>
         </header>
         {error && <p role="alert">{t(`stockAnalysis.connection.${error}`)}</p>}
-        {!portfolio && !error && <StockLoadingIndicator title={tr('title')} iconOnly/>}
-        {portfolio && (selected ? <TradeDetails favorites={favorites} onCancel={returnToAccounts} syncedId={syncedId} selection={selected}
+        {!portfolio && !error && <StockLoadingIndicator title={title} iconOnly/>}
+        {portfolio && (selected ? <TradeDetails mode={mode} schedules={portfolio.schedules} favorites={favorites} onCancel={returnToAccounts} syncedId={syncedId} selection={selected}
             saving={saving} request={next => next.path === 'memo' ? void save(next) : setChange(next)}/> :
-            portfolio.accounts.length ? <div className="trade-stack trade-scroll">{portfolio.accounts.map(account => <AccountCard key={account.id} account={account}
-                strategy={portfolio.strategies.find(item => item.brokerageApiId === account.id)} open={setSelected} request={setChange}/>)}</div>
+            cards.length ? <div className="trade-stack trade-scroll">{cards.map(({account, strategy}, index) =>
+                <Fragment key={quarterly ? strategy?.psId : account.id}>
+                    {index === firstFinished && <div className="trade-finished-divider">
+                        {tr('s_finish')} ({cards.length - firstFinished})
+                    </div>}
+                    <AccountCard mode={mode} account={account} strategy={strategy} open={setSelected} request={setChange}/>
+                </Fragment>)}</div>
                 : <p>{t('stockAnalysis.radarNoResults')}</p>)}
         {change && <ConfirmModal title={change.title} details={change.details} loading={saving} loadingValue="apply"
             loadingLabel={change.path === 'sync-purchase' ? tr('syncSaving') : undefined}
             description={syncError} actionLayout="horizontal"
-            options={syncError ? [{value: 'cancel', label: t('common:close')}] : [{value: 'cancel', label: t('common:cancel')}, {value: 'apply', label: change.path.startsWith('stop/') ? tr('stopSession') : t('common:confirm'), variant: 'primary'}]}
+            options={syncError ? [{value: 'cancel', label: t('common:close')}] : [{value: 'cancel', label: t('common:cancel')}, {value: 'apply', label: change.path.startsWith('stop/') ? stopLabel : t('common:confirm'), variant: 'primary'}]}
             onClose={closeChange} onSelect={value => value === 'apply' ? void save(change) : closeChange()}/>}
     </section>;
 }

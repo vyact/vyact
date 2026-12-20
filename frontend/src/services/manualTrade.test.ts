@@ -1,5 +1,5 @@
 import {expect, it} from 'vitest';
-import {validStopLoss, sellPayload, sellTarget, copyTradeDates, groupPositions, positionTotals, balance, conditionsFor, valuation, defaultTransactionFilters, positionCounts, transactionQuery, type Brokerage, type Position} from './manualTrade';
+import {quarterlyTotals, tradeCards, quarterlySummary, validStopLoss, sellPayload, sellTarget, copyTradeDates, groupPositions, positionTotals, balance, conditionsFor, valuation, defaultTransactionFilters, positionCounts, transactionQuery, type Brokerage, type Position} from './manualTrade';
 
 const account = {feeRate: 0.015, ordAbleAmt: 5000, outAbleAmt: 4500, allowedAmt: 3000,
     balEvalAmt: 50000, fixedDepositAmt: 60000, fixedWithdrawalAmt: 15000} as Brokerage;
@@ -48,6 +48,12 @@ it('keeps active returns first and orders closed rows by actual sale day or retu
         {...base, id: 1, lastP: 1100},
         {...base, id: 5, status: 'FINISH', sellTtP: 1800},
     ] as Position[];
+    rows[1].sellDate = '2026-01-03';
+    rows[3].sellDate = '2026-01-01';
+    const quarterly = groupPositions(rows, account, 'rate', 'quarterly');
+    expect(quarterly.all.map(item => item.row.id)).toEqual([3, 5, 4, 1, 2]);
+    expect(quarterly.active.map(item => item.row.id)).toEqual([1, 2]);
+    expect(groupPositions(rows, account, 'sellDate', 'quarterly').all.map(item => item.row.id)).toEqual([2, 4, 3, 1, 5]);
     const sorted = groupPositions(rows, account, 'rate');
     expect(sorted.all.map(item => item.row.id)).toEqual([1, 2, 3, 5, 4]);
     expect(groupPositions(rows, account, 'sellDate').all.map(item => item.row.id)).toEqual([1, 2, 4, 3, 5]);
@@ -82,4 +88,36 @@ it('preserves numeric stop losses through editing and copying', () => {
             expect(validStopLoss({...restored, subValue2: invalid})).toBe(false);
         }
     }
+});
+
+it('keeps multiple quarterly strategies for one account and filters by account', () => {
+    const accounts = [{...account, id: 1}, {...account, id: 2}];
+    const strategies = [1, 1, 2].map((brokerageApiId, psId) => ({brokerageApiId, psId, status: 'RUNNING', positions: []}));
+    const portfolio = {accounts, strategies};
+    expect(tradeCards(portfolio, 'quarterly', '1').map(card => card.strategy?.psId)).toEqual([0, 1]);
+    expect(tradeCards(portfolio, 'quarterly', '')).toHaveLength(3);
+    expect(tradeCards(portfolio, 'manual', '')).toHaveLength(2);
+    strategies[0].status = 'FINISH';
+    expect(tradeCards(portfolio, 'quarterly', '').map(card => card.strategy?.psId)).toEqual([1, 2, 0]);
+    expect(strategies[0].psId).toBe(0);
+});
+
+it('uses the previous year for Q4 and only program purchases for the quarterly return basis', () => {
+    const row = {status: 'FINISH', buyTtP: 10000, sellTtP: 11000} as Position;
+    const positions = [row, {...row, byProgram: 'Y'}];
+    const strategy = {positions, brokerageApiId: 1, psId: 3, status: 'FINISH', quarter: 4, buyDate: '2026-03-31'};
+    expect(quarterlySummary(strategy, account)).toEqual({label: '2025 Q4', cost: 10000, profit: 1952});
+});
+
+it('includes sold and running positions in quarterly comparisons and counts', () => {
+    const base = {buyTtP: 10000, assignedTtP: 10100, op: 9500, buyTtVol: 1, lastP: 10100, endBuyDate: '2026-05-02'};
+    const rows = [
+        {...base, id: 1, status: 'RUNNING', sellTtVol: 0, sellTtP: 0},
+        {...base, id: 2, status: 'FINISH', sellTtVol: 1, sellTtP: 12000},
+    ] as Position[];
+    const {all} = groupPositions(rows, account, 'rate', 'quarterly');
+    expect(quarterlyTotals(all)).toEqual({
+        assigned: 20200, bought: 20000, sold: 12000, openBuy: 19000, openSell: 10100,
+        profit: 2052, fee: 48, boughtCount: 2, soldCount: 1, up: 2, down: 0,
+    });
 });

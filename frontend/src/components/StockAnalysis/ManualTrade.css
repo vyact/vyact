@@ -75,7 +75,7 @@
 .trade-position header b {margin-inline-start: auto; font-size: 16px;}
 .trade-position .trade-metrics:first-of-type {padding: 0; border: none;}
 .trade-position .trade-actions {grid-template-columns: repeat(2, minmax(0, 1fr));}
-.trade-actions > :is(small, .custom-select-wrap, button:only-of-type) {grid-column: 1/-1;}
+.trade-actions > :is(small, .trade-date, .custom-select-wrap, button:only-of-type) {grid-column: 1/-1;}
 .trade-toolbar {padding: 6px 2px; gap: 10px 16px;}
 .trade-toolbar > .trade-batch {margin-inline-start: auto; max-width: 100%;}
 .trade-toolbar .trade-batch > .trade-level {width: 242px; max-width: 100%;}
@@ -240,3 +240,40 @@
 .trade-target small {flex-basis: 100%; text-align: end;}
 .trade-position .trade-sync {justify-self: end; padding: 4px 9px; color: var(--accent); font-size: 12px;}
 .manual-trade .trade-metrics .trade-synced {color: var(--success); text-align: end;}
+
+.trade-account[data-finished=true] {
+    background: color-mix(in srgb, var(--surface) 45%, transparent);
+    border-inline-start: 3px solid var(--muted);
+}
+.trade-account[data-mode=quarterly] .trade-status[data-status=FINISH] {border: 1px solid var(--border);}
+.trade-account[data-mode=quarterly] .trade-status[data-status=STOP] {color: var(--accent);}
+.quarterly-indices > button {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 8px;
+    font: inherit; color: var(--text); cursor: pointer; padding: 0; border: none; background: none;
+}
+.quarterly-indices > button > span {display: inline-flex; align-items: center; gap: 5px; color: var(--accent);}
+.quarterly-indices > button:hover > span {text-decoration: underline;}
+.quarterly-indices > button > small {flex-basis: 100%; text-align: end;}
+.quarterly-indices > button + button {border-top: 1px solid var(--border); padding-top: 6px;}
+@container (width > 1000px) {
+    .trade-account[data-mode=quarterly] {grid-template-columns: 1.1fr 1fr 1fr 1fr 144px;}
+}
+@container (760px < width <= 1000px) {
+    .trade-account[data-mode=quarterly] {grid-template-columns: repeat(4, minmax(0, 1fr));}
+}
+@container (width <= 760px) {
+    .quarterly-indices {grid-column: 1/-1;}
+}
+
+.quarterly-totals {display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; color: var(--trade-label);}
+.quarterly-totals > div {display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; overflow-wrap: anywhere;}
+.quarterly-totals > div > b {font-size: 15px;}
+.quarterly-totals footer {grid-column: 1/-1; border-top: 1px solid var(--border); padding-top: 9px; justify-content: center; column-gap: 20px;}
+.trade-editor .quarterly-readonly {display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));}
+.quarterly-readonly > span {background: var(--surface2); border-radius: 6px; padding: 8px;}
+.quarterly-add .trade-fields > label {max-width: 260px;}
+.quarterly-add .tx-help {margin-bottom: 9px;}
+.quarterly-add .modal-action-submit {height: 35px;}
+@container (max-width: 850px) {
+    .quarterly-totals {grid-template-columns: repeat(2, minmax(0, 1fr));}
+}

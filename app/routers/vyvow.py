@@ -46,6 +46,16 @@ async def investor_flows(query: investor_trends.TrendQuery):
     return await investor_trends.search(query)
 
 
+@router.get("/stock/quarterly")
+async def quarterly_strategies():
+    return await manual_trade.accounts("BACK_TEST")
+
+
+@router.post("/stock/quarterly/stop/{ps_id}")
+async def stop_quarterly_strategy(ps_id: int = Path(gt=0)):
+    return await manual_trade.stop_session(ps_id, quarterly=True)
+
+
 @router.get("/stock/manual")
 async def manual_accounts():
     return await manual_trade.accounts()
@@ -92,3 +102,13 @@ async def stop_manual_session(ps_id: int = Path(gt=0)):
 @router.post("/stock/manual/sync-purchase")
 async def sync_manual_purchase(request: manual_trade.PurchaseSync):
     return await manual_trade.sync_purchase(request)
+
+
+@router.put("/stock/quarterly/additional-buy")
+async def quarterly_additional_buy(request: manual_trade.AdditionalBuy):
+    return await manual_trade.additional_buy(request)
+
+
+@router.post("/stock/quarterly/conditions")
+async def quarterly_conditions(request: manual_trade.QuarterlyConditions):
+    return await manual_trade.update_quarterly(request)

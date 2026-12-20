@@ -1,61 +1,11 @@
 import {useMemo, useState} from 'react';
 import {useTranslation} from 'react-i18next';
-import {Plus, Trash2} from 'lucide-react';
+import {TradeAmount, RuleEditor} from './TradeFormFields';
 import TradePriceViews from './TradePriceViews';
 import {stockWatchlistKey} from '../../utils/stockSymbols';
 import StockContextDateInput from './StockContextDateInput';
-import AmountInput from '../CalcStudio/AmountInput';
 import CustomSelect from '../CustomSelect/CustomSelect';
-import {localTradeDay, validStopLoss, buys, sells, orderTypes, type Conditions, type Instrument, type Rule} from '../../services/manualTrade';
-
-const BUDGET_STEPS = [10_000_000, 1_000_000, 100_000, 10_000];
-
-function RuleEditor({buy, rules, onChange}: {buy: boolean; rules: Rule[]; onChange: (rules: Rule[]) => void}) {
-    const {t} = useTranslation('main');
-    const tr = (key: string) => t(`stockAnalysis.trade.${key}`);
-    const choices = buy ? buys : sells;
-    const next = choices.find(type => !rules.some(rule => rule.type === type));
-    const label = tr(buy ? 'buyCondition' : 'sellCondition');
-    const patch = (index: number, rule: Rule) => onChange(rules.map((old, i) => i === index ? rule : old));
-    return <div className="trade-rules" data-side={buy ? 'buy' : 'sell'}>
-        <div className="trade-line"><strong>{label}</strong>
-            <button type="button" className="settings-icon-button" disabled={!next} aria-label={label}
-                onClick={() => next && onChange([...rules, {type: next}])}><Plus size={15}/></button>
-        </div>
-        {rules.map((rule, index) => <div className="trade-line trade-rule" key={rule.type}>
-            <CustomSelect portal ariaLabel={label} value={rule.type} options={choices.map(type => ({
-                value: type, label: tr(type), disabled: rules.some(other => other !== rule && other.type === type),
-            }))} onChange={type => patch(index, {type})}/>
-            {buy && ['BUY_MORNING', 'BUY_AFTERNOON'].includes(rule.type) && <>
-                <CustomSelect portal ariaLabel={tr('orderStrategy')} placeholder={tr('orderStrategy')} value={rule.subValue1 || ''}
-                    options={orderTypes.map(value => ({value, label: tr(value)}))}
-                    onChange={subValue1 => patch(index, {...rule, subValue1})}/>
-                <label>{tr('orderGap')}<input type="number" min="1" max={Math.floor(2147483647 / 60)} required value={rule.subValue2 ?? ''}
-                    onChange={e => patch(index, {...rule, subValue2: e.target.value})}/></label>
-            </>}
-            {rule.type === 'STOP_LOSS' && <>
-                <CustomSelect portal ariaLabel={tr('stopLossType')} placeholder={tr('stopLossType')} value={rule.subValue1 || ''}
-                    options={['PRICE', 'RATE'].map(value => ({value, label: tr(value)}))}
-                    onChange={subValue1 => patch(index, {type: rule.type, subValue1})}/>
-                <label>{tr('stopLossValue')}<input required disabled={!rule.subValue1}
-                    inputMode={rule.subValue1 === 'PRICE' ? 'numeric' : 'decimal'} value={rule.subValue2 ?? ''}
-                    onChange={event => {
-                        const value = event.target.value;
-                        const pattern = rule.subValue1 === 'PRICE' ? /^[1-9]\d*$/ : /^\d*\.?\d*$/;
-                        if (!value || pattern.test(value)) patch(index, {...rule, subValue2: value});
-                    }}
-                    onBlur={() => {
-                        if (!Number(rule.subValue2)) patch(index, {...rule, subValue2: ''});
-                    }}/></label>
-            </>}
-            {!buy && rule.type !== 'STOP_LOSS' && <label>{rule.type === sells[0] ? '%' : 'KRW'}<input type="number" required
-                max={rule.type === sells[1] ? 2147483647 : undefined} min={rule.type === sells[0] ? 0.01 : 1} step={rule.type === sells[0] ? 0.01 : 1}
-                value={rule.subValue1 ?? ''} onChange={e => patch(index, {...rule, subValue1: e.target.value})}/></label>}
-            <button type="button" className="trade-rule-remove" aria-label={t('common:delete')}
-                onClick={() => onChange(rules.filter(item => item !== rule))}><Trash2 size={16} aria-hidden="true"/></button>
-        </div>)}
-    </div>;
-}
+import {localTradeDay, validStopLoss, buys, type Conditions, type Instrument} from '../../services/manualTrade';
 
 export default function ManualTradeForm({favorites, initial, instruments, editing, onApply, onReset}: {
     favorites: string[]; initial: Conditions; instruments: Instrument[]; editing?: Instrument;
@@ -107,17 +57,7 @@ export default function ManualTradeForm({favorites, initial, instruments, editin
                         onChange={value => setForm({...form, [field]: value})}/>
                 </div>;
             })}
-            <label>{tr('budget')} · KRW<AmountInput required value={form.budget ? String(form.budget) : ''}
-                onChange={value => {
-                    if (/^\d*$/.test(value) && Number.isSafeInteger(Number(value))) setForm({...form, budget: Number(value)});
-                }}/></label>
-            <div className="trade-line trade-amounts">
-                {BUDGET_STEPS.map(amount => <button type="button" key={amount} className="modal-action-cancel"
-                    disabled={!Number.isSafeInteger(form.budget + amount)}
-                    onClick={() => setForm({...form, budget: form.budget + amount})}>+{tr('step' + amount)}</button>)}
-                <button type="button" className="modal-action-cancel trade-reset" disabled={!form.budget}
-                    onClick={() => setForm({...form, budget: 0})}>{tr('budgetReset')}</button>
-            </div>
+            <TradeAmount label={tr('budget')} budget={form.budget} onChange={budget => setForm({...form, budget})}/>
         </div>
         <div className="trade-columns">
             <RuleEditor buy rules={form.buyConditions} onChange={buyConditions => setForm({...form, buyConditions})}/>

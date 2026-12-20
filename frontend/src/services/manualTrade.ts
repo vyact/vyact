@@ -6,15 +6,23 @@ export interface Brokerage {
     fixedDepositAmt: number; fixedWithdrawalAmt: number;
 }
 export interface Position {
-    stocksType?: string; ranking?: number; usingTtP?: number; buyProvisionalTtP?: number; sellProvisionalTtVol?: number;
+    byProgram?: string; stocksType?: string; ranking?: number; usingTtP?: number; buyProvisionalTtP?: number; sellProvisionalTtVol?: number;
     id: number; stocksId: number; stocksNo: string; stocksName: string; stocksNameEn?: string;
     status: string; assignedTtP: number; buyTtP: number; sellTtP: number; buyTtVol: number; sellTtVol: number;
     lastP: number; op: number; detailStrategy: string;
     buyDate: string; sellDate?: string; startBuyDate?: string; endBuyDate?: string;
     startSellDate?: string; endSellDate?: string; sellLevel?: string;
 }
-export interface Strategy {psId: number; brokerageApiId: number; status: string; positions: Position[]; memo?: string}
-export interface Portfolio {accounts: Brokerage[]; strategies: Strategy[]}
+export type TradeMode = 'manual' | 'quarterly';
+export interface QuarterlyStrategy {
+    detailStrategy: string; turnoverLimitRate: number; quarter: number; buyDate: string; sellDate: string; elapsedDays: number;
+    maxBudget: number; maxStockBudget: number;
+    spiOp: number; spiEndOp: number; spiOpPbr: number; spiCpPbr: number;
+    daqOp: number; daqEndOp: number; daqOpPbr: number; daqCpPbr: number;
+}
+export interface Strategy extends Partial<QuarterlyStrategy> {psId: number; brokerageApiId: number; status: string; positions: Position[]; memo?: string}
+export type QuarterlySchedule = Pick<QuarterlyStrategy, 'quarter' | 'buyDate' | 'sellDate'>;
+export interface Portfolio {schedules?: QuarterlySchedule[]; accounts: Brokerage[]; strategies: Strategy[]}
 export interface Instrument {id: number; stocksNo: string; name: string; nameEn?: string}
 export const transactionStatuses = ['ALL', 'REQ_BUY', 'DONE_BUY', 'DONE_BUY_PARTLY', 'REQ_SELL', 'DONE_SELL',
     'DONE_SELL_PARTLY', 'REQ_CANCEL', 'DONE_CANCEL'];
@@ -117,30 +125,39 @@ export function purchaseMatches(portfolio: Portfolio, snapshot: PurchaseSnapshot
 }
 
 export const manualTrade = {
-    portfolio: (signal: AbortSignal) => stockRequest<Portfolio>(root, 'GET', signal),
+    portfolio: (signal: AbortSignal, mode: TradeMode = 'manual') => stockRequest<Portfolio>(`stock/${mode}`, 'GET', signal),
     stocks: (signal: AbortSignal) => stockRequest<Instrument[]>(root + '/stocks', 'GET', signal),
     transactions: (positions: Position[], filters: typeof defaultTransactionFilters, signal: AbortSignal) => stockRequest<Transaction[]>(root + '/transactions',
         'POST', signal, transactionQuery(positions, filters)),
-    update: (path: 'sync-purchase' | 'strategy' | 'memo' | 'sell' | `assets/${number}` | `stop/${number}`, body: unknown, signal: AbortSignal) =>
-        stockRequest<{psId?: number; status?: string; updated?: boolean}>(root + '/' + path, 'POST', signal, body),
+    update: (path: 'additional-buy' | 'conditions' | 'sync-purchase' | 'strategy' | 'memo' | 'sell' | `assets/${number}` | `stop/${number}`, body: unknown, signal: AbortSignal, mode: TradeMode) =>
+        stockRequest<{psId?: number; status?: string; updated?: boolean}>(`stock/${path.startsWith('stop/') || path === 'additional-buy' || path === 'conditions' ? mode : 'manual'}/${path}`, path === 'additional-buy' ? 'PUT' : 'POST', signal, body),
 };
 
-export type FinishedOrder = 'rate' | 'sellDate';
+export type PositionOrder = 'rate' | 'sellDate';
 
-export function groupPositions(positions: Position[], account: Brokerage, order: FinishedOrder) {
+export function groupPositions(positions: Position[], account: Brokerage, order: PositionOrder, mode: TradeMode = 'manual') {
     const rows = positions.map(row => {
         const {profit, fee} = valuation(row, account);
         const rate = row.buyTtP ? Number((profit / row.buyTtP * 100).toFixed(2)) : 0;
         return {row, profit, fee, rate};
     });
-    const active = rows.filter(item => item.row.status !== 'FINISH')
-        .sort((a, b) => b.rate - a.rate || a.row.id - b.row.id);
-    const closed = rows.filter(item => item.row.status === 'FINISH').sort((a, b) => {
-        const byDay = (b.row.endSellDate ?? '').slice(0, 10).localeCompare((a.row.endSellDate ?? '').slice(0, 10));
+    const saleDay = ({row}: typeof rows[number]) =>
+        (row.endSellDate || (mode === 'quarterly' ? row.sellDate : '') || '').slice(0, 10);
+    rows.sort((a, b) => {
         const byRate = b.rate - a.rate;
+        if (mode === 'manual') {
+            const byStatus = Number(a.row.status === 'FINISH') - Number(b.row.status === 'FINISH');
+            if (byStatus) return byStatus;
+            if (a.row.status !== 'FINISH') return byRate || a.row.id - b.row.id;
+        }
+        const byDay = saleDay(b).localeCompare(saleDay(a));
         return (order === 'sellDate' ? byDay || byRate : byRate || byDay) || a.row.id - b.row.id;
     });
-    return {active, closed, all: [...active, ...closed]};
+    return {
+        active: rows.filter(item => item.row.status !== 'FINISH'),
+        closed: rows.filter(item => item.row.status === 'FINISH'),
+        all: rows,
+    };
 }
 
 export function allocationPurchase(row: Position) {
@@ -187,4 +204,56 @@ export function sellTarget(row: Position, rule: Rule) {
     const price = rule.type === 'SELL_PRICE' ? value : Math.floor(raw / tick) * tick;
     const rate = (base: number) => price > 0 && base > 0 ? Math.round((price - base) / base * 10000) / 100 : null;
     return {price: price > 0 ? price : null, fromBuy: rate(average), fromClose: rate(row.lastP)};
+}
+
+export function tradeCards({accounts, strategies}: Portfolio, mode: TradeMode, accountId: string) {
+    if (mode === 'manual') return accounts.map(account => ({
+        account, strategy: strategies.find(item => item.brokerageApiId === account.id),
+    }));
+    const byId = new Map(accounts.map(account => [account.id, account]));
+    return strategies.flatMap(strategy => {
+        const account = byId.get(strategy.brokerageApiId);
+        return account && (!accountId || String(account.id) === accountId) ? [{account, strategy}] : [];
+    }).sort((a, b) => Number(a.strategy.status === 'FINISH') - Number(b.strategy.status === 'FINISH'));
+}
+
+export function quarterLabel({buyDate, quarter}: Partial<QuarterlySchedule>) {
+    const year = Number(buyDate?.slice(0, 4)) - (quarter === 4 ? 1 : 0);
+    return year && quarter ? year + ' Q' + quarter : '–';
+}
+
+export function quarterlySummary(strategy: Strategy, account: Brokerage) {
+    return {
+        label: quarterLabel(strategy),
+        cost: strategy.positions.reduce((sum, row) => sum + (row.byProgram === 'Y' ? row.buyTtP : 0), 0),
+        profit: strategy.positions.reduce((sum, row) => sum + valuation(row, account).profit, 0),
+    };
+}
+
+export function quarterlyTotals(rows: ReturnType<typeof groupPositions>['all']) {
+    const totals = positionTotals(rows);
+    return rows.reduce((sum, {row}) => {
+        sum.sold += row.sellTtP;
+        sum.openBuy += (row.op ?? 0) * row.buyTtVol;
+        sum.openSell += (row.lastP ?? 0) * row.sellTtVol;
+        if (row.endBuyDate) sum.boughtCount++;
+        if (row.status === 'FINISH') sum.soldCount++;
+        return sum;
+    }, {...totals, sold: 0, openBuy: 0, openSell: 0, boughtCount: 0, soldCount: 0});
+}
+
+export const quarterlySells = ['UP_RATE_OP_ON_BUY_DATE', 'STOP_LOSS'];
+export function quarterlyConditions(strategy: Strategy) {
+    try {
+        const data = JSON.parse(strategy.detailStrategy || '');
+        const rules = (items: Rule[]) => items.map(rule => ({
+            type: rule.type, subValue1: String(rule.subValue1 ?? ''), subValue2: String(rule.subValue2 ?? ''),
+        }));
+        return {
+            quarter: strategy.quarter ?? data.quarter, itemCnt: Number(data.itemCnt), minTradingValue: Number(data.minTradingValue ?? 100000000),
+            maxBudget: strategy.maxBudget ?? 0, maxStockBudget: strategy.maxStockBudget ?? 0,
+            buyDate: strategy.buyDate ?? '', sellDate: strategy.sellDate ?? '',
+            buyConditions: rules(data.buyConditions), sellConditions: rules(data.sellConditions ?? []),
+        };
+    } catch { return null; }
 }

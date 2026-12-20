@@ -50,7 +50,7 @@ function MonthlyTrend({rows}: {rows: DailyPrice[]}) {
     </table></div>;
 }
 
-function PriceDialog({row, buyDay, sellDay, view, close}: Props & {view: View; close: () => void}) {
+export function TradePriceDialog({row, buyDay, sellDay, view, close}: Props & {view: View; close: () => void}) {
     const {tr, name, t} = useTradeLabels();
     const [rows, setRows] = useState<DailyPrice[]>();
     const [failed, setFailed] = useState(false);
@@ -93,6 +93,6 @@ export default function TradePriceViews(props: Props) {
                 <button type="button" className="settings-icon-button" key={key} aria-label={tr(key)}
                     onClick={() => setView(key)}><Icon size={15}/></button>)}
         </div>
-        {view && <PriceDialog {...props} view={view} close={() => setView(undefined)}/>}
+        {view && <TradePriceDialog {...props} view={view} close={() => setView(undefined)}/>}
     </>;
 }
