@@ -1,5 +1,6 @@
 import QuarterlyOverview, {QuarterlyForm, QuarterlyTotals} from './QuarterlyOverview';
-import {tradeMemoHtml, tradeMemoText} from './tradeMemoText';
+import TradeMemoActions from './TradeMemoActions';
+import {tradeMemoHtml} from './tradeMemoText';
 import StockContextDateInput from './StockContextDateInput';
 import QuarterlyIndices from './QuarterlyIndices';
 import TradePriceViews from './TradePriceViews';
@@ -10,7 +11,7 @@ import StockExternalLinks from './StockExternalLinks';
 import ManualTransactions from './ManualTransactions';
 import TradeCounts from './TradeCounts';
 import {useTradeLabels} from './useTradeLabels';
-import {ArrowLeft, ArrowRight, CalendarRange, Eye, ChevronRight, RefreshCw, WalletCards} from 'lucide-react';
+import {ArrowLeft, ArrowRight, CalendarRange, ChevronRight, RefreshCw, WalletCards} from 'lucide-react';
 import ConfirmModal from '../common/ConfirmModal/ConfirmModal';
 import CustomSelect from '../CustomSelect/CustomSelect';
 import ToggleSwitch from '../common/ToggleSwitch/ToggleSwitch';
@@ -56,9 +57,7 @@ function StrategyId({id}: {id: number}) {
 }
 
 function AccountCard({onCopy, mode, account, strategy, open, request}: Omit<Selection, 'view'> & {onCopy: (strategy: Strategy) => void; mode: TradeMode; request: (change: Change) => void; open: (selection: Selection) => void}) {
-    const {tr, t, format, profit} = useTradeLabels();
-    const [viewingMemo, setViewingMemo] = useState(false);
-    const closeMemo = () => setViewingMemo(false);
+    const {tr, format, profit} = useTradeLabels();
     const funds = balance(account);
     const positions = strategy?.positions ?? [];
     const summary = mode === 'quarterly' && strategy ? quarterlySummary(strategy, account) : null;
@@ -109,14 +108,7 @@ function AccountCard({onCopy, mode, account, strategy, open, request}: Omit<Sele
             <button className="modal-action-submit" onClick={() => select('stocks')}>{tr('item')}</button>
             {!!positions.length && <button className="modal-action-cancel" onClick={() => select('transactions')}>{tr('s_tx')}</button>}
             {summary && strategy && <button type="button" className="modal-action-cancel" onClick={() => onCopy(strategy)}>{tr('copy')}</button>}
-            {strategy && <div className="trade-memo-actions">
-                <button className="modal-action-cancel" onClick={() => select('memo')}>{tr('memo_btn')}</button>
-                {strategy.memo?.trim() && <button className="modal-action-cancel"
-                    aria-label={tr('viewMemo')} onClick={() => setViewingMemo(true)}><Eye size={16}/></button>}
-            </div>}
-            {viewingMemo && <ConfirmModal className="trade-memo-viewer" title={account.accountName + ' · ' + tr('memo_btn')}
-                description={tradeMemoText(strategy?.memo)} options={[{label: t('common:close'), value: 'close'}]}
-                onClose={closeMemo} onSelect={closeMemo}/>}
+            {strategy && <TradeMemoActions name={account.accountName} memo={strategy.memo} onEdit={() => select('memo')}/>}
         </div>
     </article>;
 }

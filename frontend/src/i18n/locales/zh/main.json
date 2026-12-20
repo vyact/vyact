@@ -1873,6 +1873,13 @@
       "auth": "请检查 密钥和访问权限。"
     },
     "trade": {
+      "availableHelp": "券商提供的可下单金额。",
+      "valueHelp": "当前持股的税前市值。",
+      "totalHelp": "取可取金额和可下单金额中的较大值，加上持股市值。",
+      "LSHelp": "在LS证券应用中选择菜单 → 投资信息 → 投资伙伴(API) → 注册或注销，选择账户并输入密码。",
+      "KISHelp": "在韩国投资证券应用中选择菜单 → 客户支持 → 申请交易服务 → Open API → 申请KIS Developers。",
+      "KIWOOMHelp": "请在Kiwoom网站申请Open API。使用应用登录后也可在Mac上申请。",
+      "TOSSHelp": "在Toss证券网站右下角的设置中选择Open API。",
       "accounts": "账户管理",
       "accountSearch": "账号或别名",
       "includeTest": "包含测试账户",

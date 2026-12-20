@@ -1876,6 +1876,13 @@
       "auth": "Vérifiez la clé et vos droits d’accès."
     },
     "trade": {
+      "availableHelp": "Montant disponible pour les ordres selon le courtier.",
+      "valueHelp": "Valeur des actions détenues avant impôts.",
+      "totalHelp": "Valeur des titres plus le plus élevé des montants disponibles pour les retraits et les ordres.",
+      "LSHelp": "Dans l’application LS, ouvrez Menu → Informations → Partenaire (API) → Inscription ou résiliation. Sélectionnez le compte et saisissez son mot de passe.",
+      "KISHelp": "Dans l’application KIS, ouvrez Menu → Assistance → Services de négociation → Open API → Inscription à KIS Developers.",
+      "KIWOOMHelp": "Demandez Open API sur le site de Kiwoom. Connectez-vous via l’application, même sur Mac.",
+      "TOSSHelp": "Sur le site de Toss Securities, ouvrez les paramètres en bas à droite et choisissez Open API.",
       "accounts": "Gestion des comptes",
       "accountSearch": "Numéro ou alias du compte",
       "includeTest": "Inclure les comptes de test",

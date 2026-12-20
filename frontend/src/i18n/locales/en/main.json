@@ -1875,6 +1875,13 @@
       "auth": "Check your key and access permissions."
     },
     "trade": {
+      "availableHelp": "Amount available for orders as reported by the broker.",
+      "valueHelp": "Pre-tax market value of current holdings.",
+      "totalHelp": "Holdings value plus the greater of withdrawable cash and cash available for orders.",
+      "LSHelp": "In the LS app, go to Menu → Investment information → Investment partner (API) → Register/cancel. Select the account and enter its password.",
+      "KISHelp": "In the KIS app, go to Menu → Customer support → Trading services → Open API → Apply for KIS Developers.",
+      "KIWOOMHelp": "Apply on the Kiwoom Open API website. Sign in through the app, including on a Mac.",
+      "TOSSHelp": "On the Toss Securities website, open Settings at the bottom right and choose Open API.",
       "accounts": "Account management",
       "accountSearch": "Account number or alias",
       "includeTest": "Include test accounts",

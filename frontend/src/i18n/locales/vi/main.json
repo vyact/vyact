@@ -1873,6 +1873,13 @@
       "auth": "Kiểm tra khóa và quyền truy cập."
     },
     "trade": {
+      "availableHelp": "Số tiền có thể đặt lệnh do công ty chứng khoán cung cấp.",
+      "valueHelp": "Giá trị cổ phiếu đang nắm giữ trước thuế.",
+      "totalHelp": "Giá trị cổ phiếu cộng với số lớn hơn giữa số tiền có thể rút và số tiền có thể đặt lệnh.",
+      "LSHelp": "Trong ứng dụng LS, vào Menu → Thông tin đầu tư → Đối tác đầu tư (API) → Đăng ký hoặc hủy. Chọn tài khoản và nhập mật khẩu.",
+      "KISHelp": "Trong ứng dụng KIS, vào Menu → Hỗ trợ → Đăng ký dịch vụ giao dịch → Open API → Đăng ký KIS Developers.",
+      "KIWOOMHelp": "Đăng ký Open API trên trang web Kiwoom. Có thể đăng nhập qua ứng dụng cả trên Mac.",
+      "TOSSHelp": "Trên trang Toss Securities, mở Cài đặt ở góc dưới bên phải và chọn Open API.",
       "accounts": "Quản lý tài khoản",
       "accountSearch": "Số hoặc bí danh tài khoản",
       "includeTest": "Gồm tài khoản thử nghiệm",

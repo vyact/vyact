@@ -369,4 +369,26 @@
 .trade-account .broker-site {color: var(--accent); text-decoration: none; width: fit-content;}
 .trade-account .broker-site:hover {text-decoration: underline;}
 .trade-account .broker-site svg {vertical-align: middle;}
-.trade-account summary {cursor: pointer; color: var(--accent);}
+
+.brokerage-toolbar .trade-form {flex: 1 1 170px; max-width: 400px;}
+.brokerage-toolbar > div:last-child {margin-inline-start: auto;}
+.brokerage-toolbar input[type=search] {background: var(--surface2); height: 33px;}
+.brokerage-site {display: inline-flex; gap: 5px; align-items: center;}
+.brokerage-profit {border-top: 1px solid var(--border); padding-top: 7px;}
+.brokerage-switches .trade-line {justify-content: space-between; flex-wrap: nowrap; color: var(--trade-label);}
+.brokerage-card .trade-metrics > span {align-items: center;}
+@container (width > 1000px) {
+    .brokerage-card {grid-template-columns: 1.25fr 1fr 1.15fr minmax(108px, .48fr) 144px;}
+    .brokerage-card .brokerage-switches {border-inline-start: 1px solid var(--border); padding-inline-start: 16px; gap: 12px;}
+}
+@container (max-width: 1000px) {
+    .brokerage-card .brokerage-switches {grid-column: 1/-1; display: flex; flex-wrap: wrap; gap: 18px;}
+    .brokerage-card .trade-actions {justify-content: start;}
+}
+@container (520px < width <= 760px) {
+    .brokerage-card > div:first-child {grid-column: 1/-1; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center;}
+}
+@container (760px < width <= 1000px) {
+    .brokerage-card .brokerage-switches {grid-column: 1;}
+    .brokerage-card .trade-actions {grid-column: 2/-1; justify-content: end;}
+}

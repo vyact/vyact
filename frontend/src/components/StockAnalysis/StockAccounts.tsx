@@ -8,7 +8,8 @@ import {stockRequest} from '../../services/vyvowStock';
 import ConfirmModal from '../common/ConfirmModal/ConfirmModal';
 import ToggleSwitch from '../common/ToggleSwitch/ToggleSwitch';
 import StockLoadingIndicator from './StockLoadingIndicator';
-import {tradeMemoText} from './tradeMemoText';
+import TradeMemoActions from './TradeMemoActions';
+import {TradeHelp} from './TradeStockDetails';
 import {useTradeLabels} from './useTradeLabels';
 import './ManualTrade.css';
 
@@ -69,7 +70,7 @@ export default function StockAccounts() {
         }
     }
     const failure = error && <p role="alert">{error === 'duplicateAccount' ? tr(error) : t('stockAnalysis.connection.' + error)}</p>;
-    if (view) return <section className="manual-trade trade-stack">
+    if (view) return <section className="manual-trade trade-stack stock-market-colors" data-market="KR">
         <h2><button className="modal-action-cancel" disabled={saving} onClick={close}>{tr('accounts')}</button>
             {view.account?.accountName} · {view.mode === 'edit' ? t('common:edit') : tr(view.mode === 'add' ? 'addAccount' : view.mode === 'memo' ? 'memo_btn' : 'history')}
         </h2>
@@ -78,20 +79,24 @@ export default function StockAccounts() {
             refresh={() => load({...query})}/> : <AccountEditor view={view} cancel={close} save={save} busy={saving}/>}
     </section>;
     const busy = saving || (!rows && !error);
-    return <section className="manual-trade trade-stack">
-        <h2><Landmark size={18}/>{tr('accounts')}</h2>
-        <form className="trade-line" onSubmit={event => {
+    return <section className="manual-trade trade-stack stock-market-colors" data-market="KR">
+        <form className="trade-line brokerage-toolbar" onSubmit={event => {
             event.preventDefault();
             load({...query, searchVal: search.trim()});
         }}>
+            <h2><Landmark size={18}/>{tr('accounts')}</h2>
             <div className="trade-form"><input type="search" aria-label={tr('accountSearch')} placeholder={tr('accountSearch')}
                 maxLength={200} value={search} onChange={event => setSearch(event.target.value)}/></div>
-            <ToggleSwitch checked={query.includeTest} label={tr('includeTest')} disabled={saving}
-                onChange={includeTest => load({includeTest, searchVal: search.trim()})}/>{tr('includeTest')}
-            <button className="modal-action-submit" disabled={busy}>{t('stockAnalysis.trends.search')}</button>
-            <button type="button" className="modal-action-cancel" disabled={busy || !rows} onClick={() => setView({mode: 'add'})}>{tr('addAccount')}</button>
-            <button type="button" className="modal-action-cancel" disabled={busy || !rows}
-                onClick={() => setChange({path: 'stock/accounts/assets', details: [tr('allAssets')]})}>{tr('allAssets')}</button>
+            <button className="modal-action-cancel" disabled={busy}>{t('stockAnalysis.trends.search')}</button>
+            <span className="trade-line">{tr('includeTest')}
+                <ToggleSwitch checked={query.includeTest} label={tr('includeTest')} disabled={saving}
+                    onChange={includeTest => load({includeTest, searchVal: search.trim()})}/>
+            </span>
+            <div className="trade-line">
+                <button type="button" className="modal-action-cancel" disabled={busy || !rows}
+                    onClick={() => setChange({path: 'stock/accounts/assets', details: [tr('allAssets')]})}>{tr('allAssets')}</button>
+                <button type="button" className="modal-action-submit" disabled={busy || !rows} onClick={() => setView({mode: 'add'})}>{tr('addAccount')}</button>
+            </div>
         </form>
         {failure}
         {!rows && !error && <StockLoadingIndicator title={tr('accounts')} iconOnly/>}
@@ -99,31 +104,46 @@ export default function StockAccounts() {
             {!rows.length && <small>{tr('noAccounts')}</small>}
             {rows.map(row => {
                 const totals = balance(row);
-                return <article key={row.id} className="trade-card trade-account">
-                    <div><small>{row.adminUser.loginId} {row.adminUser.name && '(' + row.adminUser.name + ')'}</small>
-                        {Object.keys(brokerSites).includes(row.type) ? <a className="broker-site" href={brokerSites[row.type]} target="_blank" rel="noopener noreferrer">
-                            {row.id} / {tr(row.type)} <ExternalLink size={13}/></a> : row.type}<strong>{row.accountName}</strong><b>{row.account}</b>
-                        {row.expireDate && <small>{tr('expires')} {row.expireDate}</small>}
-                        {row.feeRate != null && <small>{tr('fee')} {row.feeRate}%</small>}
-                        {row.memo && <details><summary>{tr('memo_btn')}</summary>{tradeMemoText(row.memo)}</details>}
+                return <article key={row.id} className="trade-card trade-account brokerage-card">
+                    <div>
+                        <strong>{row.accountName}</strong>
+                        <span className="trade-line">{row.account}
+                            {Object.keys(brokerSites).includes(row.type) ? <span className="brokerage-site">
+                                <TradeHelp field="broker" label={tr(row.type)} help={tr(row.type + 'Help')} iconOnly/>
+                                <a className="broker-site" href={brokerSites[row.type]} target="_blank" rel="noopener noreferrer">
+                                    {row.id} / {tr(row.type)} <ExternalLink size={13}/>
+                                </a>
+                            </span> : row.type}
+                        </span>
+                        <small>{row.adminUser.loginId} {row.adminUser.name && '(' + row.adminUser.name + ')'}</small>
+                        <small className="trade-line">
+                            {row.expireDate && <span>{tr('expires')} {row.expireDate}</span>}
+                            {row.feeRate != null && <span>{tr('fee')} {row.feeRate}%</span>}
+                        </small>
                     </div>
-                    <div><span>{tr('netDeposit')} <b>{format(totals.deposit)}</b></span>
+                    <div className="trade-metrics">
+                        <span>{tr('netDeposit')} <b>{format(totals.deposit)}</b></span>
                         <span>{tr('withdrawable')} <b>{format(row.outAbleAmt)}</b></span>
-                        <span>{tr('available')} <b>{format(row.ordAbleAmt)}</b></span></div>
-                    <div><span>{tr('value')} <b>{format(row.balEvalAmt)}</b></span>
-                        <span>{tr('total')} <b>{format(totals.total)}</b></span>
-                        {profit(totals.profit, totals.deposit)}</div>
-                    <div className="trade-actions">
+                        <span><TradeHelp field="available"/><b>{format(row.ordAbleAmt)}</b></span>
+                    </div>
+                    <div className="trade-metrics">
+                        <span><TradeHelp field="value"/><b>{format(row.balEvalAmt)}</b></span>
+                        <span><TradeHelp field="total"/><b>{format(totals.total)}</b></span>
+                        <span className="brokerage-profit">{tr('profit')}{profit(totals.profit, totals.deposit)}</span>
+                    </div>
+                    <div className="brokerage-switches">
                         {(['isTest', 'isActive'] as const).map(key => <span key={key} className="trade-line">
-                            <ToggleSwitch label={tr(key)} checked={row[key] === 'Y'} disabled={saving} onChange={enabled => setChange({
+                            {tr(key)}<ToggleSwitch label={tr(key)} checked={row[key] === 'Y'} disabled={saving} onChange={enabled => setChange({
                                 path: 'stock/accounts/switch', body: {brokerageId: row.id, test: key === 'isTest', enabled},
                                 details: [row.accountName, row.account, tr(key) + ' → ' + tr(enabled ? 'onState' : 'offState')],
-                            })}/>{tr(key)}</span>)}
-                        {row.isTest === 'N' && <button className="modal-action-cancel" disabled={saving}
+                            })}/></span>)}
+                    </div>
+                    <div className="trade-actions">
+                        {row.isTest === 'N' && <button className="modal-action-submit" disabled={saving}
                             onClick={() => setChange({path: 'stock/manual/assets/' + row.id, details: [row.accountName, row.account, tr('update_asset')]})}>{tr('update_asset')}</button>}
-                        <button className="modal-action-cancel" onClick={() => setView({mode: 'memo', account: row})}>{tr('memo_btn')}</button>
                         <button className="modal-action-cancel" onClick={() => setView({mode: 'edit', account: row})}>{t('common:edit')}</button>
                         {row.isTest === 'N' && <button className="modal-action-cancel" onClick={() => setView({mode: 'history', account: row})}>{tr('history')}</button>}
+                        <TradeMemoActions name={row.accountName} memo={row.memo} onEdit={() => setView({mode: 'memo', account: row})}/>
                     </div>
                 </article>;
             })}
