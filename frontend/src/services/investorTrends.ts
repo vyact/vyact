@@ -10,7 +10,6 @@ export const VOLUME_PERIODS = [5, 10, 20, 60] as const;
 export const DEFAULT_VOLUME_PERIOD = 20;
 export const MA_PERIODS = [5, 10, 20, 30, 60];
 export type TrendQuery = typeof DEFAULT_TREND_QUERY & {
-    volumePeriod?: number; volumeMinPct?: number;
     maPeriod?: number; maMinPct?: number; maMaxPct?: number;
 };
 
@@ -35,10 +34,6 @@ export function loadTrendFilters(): TrendQuery {
         const {maPeriod, maMinPct, maMaxPct} = saved;
         return {
             ...(maPeriod !== undefined && validMaRange(saved) ? {maPeriod, maMinPct, maMaxPct} : {}),
-            ...(VOLUME_PERIODS.some(days => days === saved.volumePeriod) ? {
-                volumePeriod: saved.volumePeriod,
-                volumeMinPct: Number.isFinite(saved.volumeMinPct) && saved.volumeMinPct >= 0 ? saved.volumeMinPct : undefined,
-            } : {}),
             market: TREND_MARKETS.includes(saved.market) ? saved.market : defaults.market,
             marketCap: TREND_CAPS.includes(saved.marketCap) ? saved.marketCap : defaults.marketCap,
             investor: TREND_GROUPS.includes(saved.investor) ? saved.investor : defaults.investor,

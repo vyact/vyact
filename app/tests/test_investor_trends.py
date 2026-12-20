@@ -49,7 +49,7 @@ async def test_requires_token_and_safe_korean_domain(credentials, origin):
 
 @pytest.mark.asyncio
 async def test_authenticated_query_and_response_fields(monkeypatch, credentials):
-    query = trends.TrendQuery(groupDay=3, volumePeriod=20, volumeMinPct=200, market="KOSPI", investor="ITC", maPeriod=60, maMinPct=-3, maMaxPct=3, marketCap="MID_CAP",
+    query = trends.TrendQuery(groupDay=3, market="KOSPI", investor="ITC", maPeriod=60, maMinPct=-3, maMaxPct=3, marketCap="MID_CAP",
                               order="ASC", onlyImproved=True)
 
     def handle(request):
@@ -102,9 +102,3 @@ async def test_reject_redirect_auth_and_format_errors(monkeypatch, credentials, 
 def test_invalid_ma_range(period, low, high):
     with pytest.raises(ValueError):
         trends.TrendQuery(maPeriod=period, maMinPct=low, maMaxPct=high)
-
-
-@pytest.mark.parametrize("params", [{"volumePeriod": 30}, {"volumeMinPct": -1}])
-def test_invalid_volume_filter(params):
-    with pytest.raises(ValidationError):
-        trends.TrendQuery(**params)

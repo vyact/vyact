@@ -2107,8 +2107,6 @@
       "ASC": "Net selling",
       "ma": "Moving average",
       "maDays": "{{count}}-day MA",
-      "volumePeriod": "Volume lookback",
-      "volumeMin": "Minimum relative volume",
       "vol": "Vol",
       "volumeBasis": "vs. previous {{days}} average",
       "deviation": "Close vs. MA",

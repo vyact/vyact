@@ -29,7 +29,7 @@ function TrendTable({result, onOpen, watchlist}: {watchlist: WatchlistActions; r
     const volumeNumber = new Intl.NumberFormat(locale);
     const formatRatio = (ratio: number | null) => ratio == null ? history('unavailable') : volumePercent.format(ratio / 100);
     const basis = (value: number) => t('stockAnalysis.trends.volumeBasis', {days: t('stockAnalysis.rsDays', {value})});
-    const period = result.query.volumePeriod ?? DEFAULT_VOLUME_PERIOD;
+    const period = DEFAULT_VOLUME_PERIOD;
     const scrollRef = useRef<HTMLDivElement>(null);
     const rows = useVirtualizer({
         count: result.trendItems.length,
@@ -173,20 +173,16 @@ export default function InvestorTrends({onOpen, result, onResult, watchlist}: {
         onResult(null);
         setApplied(valid ? {...filters} : {...applied});
     };
-    const select = (key: 'market' | 'marketCap' | 'investor' | 'order' | 'groupDay' | 'volumePeriod', label: string, values: readonly string[], format: (value: string) => string) =>
+    const select = (key: 'market' | 'marketCap' | 'investor' | 'order' | 'groupDay', label: string, values: readonly string[], format: (value: string) => string) =>
         <div className="trend-filter"><span>{label}</span>
-            <CustomSelect portal ariaLabel={label} value={String(filters[key] ?? DEFAULT_VOLUME_PERIOD)} options={values.map(value => ({value, label: format(value)}))}
-                onChange={value => setFilters({...filters, [key]: key === 'groupDay' || key === 'volumePeriod' ? Number(value) : value})}/>
+            <CustomSelect portal ariaLabel={label} value={String(filters[key])} options={values.map(value => ({value, label: format(value)}))}
+                onChange={value => setFilters({...filters, [key]: key === 'groupDay' ? Number(value) : value})}/>
         </div>;
     return <section className="stock-history investor-trends" data-market="KR">
         <header className="stock-history-heading">
             <h2><ChartNoAxesCombined size={18}/>{tr('title')}</h2>
         </header>
-        {error !== 'settings' && <div className="stock-history-summary trend-filters" onKeyDown={event => {
-                if (!(event.target instanceof HTMLInputElement) || event.key !== 'Enter' || event.nativeEvent.isComposing) return;
-                event.preventDefault();
-                if (!searchDisabled && !event.repeat) refresh();
-            }}>
+        {error !== 'settings' && <div className="stock-history-summary trend-filters">
             {select('market', t('stockAnalysis.market'), TREND_MARKETS, key => key === 'ALL' ? t('stockAnalysis.allStocks') : key)}
             {select('marketCap', history('marketCap'), TREND_CAPS, key => key === 'ALL' ? t('stockAnalysis.allStocks') : tr(key))}
             {select('investor', history('investor'), TREND_GROUPS, id => history(`groups.${id.toLowerCase()}`))}
@@ -208,25 +204,14 @@ export default function InvestorTrends({onOpen, result, onResult, watchlist}: {
                     ±
                     <input type="number" inputMode="decimal" step="any" min="0" max="100"
                         disabled={!filters.maPeriod} aria-invalid={!valid} aria-label={tr('deviation')}
+                        onKeyDown={event => {
+                            if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+                            event.preventDefault();
+                            if (!searchDisabled && !event.repeat) refresh();
+                        }}
                         value={filters.maMaxPct ?? ''} onChange={({target}) => {
                             if (target.value === '') setFilters({...filters, ...maBounds()});
                             else if (target.valueAsNumber >= 0) setFilters({...filters, ...maBounds(target.valueAsNumber)});
-                        }}/>
-                    %
-                </label>
-            </div>
-            {select('volumePeriod', tr('volumePeriod'), VOLUME_PERIODS.map(String), value => t('stockAnalysis.rsDays', {value}))}
-            <div className="trend-filter">
-                <span>{tr('volumeMin')}</span>
-                <label className="trend-bounds">
-                    ≥
-                    <input type="number" min="0" step="any" inputMode="decimal" aria-label={tr('volumeMin')}
-                        placeholder={t('stockAnalysis.allStocks')} value={filters.volumeMinPct ?? ''}
-                        onChange={({target}) => {
-                            if (target.value === '' || target.valueAsNumber >= 0) setFilters({...filters,
-                                volumePeriod: filters.volumePeriod ?? DEFAULT_VOLUME_PERIOD,
-                                volumeMinPct: target.value === '' ? undefined : target.valueAsNumber,
-                            });
                         }}/>
                     %
                 </label>

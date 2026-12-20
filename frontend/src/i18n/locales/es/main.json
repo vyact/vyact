@@ -2107,8 +2107,6 @@
       "ASC": "Ventas netas",
       "ma": "Media móvil",
       "maDays": "MM de {{count}} días",
-      "volumePeriod": "Periodo de volumen medio",
-      "volumeMin": "Volumen relativo mínimo",
       "vol": "Vol.",
       "volumeBasis": "Media de los {{days}} anteriores",
       "deviation": "Desviación al cierre",

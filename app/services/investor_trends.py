@@ -14,8 +14,6 @@ class TrendQuery(BaseModel):
     groupDay: Literal[1, 3, 5, 10, 20] = 1
     order: Literal["DESC", "ASC"] = "DESC"
     onlyImproved: bool = False
-    volumePeriod: Literal[5, 10, 20, 60] | None = None
-    volumeMinPct: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     maPeriod: Literal[5, 10, 20, 30, 60] | None = None
     maMinPct: float | None = Field(default=None, ge=-100, allow_inf_nan=False)
     maMaxPct: float | None = Field(default=None, allow_inf_nan=False)

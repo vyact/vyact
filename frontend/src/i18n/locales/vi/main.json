@@ -2105,8 +2105,6 @@
       "ASC": "Bán ròng",
       "ma": "Đường trung bình",
       "maDays": "MA {{count}} ngày",
-      "volumePeriod": "Kỳ khối lượng bình quân",
-      "volumeMin": "Tỷ lệ tối thiểu",
       "vol": "KL",
       "volumeBasis": "So với trung bình {{days}} trước",
       "deviation": "Độ lệch giá đóng cửa",

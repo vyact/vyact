@@ -79,6 +79,9 @@
 }
 .trend-bounds input:disabled {opacity: .45;}
 .trend-bounds input[aria-invalid=true] {border-color: var(--accent);}
+@container (min-width: 761px) {
+    .trend-controls {grid-column: 3 / -1; align-self: end;}
+}
 .investor-trends td > .trend-volume {white-space: nowrap; font-variant-numeric: tabular-nums;}
 .investor-trends td > .trend-volume[data-level=low] {opacity: .7;}
 .investor-trends td > .trend-volume[data-level=normal] {color: var(--text);}

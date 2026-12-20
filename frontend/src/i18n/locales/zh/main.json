@@ -2105,8 +2105,6 @@
       "ASC": "净卖出",
       "ma": "移动平均线",
       "maDays": "{{count}}日线",
-      "volumePeriod": "平均成交量周期",
-      "volumeMin": "最低成交量比率",
       "vol": "成交量",
       "volumeBasis": "与此前{{days}}均量相比",
       "deviation": "收盘价乖离率",

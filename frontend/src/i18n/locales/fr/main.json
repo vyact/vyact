@@ -2108,8 +2108,6 @@
       "ASC": "Ventes nettes",
       "ma": "Moyenne mobile",
       "maDays": "MM {{count}} j",
-      "volumePeriod": "Période du volume moyen",
-      "volumeMin": "Volume relatif minimum",
       "vol": "Vol.",
       "volumeBasis": "Moyenne des {{days}} précédents",
       "deviation": "Écart à la clôture",
