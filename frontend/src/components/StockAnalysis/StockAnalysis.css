@@ -300,5 +300,18 @@
 .stock-bank-credit-canvas {flex: 1; min-width: 0; min-height: 340px;}
 .stock-bank-credit-plot {min-height: 340px;}
 
+.stock-crosshair-price {
+    position: absolute; right: 0; transform: translateY(-50%); z-index: 3; pointer-events: none;
+    container-type: inline-size; text-align: left; color: white; font-variant-numeric: tabular-nums;
+}
+.stock-crosshair-price > * {
+    display: block; padding-left: 10px; background: var(--stock-crosshair-label); white-space: nowrap; overflow: hidden;
+    font-size: min(12px, 17cqw); line-height: 22px;
+}
+.stock-crosshair-price > small {
+    position: absolute; inset-inline: 0; top: 100%; font-size: min(11px, 15cqw); line-height: 18px;
+    border-radius: 0 0 3px 3px;
+}
+.stock-crosshair-price > small[data-above="true"] {top: auto; bottom: 100%; border-radius: 3px 3px 0 0;}
 .stock-buy-marker {position: absolute; inset-block: 0; border-left: 1px solid var(--stock-market-up); pointer-events: none; z-index: 2;}
 .stock-buy-marker span {display: block; transform: translateX(-50%); background: var(--stock-market-up); color: white; padding: 2px 6px; border-radius: 4px; font-size: .75rem; white-space: nowrap;}

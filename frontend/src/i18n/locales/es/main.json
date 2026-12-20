@@ -2616,6 +2616,7 @@
     "addMa": "Añadir",
     "removeMa": "Eliminar media móvil {{number}}",
     "maColor": "Color de la media móvil {{number}}",
+    "priceRulerPurpose": "Mide la diferencia de precio, la variación porcentual y el número de velas entre dos puntos.",
     "rulerPurpose": "Mide la variación del precio y el número de velas entre dos puntos.",
     "rulerClick": "Clic — Cierre",
     "rulerHoldKey": "Mantén pulsada una tecla al hacer clic",

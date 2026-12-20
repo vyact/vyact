@@ -13,7 +13,7 @@ export function chartDay(time: Time | undefined): string | undefined {
 
 export function attachChartRuler<T extends 'Candlestick' | 'Line'>(
     chart: IChartApi, series: ISeriesApi<T>, rows: ChartToolRow[],
-    formatResult: (change: number, periods: number) => string, colors: {rise: string; fall: string}, onDrawingChange?: (active: boolean) => void,
+    formatResult: (change: number, periods: number, difference: number) => string, colors: {rise: string; fall: string}, onDrawingChange?: (active: boolean) => void,
     calculateChange = (first: number, last: number) => (last - first) / first,
 ) {
     let enabled = false;
@@ -114,7 +114,7 @@ export function attachChartRuler<T extends 'Candlestick' | 'Line'>(
         const line = createLine();
         setLine(line, first, last);
         const change = calculateChange(first.value, last.value);
-        const text = formatResult(change, last.index - first.index);
+        const text = formatResult(change, last.index - first.index, last.value - first.value);
         const label = document.createElement('span');
         label.className = 'stock-chart-ruler-label';
         label.textContent = text;

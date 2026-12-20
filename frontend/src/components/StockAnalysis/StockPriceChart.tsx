@@ -14,7 +14,7 @@ import {ListX, Pencil, Settings} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import {stockAnalysis, type DailyPrice, type StockMarket, type StockMemo, type StockMemoDraft, type StockSymbol} from '../../services/stockAnalysis';
 import StockComparison from './StockComparison';
-import {chartPriceFormat} from './chartPriceFormat';
+import {chartPriceFormat, crosshairPriceFormatter} from './chartPriceFormat';
 import {chartActivityFormatter, chartActivityScale} from './chartActivityFormat';
 import CustomSelect from '../CustomSelect/CustomSelect';
 import {calculateIndicator, INDICATORS, type Indicator} from './technicalIndicators';
@@ -97,7 +97,7 @@ export default function StockPriceChart({buyDay, symbol, name, rows, exchange, h
     const [indicatorSettingsOpen, setIndicatorSettingsOpen] = useState(false);
     const preferences = useChartPreferences('stock');
     const {quoteMode, averages: movingAverages, enabled: maEnabled} = preferences;
-    const [hoverPoint, setHoverPoint] = useState<ChartHoverPoint>();
+    const [hoverPoint, setHoverPoint] = useState<ChartHoverPoint & {price: number | null; axisWidth: number; paneHeight: number}>();
     const [hoveredDay, setHoveredDay] = useState<string>();
     const [returnMode, setReturnMode] = useState(false);
     const [resetVersion, setResetVersion] = useState(0);
@@ -109,6 +109,8 @@ export default function StockPriceChart({buyDay, symbol, name, rows, exchange, h
     const [memoRequest, setMemoRequest] = useState(0);
     const [memoDialog, setMemoDialog] = useState<{day: string; editing: boolean}>();
     const locale = i18n.resolvedLanguage;
+    const precision = market === 'KR' ? 0 : 2;
+    const formatCrosshair = useMemo(() => crosshairPriceFormatter(locale, precision), [locale, precision]);
     const {rise, fall} = MARKET_COLORS[colorMarket];
     const benchmark = rsBenchmark(market, symbol, exchange ?? (market === 'KR' ? directory.find(item => item.symbol === symbol)?.exchange : undefined));
     const indicators = useMemo(() => benchmark ? selectedIndicators : selectedIndicators.filter(kind => kind !== 'rs'), [benchmark, selectedIndicators]);
@@ -174,7 +176,7 @@ export default function StockPriceChart({buyDay, symbol, name, rows, exchange, h
             : instance.addSeries(CandlestickSeries, {
                 visible: !returnMode, upColor: rise, downColor: fall,
                 borderVisible: false, wickUpColor: rise, wickDownColor: fall,
-                priceFormat: chartPriceFormat(locale, market === 'KR' ? 0 : 2),
+                priceFormat: chartPriceFormat(locale, precision),
             });
         priceSeries.current = series;
         const updatePrices = (rows: DailyPrice[]) => series.setData(rows.map(({day, open, high, low, close}) =>
@@ -296,15 +298,18 @@ export default function StockPriceChart({buyDay, symbol, name, rows, exchange, h
             instance.panes().forEach((pane, index) => pane.setStretchFactor(initialPaneFactors[index]));
         };
         node.addEventListener('dblclick', resetPaneHeights, true);
-        const onCrosshairMove = ({time, point}: MouseEventParams) => {
+        const onCrosshairMove = ({time, point, paneIndex}: MouseEventParams) => {
             if (restoringCrosshair) return;
             const inside = point && time && point.x >= 0 && point.y >= 0
                 && point.x < node.clientWidth && point.y < node.clientHeight;
             const day = inside ? chartDay(time) : undefined;
-            const price = inside ? series.coordinateToPrice(point.y) : null;
+            const price = inside && paneIndex === 0 ? series.coordinateToPrice(point.y) : null;
             crosshairPosition.current = day && price !== null ? {day, price} : null;
             setHoveredDay(inside ? chartDay(time) : undefined);
             setHoverPoint(inside ? {
+                price,
+                axisWidth: instance.priceScale('right').width(),
+                paneHeight: instance.paneSize(0).height,
                 x: (instance.timeScale().timeToCoordinate(time) ?? point.x) + instance.priceScale('left').width(),
                 y: point.y,
                 chartWidth: node.clientWidth,
@@ -314,9 +319,11 @@ export default function StockPriceChart({buyDay, symbol, name, rows, exchange, h
         instance.subscribeCrosshairMove(onCrosshairMove);
         const percent = new Intl.NumberFormat(locale, {style: 'percent', maximumFractionDigits: 2});
         const number = new Intl.NumberFormat(locale);
-        const measurement = attachChartRuler(instance, series, bars, (change, periods) => {
-            const text = t('stockAnalysis.measureResult', {change: `${change < 0 ? '▼' : change > 0 ? '▲' : '•'} ${percent.format(Math.abs(change))}`, periods: number.format(periods)});
-            return text;
+        const measurement = attachChartRuler(instance, series, bars, (change, periods, difference) => {
+            const direction = change < 0 ? '▼' : change > 0 ? '▲' : '•';
+            const rate = percent.format(Math.abs(change));
+            const value = symbol === REAL_YIELD_SYMBOL ? rate : `${series.priceFormatter().format(Math.abs(difference))} (${rate})`;
+            return t('stockAnalysis.measureResult', {change: `${direction} ${value}`, periods: number.format(periods)});
         }, {rise, fall}, setMeasurementInProgress);
         ruler.current = measurement;
         const drawing = attachChartDrawings(instance, series, bars, setDrawingInProgress);
@@ -409,7 +416,7 @@ export default function StockPriceChart({buyDay, symbol, name, rows, exchange, h
             priceSeries.current = null;
             averages.current = [];
         };
-    }, [buyDay, interval, market, locale, t, rise, fall, indicators, indicatorSettings, captureChart, activityField, hasActivity, symbol, returnMode]);
+    }, [buyDay, interval, market, precision, locale, t, rise, fall, indicators, indicatorSettings, captureChart, activityField, hasActivity, symbol, returnMode]);
 
     const previousBars = useRef({bars, interval});
     useEffect(() => {
@@ -483,6 +490,9 @@ export default function StockPriceChart({buyDay, symbol, name, rows, exchange, h
         setMemoDialog(selectedMemo ? {day: memo.day, editing: false} : undefined);
     };
 
+    const crosshairLabel = hoverPoint && hoverPoint.price !== null && !returnMode &&
+        symbol !== REAL_YIELD_SYMBOL && !measuring && !drawingMode
+        ? formatCrosshair(hoverPoint.price, bars[bars.length - 1]?.close) : undefined;
     return <section className="stock-price-chart" aria-label={label}>
         <StockComparison mainSymbol={symbol} mainName={name} bankCreditHistory={bankCreditHistory} returnMode={returnMode} onReturnModeChange={setReturnMode} snapshotComparisons={comparisonSnapshot} manualRefreshVersion={manualRefreshVersion} refreshSeconds={refreshSeconds} autoRefreshEnabled={autoRefreshEnabled} quoteMode={quoteMode} market={market} colorMarket={colorMarket} chart={chart} bars={bars} interval={interval} revision={chartInstance} directory={directory} directoryMarket={directoryMarket} hoveredDay={hoveredDay} actionTarget={comparisonTarget} quoteTarget={comparisonQuoteTarget}
             onLayoutChange={() => {setHoveredDay(undefined); setHoverPoint(undefined);}}>
@@ -493,7 +503,7 @@ export default function StockPriceChart({buyDay, symbol, name, rows, exchange, h
                 aria-pressed={interval === value} onClick={() => {setHoveredDay(undefined); onIntervalChange(value);}}>
                 {t(`stockAnalysis.interval.${value}`)}
             </button>)}
-            <ChartDrawingTools measuring={measuring} drawingMode={drawingMode} rise={rise} fall={fall} disabled={returnMode}
+            <ChartDrawingTools showPriceDifference={symbol !== REAL_YIELD_SYMBOL} measuring={measuring} drawingMode={drawingMode} rise={rise} fall={fall} disabled={returnMode}
                 toggleMeasuring={() => {setDrawingMode(null); setMeasuring(value => !value);}}
                 toggleDrawing={mode => {setMeasuring(false); setDrawingMode(current => current === mode ? null : mode);}}
                 onUndo={() => {if (measuring) ruler.current?.undo(); else drawings.current?.undo();}}
@@ -540,6 +550,13 @@ export default function StockPriceChart({buyDay, symbol, name, rows, exchange, h
         </div>}
         <div className="stock-chart-plot">
             <div ref={container} className="stock-price-chart-canvas"/>
+            {hoverPoint && crosshairLabel && <div className="stock-crosshair-price"
+                style={{top: hoverPoint.y, width: hoverPoint.axisWidth}}>
+                <span>{crosshairLabel.price}</span>
+                {crosshairLabel.change && <small data-above={hoverPoint.y + 30 > hoverPoint.paneHeight}>
+                    ({crosshairLabel.change})
+                </small>}
+            </div>}
             {buyDay && <div hidden ref={buyMarker} className="stock-buy-marker"><span>{t('stockAnalysis.trade.buyDay')}</span></div>}
             {quoteMode === 'tooltip' && hoverPoint && hoveredIndex >= 0 && (returnMode || (!drawingInProgress && !measurementInProgress)) && !settingsOpen && !memoDialog &&
                 <ChartQuoteTooltip point={hoverPoint} className="stock-chart-quote-tooltip-with-comparisons">

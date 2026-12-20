@@ -2616,6 +2616,7 @@
     "addMa": "Add",
     "removeMa": "Remove moving average {{number}}",
     "maColor": "Moving average {{number}} color",
+    "priceRulerPurpose": "Measure the price difference, percentage change, and bar count between two points.",
     "rulerPurpose": "Measure the price change and number of bars between two points.",
     "rulerClick": "Click — Close",
     "rulerHoldKey": "Hold a key while clicking",

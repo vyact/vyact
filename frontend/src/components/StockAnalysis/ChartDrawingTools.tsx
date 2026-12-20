@@ -10,6 +10,7 @@ interface Props {
     rise: string;
     fall: string;
     disabled?: boolean;
+    showPriceDifference?: boolean;
     hasOhlc?: boolean;
     toggleMeasuring: () => void;
     toggleDrawing: (mode: NonNullable<DrawingMode>) => void;
@@ -17,12 +18,12 @@ interface Props {
     onClear: () => void;
 }
 
-export default function ChartDrawingTools({measuring, drawingMode, rise, fall, disabled, hasOhlc,
+export default function ChartDrawingTools({measuring, drawingMode, rise, fall, disabled, showPriceDifference, hasOhlc,
     toggleMeasuring, toggleDrawing, onUndo, onClear}: Props) {
     const {t} = useTranslation('main');
     return <>
         <Tooltip multiline hoverOnly content={
-            <ChartToolShortcuts title={t('stockAnalysis.rulerPurpose')} rise={rise} fall={fall} hasOhlc={hasOhlc}/>
+            <ChartToolShortcuts title={t(showPriceDifference ? 'stockAnalysis.priceRulerPurpose' : 'stockAnalysis.rulerPurpose')} rise={rise} fall={fall} hasOhlc={hasOhlc}/>
         }>
             <button type="button" className="modal-action-cancel stock-chart-tool stock-chart-tool-ruler" disabled={disabled} aria-pressed={measuring}
                     aria-label={t('stockAnalysis.ruler')} onClick={toggleMeasuring}><Ruler size={17}/></button>

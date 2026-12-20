@@ -2613,6 +2613,7 @@
     "addMa": "追加",
     "removeMa": "移動平均 {{number}} を削除",
     "maColor": "移動平均 {{number}} の色",
+    "priceRulerPurpose": "2点間の価格差、騰落率、足の本数を測定します。",
     "rulerPurpose": "チャート上の2点間の騰落率と足の本数を測定します。",
     "rulerClick": "クリック — 終値",
     "rulerHoldKey": "キーを押しながらクリック",

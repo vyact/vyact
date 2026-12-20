@@ -2617,6 +2617,7 @@
     "addMa": "Ajouter",
     "removeMa": "Supprimer la moyenne mobile {{number}}",
     "maColor": "Couleur de la moyenne mobile {{number}}",
+    "priceRulerPurpose": "Mesurez l’écart de prix, la variation en pourcentage et le nombre de bougies entre deux points.",
     "rulerPurpose": "Mesurez la variation du cours et le nombre de bougies entre deux points.",
     "rulerClick": "Clic — Clôture",
     "rulerHoldKey": "Maintenez une touche en cliquant",

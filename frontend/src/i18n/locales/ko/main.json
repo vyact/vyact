@@ -2623,6 +2623,7 @@
     "addMa": "추가",
     "removeMa": "이동평균 {{number}} 삭제",
     "maColor": "이동평균 {{number}} 색상",
+    "priceRulerPurpose": "두 지점 사이의 가격 차이, 등락률, 봉 개수를 측정합니다.",
     "rulerPurpose": "차트에서 두 지점 사이의 등락률과 봉 개수를 측정합니다.",
     "rulerClick": "클릭 — 종가",
     "rulerHoldKey": "키를 누른 채 클릭",

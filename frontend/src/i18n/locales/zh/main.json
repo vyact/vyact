@@ -2613,6 +2613,7 @@
     "addMa": "添加",
     "removeMa": "删除均线 {{number}}",
     "maColor": "均线 {{number}} 的颜色",
+    "priceRulerPurpose": "测量两点之间的价差、涨跌幅和 K 线数量。",
     "rulerPurpose": "测量图表上两点之间的涨跌幅和 K 线数量。",
     "rulerClick": "点击 — 收盘价",
     "rulerHoldKey": "按住按键并点击",

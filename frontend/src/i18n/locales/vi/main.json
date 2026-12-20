@@ -2613,6 +2613,7 @@
     "addMa": "Thêm",
     "removeMa": "Xóa đường trung bình {{number}}",
     "maColor": "Màu đường trung bình {{number}}",
+    "priceRulerPurpose": "Đo chênh lệch giá, phần trăm thay đổi và số nến giữa hai điểm.",
     "rulerPurpose": "Đo mức thay đổi giá và số nến giữa hai điểm trên biểu đồ.",
     "rulerClick": "Nhấp — Giá đóng cửa",
     "rulerHoldKey": "Giữ phím khi nhấp",
