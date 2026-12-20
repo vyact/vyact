@@ -83,4 +83,6 @@
 .stock-level-details .stock-price-chart-quote-detailed b {margin-inline-start: auto;}
 .stock-level-distance {display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px; border-top: 1px solid var(--border); margin-top: 8px; padding-top: 8px; font-size: 12px;}
 .stock-level-distance strong {margin-inline-start: auto; display: flex; align-items: center; gap: 6px;}
-.stock-level-distance b {border-radius: 5px; padding: 3px 6px; background: color-mix(in srgb, var(--level-tone) 12%, transparent); color: color-mix(in srgb, var(--level-tone) 74%, var(--text));}
+.stock-pattern-dropdown {min-width: min(190px, calc(100vw - 24px));}
+.stock-pattern-dropdown .stock-indicator-help-button {flex-shrink: 0;}
+.stock-pattern-dropdown .custom-select-item-label {white-space: normal;}

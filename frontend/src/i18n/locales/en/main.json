@@ -2659,14 +2659,18 @@
       "resistance": "Resistance",
       "inside": "In zone",
       "band": "Price range",
-      "reactions": "Reactions",
-      "crossings": "Crossings",
       "volume": "Avg. relative volume",
-      "move": "Avg. move",
-      "last": "Last reaction",
+      "move": "Avg. change after touch",
       "center": "Midpoint",
-      "distance": "From current price",
-      "flip": "Reaction after role reversal"
+      "distance": "From current price"
+    },
+    "levelHelp": {
+      "zones": "Support marks where falling prices bounced. Resistance marks where rising prices turned down.",
+      "current": "Shows nearby support and resistance. “In zone” means the latest price is within the range.",
+      "move": "Mean change from the first touch close to the close {{window}} bars later, or the break close if earlier. Consecutive touches and overlapping windows count once.",
+      "volume": "First-touch volume vs. the preceding {{period}} bars’ average. 120% means 20% above average.",
+      "center": "The middle of the range. −6% means it sits 6% below the latest price.",
+      "score": "Scores reversals, volume and recency. It does not predict the odds of a rise."
     },
     "patternClear": "Clear all patterns",
     "patterns": {

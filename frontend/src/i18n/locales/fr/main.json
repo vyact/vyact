@@ -2660,14 +2660,18 @@
       "resistance": "Résistance",
       "inside": "Dans la zone",
       "band": "Fourchette",
-      "reactions": "Réactions",
-      "crossings": "Traversées",
       "volume": "Vol. relatif moyen",
-      "move": "Écart moyen",
-      "last": "Dernière réaction",
+      "move": "Variation après contact",
       "center": "Centre",
-      "distance": "Écart au cours",
-      "flip": "Réaction après inversion"
+      "distance": "Écart au cours"
+    },
+    "levelHelp": {
+      "zones": "Le support marque les rebonds après une baisse, la résistance les replis après une hausse.",
+      "current": "Affiche les supports et résistances proches. « Dans la zone » signifie que le cours est dans la fourchette.",
+      "move": "Variation moyenne entre la clôture du premier contact et celle {{window}} bougies plus tard ou à la rupture si elle survient avant. Les contacts consécutifs et périodes qui se chevauchent comptent une fois.",
+      "volume": "Volume au premier contact comparé à la moyenne des {{period}} bougies précédentes. 120 % indique un surplus de 20 %.",
+      "center": "Milieu de la fourchette. −6 % le situe 6 % sous le cours actuel.",
+      "score": "La note tient compte des retournements, du volume et de leur ancienneté. Elle ne mesure pas la probabilité de hausse."
     },
     "patternClear": "Effacer toutes les figures",
     "patterns": {

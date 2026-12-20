@@ -8,51 +8,87 @@ export const LEVEL_STYLE = {
     medium: {min: 45, width: 1.5, alpha: 0.11, dash: [6, 4]},
     strong: {min: 75, width: 2, alpha: 0.18, dash: []},
 };
-const VOLUME_PERIOD = 20;
-const REACTION_WINDOW = 5;
+export const VOLUME_PERIOD = 20;
+export const REACTION_WINDOW = 5;
 const HALF_LIFE = 90;
+
+function visitStats() {
+    return {volume: 0, volumes: 0, change: 0, changes: 0};
+}
+
+function summarize(stats: ReturnType<typeof visitStats>) {
+    return {
+        ratio: stats.volumes ? stats.volume / stats.volumes : null,
+        change: stats.changes ? stats.change / stats.changes : null,
+    };
+}
+
+function relativeVolume(bars: DailyPrice[], index: number) {
+    const volume = bars[index].volume;
+    if (volume == null || index < VOLUME_PERIOD) return null;
+    let total = 0;
+    for (let i = index - VOLUME_PERIOD; i < index; i++) {
+        const prior = bars[i].volume;
+        if (prior == null) return null;
+        total += prior;
+    }
+    return total > 0 ? volume * VOLUME_PERIOD / total : null;
+}
 
 export function rateLevel(level: Level, bars: DailyPrice[], end: number) {
     const {price, width} = level;
     const side = (value: number) => value > price + width ? 1 : value < price - width ? -1 : 0;
     let approach = level.high ? -1 : 1;
-    let reactions = 0, crossings = 0, movement = 0, volume = 0, samples = 0;
-    let last = level.index, flipped = false, ready = true;
-    // Count one rejection per visit. A new visit requires leaving the band first.
+    let reactions = 0, crossings = 0, movement = 0;
+    let last = level.index, flipped = false, previousTouch = false, measuredThrough = -1;
+    const support = visitStats(), resistance = visitStats(), inside = visitStats();
     for (let i = level.index; i <= end; i++) {
         const bar = bars[i];
         const exit = side(bar.close);
+        const touches = bar.low <= price + width && bar.high >= price - width;
+        const firstTouch = touches && !previousTouch && i > measuredThrough;
+        previousTouch = touches;
         if (exit && exit !== approach) {
             crossings++;
             approach = exit;
-            ready = false;
-        } else if (ready && bar.low <= price + width && bar.high >= price - width) {
-            ready = false;
-            let bounce = 0;
-            for (let j = i; j <= Math.min(end, i + REACTION_WINDOW); j++) {
-                const distance = (bars[j].close - price) * approach;
-                if (distance < -width) break;
-                bounce = Math.max(bounce, distance);
-                if (j > i && bounce >= 2 * width && distance <= width) break;
+            continue;
+        }
+        if (!firstTouch) continue;
+
+        // One observation per visit. Stop at a break, never reuse the same closing bar.
+        const stats = approach > 0 ? support : resistance;
+        const volume = relativeVolume(bars, i);
+        let bounce = 0;
+        measuredThrough = Math.min(end, i + REACTION_WINDOW);
+        for (let j = i + 1; j <= measuredThrough; j++) {
+            const distance = (bars[j].close - price) * approach;
+            if (distance < -width) {
+                measuredThrough = j;
+                break;
             }
-            if (bounce >= 2 * width) {
-                reactions++;
-                last = i;
-                movement += bounce;
-                if (approach !== (level.high ? -1 : 1)) flipped = true;
-                if (bar.volume != null && i >= VOLUME_PERIOD) {
-                    const history = bars.slice(i - VOLUME_PERIOD, i);
-                    const total = history.reduce((sum, row) => sum + (row.volume ?? 0), 0);
-                    if (total > 0 && history.every(row => row.volume != null)) {
-                        volume += bar.volume * VOLUME_PERIOD / total;
-                        samples++;
-                    }
-                }
+            bounce = Math.max(bounce, (bars[j].close - bar.close) * approach);
+        }
+        const close = bars[measuredThrough].close;
+        const complete = measuredThrough === i + REACTION_WINDOW || side(close) === -approach;
+        for (const sample of [stats, inside]) {
+            if (volume !== null) {
+                sample.volume += volume;
+                sample.volumes++;
+            }
+            if (complete && bar.close !== 0) {
+                sample.change += (close - bar.close) / Math.abs(bar.close);
+                sample.changes++;
             }
         }
-        if (Math.abs(bar.close - price) >= 2 * width) ready = true;
+        if (bounce >= 2 * width) {
+            reactions++;
+            last = i;
+            movement += bounce;
+            if (approach !== (level.high ? -1 : 1)) flipped = true;
+        }
     }
-    const ratio = samples ? volume / samples : null;
+    const visits = {support: summarize(support), resistance: summarize(resistance), inside: summarize(inside)};
+    const ratio = visits.inside.ratio;
     const average = reactions ? movement / reactions : 0;
     const freshness = reactions ? 2 ** (-(end - last) / HALF_LIFE) : 0;
     const points = Math.min(30, reactions * 7.5) + 20 * Math.min(1, average / (6 * width)) +
@@ -61,7 +97,7 @@ export function rateLevel(level: Level, bars: DailyPrice[], end: number) {
     const score = Math.max(0, Math.round(points * (ratio === null ? 100 / 75 : 1) *
         (0.5 + 0.5 * freshness) - Math.min(25, Math.max(0, crossings - 1) * 5)));
     const strength: Strength = score >= LEVEL_STYLE.strong.min ? 'strong' : score >= LEVEL_STYLE.medium.min ? 'medium' : 'weak';
-    return {...level, strength, score, reactions, ratio, average, last, flipped, crossings};
+    return {...level, strength, score, reactions, visits, last, flipped, crossings};
 }
 
 export function analyzePatterns(bars: DailyPrice[], selected: Pattern[], minimum: Strength = 'weak') {

@@ -1,3 +1,4 @@
+import LevelHelp from './LevelHelp';
 import {analyzePatterns, LEVEL_STYLE, STRENGTHS, type Strength} from './levelStrength';
 import LevelDetails from './LevelDetails';
 import {PATTERNS, type Pattern} from './chartPatterns';
@@ -575,7 +576,12 @@ export default function StockPriceChart({buyDay, sellDay, symbol, name, rows, ex
                     setIndicators(next);
                     try {localStorage.setItem(INDICATOR_STORAGE_KEY, JSON.stringify(next));} catch { /* Retain session selection. */ }
                 }}/>
-            <CustomSelect dropdownClassName="stock-indicator-dropdown" className="stock-indicator-select" value="" selectedValues={patterns}
+            <CustomSelect dropdownClassName="stock-indicator-dropdown stock-pattern-dropdown" className="stock-indicator-select" value="" selectedValues={patterns}
+                renderOption={({value, label}, selected) => <>
+                    {(value === 'zones' || value === 'currentZones') && <LevelHelp title={label} current={value === 'currentZones'}/>}
+                    <span className="custom-select-item-copy"><span className="custom-select-item-label">{label}</span></span>
+                    {selected && <span className="custom-select-check">✓</span>}
+                </>}
                 placeholder={t('stockAnalysis.patternSelect', {count: patterns.length})} disabled={returnMode}
                 ariaLabel={t('stockAnalysis.patternSelect', {count: patterns.length})}
                 options={PATTERNS.map(value => ({value, label: t(`stockAnalysis.patterns.${value}`)}))}
@@ -628,8 +634,7 @@ export default function StockPriceChart({buyDay, sellDay, symbol, name, rows, ex
             {buyDay && <div hidden ref={buyMarker} className="stock-trade-marker"><span>{t('stockAnalysis.trade.buyDay')}</span></div>}
             {sellDay && <div hidden ref={sellMarker} className="stock-trade-marker stock-sell-marker"><span>{t('stockAnalysis.trade.sellDay')}</span></div>}
             {zone && hoverPoint && <ChartQuoteTooltip point={hoverPoint}>
-                <LevelDetails zone={zone} rise={rise} fall={fall} close={bars[bars.length - 1].close} precision={precision}
-                    date={formatMemoDay.format(new Date(bars[zone.last].day))}/>
+                <LevelDetails zone={zone} rise={rise} fall={fall} close={bars[bars.length - 1].close} precision={precision}/>
             </ChartQuoteTooltip>}
             {!zone && quoteMode === 'tooltip' && hoverPoint && hoveredIndex >= 0 && (returnMode || (!drawingInProgress && !measurementInProgress)) && !settingsOpen && !memoDialog &&
                 <ChartQuoteTooltip point={hoverPoint} className="stock-chart-quote-tooltip-with-comparisons">

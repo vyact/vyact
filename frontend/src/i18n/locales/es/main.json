@@ -2659,14 +2659,18 @@
       "resistance": "Resistencia",
       "inside": "En zona",
       "band": "Rango",
-      "reactions": "Reacciones",
-      "crossings": "Cruces",
       "volume": "Vol. relativo medio",
-      "move": "Cambio medio",
-      "last": "Última reacción",
+      "move": "Cambio medio tras el contacto",
       "center": "Centro",
-      "distance": "Desde el precio actual",
-      "flip": "Reacción tras cambio de rol"
+      "distance": "Desde el precio actual"
+    },
+    "levelHelp": {
+      "zones": "El soporte marca dónde rebotó el precio al caer. La resistencia indica dónde cedió al subir.",
+      "current": "Muestra soportes y resistencias cercanos. «En zona» indica que el precio está dentro del rango.",
+      "move": "Variación media entre el primer cierre de contacto y el de {{window}} velas después o el de ruptura si ocurre antes. Los contactos consecutivos y los periodos solapados se cuentan una vez.",
+      "volume": "Volumen del primer contacto frente a la media de las {{period}} velas anteriores. 120 % indica un 20 % más.",
+      "center": "Punto medio del rango. −6 % indica que está un 6 % por debajo del precio actual.",
+      "score": "Valora los giros, el volumen y la antigüedad. No es una probabilidad de subida."
     },
     "patternClear": "Borrar todos los patrones",
     "patterns": {

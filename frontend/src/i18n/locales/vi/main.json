@@ -2656,14 +2656,18 @@
       "resistance": "Kháng cự",
       "inside": "Trong vùng",
       "band": "Khoảng giá",
-      "reactions": "Phản ứng",
-      "crossings": "Số lần xuyên qua",
       "volume": "Tỷ lệ khối lượng TB",
-      "move": "Biên độ TB",
-      "last": "Phản ứng gần nhất",
+      "move": "Thay đổi TB sau khi chạm",
       "center": "Giá giữa",
-      "distance": "So với giá hiện tại",
-      "flip": "Phản ứng sau đảo vai trò"
+      "distance": "So với giá hiện tại"
+    },
+    "levelHelp": {
+      "zones": "Hỗ trợ là vùng giá bật lên sau khi giảm. Kháng cự là vùng giá quay đầu giảm sau khi tăng.",
+      "current": "Hiển thị hỗ trợ và kháng cự gần giá hiện tại. “Trong vùng” nghĩa là giá nằm trong khoảng này.",
+      "move": "Mức thay đổi trung bình từ giá đóng cửa khi chạm lần đầu đến {{window}} nến sau hoặc khi phá vùng nếu sớm hơn. Chỉ tính một lần khi chạm liên tiếp hoặc trùng kỳ.",
+      "volume": "Khối lượng lần chạm đầu so với trung bình {{period}} nến trước. 120% là cao hơn 20%.",
+      "center": "Điểm giữa khoảng giá. −6% nghĩa là thấp hơn giá hiện tại 6%.",
+      "score": "Điểm dựa trên số lần, biên độ đảo chiều, khối lượng và thời gian, không phải xác suất tăng giá."
     },
     "patternClear": "Xóa mọi mẫu hình",
     "patterns": {

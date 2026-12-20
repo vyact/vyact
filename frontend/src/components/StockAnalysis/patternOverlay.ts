@@ -1,12 +1,21 @@
 import type {IChartApi, ISeriesApi, ISeriesPrimitive, IPrimitivePaneView} from 'lightweight-charts';
 import type {DailyPrice} from '../../services/stockAnalysis';
 import type {Pattern} from './chartPatterns';
-import {analyzePatterns, LEVEL_STYLE} from './levelStrength';
+import {analyzePatterns, LEVEL_STYLE, type RatedZone} from './levelStrength';
 
 const TREND_COLORS = {
     dark: {inside: '#c3cbd9', ascending: '#47e3bf', descending: '#ffc35c'},
     light: {inside: '#566276', ascending: '#007c69', descending: '#a45b00'},
 };
+
+function getTrendColors() {
+    return typeof document !== 'undefined' && document.documentElement.dataset.theme === 'light'
+        ? TREND_COLORS.light : TREND_COLORS.dark;
+}
+
+export function levelColor(role: RatedZone['role'], colors = getTrendColors()) {
+    return role === 'inside' ? colors.inside : role === 'support' ? colors.ascending : colors.descending;
+}
 
 export function patternOverlay(chart: IChartApi, series: ISeriesApi<'Candlestick' | 'Line'>,
     bars: DailyPrice[], selected: Pattern[], rise: string, fall: string,
@@ -19,8 +28,7 @@ export function patternOverlay(chart: IChartApi, series: ISeriesApi<'Candlestick
                     const scale = chart.timeScale();
                     const x = (index: number) => scale.timeToCoordinate(bars[index].day);
                     const y = (price: number) => series.priceToCoordinate(price);
-                    const trendColors = typeof document !== 'undefined' && document.documentElement.dataset.theme === 'light'
-                        ? TREND_COLORS.light : TREND_COLORS.dark;
+                    const trendColors = getTrendColors();
                     ctx.save();
                     const horizontal = (left: number, right: number, height: number) => {
                         ctx.beginPath();
@@ -52,8 +60,7 @@ export function patternOverlay(chart: IChartApi, series: ISeriesApi<'Candlestick
                         if (left === null || right === null || center === null || top === null || bottom === null ||
                             last === null || right < 0 || left > mediaSize.width) continue;
                         const style = LEVEL_STYLE[level.strength];
-                        ctx.fillStyle = ctx.strokeStyle = level.role === 'inside' ? trendColors.inside :
-                            level.role === 'support' ? trendColors.ascending : trendColors.descending;
+                        ctx.fillStyle = ctx.strokeStyle = levelColor(level.role, trendColors);
                         ctx.lineWidth = style.width;
                         ctx.setLineDash(style.dash);
                         ctx.globalAlpha = style.alpha;
