@@ -97,7 +97,7 @@ export default function StockPriceChart({buyDay, symbol, name, rows, exchange, h
     const [indicatorSettingsOpen, setIndicatorSettingsOpen] = useState(false);
     const preferences = useChartPreferences('stock');
     const {quoteMode, averages: movingAverages, enabled: maEnabled} = preferences;
-    const [hoverPoint, setHoverPoint] = useState<ChartHoverPoint & {price: number | null; axisWidth: number; paneHeight: number}>();
+    const [hoverPoint, setHoverPoint] = useState<ChartHoverPoint & {price: number | null; axisWidth: number}>();
     const [hoveredDay, setHoveredDay] = useState<string>();
     const [returnMode, setReturnMode] = useState(false);
     const [resetVersion, setResetVersion] = useState(0);
@@ -309,7 +309,6 @@ export default function StockPriceChart({buyDay, symbol, name, rows, exchange, h
             setHoverPoint(inside ? {
                 price,
                 axisWidth: instance.priceScale('right').width(),
-                paneHeight: instance.paneSize(0).height,
                 x: (instance.timeScale().timeToCoordinate(time) ?? point.x) + instance.priceScale('left').width(),
                 y: point.y,
                 chartWidth: node.clientWidth,
@@ -553,7 +552,7 @@ export default function StockPriceChart({buyDay, symbol, name, rows, exchange, h
             {hoverPoint && crosshairLabel && <div className="stock-crosshair-price"
                 style={{top: hoverPoint.y, width: hoverPoint.axisWidth}}>
                 <span>{crosshairLabel.price}</span>
-                {crosshairLabel.change && <small data-above={hoverPoint.y + 30 > hoverPoint.paneHeight}>
+                {crosshairLabel.change && <small>
                     ({crosshairLabel.change})
                 </small>}
             </div>}
