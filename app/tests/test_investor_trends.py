@@ -49,7 +49,7 @@ async def test_requires_token_and_safe_korean_domain(credentials, origin):
 
 @pytest.mark.asyncio
 async def test_authenticated_query_and_response_fields(monkeypatch, credentials):
-    query = trends.TrendQuery(groupDay=3, market="KOSPI", investor="ITC", maPeriod=60, maMinPct=-3, maMaxPct=3, marketCap="MID_CAP",
+    query = trends.TrendQuery(groupDay=3, volumePeriod=20, volumeMinPct=200, market="KOSPI", investor="ITC", maPeriod=60, maMinPct=-3, maMaxPct=3, marketCap="MID_CAP",
                               order="ASC", onlyImproved=True)
 
     def handle(request):
@@ -60,7 +60,8 @@ async def test_authenticated_query_and_response_fields(monkeypatch, credentials)
             "startDate": "2026-12-01", "endDate": "2026-12-03", "trendItems": [{
                 "stocksNo": "000001", "name": "Example", "type": "KOSPI", "marketCap": 123,
                 "sectorName": "전기제품", "sectorNameEn": "Electrical Products",
-                "beforeCp": 10, "lastCp": 11, "rs200": -6.97, "itcInvWon": 120, "itcBuyCnt": 2, "penInvWon": -900, "penSellCnt": 3,
+                "beforeCp": 10, "lastCp": 11, "ttVol": 2450, "avg20V": 1000,
+                "rs200": -6.97, "itcInvWon": 120, "itcBuyCnt": 2, "penInvWon": -900, "penSellCnt": 3,
                 "forInvWon": 500, "indInvWon": None, "insInvWon": 400, "extra": "ignored",
             }]}})
 
@@ -69,6 +70,8 @@ async def test_authenticated_query_and_response_fields(monkeypatch, credentials)
     result = await trends.search(query)
     assert result.trendItems[0].sectorName == "전기제품"
     assert result.trendItems[0].sectorNameEn == "Electrical Products"
+    assert result.trendItems[0].ttVol == 2450
+    assert result.trendItems[0].avg20V == 1000
     assert result.trendItems[0].rs200 == -6.97
     assert result.trendItems[0].itcInvWon == 120
     assert result.trendItems[0].itcBuyCnt == 2
@@ -99,3 +102,9 @@ async def test_reject_redirect_auth_and_format_errors(monkeypatch, credentials, 
 def test_invalid_ma_range(period, low, high):
     with pytest.raises(ValueError):
         trends.TrendQuery(maPeriod=period, maMinPct=low, maMaxPct=high)
+
+
+@pytest.mark.parametrize("params", [{"volumePeriod": 30}, {"volumeMinPct": -1}])
+def test_invalid_volume_filter(params):
+    with pytest.raises(ValidationError):
+        trends.TrendQuery(**params)

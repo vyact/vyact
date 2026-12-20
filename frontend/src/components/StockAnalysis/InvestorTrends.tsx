@@ -1,11 +1,12 @@
 import {useEffect, useRef, useState} from 'react';
 import {measureElement, useVirtualizer} from '@tanstack/react-virtual';
 import {useTranslation} from 'react-i18next';
-import {ChartNoAxesCombined} from 'lucide-react';
+import {Tooltip} from '../common/Tooltip/Tooltip';
+import {ChartNoAxesColumn, ChartNoAxesCombined} from 'lucide-react';
 import CustomSelect from '../CustomSelect/CustomSelect';
 import ToggleSwitch from '../common/ToggleSwitch/ToggleSwitch';
 import type {StockSymbol} from '../../services/stockAnalysis';
-import {maBounds, MA_PERIODS, validMaRange, loadTrendFilters, saveTrendFilters, TREND_MARKETS, TREND_ORDERS, TREND_GROUPS, investorTrends, TREND_CAPS, TREND_INVESTORS, TREND_PERIODS,
+import {DEFAULT_VOLUME_PERIOD, VOLUME_PERIODS, volumeRatio, maBounds, MA_PERIODS, validMaRange, loadTrendFilters, saveTrendFilters, TREND_MARKETS, TREND_ORDERS, TREND_GROUPS, investorTrends, TREND_CAPS, TREND_INVESTORS, TREND_PERIODS,
     type TrendQuery, type TrendResult} from '../../services/investorTrends';
 import {formatHistoryQuantity} from './historyNumberFormat';
 import CopyIconButton from '../common/CopyIconButton/CopyIconButton';
@@ -24,6 +25,11 @@ function TrendTable({result, onOpen, watchlist}: {watchlist: WatchlistActions; r
     const amount = (value: number | null) => value === null ? history('unavailable')
         : formatHistoryQuantity(value, locale, key => history(`numberUnits.${key}`));
     const percent = new Intl.NumberFormat(locale, {style: 'percent', signDisplay: 'exceptZero', maximumFractionDigits: 2});
+    const volumePercent = new Intl.NumberFormat(locale, {style: 'percent'});
+    const volumeNumber = new Intl.NumberFormat(locale);
+    const formatRatio = (ratio: number | null) => ratio == null ? history('unavailable') : volumePercent.format(ratio / 100);
+    const basis = (value: number) => t('stockAnalysis.trends.volumeBasis', {days: t('stockAnalysis.rsDays', {value})});
+    const period = result.query.volumePeriod ?? DEFAULT_VOLUME_PERIOD;
     const scrollRef = useRef<HTMLDivElement>(null);
     const rows = useVirtualizer({
         count: result.trendItems.length,
@@ -54,6 +60,20 @@ function TrendTable({result, onOpen, watchlist}: {watchlist: WatchlistActions; r
             {top > 0 && <tr aria-hidden="true" style={{height: top}}/>}
             {visible.map(({index}) => {
                 const item = result.trendItems[index];
+                const ratio = volumeRatio(item, period);
+                const volumeDetails = <div className="trend-volume-tooltip">
+                    <div className="trend-volume-heading">
+                        <ChartNoAxesColumn size={16} aria-hidden="true"/>
+                        {t('stockAnalysis.volume')}
+                        <strong>{item.ttVol == null ? history('unavailable') : volumeNumber.format(item.ttVol)}</strong>
+                    </div>
+                    {VOLUME_PERIODS.map(days => (
+                        <div className="trend-volume-comparison" key={days} data-selected={days === period}>
+                            <span>{basis(days)}</span>
+                            <strong>{formatRatio(volumeRatio(item, days))}</strong>
+                        </div>
+                    ))}
+                </div>;
                 const korean = locale.startsWith('ko');
                 const name = korean ? item.name : item.nameEn || item.name;
                 const sector = korean ? item.sectorName || item.sectorNameEn : item.sectorNameEn || item.sectorName;
@@ -84,7 +104,15 @@ function TrendTable({result, onOpen, watchlist}: {watchlist: WatchlistActions; r
                     <td>{amount(item.marketCap)}<small>{item.lastCp.toLocaleString(locale)} {item.beforeCp > 0 &&
                         <span data-direction={direction(item.lastCp - item.beforeCp)}>{percent.format(item.lastCp / item.beforeCp - 1)}</span>}</small></td>
                     <td>{item.rs200 == null ? history('unavailable') :
-                        <strong data-direction={direction(item.rs200)}>{percent.format(item.rs200 / 100)}</strong>}</td>
+                        <strong data-direction={direction(item.rs200)}>{percent.format(item.rs200 / 100)}</strong>}
+                        <Tooltip content={volumeDetails} size="medium" hoverOnly interactive={false}>
+                            <small className="trend-volume"
+                                data-level={ratio == null ? undefined : ratio >= 300 ? 'peak' : ratio >= 200 ? 'high'
+                                    : ratio >= 150 ? 'above' : ratio >= 100 ? 'normal' : ratio < 50 ? 'low' : undefined}>
+                                {t('stockAnalysis.trends.vol')} {formatRatio(ratio)}
+                            </small>
+                        </Tooltip>
+                    </td>
                     {TREND_INVESTORS.map(id => {
                         const value = item[`${id}InvWon`];
                         return <td key={id}>
@@ -145,16 +173,20 @@ export default function InvestorTrends({onOpen, result, onResult, watchlist}: {
         onResult(null);
         setApplied(valid ? {...filters} : {...applied});
     };
-    const select = (key: 'market' | 'marketCap' | 'investor' | 'order' | 'groupDay', label: string, values: readonly string[], format: (value: string) => string) =>
+    const select = (key: 'market' | 'marketCap' | 'investor' | 'order' | 'groupDay' | 'volumePeriod', label: string, values: readonly string[], format: (value: string) => string) =>
         <div className="trend-filter"><span>{label}</span>
-            <CustomSelect portal ariaLabel={label} value={String(filters[key])} options={values.map(value => ({value, label: format(value)}))}
-                onChange={value => setFilters({...filters, [key]: key === 'groupDay' ? Number(value) : value})}/>
+            <CustomSelect portal ariaLabel={label} value={String(filters[key] ?? DEFAULT_VOLUME_PERIOD)} options={values.map(value => ({value, label: format(value)}))}
+                onChange={value => setFilters({...filters, [key]: key === 'groupDay' || key === 'volumePeriod' ? Number(value) : value})}/>
         </div>;
     return <section className="stock-history investor-trends" data-market="KR">
         <header className="stock-history-heading">
             <h2><ChartNoAxesCombined size={18}/>{tr('title')}</h2>
         </header>
-        {error !== 'settings' && <div className="stock-history-summary trend-filters">
+        {error !== 'settings' && <div className="stock-history-summary trend-filters" onKeyDown={event => {
+                if (!(event.target instanceof HTMLInputElement) || event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+                event.preventDefault();
+                if (!searchDisabled && !event.repeat) refresh();
+            }}>
             {select('market', t('stockAnalysis.market'), TREND_MARKETS, key => key === 'ALL' ? t('stockAnalysis.allStocks') : key)}
             {select('marketCap', history('marketCap'), TREND_CAPS, key => key === 'ALL' ? t('stockAnalysis.allStocks') : tr(key))}
             {select('investor', history('investor'), TREND_GROUPS, id => history(`groups.${id.toLowerCase()}`))}
@@ -176,14 +208,25 @@ export default function InvestorTrends({onOpen, result, onResult, watchlist}: {
                     ±
                     <input type="number" inputMode="decimal" step="any" min="0" max="100"
                         disabled={!filters.maPeriod} aria-invalid={!valid} aria-label={tr('deviation')}
-                        onKeyDown={event => {
-                            if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
-                            event.preventDefault();
-                            if (!searchDisabled && !event.repeat) refresh();
-                        }}
                         value={filters.maMaxPct ?? ''} onChange={({target}) => {
                             if (target.value === '') setFilters({...filters, ...maBounds()});
                             else if (target.valueAsNumber >= 0) setFilters({...filters, ...maBounds(target.valueAsNumber)});
+                        }}/>
+                    %
+                </label>
+            </div>
+            {select('volumePeriod', tr('volumePeriod'), VOLUME_PERIODS.map(String), value => t('stockAnalysis.rsDays', {value}))}
+            <div className="trend-filter">
+                <span>{tr('volumeMin')}</span>
+                <label className="trend-bounds">
+                    ≥
+                    <input type="number" min="0" step="any" inputMode="decimal" aria-label={tr('volumeMin')}
+                        placeholder={t('stockAnalysis.allStocks')} value={filters.volumeMinPct ?? ''}
+                        onChange={({target}) => {
+                            if (target.value === '' || target.valueAsNumber >= 0) setFilters({...filters,
+                                volumePeriod: filters.volumePeriod ?? DEFAULT_VOLUME_PERIOD,
+                                volumeMinPct: target.value === '' ? undefined : target.valueAsNumber,
+                            });
                         }}/>
                     %
                 </label>

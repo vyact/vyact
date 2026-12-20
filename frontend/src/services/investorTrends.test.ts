@@ -1,5 +1,5 @@
 import {afterEach, expect, it, vi} from 'vitest';
-import {maBounds, validMaRange, loadTrendFilters, saveTrendFilters, DEFAULT_TREND_QUERY, investorTrends, trendFile} from './investorTrends';
+import {volumeRatio, maBounds, validMaRange, loadTrendFilters, saveTrendFilters, DEFAULT_TREND_QUERY, investorTrends, trendFile} from './investorTrends';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -26,7 +26,7 @@ it('restores all filters and ignores invalid or unrelated stored data', () => {
     const getItem = vi.fn();
     const setItem = vi.fn();
     vi.stubGlobal('localStorage', {getItem, setItem});
-    const filters = {market: 'KOSDAQ', marketCap: 'MID_CAP', investor: 'ITC', maPeriod: 60, maMinPct: -3, maMaxPct: 3, order: 'ASC', groupDay: 10, onlyImproved: true};
+    const filters = {volumePeriod: 60, volumeMinPct: 150, market: 'KOSDAQ', marketCap: 'MID_CAP', investor: 'ITC', maPeriod: 60, maMinPct: -3, maMaxPct: 3, order: 'ASC', groupDay: 10, onlyImproved: true};
     saveTrendFilters(filters);
     getItem.mockReturnValue(setItem.mock.calls[0][1]);
     expect(loadTrendFilters()).toEqual(filters);
@@ -45,4 +45,13 @@ it('uses one positive deviation for both inclusive limits', () => {
     }
     expect(validMaRange({...query, ...maBounds(2.5)})).toBe(true);
     expect(validMaRange({...query, maMinPct: -1, maMaxPct: 3})).toBe(false);
+});
+
+it('compares final-day volume with the selected prior average', () => {
+    const row = {ttVol: 2450, avg5V: 2000, avg20V: 1000, avg60V: 0};
+    expect(volumeRatio(row, 20)).toBe(245);
+    expect(volumeRatio(row, 5)).toBe(122.5);
+    expect(volumeRatio(row, 10)).toBeNull();
+    expect(volumeRatio(row, 60)).toBeNull();
+    expect(volumeRatio({...row, ttVol: 0}, 20)).toBe(0);
 });

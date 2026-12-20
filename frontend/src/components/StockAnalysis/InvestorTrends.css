@@ -79,6 +79,42 @@
 }
 .trend-bounds input:disabled {opacity: .45;}
 .trend-bounds input[aria-invalid=true] {border-color: var(--accent);}
-@container (min-width: 761px) {
-    .trend-controls {grid-column: 3 / -1; align-self: end;}
+.investor-trends td > .trend-volume {white-space: nowrap; font-variant-numeric: tabular-nums;}
+.investor-trends td > .trend-volume[data-level=low] {opacity: .7;}
+.investor-trends td > .trend-volume[data-level=normal] {color: var(--text);}
+.investor-trends td > .trend-volume:is([data-level=above], [data-level=high], [data-level=peak]) {color: var(--accent);}
+.investor-trends td > .trend-volume:is([data-level=high], [data-level=peak]) {font-weight: 700;}
+.investor-trends td > .trend-volume[data-level=peak] {
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+    border-radius: 4px;
+}
+
+.trend-volume-tooltip {
+    min-width: min(198px, 70vw);
+    font-variant-numeric: tabular-nums;
+    white-space: normal;
+}
+.trend-volume-heading,
+.trend-volume-comparison {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 7px;
+}
+.trend-volume-heading {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px;
+    margin-bottom: 6px;
+    font-weight: 600;
+}
+.trend-volume-tooltip strong {margin-inline-start: auto; white-space: nowrap;}
+.trend-volume-heading strong {font-size: 15px;}
+.trend-volume-comparison {font-size: 12px; gap: 18px; border-radius: 5px; color: var(--text-secondary);}
+.trend-volume-comparison strong {color: var(--text); font-size: 13px;}
+.trend-volume-heading svg,
+.trend-volume-comparison[data-selected=true],
+.trend-volume-comparison[data-selected=true] strong {color: var(--accent);}
+.trend-volume-comparison[data-selected=true] {
+    background: color-mix(in srgb, var(--accent) 13%, transparent);
+    font-weight: 600;
 }
