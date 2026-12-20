@@ -11,6 +11,10 @@ from .messages import llm_message
 MODEL = KT
 ORIGIN = "https://eeumcube.daum.net"
 HEADERS = {
+    "user-agent": (
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+        "(KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+    ),
     "origin": ORIGIN,
     "referer": ORIGIN + "/moai?w=ai",
     "accept": "text/event-stream",
@@ -28,7 +32,8 @@ async def _upload(client, headers, timeout, attachments):
 
     # The guest device cookie is required for file tickets and the subsequent chat.
     if "cookie" not in headers:
-        page = await client.get(HEADERS["referer"], headers={"accept": "text/html"}, timeout=timeout)
+        page = await client.get(HEADERS["referer"], headers={"accept": "text/html", "user-agent": headers["user-agent"]},
+                                timeout=timeout)
         page.raise_for_status()
     tickets = await client.post(ORIGIN + "/ai/moai/file/ticket", headers={**headers, "accept": "application/json"},
                                 json={"file_count": len(paths)}, timeout=timeout)

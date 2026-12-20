@@ -236,6 +236,10 @@ async def test_kt_guest_chat_returns_only_completed_answer(monkeypatch):
 
     def handle(request):
         assert request.method == "POST"
+        assert request.headers["user-agent"] == (
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+            "(KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36"
+        )
         assert str(request.url) == "https://eeumcube.daum.net/ai/moai/stream?profile=AURORA_CHAT"
         assert "cookie" not in request.headers and "authorization" not in request.headers
         body = json.loads(request.content)
@@ -260,7 +264,7 @@ async def test_kt_mixed_attachments(monkeypatch, tmp_path):
     monkeypatch.setattr(ai4all_files, "INSTALL_DIR", tmp_path)
     monkeypatch.setattr(ai4all, "enabled", AsyncMock(return_value=True))
     monkeypatch.setattr(ai4all.vyvow_credentials, "read_credentials", AsyncMock(return_value={
-        "headers": [{"name": "X-Private", "value": "private"}]}))
+        "headers": [{"name": "X-Private", "value": "private"}, {"name": "User-Agent", "value": "Custom"}]}))
     config = {"type": "ai4all", "model": "KT"}
     monkeypatch.setattr(chat, "load_config_async", AsyncMock(return_value=config))
     image = {"type": "image", "filename": "12345678_test.png"}
@@ -278,6 +282,8 @@ async def test_kt_mixed_attachments(monkeypatch, tmp_path):
     uploads = []
 
     def handle(request):
+        if request.url.host == "eeumcube.daum.net":
+            assert request.headers["user-agent"] == "Custom"
         if request.method == "GET":
             return httpx.Response(200, headers={"set-cookie": "device=guest; Domain=daum.net; Path=/"})
         if request.url.host == "gateway.daum.net":
