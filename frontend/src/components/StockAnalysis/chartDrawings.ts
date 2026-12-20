@@ -20,7 +20,9 @@ export function attachChartDrawings<T extends 'Candlestick' | 'Line'>(chart: ICh
     type Segment = {time: string; value: number}[];
     const trends: Segment[] = [];
     const swings: Segment[] = [];
-    const background = getComputedStyle(element).getPropertyValue('--bg').trim() || '#171717';
+    const labelFont = '11px system-ui';
+    const labelInset = 6;
+    const labelOffset = 11;
     const percent = new Intl.NumberFormat(locale, {
         style: 'percent', signDisplay: 'always', maximumFractionDigits: 2,
     });
@@ -72,28 +74,28 @@ export function attachChartDrawings<T extends 'Candlestick' | 'Line'>(chart: ICh
                             context.lineTo(endX, endY);
                             context.stroke();
                         };
-                        context.font = '600 12px system-ui';
-                        context.textBaseline = 'middle';
-                        const label = (text: string, x: number, y: number) => {
-                            const size = context.measureText(text).width + 12;
-                            const left = Math.max(0, Math.min(width - size, x));
-                            const top = Math.max(0, Math.min(height - 20, y - 10));
-                            context.fillStyle = background;
-                            context.fillRect(left, top, size, 20);
-                            context.fillStyle = color;
-                            context.fillText(text, left + 6, top + 10);
-                        };
                         context.setLineDash([]);
                         line(x, yA, x, yB);
                         line(x, yA, width, yA);
                         context.setLineDash([6, 4]);
                         line(x, yA, x, yC);
                         line(x, yC, width, yC);
-                        const direction = Math.sign(delta);
-                        const priceLabel = (name: string, price: number, base: number) =>
-                            `${name} ${format(price)} (${percent.format(delta / base)})`;
-                        if (x >= 0) label(priceLabel('A', a.value, b.value), x, yA + direction * 12);
-                        label(priceLabel('B', target, a.value), x, yC - direction * 12);
+                        context.fillStyle = color;
+                        context.textBaseline = 'middle';
+                        context.textAlign = 'right';
+                        const right = width - labelInset;
+                        const offset = Math.sign(delta) * labelOffset;
+                        const label = (name: string, price: number, base: number, lineY: number) => {
+                            const y = Math.max(labelOffset, Math.min(height - labelOffset, lineY - offset));
+                            const rate = `(${percent.format(delta / base)})`;
+                            context.font = labelFont;
+                            const priceRight = right - context.measureText(rate).width - 4;
+                            context.fillText(rate, right, y);
+                            context.font = `600 ${labelFont}`;
+                            context.fillText(`${name} ${format(price)}`, priceRight, y);
+                        };
+                        if (x >= 0) label('A', a.value, b.value, yA);
+                        label('B', target, a.value, yC);
                     };
                     swings.forEach(drawSwing);
                     if (mode === 'swing') drawSwing(preview);

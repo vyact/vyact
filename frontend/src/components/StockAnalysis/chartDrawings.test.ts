@@ -115,7 +115,14 @@ it.each([[16, 26, ['A 260 (+62.5%)', 'B 360 (+38.46%)']], [26, 16, ['A 160 (-38.
                 expect(context.lineTo.mock.calls[0]).toEqual([60, first]);
                 expect(context.lineTo.mock.calls[2]).toEqual([60, 2 * last - first]);
             }
-            return context.fillText.mock.calls.map(call => call[0]);
+            expect(context.fillRect).not.toHaveBeenCalled();
+            const calls = context.fillText.mock.calls;
+            if (!calls.length) return [];
+            const offset = Math.sign(last - first) * 11;
+            const yA = Math.max(11, last - offset);
+            const yB = Math.max(11, 2 * last - first - offset);
+            expect(calls.map(([, x, y]) => [x, y])).toEqual([[294, yA], [260, yA], [294, yB], [260, yB]]);
+            return [calls[1][0] + ' ' + calls[0][0], calls[3][0] + ' ' + calls[2][0]];
         };
         listeners.get('mousemove')?.({clientX: 60, clientY: 44});
         expect(chart.setCrosshairPosition).toHaveBeenLastCalledWith(first * 10, '2026-11-03', expect.anything());
