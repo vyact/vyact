@@ -1154,13 +1154,17 @@ const MemoModal: React.FC<MemoModalProps> = ({ onClose, initialMemoId }) => {
 };
 
 export const MemoViewer: React.FC<{ memoId: string; onEdit?: () => void }> = ({ memoId }) => {
-    const { t } = useTranslation('main');
     const [initialHtml, setInitialHtml] = React.useState<string | null>(null);
-    const [viewerIndex, setViewerIndex] = React.useState<number | null>(null);
     useEffect(() => {
         api.getMemo(memoId).then(m => setInitialHtml(m.content_html || ''));
     }, [memoId]);
 
+    return <MemoContentViewer initialHtml={initialHtml} attachments/>;
+};
+
+export function MemoContentViewer({initialHtml, attachments = false}: {initialHtml: string | null; attachments?: boolean}) {
+    const { t } = useTranslation('main');
+    const [viewerIndex, setViewerIndex] = React.useState<number | null>(null);
     const viewerRef2 = React.useRef<HTMLDivElement>(null);
 
     const viewerEditor = useEditor({
@@ -1181,8 +1185,9 @@ export const MemoViewer: React.FC<{ memoId: string; onEdit?: () => void }> = ({ 
             TaskList,
             TaskItem.configure({ nested: true }),
             Link.configure({ HTMLAttributes: { target: '_blank', rel: 'noopener noreferrer' } }),
-            RichTextImage,
-            MemoAttachment,
+            TextStyle,
+            Color,
+            ...(attachments ? [RichTextImage, MemoAttachment] : []),
         ],
         content: '',
         editable: false,
@@ -1212,12 +1217,12 @@ export const MemoViewer: React.FC<{ memoId: string; onEdit?: () => void }> = ({ 
     }, [viewerEditor, initialHtml]);
 
     const memoImages = React.useMemo(() => {
-        if (!initialHtml) return [];
+        if (!attachments || !initialHtml) return [];
         const document = new DOMParser().parseFromString(initialHtml, 'text/html');
         return Array.from(document.querySelectorAll('img[data-memo-image], [data-memo-image] img'))
             .map(image => ({ src: image.getAttribute('src') || '', alt: image.getAttribute('alt') || '' }))
             .filter(image => image.src);
-    }, [initialHtml]);
+    }, [initialHtml, attachments]);
 
     const handleImageClick = useCallback((event: React.MouseEvent<HTMLDivElement>) => {
         const image = (event.target as HTMLElement).closest('img');
@@ -1263,6 +1268,6 @@ export const MemoViewer: React.FC<{ memoId: string; onEdit?: () => void }> = ({ 
             )}
         </div>
     );
-};
+}
 
 export default MemoModal;

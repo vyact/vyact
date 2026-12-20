@@ -34,9 +34,10 @@
 .trade-memo-editor {flex: 1; min-height: 0;}
 .trade-memo-editor .memo-editor-wrap {min-height: 0; border: 1px solid var(--border); border-radius: 10px;}
 .trade-memo-editor .memo-hint[role="alert"] {color: var(--action-delete);}
-.confirm-modal.trade-memo-viewer {width: 600px; overflow-wrap: anywhere;}
-.trade-memo-viewer .confirm-modal-desc {
-    white-space: pre-wrap; max-height: 60vh; overflow-y: auto; user-select: text; text-align: start;
+.confirm-modal.trade-memo-viewer {width: 760px; overflow-wrap: anywhere;}
+.trade-memo-viewer .memo-viewer {height: auto; margin-bottom: 16px;}
+.trade-memo-viewer .memo-viewer-content {
+    max-height: 60vh; padding: 0 6px 0 0; user-select: text; text-align: start;
 }
 .trade-no-strategy {justify-self: center;}
 .trade-metrics > span {display: flex; flex-wrap: wrap; justify-content: space-between; gap: 3px 8px; color: var(--trade-label);}
@@ -392,3 +393,4 @@
     .brokerage-card .brokerage-switches {grid-column: 1;}
     .brokerage-card .trade-actions {grid-column: 2/-1; justify-content: end;}
 }
+.manual-trade [data-account-flag="isTest"] .settings-switch {--accent: var(--info);}

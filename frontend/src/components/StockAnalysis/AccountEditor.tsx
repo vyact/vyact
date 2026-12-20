@@ -38,11 +38,11 @@ export default function AccountEditor({view, cancel, save, busy}: {
                 <input name={key} type="password" autoComplete="new-password" required={!row} placeholder={row ? tr('keepKey') : undefined}/>
             </label>)}
             <label>{tr('expires')}<input required name="expireDate" type="date" defaultValue={row?.expireDate || localTradeDay()}/></label>
-            <div className="trade-line">{(['isTest', 'isActive'] as const).map(key => <span key={key} className="trade-line">
+            <div className="trade-line">{(['isTest', 'isActive'] as const).map(key => <span key={key} className="trade-line" data-account-flag={key}>
                 <ToggleSwitch checked={flags[key]} label={tr(key)} onChange={enabled => setFlags({...flags, [key]: enabled})}/>{tr(key)}
             </span>)}</div>
         </div>
-        <div className="trade-line"><button type="button" className="modal-action-cancel" onClick={cancel}>{t('common:cancel')}</button>
+        <div className="trade-line trade-submit"><button type="button" className="modal-action-cancel" onClick={cancel}>{t('common:cancel')}</button>
             <button className="modal-action-submit">{t('common:save')}</button></div>
     </form>;
 }

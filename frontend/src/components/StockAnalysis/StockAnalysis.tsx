@@ -491,7 +491,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     <WorkspaceLayout sidebarWidth={sidebarWidth} sidebarToggle={sidebarToggle} sidebarCollapsed={sidebarCollapsed} sidebarOverlay={sidebarHover} onSidebarMouseEnter={onSidebarHoverEnter} onSidebarMouseLeave={onSidebarHoverLeave} className="stock-analysis" label={tr('title')} header={header} sidebar={sidebar}>
         <div className="stock-analysis-inner has-discussion"><main ref={marketContent} tabIndex={-1} className={`stock-analysis-content${active && detailTab === 'news' ? ' stock-analysis-content-news' : ''}`}>
             <GlobalMarketIndicators market={market} hidden={!overview} onOpen={openSymbol} onOpenBankCredit={setBankCredit} quotes={globalQuotes} failed={globalQuotesFailed}/>
-            {accountsOpen && <div hidden={!!active || !!bankCredit} className="trend-workspace"><StockAccounts/></div>}
+            {accountsOpen && <div hidden={!!active || !!bankCredit} className="trend-workspace"><StockAccounts visible={!active && !bankCredit}/></div>}
             {tradeOpen && <div hidden={!!active || !!bankCredit} className="trend-workspace"><TradeWorkspace key={stockView} mode={stockView} favorites={watchlist.entries} visible={!active && !bankCredit}/></div>}
             {trendsOpen && <div hidden={!!active || !!bankCredit} className="trend-workspace">
                 <InvestorTrends watchlist={watchlist} result={trendResult} onResult={setTrendResult}

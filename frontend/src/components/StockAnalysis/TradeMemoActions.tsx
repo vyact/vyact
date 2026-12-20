@@ -2,22 +2,24 @@ import {useState} from 'react';
 import {Eye} from 'lucide-react';
 import ConfirmModal from '../common/ConfirmModal/ConfirmModal';
 import {Tooltip} from '../common/Tooltip/Tooltip';
-import {tradeMemoText} from './tradeMemoText';
+import {MemoContentViewer} from '../MemoModal/MemoModal';
+import {tradeMemoHtml, hasTradeMemo} from './tradeMemoText';
 import {useTradeLabels} from './useTradeLabels';
 
 export default function TradeMemoActions({name, memo, onEdit}: {name: string; memo?: string; onEdit: () => void}) {
     const {tr, t} = useTradeLabels();
     const [viewing, setViewing] = useState(false);
     const close = () => setViewing(false);
-    const text = tradeMemoText(memo ?? '').trim();
     return <div className="trade-memo-actions">
         <button type="button" className="modal-action-cancel" onClick={onEdit}>{tr('memo_btn')}</button>
-        {text && <Tooltip content={tr('viewMemo')}>
+        {hasTradeMemo(memo) && <Tooltip content={tr('viewMemo')}>
             <button type="button" className="modal-action-cancel" aria-label={tr('viewMemo')} onClick={() => setViewing(true)}>
                 <Eye size={16}/>
             </button>
         </Tooltip>}
         {viewing && <ConfirmModal className="trade-memo-viewer" title={name + ' · ' + tr('memo_btn')}
-            description={text} options={[{label: t('common:close'), value: 'close'}]} onClose={close} onSelect={close}/>}
+            options={[{label: t('common:close'), value: 'close'}]} onClose={close} onSelect={close}>
+            <MemoContentViewer initialHtml={tradeMemoHtml(memo)}/>
+        </ConfirmModal>}
     </div>;
 }

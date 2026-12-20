@@ -10,12 +10,13 @@ import ToggleSwitch from '../common/ToggleSwitch/ToggleSwitch';
 import StockLoadingIndicator from './StockLoadingIndicator';
 import TradeMemoActions from './TradeMemoActions';
 import {TradeHelp} from './TradeStockDetails';
+import useStockBackShortcut from './useStockBackShortcut';
 import {useTradeLabels} from './useTradeLabels';
 import './ManualTrade.css';
 
 type Change = {details: string[]; path: string; body?: {brokerageId: number; test: boolean; enabled: boolean}};
 
-export default function StockAccounts() {
+export default function StockAccounts({visible}: {visible: boolean}) {
     const {t, tr, format, profit} = useTradeLabels();
     const [view, setView] = useState<AccountView>();
     const [search, setSearch] = useState('');
@@ -57,6 +58,8 @@ export default function StockAccounts() {
     }
 
     const close = () => {setView(undefined); setError('');};
+    useStockBackShortcut(visible && !!view && !saving, close);
+
     async function save(path: 'save' | 'memo', body: Record<string, unknown>) {
         setSaving(true);
         try {
@@ -71,7 +74,7 @@ export default function StockAccounts() {
     }
     const failure = error && <p role="alert">{error === 'duplicateAccount' ? tr(error) : t('stockAnalysis.connection.' + error)}</p>;
     if (view) return <section className="manual-trade trade-stack stock-market-colors" data-market="KR">
-        <h2><button className="modal-action-cancel" disabled={saving} onClick={close}>{tr('accounts')}</button>
+        <h2><button className="modal-action-cancel" aria-keyshortcuts="Meta+ArrowLeft Control+ArrowLeft" disabled={saving} onClick={close}>{tr('accounts')}</button>
             {view.account?.accountName} · {view.mode === 'edit' ? t('common:edit') : tr(view.mode === 'add' ? 'addAccount' : view.mode === 'memo' ? 'memo_btn' : 'history')}
         </h2>
         {failure}
@@ -132,7 +135,7 @@ export default function StockAccounts() {
                         <span className="brokerage-profit">{tr('profit')}{profit(totals.profit, totals.deposit)}</span>
                     </div>
                     <div className="brokerage-switches">
-                        {(['isTest', 'isActive'] as const).map(key => <span key={key} className="trade-line">
+                        {(['isTest', 'isActive'] as const).map(key => <span key={key} className="trade-line" data-account-flag={key}>
                             {tr(key)}<ToggleSwitch label={tr(key)} checked={row[key] === 'Y'} disabled={saving} onChange={enabled => setChange({
                                 path: 'stock/accounts/switch', body: {brokerageId: row.id, test: key === 'isTest', enabled},
                                 details: [row.accountName, row.account, tr(key) + ' → ' + tr(enabled ? 'onState' : 'offState')],

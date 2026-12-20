@@ -8,19 +8,13 @@ export function tradeMemoHtml(memo = '') {
     return paragraph.outerHTML.replace(/\r?\n/g, '<br>');
 }
 
-export function tradeMemoText(memo = '') {
-    if (!richMemo.test(memo)) return memo;
+export function hasTradeMemo(memo?: string) {
+    if (!memo) return false;
+    if (!richMemo.test(memo)) return !!memo.trim();
 
     const template = document.createElement('template');
     template.innerHTML = memo;
     const content = template.content;
     content.querySelectorAll('script, style, iframe, noscript').forEach(node => node.remove());
-    content.querySelectorAll('br').forEach(node => node.replaceWith('\n'));
-    content.querySelectorAll('li').forEach(item => {
-        const list = item.parentElement;
-        const marker = list?.tagName === 'OL' ? (Array.from(list.children).indexOf(item) + 1) + '. ' : '• ';
-        item.prepend(marker);
-    });
-    content.querySelectorAll('p, div, li, h1, h2, h3, h4, h5, h6, blockquote, pre, tr').forEach(block => block.after('\n'));
-    return (content.textContent ?? '').replace(/\u00a0/g, ' ').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+    return !!content.textContent?.trim();
 }

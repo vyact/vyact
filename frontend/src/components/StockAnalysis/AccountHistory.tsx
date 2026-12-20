@@ -82,7 +82,7 @@ export default function AccountHistory({account, refresh}: {account: Account; re
                         onChange={event => setEdit({...edit, [key]: event.target.valueAsNumber})}/></label>)}
                 <label>{tr('memo_btn')}<input value={edit.memo} onChange={event => setEdit({...edit, memo: event.target.value})}/></label>
             </div>
-            <div className="trade-line"><button type="button" className="modal-action-cancel" onClick={() => setEdit(undefined)}>{t('common:cancel')}</button>
+            <div className="trade-line trade-submit"><button type="button" className="modal-action-cancel" onClick={() => setEdit(undefined)}>{t('common:cancel')}</button>
                 <button className="modal-action-submit">{t('common:save')}</button></div>
         </form>}
         {!edit && entries?.map(row => <article className="trade-card trade-account" key={row.id}>
