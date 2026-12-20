@@ -1,3 +1,5 @@
+import {analyzePatterns, LEVEL_STYLE, STRENGTHS, type Strength} from './levelStrength';
+import LevelDetails from './LevelDetails';
 import {PATTERNS, type Pattern} from './chartPatterns';
 import {patternOverlay} from './patternOverlay';
 import {chartLocalization} from './chartLocalization';
@@ -72,6 +74,7 @@ const includeZero: AutoscaleInfoProvider = base => {
     return {...info, priceRange: {minValue: Math.min(0, minValue), maxValue: Math.max(0, maxValue)}};
 };
 
+const STRENGTH_KEY = 'vyact:stock-analysis:minimum-strength';
 const PATTERN_STORAGE_KEY = 'vyact:stock-analysis:patterns';
 const INDICATOR_STORAGE_KEY = 'vyact:stock-analysis:indicators';
 
@@ -93,6 +96,10 @@ export default function StockPriceChart({buyDay, sellDay, symbol, name, rows, ex
     const savedRange = useRef<{from: number; to: number} | null>(null);
     const savedRangeInterval = useRef<ChartInterval>('day');
     const crosshairPosition = useRef<{day: string; price: number} | null>(null);
+    const [minimum, setMinimum] = useState<Strength>(() => {
+        try {return STRENGTHS.find(value => value === localStorage.getItem(STRENGTH_KEY)) ?? 'weak';}
+        catch {return 'weak';}
+    });
     const [patterns, setPatterns] = useState<Pattern[]>(() => {
         try {
             const saved: unknown = JSON.parse(localStorage.getItem(PATTERN_STORAGE_KEY) ?? '[]');
@@ -440,15 +447,17 @@ export default function StockPriceChart({buyDay, sellDay, symbol, name, rows, ex
         };
     }, [buyDay, sellDay, interval, market, precision, locale, t, rise, fall, indicators, indicatorSettings, captureChart, activityField, hasActivity, symbol, returnMode]);
 
+    const analysis = useMemo(() => !returnMode && patterns.length ? analyzePatterns(bars, patterns, minimum) : null,
+        [bars, patterns, minimum, returnMode]);
     useEffect(() => {
         const series = priceSeries.current;
-        if (!chartInstance || chart.current !== chartInstance || !series || returnMode || !patterns.length) return;
-        const overlay = patternOverlay(chartInstance, series, bars, patterns, rise, fall);
+        if (!chartInstance || chart.current !== chartInstance || !series || !analysis) return;
+        const overlay = patternOverlay(chartInstance, series, bars, patterns, rise, fall, analysis);
         series.attachPrimitive(overlay);
         return () => {
             if (chart.current === chartInstance) series.detachPrimitive(overlay);
         };
-    }, [chartInstance, bars, patterns, rise, fall, returnMode]);
+    }, [chartInstance, bars, patterns, rise, fall, analysis]);
 
     const previousBars = useRef({bars, interval});
     useEffect(() => {
@@ -522,6 +531,12 @@ export default function StockPriceChart({buyDay, sellDay, symbol, name, rows, ex
         setMemoDialog(selectedMemo ? {day: memo.day, editing: false} : undefined);
     };
 
+    const hoverPrice = hoverPoint?.price;
+    const zone = hoverPrice != null && !drawingMode && !measuring && !settingsOpen && !memoDialog
+        ? analysis?.zones.filter(item => hoveredIndex >= item.start && hoveredIndex <= item.end &&
+            Math.abs(hoverPrice - item.price) <= item.width)
+            .sort((a, b) => Math.abs(a.price - hoverPrice) - Math.abs(b.price - hoverPrice) || Number(a.historical) - Number(b.historical))[0]
+        : undefined;
     const crosshairLabel = hoverPoint && hoverPoint.price !== null && !returnMode &&
         symbol !== REAL_YIELD_SYMBOL && !measuring && !drawingMode
         ? formatCrosshair(hoverPoint.price, bars[bars.length - 1]?.close) : undefined;
@@ -564,10 +579,19 @@ export default function StockPriceChart({buyDay, sellDay, symbol, name, rows, ex
                 placeholder={t('stockAnalysis.patternSelect', {count: patterns.length})} disabled={returnMode}
                 ariaLabel={t('stockAnalysis.patternSelect', {count: patterns.length})}
                 options={PATTERNS.map(value => ({value, label: t(`stockAnalysis.patterns.${value}`)}))}
-                footer={close => <div className="stock-indicator-menu-actions">
+                footer={close => <div>
+                    <div className="stock-level-filter" role="group" aria-label={t('stockAnalysis.strength.minimum')}>
+                        <strong>{t('stockAnalysis.strength.minimum')}</strong>
+                        {STRENGTHS.map(value => <button key={value} type="button" aria-pressed={minimum === value}
+                            onClick={() => {
+                                setMinimum(value);
+                                try {localStorage.setItem(STRENGTH_KEY, value);} catch { /* Session only. */ }
+                            }}>{t(`stockAnalysis.strength.${value}`)} ≥{LEVEL_STYLE[value].min}</button>)}
+                    </div>
+                    <div className="stock-indicator-menu-actions">
                     <button type="button" className="modal-action-cancel" aria-label={t('stockAnalysis.patternClear')} disabled={!patterns.length}
                         onClick={() => {close(); savePatterns([]);}}><ListX size={16} aria-hidden="true"/></button>
-                </div>}
+                </div></div>}
                 closeOnSelect={false} portal onChange={value => {
                     const pattern = PATTERNS.find(item => item === value);
                     if (pattern) savePatterns(patterns.includes(pattern) ? patterns.filter(item => item !== pattern) : [...patterns, pattern]);
@@ -603,7 +627,11 @@ export default function StockPriceChart({buyDay, sellDay, symbol, name, rows, ex
             </div>}
             {buyDay && <div hidden ref={buyMarker} className="stock-trade-marker"><span>{t('stockAnalysis.trade.buyDay')}</span></div>}
             {sellDay && <div hidden ref={sellMarker} className="stock-trade-marker stock-sell-marker"><span>{t('stockAnalysis.trade.sellDay')}</span></div>}
-            {quoteMode === 'tooltip' && hoverPoint && hoveredIndex >= 0 && (returnMode || (!drawingInProgress && !measurementInProgress)) && !settingsOpen && !memoDialog &&
+            {zone && hoverPoint && <ChartQuoteTooltip point={hoverPoint}>
+                <LevelDetails zone={zone} rise={rise} fall={fall} close={bars[bars.length - 1].close} precision={precision}
+                    date={formatMemoDay.format(new Date(bars[zone.last].day))}/>
+            </ChartQuoteTooltip>}
+            {!zone && quoteMode === 'tooltip' && hoverPoint && hoveredIndex >= 0 && (returnMode || (!drawingInProgress && !measurementInProgress)) && !settingsOpen && !memoDialog &&
                 <ChartQuoteTooltip point={hoverPoint} className="stock-chart-quote-tooltip-with-comparisons">
                 {!returnMode && <div className="stock-chart-quote-heading">
                     <strong>{name}</strong><time dateTime={quote.day}>{quote.day}</time>

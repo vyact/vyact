@@ -70,3 +70,17 @@
 @media (prefers-reduced-motion: reduce) {
     .stock-indicator-panel, .stock-indicator-accordion, .stock-indicator-accordion h3 button svg {transition: none;}
 }
+
+.stock-level-filter {display: grid; gap: 2px; padding: 6px; border-top: 1px solid var(--border);}
+.stock-level-filter strong {padding: 2px 6px; font-size: 11px; color: var(--text-muted);}
+.stock-level-filter button {background: transparent; color: var(--text); border: 0; border-radius: 5px; padding: 4px 6px; text-align: start; font-size: 12px; cursor: pointer;}
+.stock-level-filter button:hover, .stock-level-filter button[aria-pressed="true"] {background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent);}
+
+.stock-level-details {font-variant-numeric: tabular-nums;}
+.stock-level-details .stock-price-chart-quote-detailed > div > span,
+.stock-level-distance > span {color: var(--text-muted);}
+.stock-level-details .stock-price-chart-quote-detailed > div {flex-wrap: wrap; gap: 2px 6px;}
+.stock-level-details .stock-price-chart-quote-detailed b {margin-inline-start: auto;}
+.stock-level-distance {display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px; border-top: 1px solid var(--border); margin-top: 8px; padding-top: 8px; font-size: 12px;}
+.stock-level-distance strong {margin-inline-start: auto; display: flex; align-items: center; gap: 6px;}
+.stock-level-distance b {border-radius: 5px; padding: 3px 6px; background: color-mix(in srgb, var(--level-tone) 12%, transparent); color: color-mix(in srgb, var(--level-tone) 74%, var(--text));}
