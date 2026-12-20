@@ -2212,6 +2212,8 @@
       "all": "Todo",
       "draw": "Herramientas de dibujo",
       "horizontal": "Línea horizontal",
+      "swing": "Objetivo de swing",
+      "swingHint": "Empieza en el cierre y haz clic arriba o abajo para fijar el precio de referencia.",
       "trend": "Línea de tendencia",
       "undo": "Deshacer el dibujo de la herramienta activa",
       "clear": "Borrar todas las mediciones y dibujos",

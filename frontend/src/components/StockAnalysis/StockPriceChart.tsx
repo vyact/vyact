@@ -345,7 +345,7 @@ export default function StockPriceChart({buyDay, sellDay, symbol, name, rows, ex
             return t('stockAnalysis.measureResult', {change: `${direction} ${value}`, periods: number.format(periods)});
         }, {rise, fall}, setMeasurementInProgress);
         ruler.current = measurement;
-        const drawing = attachChartDrawings(instance, series, bars, setDrawingInProgress);
+        const drawing = attachChartDrawings(instance, series, bars, setDrawingInProgress, locale);
         drawings.current = drawing;
         updateChartData.current = rows => {
             const position = crosshairPosition.current;

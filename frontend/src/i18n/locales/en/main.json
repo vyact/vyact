@@ -2212,6 +2212,8 @@
       "all": "All",
       "draw": "Drawing tools",
       "horizontal": "Horizontal line",
+      "swing": "Swing target",
+      "swingHint": "Start at the close, then move up or down and click the reference price.",
       "trend": "Trend line",
       "undo": "Undo drawing in the active tool",
       "clear": "Clear all measurements and drawings",

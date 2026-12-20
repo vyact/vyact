@@ -1,5 +1,5 @@
 import {afterEach, expect, it, vi} from 'vitest';
-import type {IChartApi, ISeriesApi, ISeriesPrimitive} from 'lightweight-charts';
+import type {IChartApi, ISeriesApi, ISeriesPrimitive, Logical} from 'lightweight-charts';
 import type {DailyPrice} from '../../services/stockAnalysis';
 import {attachChartDrawings} from './chartDrawings';
 afterEach(() => vi.unstubAllGlobals());
@@ -19,7 +19,7 @@ function setup() {
         setCrosshairPosition: vi.fn(), subscribeCrosshairMove: vi.fn(), unsubscribeCrosshairMove: vi.fn()};
     const candles = {attachPrimitive: vi.fn<(primitive: ISeriesPrimitive) => void>(), priceToCoordinate: (price: number) => price / 10, detachPrimitive: vi.fn(),coordinateToPrice: (y: number) => y * 10, createPriceLine: vi.fn(() => ({})), removePriceLine: vi.fn()};
     const rows = [{day: '2026-11-02', close: 100, open: 100, high: 110, low: 90, volume: null}] as DailyPrice[];
-    const attach = () => attachChartDrawings(chart as unknown as IChartApi, candles as unknown as ISeriesApi<'Candlestick'>, rows);
+    const attach = () => attachChartDrawings(chart as unknown as IChartApi, candles as unknown as ISeriesApi<'Candlestick'>, rows, undefined, 'en');
     return {attach, storage, keyboard, listeners, candles, chart};
 }
 
@@ -89,4 +89,67 @@ it('extends a reverse-drawn trend to the right pane edge during preview and afte
     expect(paint(140).lineTo.mock.calls).toEqual([[60, 40], [140, 80]]);
     drawing.undo();
     expect(paint(140).stroke).not.toHaveBeenCalled();
+});
+
+it.each([[16, 26, ['A 260 (+62.5%)', 'B 360 (+38.46%)']], [26, 16, ['A 160 (-38.46%)', 'B 60 (-62.5%)']]] as const)(
+    'previews and commits a swing from %i to %i', (first, last, expected) => {
+        const {attach, listeners, candles, keyboard, chart} = setup();
+        Object.assign(candles, {priceFormatter: () => ({format: String})});
+        const drawing = attach();
+        drawing.setRows(['2026-11-02', '2026-11-03'].map((day, index) => ({day, close: index ? first * 10 : 200, high: 260, low: 160})));
+        drawing.setMode('swing');
+        const click = (clientX: number, clientY: number) => {
+            listeners.get('pointerdown')?.({clientX, clientY});
+            listeners.get('click')?.({clientX, clientY});
+        };
+        const primitive = candles.attachPrimitive.mock.calls[0][0];
+        const renderer = primitive.paneViews!()[0].renderer()!;
+        const paint = () => {
+            const context = {save: vi.fn(), restore: vi.fn(), setLineDash: vi.fn(), beginPath: vi.fn(),
+                moveTo: vi.fn(), lineTo: vi.fn(), stroke: vi.fn(), fillRect: vi.fn(), fillText: vi.fn(),
+                measureText: () => ({width: 30})};
+            const frame = {context, mediaSize: {width: 300, height: 100}};
+            renderer.draw({useMediaCoordinateSpace: (draw: (value: typeof frame) => void) => draw(frame)} as unknown as Parameters<typeof renderer.draw>[0]);
+            if (context.moveTo.mock.calls.length) {
+                expect(context.moveTo.mock.calls[0]).toEqual([60, last]);
+                expect(context.lineTo.mock.calls[0]).toEqual([60, first]);
+                expect(context.lineTo.mock.calls[2]).toEqual([60, 2 * last - first]);
+            }
+            return context.fillText.mock.calls.map(call => call[0]);
+        };
+        listeners.get('mousemove')?.({clientX: 60, clientY: 44});
+        expect(chart.setCrosshairPosition).toHaveBeenLastCalledWith(first * 10, '2026-11-03', expect.anything());
+        click(60, 44);
+        listeners.get('mousemove')?.({clientX: 60, clientY: last});
+        expect(paint()).toEqual(expected);
+        click(60, last);
+        expect(paint()).toEqual(expected);
+        drawing.undo();
+        click(20, 44);
+        keyboard.get('keydown')?.({key: 'Escape'});
+        expect(paint()).toEqual([]);
+        keyboard.get('keydown')?.({code: first > last ? 'KeyH' : 'KeyL'});
+        click(60, 50);
+        keyboard.get('keydown')?.({code: first > last ? 'KeyL' : 'KeyH'});
+        click(20, 50);
+        drawing.setMode(null);
+        expect(paint()).toEqual(expected);
+        drawing.undo();
+        expect(paint()).toEqual([]);
+    });
+
+it('starts at the candle close of 179100 even when pointing at 166940', () => {
+    const {attach, listeners, candles, chart} = setup();
+    candles.coordinateToPrice = y => y === 10 ? 166940 : 233183;
+    const drawing = attach();
+    drawing.setRows([{day: '2026-11-02', close: 179100}]);
+    drawing.setMode('swing');
+    listeners.get('mousemove')?.({clientX: 20, clientY: 10});
+    expect(chart.setCrosshairPosition).toHaveBeenLastCalledWith(179100, '2026-11-02', candles);
+    for (const clientY of [10, 30]) {
+        listeners.get('pointerdown')?.({clientX: 20, clientY});
+        listeners.get('click')?.({clientX: 20, clientY});
+    }
+    const primitive = candles.attachPrimitive.mock.calls[0][0];
+    expect(primitive.autoscaleInfo?.(0 as Logical, 1 as Logical)).toEqual({priceRange: {minValue: 179100, maxValue: 287266}});
 });

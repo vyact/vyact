@@ -2213,6 +2213,8 @@
       "all": "Tout",
       "draw": "Outils de dessin",
       "horizontal": "Ligne horizontale",
+      "swing": "Objectif de swing",
+      "swingHint": "Partez du cours de clôture, puis cliquez plus haut ou plus bas pour fixer le prix de référence.",
       "trend": "Ligne de tendance",
       "undo": "Annuler le dessin de l’outil actif",
       "clear": "Effacer toutes les mesures et tous les dessins",

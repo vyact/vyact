@@ -2210,6 +2210,8 @@
       "all": "Tất cả",
       "draw": "Công cụ vẽ",
       "horizontal": "Đường ngang",
+      "swing": "Giá mục tiêu theo biên độ",
+      "swingHint": "Bắt đầu từ giá đóng cửa, sau đó di chuột lên hoặc xuống và nhấp để chọn giá tham chiếu.",
       "trend": "Đường xu hướng",
       "undo": "Hoàn tác nét vẽ của công cụ đang dùng",
       "clear": "Xóa tất cả phép đo và nét vẽ",

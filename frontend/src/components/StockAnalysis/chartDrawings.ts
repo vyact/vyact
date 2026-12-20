@@ -1,12 +1,12 @@
 import {type ISeriesPrimitive, type IPrimitivePaneView, type IChartApi, type ISeriesApi, type IPriceLine, type MouseEventParams} from 'lightweight-charts';
 import {chartDay, type ChartToolRow} from './chartRuler';
 
-export type DrawingMode = 'horizontal' | 'trend' | null;
+export type DrawingMode = 'horizontal' | 'trend' | 'swing' | null;
 type DrawingPoint = {day: string; value: number};
-type Drawing = {kind: 'horizontal'; value: number} | {kind: 'trend'; start: DrawingPoint; end: DrawingPoint};
+type Drawing = {kind: 'horizontal'; value: number} | {kind: 'trend' | 'swing'; start: DrawingPoint; end: DrawingPoint};
 const MAX_DRAWINGS = 100;
 
-export function attachChartDrawings<T extends 'Candlestick' | 'Line'>(chart: IChartApi, series: ISeriesApi<T>, initialRows: ChartToolRow[], onDrawingChange?: (active: boolean) => void) {
+export function attachChartDrawings<T extends 'Candlestick' | 'Line'>(chart: IChartApi, series: ISeriesApi<T>, initialRows: ChartToolRow[], onDrawingChange?: (active: boolean) => void, locale?: string) {
     let drawings: Drawing[] = [];
     let rows = initialRows;
     let mode: DrawingMode = null;
@@ -19,8 +19,14 @@ export function attachChartDrawings<T extends 'Candlestick' | 'Line'>(chart: ICh
     const levels: IPriceLine[] = [];
     type Segment = {time: string; value: number}[];
     const trends: Segment[] = [];
+    const swings: Segment[] = [];
+    const background = getComputedStyle(element).getPropertyValue('--bg').trim() || '#171717';
+    const percent = new Intl.NumberFormat(locale, {
+        style: 'percent', signDisplay: 'always', maximumFractionDigits: 2,
+    });
     let preview: Segment = [];
     let redraw: (() => void) | undefined;
+    const swingTarget = (a: number, b: number) => a + (a - b);
     const view: IPrimitivePaneView = {
         renderer: () => ({
             draw(target) {
@@ -48,7 +54,50 @@ export function attachChartDrawings<T extends 'Candlestick' | 'Line'>(chart: ICh
                         context.stroke();
                     };
                     trends.forEach(drawTrend);
-                    drawTrend(preview);
+                    const drawSwing = ([a, b]: Segment) => {
+                        if (!a || !b) return;
+                        const scale = chart.timeScale();
+                        const x = scale.timeToCoordinate(b.time);
+                        const yA = series.priceToCoordinate(a.value), yB = series.priceToCoordinate(b.value);
+                        const delta = a.value - b.value;
+                        const target = swingTarget(a.value, b.value);
+                        const yC = series.priceToCoordinate(target);
+                        if (x === null || yA === null || yB === null || yC === null) return;
+                        const {width, height} = mediaSize;
+                        if (x > width) return;
+                        const format = (value: number) => series.priceFormatter().format(value);
+                        const line = (x: number, y: number, endX: number, endY: number) => {
+                            context.beginPath();
+                            context.moveTo(x, y);
+                            context.lineTo(endX, endY);
+                            context.stroke();
+                        };
+                        context.font = '600 12px system-ui';
+                        context.textBaseline = 'middle';
+                        const label = (text: string, x: number, y: number) => {
+                            const size = context.measureText(text).width + 12;
+                            const left = Math.max(0, Math.min(width - size, x));
+                            const top = Math.max(0, Math.min(height - 20, y - 10));
+                            context.fillStyle = background;
+                            context.fillRect(left, top, size, 20);
+                            context.fillStyle = color;
+                            context.fillText(text, left + 6, top + 10);
+                        };
+                        context.setLineDash([]);
+                        line(x, yA, x, yB);
+                        line(x, yA, width, yA);
+                        context.setLineDash([6, 4]);
+                        line(x, yA, x, yC);
+                        line(x, yC, width, yC);
+                        const direction = Math.sign(delta);
+                        const priceLabel = (name: string, price: number, base: number) =>
+                            `${name} ${format(price)} (${percent.format(delta / base)})`;
+                        if (x >= 0) label(priceLabel('A', a.value, b.value), x, yA + direction * 12);
+                        label(priceLabel('B', target, a.value), x, yC - direction * 12);
+                    };
+                    swings.forEach(drawSwing);
+                    if (mode === 'swing') drawSwing(preview);
+                    else drawTrend(preview);
                     context.restore();
                 });
             },
@@ -56,6 +105,10 @@ export function attachChartDrawings<T extends 'Candlestick' | 'Line'>(chart: ICh
     };
     const primitive: ISeriesPrimitive = {
         attached({requestUpdate}) {redraw = requestUpdate;},
+        autoscaleInfo() {
+            const prices = swings.flatMap(([a, b]) => a && b ? [b.value, swingTarget(a.value, b.value)] : []);
+            return prices.length ? {priceRange: {minValue: Math.min(...prices), maxValue: Math.max(...prices)}} : null;
+        },
         paneViews: () => [view],
     };
     series.attachPrimitive(primitive);
@@ -67,17 +120,24 @@ export function attachChartDrawings<T extends 'Candlestick' | 'Line'>(chart: ICh
         if (!rows.length || day < rows[0].day) return undefined;
         for (let index = rows.length - 1; index >= 0; index--) if (rows[index].day <= day) return rows[index].day;
     };
-    const points = (first: DrawingPoint, last: DrawingPoint) => {
+    const points = (first: DrawingPoint, last: DrawingPoint, kind: DrawingMode) => {
+        if (kind === 'swing') {
+            // B is the first click. A is the second price, projected on B's vertical axis.
+            const time = mappedDay(first.day);
+            return time ? [{time, value: last.value}, {time, value: first.value}] : [];
+        }
         const from = mappedDay(first.day), to = mappedDay(last.day);
         if (!from || !to || from === to) return [];
         return [{time: from, value: first.value}, {time: to, value: last.value}].sort((a, b) => a.time.localeCompare(b.time));
     };
     const render = () => {
         trends.length = 0;
+        swings.length = 0;
         levels.splice(0).forEach(line => series.removePriceLine(line));
         drawings.forEach(drawing => {
             if (drawing.kind === 'horizontal') levels.push(series.createPriceLine({price: drawing.value, color, lineWidth: 2, lineStyle: 0, axisLabelVisible: true, title: ''}));
-            else trends.push(points(drawing.start, drawing.end));
+            else if (drawing.kind === 'swing') swings.push(points(drawing.start, drawing.end, drawing.kind));
+            else trends.push(points(drawing.start, drawing.end, drawing.kind));
         });
         redraw?.();
     };
@@ -85,23 +145,26 @@ export function attachChartDrawings<T extends 'Candlestick' | 'Line'>(chart: ICh
         const pane = chart.paneSize(0);
         if (x < 0 || y < 0 || x >= pane.width || y >= pane.height) return;
         const day = chartDay(chart.timeScale().coordinateToTime(x) ?? undefined);
-        const field = snapField ?? (mode === 'trend' ? 'close' : undefined);
+        const field = snapField ?? (mode === 'trend' || (mode === 'swing' && !start) ? 'close' : undefined);
         const row = field ? rows.find(row => row.day === day) : undefined;
         const value = field ? (row?.[field] ?? row?.close) : series.coordinateToPrice(y);
         if (day && value !== null && value !== undefined && Number.isFinite(value)) return {day, value};
     };
+    const validEnd = (first: DrawingPoint, last: DrawingPoint) => mode === 'swing'
+        ? first.value > 0 && last.value > 0 && first.value !== last.value && swingTarget(last.value, first.value) > 0
+        : first.day !== last.day;
     let pointer: {x: number; y: number} | undefined;
     const down = (event: PointerEvent) => {pointer = {x: event.clientX, y: event.clientY};};
     const click = (event: MouseEvent) => {
         if (!mode || !pointer || Math.hypot(event.clientX - pointer.x, event.clientY - pointer.y) > 5) return;
         const bounds = element.getBoundingClientRect();
         const point = getPoint(event.clientX - bounds.left, event.clientY - bounds.top);
-        if (!point) return;
+        if (!point || (mode === 'swing' && point.value <= 0)) return;
         if (mode === 'horizontal') drawings.push({kind: 'horizontal', value: point.value});
         else if (!start) {start = point; onDrawingChange?.(true); return;}
         else {
-            if (start.day === point.day) return;
-            drawings.push({kind: 'trend', start, end: point});
+            if (!validEnd(start, point)) return;
+            drawings.push({kind: mode, start, end: point});
             start = undefined;
             onDrawingChange?.(false);
         }
@@ -114,9 +177,9 @@ export function attachChartDrawings<T extends 'Candlestick' | 'Line'>(chart: ICh
         updating = true;
         try {
             const end = hoverPoint ? getPoint(hoverPoint.x, hoverPoint.y) : undefined;
-            if (!end) return;
+            if (!end) return setPreview([]);
             chart.setCrosshairPosition(end.value, end.day, series);
-            if (start) setPreview(points(start, end));
+            if (start) setPreview(validEnd(start, end) ? points(start, end, mode) : []);
         } finally {updating = false;}
     };
     const move = (event: MouseEventParams) => {
@@ -129,7 +192,7 @@ export function attachChartDrawings<T extends 'Candlestick' | 'Line'>(chart: ICh
         hoverPoint = {x: event.clientX - bounds.left, y: event.clientY - bounds.top};
         updatePreview();
     };
-    const pointerLeave = () => {hoverPoint = undefined;};
+    const pointerLeave = () => {hoverPoint = undefined; if (start) setPreview([]);};
     const cancel = () => {start = undefined; onDrawingChange?.(false); setPreview([]);};
     const resetSnap = () => {snapField = undefined; updatePreview();};
     const keydown = (event: KeyboardEvent) => {
