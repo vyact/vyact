@@ -1,5 +1,5 @@
 import {expect, it} from 'vitest';
-import {sellTarget, copyTradeDates, groupPositions, positionTotals, balance, conditionsFor, valuation, defaultTransactionFilters, positionCounts, transactionQuery, type Brokerage, type Position} from './manualTrade';
+import {validStopLoss, sellPayload, sellTarget, copyTradeDates, groupPositions, positionTotals, balance, conditionsFor, valuation, defaultTransactionFilters, positionCounts, transactionQuery, type Brokerage, type Position} from './manualTrade';
 
 const account = {feeRate: 0.015, ordAbleAmt: 5000, outAbleAmt: 4500, allowedAmt: 3000,
     balEvalAmt: 50000, fixedDepositAmt: 60000, fixedWithdrawalAmt: 15000} as Brokerage;
@@ -69,4 +69,17 @@ it('shows tick-adjusted targets and signed gaps from purchase and close', () => 
     expect(sellTarget({...row, buyTtP: 67000, lastP: 51000}, target)).toEqual({price: 50200, fromBuy: 49.85, fromClose: -1.57});
     expect(sellTarget({...row, buyTtVol: 0}, target).price).toBeNull();
     expect(sellTarget({...row, buyTtVol: 0, lastP: 0}, limit)).toEqual({price: 15000, fromBuy: null, fromClose: null});
+});
+
+it('preserves numeric stop losses through editing and copying', () => {
+    for (const [kind, value] of [['PRICE', 10500], ['RATE', 0.5]] as const) {
+        const rule = {type: 'STOP_LOSS', subValue1: kind, subValue2: value};
+        const detailStrategy = JSON.stringify({buyConditions: [], sellConditions: [rule]});
+        const restored = conditionsFor({detailStrategy} as Position)!.sellConditions[0];
+        expect(validStopLoss(restored)).toBe(true);
+        expect(sellPayload(restored)).toEqual(rule);
+        for (const invalid of ['', '0', '-10', kind === 'PRICE' ? '1.5' : '101']) {
+            expect(validStopLoss({...restored, subValue2: invalid})).toBe(false);
+        }
+    }
 });

@@ -1,7 +1,7 @@
 import {copyToClipboard} from '../../utils/helpers';
 import TradePriceViews from './TradePriceViews';
 import useStockBackShortcut from './useStockBackShortcut';
-import {useCallback, useEffect, useRef, useState} from 'react';
+import {Fragment, useCallback, useEffect, useRef, useState} from 'react';
 import {StockDetails, TradeHelp} from './TradeStockDetails';
 import StockExternalLinks from './StockExternalLinks';
 import ManualTransactions from './ManualTransactions';
@@ -11,7 +11,7 @@ import {ArrowLeft, Check, Copy, Eye, ChevronRight, RefreshCw, WalletCards} from 
 import ConfirmModal from '../common/ConfirmModal/ConfirmModal';
 import CustomSelect from '../CustomSelect/CustomSelect';
 import ToggleSwitch from '../common/ToggleSwitch/ToggleSwitch';
-import {purchaseMatches, type PurchaseSnapshot, allocationPurchase, averageBuyPrice, sellTarget, type Rule, balance, copyTradeDates, DEFAULT_COMMISSION, conditionsFor, emptyConditions, levels, manualTrade, valuation, groupPositions, positionTotals, type FinishedOrder,
+import {purchaseMatches, type PurchaseSnapshot, allocationPurchase, averageBuyPrice, sellPayload, sellTarget, type Rule, balance, copyTradeDates, DEFAULT_COMMISSION, conditionsFor, emptyConditions, levels, manualTrade, valuation, groupPositions, positionTotals, type FinishedOrder,
     type Brokerage, type Conditions, type Instrument, type Portfolio, type Position, type Strategy,
 } from '../../services/manualTrade';
 import StockLoadingIndicator from './StockLoadingIndicator';
@@ -96,6 +96,10 @@ function AccountCard({account, strategy, open, request}: Omit<Selection, 'view'>
 
 function SellPrice({row, rule}: {row: Position; rule: Rule}) {
     const {format, tr} = useTradeLabels();
+    if (rule.type === 'STOP_LOSS') return <div className="trade-target">
+        <span>{tr(rule.type)}</span>
+        <b>{format(Number(rule.subValue2))}{rule.subValue1 === 'RATE' ? '%' : ' KRW'}</b>
+    </div>;
     const {price, fromBuy, fromClose} = sellTarget(row, rule);
     const percent = (rate: number) => (rate > 0 ? '+' : '') + format(rate) + '%';
     const target = rule.type === 'UP_RATE_ON_BUY_PRICE';
@@ -155,7 +159,7 @@ function TradeDetails({selection, request, syncedId, saving, onCancel}: {saving:
     const funds = balance(account);
     const positions = strategy?.positions ?? [];
     const [finishedOrder, setFinishedOrder] = useState<FinishedOrder>('rate');
-    const {active, all} = groupPositions(positions, account, finishedOrder);
+    const {active, closed, all} = groupPositions(positions, account, finishedOrder);
     const sellSelect = (value: string, label: string, onChange: (value: string) => void) =>
         <div className="trade-level">
             <TradeHelp field="sellLevel" iconOnly/>
@@ -180,8 +184,8 @@ function TradeDetails({selection, request, syncedId, saving, onCancel}: {saving:
         title: draft.editing ? t('common:edit') : tr('add'), path: 'strategy',
         details: [account.accountName, stock.name + ' · ' + stock.stocksNo, format(form.budget) + ' KRW',
             form.buyDate + ' → ' + (form.sellDate || '–'), ...[...form.buyConditions, ...form.sellConditions].map(rule =>
-                [tr(rule.type), rule.subValue1?.startsWith('BUY_') ? tr(rule.subValue1) : rule.subValue1, rule.subValue2].join(' '))],
-        body: {...form, sellDate: form.sellDate || null, brokerageApiId: account.id, stocksId: stock.id, modify: draft.editing ? 'Y' : 'N'},
+                [tr(rule.type), rule.subValue1 && (rule.type === 'STOP_LOSS' || rule.subValue1.startsWith('BUY_')) ? tr(rule.subValue1) : rule.subValue1, rule.subValue2].join(' '))],
+        body: {...form, sellConditions: form.sellConditions.map(sellPayload), sellDate: form.sellDate || null, brokerageApiId: account.id, stocksId: stock.id, modify: draft.editing ? 'Y' : 'N'},
     });
     if (view === 'memo') return <div className="trade-stack trade-memo-editor">
         <textarea readOnly={saving} aria-label={tr('memo_btn')} value={memo} maxLength={10000} onChange={e => setMemo(e.target.value)}/>
@@ -233,7 +237,7 @@ function TradeDetails({selection, request, syncedId, saving, onCancel}: {saving:
                             }});
                             top.current?.scrollTo({top: 0});
                         };
-                        return <article className="trade-card trade-position" key={row.id} data-finished={row.status === 'FINISH'}>
+                        const card = <article className="trade-card trade-position" data-running={row.status === 'RUNNING'} data-finished={row.status === 'FINISH'}>
                             <header className="trade-line">
                                 <TradePriceViews row={row} buyDay={initial?.buyDate || row.buyDate}/>
                                 <strong>{name(row)}</strong>
@@ -274,6 +278,12 @@ function TradeDetails({selection, request, syncedId, saving, onCancel}: {saving:
                                 <button className="modal-action-cancel" disabled={!initial} onClick={() => edit(true)}>{tr('copy')}</button>
                             </div>
                         </article>;
+                        return <Fragment key={row.id}>
+                            {row === closed[0]?.row && <div className="trade-finished-divider">
+                                {tr('s_finish')} ({format(closed.length)})
+                            </div>}
+                            {card}
+                        </Fragment>;
                     })}
                 </>}
             </div>}

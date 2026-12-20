@@ -36,7 +36,7 @@ export function StockDetails({row, transactionId}: {row?: Position; transactionI
     return <>
         {row && <>
             <small className="tx-inline">
-                {exchange === 'KOSPI' || exchange === 'KOSDAQ' ? <StockExchangeBadge exchange={exchange}/> : exchange}
+                {exchange === 'KOSPI' || exchange === 'KOSDAQ' ? <StockExchangeBadge exchange={exchange} showTooltip={false}/> : exchange}
                 {tr('stockCode')} <CopyIdentifier value={row.stocksNo}/>
                 <span className="trade-status" data-status={row.status}>{tr('s_' + row.status.toLowerCase())}</span>
             </small>

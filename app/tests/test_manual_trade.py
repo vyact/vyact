@@ -129,3 +129,20 @@ async def test_sync_purchase_only_for_excess(monkeypatch):
     request.return_value = {}
     with pytest.raises(HTTPException):
         await manual_trade.sync_purchase(manual_trade.PurchaseSync(**snapshot))
+
+
+@pytest.mark.parametrize("kind,value", [("RATE", 0.5), ("PRICE", 10500)])
+def test_stop_loss_with_other_exits(kind, value):
+    rules = [*STRATEGY["sellConditions"], {"type": "UP_RATE_ON_BUY_PRICE", "subValue1": "50"},
+             {"type": "STOP_LOSS", "subValue1": kind, "subValue2": value}]
+    strategy = manual_trade.Strategy(**{**STRATEGY, "sellConditions": rules})
+    assert strategy.model_dump(mode="json")["sellConditions"] == rules
+    update = manual_trade.SellUpdate(id=1, sellDate=None, sellLevel="LOSS_CUT_SELL")
+    assert update.sellLevel == "LOSS_CUT_SELL"
+
+
+@pytest.mark.parametrize("kind,value", [("PRICE", 0), ("PRICE", 1.5), ("PRICE", 2147483648),
+                                        ("RATE", -10), ("RATE", 101), ("RATE", True), ("RATE", "10")])
+def test_invalid_stop_loss(kind, value):
+    with pytest.raises(ValidationError):
+        manual_trade.StopLossRule(type="STOP_LOSS", subValue1=kind, subValue2=value)

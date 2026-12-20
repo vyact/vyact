@@ -3,7 +3,7 @@ from datetime import date
 from typing import Literal
 
 from fastapi import HTTPException
-from pydantic import BaseModel, Field, PositiveInt, model_validator
+from pydantic import BaseModel, Field, PositiveInt, StrictFloat, StrictInt, model_validator
 
 from services.vyvow_stock import request_stock
 
@@ -46,6 +46,20 @@ class SellRule(BaseModel):
         return self
 
 
+class StopLossRule(BaseModel):
+    type: Literal["STOP_LOSS"]
+    subValue1: Literal["PRICE", "RATE"]
+    subValue2: StrictInt | StrictFloat = Field(gt=0, le=2147483647, allow_inf_nan=False)
+
+    @model_validator(mode="after")
+    def validate_threshold(self):
+        if self.subValue1 == "PRICE" and not isinstance(self.subValue2, int):
+            raise ValueError("Expected a whole price")
+        if self.subValue1 == "RATE" and self.subValue2 > 100:
+            raise ValueError("Invalid loss percentage")
+        return self
+
+
 class Strategy(BaseModel):
     brokerageApiId: PositiveInt
     stocksId: PositiveInt
@@ -54,7 +68,7 @@ class Strategy(BaseModel):
     sellDate: date | None = None
     budget: PositiveInt = Field(le=9007199254740991)
     buyConditions: list[BuyRule] = Field(min_length=1, max_length=4)
-    sellConditions: list[SellRule] = Field(max_length=2)
+    sellConditions: list[SellRule | StopLossRule] = Field(max_length=3)
 
     @model_validator(mode="after")
     def validate_rules(self):
@@ -122,7 +136,7 @@ async def stocks() -> list:
 class SellUpdate(BaseModel):
     id: PositiveInt
     sellDate: date | None
-    sellLevel: Literal["DEPEND_ON_DATE", "SAFE_SELL", "MODERATE_SELL", "IMMEDIATELY_SELL"]
+    sellLevel: Literal["DEPEND_ON_DATE", "SAFE_SELL", "LOSS_CUT_SELL", "MODERATE_SELL", "IMMEDIATELY_SELL"]
 
 
 class SellStrategy(BaseModel):

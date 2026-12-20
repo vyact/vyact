@@ -1,10 +1,10 @@
 import {useMemo, useState} from 'react';
 import {useTranslation} from 'react-i18next';
-import {Plus, X} from 'lucide-react';
+import {Plus, Trash2} from 'lucide-react';
 import StockContextDateInput from './StockContextDateInput';
 import AmountInput from '../CalcStudio/AmountInput';
 import CustomSelect from '../CustomSelect/CustomSelect';
-import {localTradeDay, buys, sells, orderTypes, type Conditions, type Instrument, type Rule} from '../../services/manualTrade';
+import {localTradeDay, validStopLoss, buys, sells, orderTypes, type Conditions, type Instrument, type Rule} from '../../services/manualTrade';
 
 const BUDGET_STEPS = [10_000_000, 1_000_000, 100_000, 10_000];
 
@@ -31,11 +31,26 @@ function RuleEditor({buy, rules, onChange}: {buy: boolean; rules: Rule[]; onChan
                 <label>{tr('orderGap')}<input type="number" min="1" max={Math.floor(2147483647 / 60)} required value={rule.subValue2 ?? ''}
                     onChange={e => patch(index, {...rule, subValue2: e.target.value})}/></label>
             </>}
-            {!buy && <label>{rule.type === sells[0] ? '%' : 'KRW'}<input type="number" required
+            {rule.type === 'STOP_LOSS' && <>
+                <CustomSelect portal ariaLabel={tr('stopLossType')} placeholder={tr('stopLossType')} value={rule.subValue1 || ''}
+                    options={['PRICE', 'RATE'].map(value => ({value, label: tr(value)}))}
+                    onChange={subValue1 => patch(index, {type: rule.type, subValue1})}/>
+                <label>{tr('stopLossValue')}<input required disabled={!rule.subValue1}
+                    inputMode={rule.subValue1 === 'PRICE' ? 'numeric' : 'decimal'} value={rule.subValue2 ?? ''}
+                    onChange={event => {
+                        const value = event.target.value;
+                        const pattern = rule.subValue1 === 'PRICE' ? /^[1-9]\d*$/ : /^\d*\.?\d*$/;
+                        if (!value || pattern.test(value)) patch(index, {...rule, subValue2: value});
+                    }}
+                    onBlur={() => {
+                        if (!Number(rule.subValue2)) patch(index, {...rule, subValue2: ''});
+                    }}/></label>
+            </>}
+            {!buy && rule.type !== 'STOP_LOSS' && <label>{rule.type === sells[0] ? '%' : 'KRW'}<input type="number" required
                 max={rule.type === sells[1] ? 2147483647 : undefined} min={rule.type === sells[0] ? 0.01 : 1} step={rule.type === sells[0] ? 0.01 : 1}
                 value={rule.subValue1 ?? ''} onChange={e => patch(index, {...rule, subValue1: e.target.value})}/></label>}
-            <button type="button" className="settings-icon-button" aria-label={t('common:delete')}
-                onClick={() => onChange(rules.filter(item => item !== rule))}><X size={15}/></button>
+            <button type="button" className="trade-rule-remove" aria-label={t('common:delete')}
+                onClick={() => onChange(rules.filter(item => item !== rule))}><Trash2 size={16} aria-hidden="true"/></button>
         </div>)}
     </div>;
 }
@@ -54,6 +69,7 @@ export default function ManualTradeForm({initial, instruments, editing, onApply,
     })), [instruments, i18n.resolvedLanguage]);
     const [today] = useState(() => localTradeDay());
     const valid = stock && form.buyDate && (!form.sellDate || form.sellDate >= form.buyDate) && form.budget > 0 && Number.isSafeInteger(form.budget) && form.buyConditions.length && (form.sellDate || form.sellConditions.length)
+        && form.sellConditions.every(rule => rule.type !== 'STOP_LOSS' || validStopLoss(rule))
         && form.buyConditions.every(rule => !buys.slice(2).includes(rule.type) || rule.subValue1);
     return <form className="trade-card trade-form" onSubmit={event => {
         event.preventDefault();
@@ -77,7 +93,7 @@ export default function ManualTradeForm({initial, instruments, editing, onApply,
                 }}/></label>
             <div className="trade-line trade-amounts">
                 {BUDGET_STEPS.map(amount => <button type="button" key={amount} className="modal-action-cancel"
-                    disabled={!Number.isSafeInteger(form.budget + amount)} title={amount.toLocaleString(i18n.language) + ' KRW'}
+                    disabled={!Number.isSafeInteger(form.budget + amount)}
                     onClick={() => setForm({...form, budget: form.budget + amount})}>+{tr('step' + amount)}</button>)}
                 <button type="button" className="modal-action-cancel trade-reset" disabled={!form.budget}
                     onClick={() => setForm({...form, budget: 0})}>{tr('budgetReset')}</button>

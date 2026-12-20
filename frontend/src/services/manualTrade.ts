@@ -42,9 +42,20 @@ export interface Transaction {
 }
 export type Rule = {type: string; subValue1?: string; subValue2?: string};
 export const buys = ['BUY_OP', 'BUY_CP', 'BUY_MORNING', 'BUY_AFTERNOON'];
-export const sells = ['UP_RATE_ON_BUY_PRICE', 'SELL_PRICE'];
-export const levels = ['DEPEND_ON_DATE', 'SAFE_SELL', 'MODERATE_SELL', 'IMMEDIATELY_SELL'];
+export const sells = ['UP_RATE_ON_BUY_PRICE', 'SELL_PRICE', 'STOP_LOSS'];
+export const levels = ['DEPEND_ON_DATE', 'SAFE_SELL', 'LOSS_CUT_SELL', 'MODERATE_SELL', 'IMMEDIATELY_SELL'];
 export const orderTypes = ['BUY_DEFENSIVE', 'BUY_AGGRESSIVE'];
+export function validStopLoss(rule: Rule) {
+    const value = Number(rule.subValue2);
+    if (!(value > 0)) return false;
+    return rule.subValue1 === 'PRICE' ? Number.isInteger(value) && value <= 2147483647
+        : rule.subValue1 === 'RATE' && value <= 100;
+}
+
+export function sellPayload(rule: Rule) {
+    return rule.type === 'STOP_LOSS' ? {...rule, subValue2: Number(rule.subValue2)} : rule;
+}
+
 export interface Conditions {
     buyDate: string; sellDate: string; budget: number; buyConditions: Rule[]; sellConditions: Rule[];
 }
@@ -64,7 +75,10 @@ export function conditionsFor(row: Position): Conditions | null {
             buyConditions: parsed.buyConditions.map((rule: Rule) => ({
                 type: rule.type, subValue1: String(rule.subValue1 ?? ''), subValue2: String(rule.subValue2 ?? ''),
             })),
-            sellConditions: parsed.sellConditions.map((rule: Rule) => ({type: rule.type, subValue1: String(rule.subValue1 ?? '')})),
+            sellConditions: parsed.sellConditions.map((rule: Rule) => ({
+                type: rule.type, subValue1: String(rule.subValue1 ?? ''),
+                ...(rule.type === 'STOP_LOSS' && {subValue2: String(rule.subValue2 ?? '')}),
+            })),
         };
     } catch { return null; }
 }
