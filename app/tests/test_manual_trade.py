@@ -158,7 +158,12 @@ async def test_quarterly_portfolio_and_stop(monkeypatch):
                                  "sbses": [{"byProgram": "Y"}]}],
     }})
     monkeypatch.setattr(manual_trade, "request_stock", request)
-    portfolio = await manual_trade.accounts("BACK_TEST")
+    await manual_trade.accounts("BACK_TEST")
+    assert request.await_args.args[1]["showFinished"] is False
+    portfolio = await manual_trade.accounts("BACK_TEST", show_finished=True, brokerage_id=2)
+    assert request.await_args.args[1] == {
+        "strategy": "BACK_TEST", "brokerageApiId": 2, "needBrokerage": True, "showFinished": True,
+    }
     assert portfolio["accounts"] == [{"id": 2}]
     assert portfolio["strategies"][0]["quarter"] == 4
     assert portfolio["strategies"][0]["positions"] == [{"byProgram": "Y"}]
@@ -221,3 +226,82 @@ async def test_additional_buy_put_uses_json(monkeypatch):
     client = httpx.AsyncClient
     monkeypatch.setattr(httpx, "AsyncClient", lambda **kw: client(transport=httpx.MockTransport(handle), **kw))
     await vyvow_stock.request_stock("/api/s/trade/additionalBuy", payload, "PUT")
+
+
+@pytest.mark.asyncio
+async def test_create_quarterly_checks_account_and_schedule(monkeypatch):
+    portfolio = {"accounts": [{"id": 2}], "schedules": [{"quarter": 3}]}
+    monkeypatch.setattr(manual_trade, "accounts", AsyncMock(return_value=portfolio))
+    registered = {"psId": 17, "brokerageApiId": 2, "quarter": 3, "status": "REGISTER"}
+    request = AsyncMock(return_value={"result": {"tradeQuarterlyItems": [registered]}})
+    monkeypatch.setattr(manual_trade, "request_stock", request)
+    form = manual_trade.NewQuarterlyStrategy(
+        brokerageApiId=2, quarter=3, buyDate="2026-11-17", sellDate="2027-03-30", itemCnt=15,
+        minTradingValue=100000000, maxBudget=76130000, maxStockBudget=50000000, turnoverLimitRate=20,
+        buyConditions=[{"type": "BUY_OP"}], sellConditions=[])
+    for change in ({"quarter": 4}, {"brokerageApiId": 3}):
+        with pytest.raises(HTTPException):
+            await manual_trade.create_quarterly(form.model_copy(update=change))
+    request.assert_not_called()
+    assert await manual_trade.create_quarterly(form) == {"psId": 17, "updated": True}
+    request.assert_awaited_once_with("/api/s/trade/applyStrategyCondition", form.model_dump(mode="json"))
+    assert request.await_args.args[1]["psId"] == 0
+
+
+@pytest.mark.asyncio
+async def test_clear_transactions_requires_explicit_global_scope(monkeypatch):
+    with pytest.raises(ValidationError):
+        manual_trade.ClearTransactions(scope="account")
+    request = AsyncMock(return_value={"code": 200})
+    monkeypatch.setattr(manual_trade, "request_stock", request)
+    assert await manual_trade.clear_transactions() == {"acknowledged": True}
+    request.assert_awaited_once_with("/api/s/trade/truncateTx", {}, "DELETE")
+
+
+@pytest.mark.asyncio
+async def test_quarterly_sales_send_only_changed_active_positions(monkeypatch):
+    original = {"id": 4, "sellDate": "2027-03-30", "sellLevel": "DEPEND_ON_DATE"}
+    changed = {**original, "id": 5, "sellDate": "2027-03-29", "sellLevel": "SAFE_SELL"}
+    item = {"psId": 9, "brokerageApiId": 2, "status": "STOP", "positions": [
+        original, {**original, "id": 5}, {**original, "id": 6, "status": "FINISH"}]}
+    monkeypatch.setattr(manual_trade, "accounts", AsyncMock(return_value={"strategies": [item]}))
+    request = AsyncMock(return_value={"code": 200})
+    monkeypatch.setattr(manual_trade, "request_stock", request)
+    for invalid in (6, 7):
+        with pytest.raises(HTTPException):
+            await manual_trade.change_quarterly_sales(manual_trade.QuarterlySellChanges(
+                psId=9, brokerageApiId=2, sbses=[changed, {**changed, "id": invalid}]))
+    request.assert_not_called()
+    await manual_trade.change_quarterly_sales(manual_trade.QuarterlySellChanges(
+        psId=9, brokerageApiId=2, sbses=[original, changed]))
+    request.assert_awaited_once_with("/api/s/trade/changeSbses", {"psId": 9, "sbses": [changed]})
+
+
+@pytest.mark.asyncio
+async def test_adjust_prices_checks_strategy(monkeypatch):
+    item = {"psId": 9, "brokerageApiId": 2, "status": "REGISTER"}
+    monkeypatch.setattr(manual_trade, "accounts", AsyncMock(return_value={"strategies": [item]}))
+    request = AsyncMock(return_value={"result": {"tradeQuarterlyItems": [item]}})
+    monkeypatch.setattr(manual_trade, "request_stock", request)
+    target = manual_trade.QuarterlyTarget(psId=9, brokerageApiId=2)
+    with pytest.raises(HTTPException):
+        await manual_trade.adjust_quarterly_prices(target)
+    request.assert_not_called()
+    item["status"] = "STOP"
+    await manual_trade.adjust_quarterly_prices(target)
+    request.assert_awaited_once_with("/api/s/trade/adjustCp", {"psId": 9}, "GET")
+
+
+@pytest.mark.asyncio
+async def test_register_stocks_only_for_registered_quarterly_strategy(monkeypatch):
+    item = {"psId": 9, "brokerageApiId": 2, "status": "RUNNING"}
+    monkeypatch.setattr(manual_trade, "accounts", AsyncMock(return_value={"strategies": [item]}))
+    request = AsyncMock(return_value={"result": {"tradeQuarterlyItems": [item]}})
+    monkeypatch.setattr(manual_trade, "request_stock", request)
+    target = manual_trade.QuarterlyTarget(psId=9, brokerageApiId=2)
+    with pytest.raises(HTTPException):
+        await manual_trade.register_quarterly_stocks(target)
+    request.assert_not_called()
+    item["status"] = "REGISTER"
+    assert await manual_trade.register_quarterly_stocks(target) == {"updated": True}
+    request.assert_awaited_once_with("/api/s/trade/registerSbses", {"psId": 9})

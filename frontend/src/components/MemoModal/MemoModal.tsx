@@ -44,13 +44,14 @@ interface MemoModalProps {
 
 type MemoEditorState = {html: () => string; dirty: () => boolean; busy: () => boolean};
 
-const MemoEditor: React.FC<{
-    stateRef: React.MutableRefObject<MemoEditorState | null>;
+export const MemoEditor: React.FC<{
+    stateRef?: React.MutableRefObject<MemoEditorState | null>;
     initialHtml: string;
     onSave: (html: string) => void | Promise<void>;
     onCancel: () => void;
-    onEnsureMemoId: () => Promise<string>;
-}> = ({ initialHtml, onSave, onCancel, onEnsureMemoId, stateRef }) => {
+    maxHtmlLength?: number;
+    onEnsureMemoId?: () => Promise<string>;
+}> = ({ initialHtml, onSave, onCancel, onEnsureMemoId, stateRef, maxHtmlLength }) => {
     const baselineHtml = React.useRef('');
     const { t } = useTranslation('main');
     const slashItems = [
@@ -108,8 +109,7 @@ const MemoEditor: React.FC<{
             TableCell,
             TaskList,
             TaskItem.configure({ nested: true }),
-            RichTextImage,
-            MemoAttachment,
+            ...(onEnsureMemoId ? [RichTextImage, MemoAttachment] : []),
         ],
         content: '',
         autofocus: true,
@@ -193,20 +193,22 @@ const MemoEditor: React.FC<{
     }, [editor]);
 
     // 저장 실행 (버튼 연타 / Cmd+S 중복 입력이 겹쳐도 한 번만 저장되도록 가드)
+    const htmlLength = maxHtmlLength && editor ? editor.getHTML().length : 0;
+    const overLimit = maxHtmlLength !== undefined && htmlLength > maxHtmlLength;
     const triggerSave = useCallback(async () => {
-        if (isSavingRef.current || !editor) return;
+        if (isSavingRef.current || !editor || overLimit) return;
         isSavingRef.current = true;
         setIsSaving(true);
         try {
-            await onSave(editor.getHTML());
+            await onSave(maxHtmlLength && editor.isEmpty ? '' : editor.getHTML());
         } finally {
             isSavingRef.current = false;
             setIsSaving(false);
         }
-    }, [editor, onSave]);
+    }, [editor, onSave, overLimit, maxHtmlLength]);
 
     const uploadAttachment = useCallback(async (file: File, isImage: boolean, memoId?: string) => {
-        if (!editor) return;
+        if (!editor || !onEnsureMemoId) return;
         setUploadError('');
         setUploadCount(count => count + 1);
         try {
@@ -235,7 +237,7 @@ const MemoEditor: React.FC<{
     }, [editor, onEnsureMemoId, t]);
 
     const uploadFiles = useCallback((files: File[], isImage?: boolean) => {
-        if (files.length === 0) return;
+        if (!onEnsureMemoId || files.length === 0) return;
         void (async () => {
             // 새 메모는 첨부 전에 서버 초안을 만들어야 한다. 이 준비 시간도 업로드 진행
             // 표시 범위에 포함해 첫 이미지 선택 직후부터 오버레이가 보이게 한다.
@@ -742,10 +744,12 @@ const MemoEditor: React.FC<{
                 <button onClick={() => setTextAlign('center')} title={t('memoModal.toolbar.alignCenter')}><AlignCenter size={17} /></button>
                 <button onClick={() => setTextAlign('right')} title={t('memoModal.toolbar.alignRight')}><AlignRight size={17} /></button>
                 <span className="toolbar-sep"/>
-                <input ref={imageInputRef} className="memo-attachment-input" type="file" accept="image/*" multiple onChange={event => handleFileSelect(event, true)} />
-                <button onClick={() => imageInputRef.current?.click()} title={t('memoModal.toolbar.addImage')} aria-label={t('memoModal.toolbar.addImage')}><ImagePlus size={17} aria-hidden="true" /></button>
-                <input ref={fileInputRef} className="memo-attachment-input" type="file" multiple onChange={event => handleFileSelect(event, false)} />
-                <button onClick={() => fileInputRef.current?.click()} title={t('memoModal.toolbar.addFile')} aria-label={t('memoModal.toolbar.addFile')}><Paperclip size={17} aria-hidden="true" /></button>
+                {onEnsureMemoId && <>
+                    <input ref={imageInputRef} className="memo-attachment-input" type="file" accept="image/*" multiple onChange={event => handleFileSelect(event, true)} />
+                    <button onClick={() => imageInputRef.current?.click()} title={t('memoModal.toolbar.addImage')} aria-label={t('memoModal.toolbar.addImage')}><ImagePlus size={17} aria-hidden="true" /></button>
+                    <input ref={fileInputRef} className="memo-attachment-input" type="file" multiple onChange={event => handleFileSelect(event, false)} />
+                    <button onClick={() => fileInputRef.current?.click()} title={t('memoModal.toolbar.addFile')} aria-label={t('memoModal.toolbar.addFile')}><Paperclip size={17} aria-hidden="true" /></button>
+                </>}
                 <button onClick={openLinkDialog} title={t('memoModal.toolbar.addLink')} aria-label={t('memoModal.toolbar.addLink')}><LinkIcon size={17} aria-hidden="true" /></button>
                 <span className="toolbar-sep"/>
                 <button onClick={triggerUndo} title={t('memoModal.toolbar.undo')} aria-label={t('memoModal.toolbar.undo')}><Undo2 size={17} aria-hidden="true" /></button>
@@ -787,10 +791,11 @@ const MemoEditor: React.FC<{
                 </div>
             )}
             <div className="memo-editor-footer">
+                {maxHtmlLength && <span className="memo-hint" role={overLimit ? 'alert' : undefined}>{htmlLength} / {maxHtmlLength}</span>}
                 <span className="memo-hint">{t('memoModal.saveShortcut', { shortcut: `${saveShortcutModifier}+S` })}</span>
                 <div style={{ display: 'flex', gap: '8px' }}>
                     <button className="memo-btn-cancel" onClick={onCancel} disabled={isSaving}>{t('memoModal.cancel')}</button>
-                    <button className="memo-btn-save" onClick={triggerSave} disabled={isSaving}>
+                    <button className="memo-btn-save" onClick={triggerSave} disabled={isSaving || overLimit}>
                         {isSaving ? t('memoModal.saving') : t('memoModal.save')}
                     </button>
                 </div>

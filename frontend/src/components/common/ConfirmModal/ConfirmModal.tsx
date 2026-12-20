@@ -15,6 +15,7 @@ interface ConfirmModalProps {
     title: string;
     description?: string;
     details?: string[];
+    children?: React.ReactNode;
     options: ConfirmModalOption[];
     onSelect: (value: string) => void;
     onClose: () => void;
@@ -31,7 +32,7 @@ interface ConfirmModalProps {
  * 삭제 확인처럼 단순 예/아니오 뿐 아니라, 여러 선택지 중 하나를 고르는 용도(예: zip 파일 개수 제한 확인)로도 사용.
  */
 const ConfirmModal: React.FC<ConfirmModalProps> = ({
-    className = '', title, description, details, options, onSelect, onClose, actionLayout = 'vertical',
+    className = '', title, description, details, children, options, onSelect, onClose, actionLayout = 'vertical',
     loading = false, loadingPlacement = 'button', loadingValue, loadingLabel, loadingProgress,
 }) => {
     return (
@@ -43,6 +44,7 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
                 {!!details?.length && <ul className="confirm-modal-details">
                     {details.map(detail => <li key={detail}>{detail}</li>)}
                 </ul>}
+                {children}
                 {loading && loadingPlacement === 'above-actions' && <div className="confirm-modal-loading-status" role="status">
                     <span>{loadingLabel || title}</span>
                     {loadingProgress === undefined && <div className="confirm-modal-progress-track confirm-modal-progress-indeterminate"

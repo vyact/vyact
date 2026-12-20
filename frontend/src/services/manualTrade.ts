@@ -125,12 +125,19 @@ export function purchaseMatches(portfolio: Portfolio, snapshot: PurchaseSnapshot
 }
 
 export const manualTrade = {
-    portfolio: (signal: AbortSignal, mode: TradeMode = 'manual') => stockRequest<Portfolio>(`stock/${mode}`, 'GET', signal),
+    clearTransactions: (signal: AbortSignal) => stockRequest<{acknowledged: boolean}>(
+        'stock/quarterly/transactions', 'DELETE', signal, {scope: 'ALL_USERS_ALL_STRATEGIES'}),
+    portfolio: (signal: AbortSignal, mode: TradeMode = 'manual', accountId = '', showFinished = false) => {
+        const query = mode === 'quarterly' ? new URLSearchParams({
+            brokerageApiId: accountId || '0', showFinished: String(showFinished),
+        }) : null;
+        return stockRequest<Portfolio>(`stock/${mode}${query ? '?' + query : ''}`, 'GET', signal);
+    },
     stocks: (signal: AbortSignal) => stockRequest<Instrument[]>(root + '/stocks', 'GET', signal),
     transactions: (positions: Position[], filters: typeof defaultTransactionFilters, signal: AbortSignal) => stockRequest<Transaction[]>(root + '/transactions',
         'POST', signal, transactionQuery(positions, filters)),
-    update: (path: 'additional-buy' | 'conditions' | 'sync-purchase' | 'strategy' | 'memo' | 'sell' | `assets/${number}` | `stop/${number}`, body: unknown, signal: AbortSignal, mode: TradeMode) =>
-        stockRequest<{psId?: number; status?: string; updated?: boolean}>(`stock/${path.startsWith('stop/') || path === 'additional-buy' || path === 'conditions' ? mode : 'manual'}/${path}`, path === 'additional-buy' ? 'PUT' : 'POST', signal, body),
+    update: (path: 're-register' | 'adjust-prices' | 'create' | 'additional-buy' | 'conditions' | 'sync-purchase' | 'strategy' | 'memo' | 'sell' | `assets/${number}` | `stop/${number}`, body: unknown, signal: AbortSignal, mode: TradeMode) =>
+        stockRequest<{psId?: number; status?: string; updated?: boolean}>(`stock/${path.startsWith('stop/') || ['create', 'additional-buy', 'conditions', 'sell', 'adjust-prices', 're-register'].includes(path) ? mode : 'manual'}/${path}`, path === 'additional-buy' ? 'PUT' : 'POST', signal, body),
 };
 
 export type PositionOrder = 'rate' | 'sellDate';
@@ -196,14 +203,18 @@ export function averageBuyPrice(row: Position) {
     return row.buyTtVol > 0 ? Math.floor(row.buyTtP / row.buyTtVol) : 0;
 }
 
+export function priceChange(price: number, base: number) {
+    return price > 0 && base > 0 ? Math.round((price - base) / base * 10000) / 100 : null;
+}
+
 export function sellTarget(row: Position, rule: Rule) {
     const average = averageBuyPrice(row);
     const value = Number(rule.subValue1);
-    const raw = average * (1 + value / 100);
+    const basePrice = rule.type === 'UP_RATE_OP_ON_BUY_DATE' ? row.op : average;
+    const raw = basePrice * (1 + value / 100);
     const tick = sellTicks.find(([limit]) => raw < limit)?.[1] ?? 1000;
     const price = rule.type === 'SELL_PRICE' ? value : Math.floor(raw / tick) * tick;
-    const rate = (base: number) => price > 0 && base > 0 ? Math.round((price - base) / base * 10000) / 100 : null;
-    return {price: price > 0 ? price : null, fromBuy: rate(average), fromClose: rate(row.lastP)};
+    return {price: price > 0 ? price : null, fromBuy: priceChange(price, average), fromClose: priceChange(price, row.lastP)};
 }
 
 export function tradeCards({accounts, strategies}: Portfolio, mode: TradeMode, accountId: string) {
@@ -256,4 +267,28 @@ export function quarterlyConditions(strategy: Strategy) {
             buyConditions: rules(data.buyConditions), sellConditions: rules(data.sellConditions ?? []),
         };
     } catch { return null; }
+}
+
+export function newQuarterlyStrategy(accountId: number, source?: Strategy): Strategy {
+    return {
+        psId: 0, brokerageApiId: source?.brokerageApiId ?? accountId, status: 'REGISTER', positions: [],
+        quarter: 0, buyDate: '', sellDate: '', turnoverLimitRate: source?.turnoverLimitRate ?? 15,
+        maxBudget: source?.maxBudget ?? 0, maxStockBudget: source?.maxStockBudget ?? 0,
+        detailStrategy: source?.detailStrategy || JSON.stringify({itemCnt: 0, buyConditions: [], sellConditions: []}),
+    };
+}
+
+export type SaleDraft = {id: number; sellDate: string; sellLevel: string};
+export type SaleEdits = Record<number, SaleDraft>;
+
+export function editSales(previous: SaleEdits, rows: Position[], patch: Partial<Omit<SaleDraft, 'id'>>) {
+    const next = {...previous};
+    for (const row of rows) {
+        if (row.status === 'FINISH') continue;
+        const original = {id: row.id, sellDate: row.sellDate ?? '', sellLevel: row.sellLevel || levels[0]};
+        const edited = {...(previous[row.id] ?? original), ...patch};
+        if (edited.sellLevel === original.sellLevel && edited.sellDate === original.sellDate) delete next[row.id];
+        else next[row.id] = edited;
+    }
+    return next;
 }

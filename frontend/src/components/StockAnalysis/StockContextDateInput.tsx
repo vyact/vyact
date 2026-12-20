@@ -10,8 +10,8 @@ const GRID_DAYS = 42;
 const toDay = (timestamp: number) => new Date(timestamp).toISOString().slice(0, 10);
 
 /** Date selection constrained to the available price history, with a latest-date shortcut. */
-export default function StockContextDateInput({label, value, min, max, today, disabled, onChange}: {
-    label: string; value: string; min?: string; max?: string; today?: string; disabled: boolean; onChange: (value: string) => void;
+export default function StockContextDateInput({label, value, min, max, today, disabled, onChange, showWeekday}: {
+    label: string; value: string; showWeekday?: boolean; min?: string; max?: string; today?: string; disabled: boolean; onChange: (value: string) => void;
 }) {
     const {t, i18n} = useTranslation('main');
     const locale = i18n.resolvedLanguage ?? i18n.language;
@@ -28,7 +28,7 @@ export default function StockContextDateInput({label, value, min, max, today, di
     const nextMonth = toDay(Date.UTC(year, monthIndex + 1, 1)).slice(0, 7);
     const minMonth = min?.slice(0, 7);
     const maxMonth = max?.slice(0, 7);
-    const dateFormatter = new Intl.DateTimeFormat(locale, {year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'UTC'});
+    const dateFormatter = new Intl.DateTimeFormat(locale, {year: 'numeric', month: '2-digit', day: '2-digit', weekday: showWeekday ? 'short' : undefined, timeZone: 'UTC'});
     const weekdayFormatter = new Intl.DateTimeFormat(locale, {weekday: 'short', timeZone: 'UTC'});
     const monthFormatter = new Intl.DateTimeFormat(locale, {month: 'long', timeZone: 'UTC'});
     const chooseDate = (day: string) => {

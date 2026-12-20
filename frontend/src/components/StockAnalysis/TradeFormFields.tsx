@@ -3,6 +3,7 @@ import {Plus, Trash2} from 'lucide-react';
 import AmountInput from '../CalcStudio/AmountInput';
 import CustomSelect from '../CustomSelect/CustomSelect';
 import {buys, sells, orderTypes, type Rule} from '../../services/manualTrade';
+import {TradeHelp} from './TradeStockDetails';
 import {useTradeLabels} from './useTradeLabels';
 
 const BUDGET_STEPS = [10_000_000, 1_000_000, 100_000, 10_000];
@@ -53,20 +54,23 @@ export function RuleEditor({buy, rules, onChange, choices = buy ? buys : sells}:
     </div>;
 }
 
-export function TradeAmount({budget, label, onChange, steps = BUDGET_STEPS}: {
-    budget: number; label: string; onChange: (amount: number) => void; steps?: number[];
+export function TradeAmount({budget, label, disabled = false, help, onChange, steps = BUDGET_STEPS}: {
+    disabled?: boolean; help?: 'minTradingValue'; budget: number; label: string; onChange: (amount: number) => void; steps?: number[];
 }) {
     const {tr} = useTradeLabels();
     return <>
-            <label>{label} · KRW<AmountInput required value={budget ? String(budget) : ''}
+            <div className="trade-date">
+                <span>{help ? <TradeHelp field={help}/> : label} · KRW</span>
+                <AmountInput aria-label={label} disabled={disabled} required value={budget ? String(budget) : ''}
                 onChange={value => {
                     if (/^\d*$/.test(value) && Number.isSafeInteger(Number(value))) onChange(Number(value));
-                }}/></label>
+                }}/>
+            </div>
             <div className="trade-line trade-amounts">
                 {steps.map(amount => <button type="button" key={amount} className="modal-action-cancel"
-                    disabled={!Number.isSafeInteger(budget + amount)}
+                    disabled={disabled || !Number.isSafeInteger(budget + amount)}
                     onClick={() => onChange(budget + amount)}>+{tr('step' + amount)}</button>)}
-                <button type="button" className="modal-action-cancel trade-reset" disabled={!budget}
+                <button type="button" className="modal-action-cancel trade-reset" disabled={disabled || !budget}
                     onClick={() => onChange(0)}>{tr('budgetReset')}</button>
             </div>
     </>;

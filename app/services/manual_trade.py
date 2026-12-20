@@ -82,9 +82,11 @@ def fields(item: dict, names: str) -> dict:
     return {key: item[key] for key in names.split() if key in item}
 
 
-async def accounts(strategy_type: Literal["MANUAL", "BACK_TEST"] = "MANUAL") -> dict:
+async def accounts(strategy_type: Literal["MANUAL", "BACK_TEST"] = "MANUAL", *,
+                   show_finished: bool = False, brokerage_id: int = 0) -> dict:
     payload = await request_stock(TRADE + "searchTradeQuarterly", {
-        "strategy": strategy_type, "needBrokerage": True, "brokerageApiId": 0,
+        "strategy": strategy_type, "needBrokerage": True, "brokerageApiId": brokerage_id,
+        **({"showFinished": show_finished} if strategy_type == "BACK_TEST" else {}),
     })
     try:
         result = payload["result"]
@@ -252,4 +254,73 @@ async def update_quarterly(request: QuarterlyConditions) -> dict:
     if not any(item.get("psId") == request.psId and item.get("status") == "REGISTER"
                for item in (result.get("result") or {}).get("tradeQuarterlyItems", [])):
         raise HTTPException(502)
+    return {"updated": True}
+
+
+class NewQuarterlyStrategy(QuarterlyConditions):
+    psId: Literal[0] = 0
+    turnoverLimitRate: Literal[5, 10, 15, 20, 25, 30, 100]
+
+
+async def create_quarterly(request: NewQuarterlyStrategy) -> dict:
+    portfolio = await accounts("BACK_TEST")
+    if not any(account["id"] == request.brokerageApiId for account in portfolio["accounts"]):
+        raise HTTPException(409)
+    if not any(item["quarter"] == request.quarter for item in portfolio["schedules"]):
+        raise HTTPException(409)
+    result = await request_stock(TRADE + "applyStrategyCondition", request.model_dump(mode="json"))
+    for item in (result.get("result") or {}).get("tradeQuarterlyItems") or []:
+        if (item.get("psId", 0) > 0 and item.get("status") == "REGISTER"
+                and item.get("brokerageApiId") == request.brokerageApiId and item.get("quarter") == request.quarter):
+            return {"psId": item["psId"], "updated": True}
+    raise HTTPException(502)
+
+
+class ClearTransactions(BaseModel):
+    scope: Literal["ALL_USERS_ALL_STRATEGIES"]
+
+
+async def clear_transactions() -> dict:
+    result = await request_stock(TRADE + "truncateTx", {}, "DELETE")
+    if result.get("code") != 200:
+        raise HTTPException(502)
+    # Vyvow returns the same response when the caller lacks permission.
+    return {"acknowledged": True}
+
+
+async def register_quarterly_stocks(target: QuarterlyTarget) -> dict:
+    await target.current(("REGISTER",))
+    result = await request_stock(TRADE + "registerSbses", {"psId": target.psId})
+    return verify_quarterly_result(result, target.psId)
+
+
+async def adjust_quarterly_prices(target: QuarterlyTarget) -> dict:
+    await target.current(("RUNNING", "STOP", "FINISH"))
+    result = await request_stock(TRADE + "adjustCp", {"psId": target.psId}, "GET")
+    return verify_quarterly_result(result, target.psId)
+
+
+def verify_quarterly_result(result: dict, ps_id: int) -> dict:
+    if not any(item.get("psId") == ps_id for item in (result.get("result") or {}).get("tradeQuarterlyItems") or []):
+        raise HTTPException(502)
+    return {"updated": True}
+
+
+class QuarterlySellChanges(QuarterlyTarget):
+    sbses: list[SellUpdate] = Field(min_length=1)
+
+
+async def change_quarterly_sales(request: QuarterlySellChanges) -> dict:
+    strategy = await request.current(("REGISTER", "RUNNING", "STOP"))
+    active = {row["id"]: row for row in strategy["positions"] if row.get("status") != "FINISH"}
+    changes = []
+    for edit in request.sbses:
+        row = active.pop(edit.id, None)
+        if not row or not edit.sellDate or edit.sellDate.isoformat() < (row.get("buyDate") or ""):
+            raise HTTPException(409)
+        change = edit.model_dump(mode="json")
+        if row.get("sellDate") != change["sellDate"] or row.get("sellLevel") != edit.sellLevel:
+            changes.append(change)
+    if changes:
+        await request_stock(TRADE + "changeSbses", {"psId": request.psId, "sbses": changes})
     return {"updated": True}

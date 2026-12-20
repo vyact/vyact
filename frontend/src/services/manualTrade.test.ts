@@ -1,5 +1,5 @@
 import {expect, it} from 'vitest';
-import {quarterlyTotals, tradeCards, quarterlySummary, validStopLoss, sellPayload, sellTarget, copyTradeDates, groupPositions, positionTotals, balance, conditionsFor, valuation, defaultTransactionFilters, positionCounts, transactionQuery, type Brokerage, type Position} from './manualTrade';
+import {editSales, newQuarterlyStrategy, quarterlyConditions, quarterlyTotals, tradeCards, quarterlySummary, validStopLoss, sellPayload, priceChange, sellTarget, copyTradeDates, groupPositions, positionTotals, balance, conditionsFor, valuation, defaultTransactionFilters, positionCounts, transactionQuery, type Brokerage, type Position} from './manualTrade';
 
 const account = {feeRate: 0.015, ordAbleAmt: 5000, outAbleAmt: 4500, allowedAmt: 3000,
     balEvalAmt: 50000, fixedDepositAmt: 60000, fixedWithdrawalAmt: 15000} as Brokerage;
@@ -120,4 +120,36 @@ it('includes sold and running positions in quarterly comparisons and counts', ()
         assigned: 20200, bought: 20000, sold: 12000, openBuy: 19000, openSell: 10100,
         profit: 2052, fee: 48, boughtCount: 2, soldCount: 1, up: 2, down: 0,
     });
+});
+
+it('copies quarterly rules without reusing the original schedule, ID or holdings', () => {
+    const source = {...newQuarterlyStrategy(7), psId: 41, status: 'FINISH', quarter: 3, buyDate: '2026-11-17',
+        sellDate: '2027-03-30', positions: [{id: 4} as Position], maxBudget: 76130000, turnoverLimitRate: 20,
+        detailStrategy: JSON.stringify({itemCnt: 15, quarter: 3, buyConditions: [{type: 'BUY_OP'}]})};
+    const draft = newQuarterlyStrategy(1, source);
+    expect(draft).toMatchObject({psId: 0, status: 'REGISTER', brokerageApiId: 7, positions: [], turnoverLimitRate: 20});
+    expect(quarterlyConditions(draft)).toMatchObject({quarter: 0, buyDate: '', sellDate: '', itemCnt: 15,
+        maxBudget: 76130000, buyConditions: [{type: 'BUY_OP'}]});
+    expect(source.positions).toHaveLength(1);
+    expect(quarterlyConditions(newQuarterlyStrategy(1))?.buyConditions).toEqual([]);
+});
+
+it('merges quarterly batch and per-stock edits, skipping closed and reverted rows', () => {
+    const first = {id: 1, status: 'RUNNING', sellLevel: 'DEPEND_ON_DATE', sellDate: '2027-03-30'} as Position;
+    const second = {...first, id: 2};
+    const batch = editSales({}, [first, second, {...first, id: 3, status: 'FINISH'}], {sellDate: '2027-03-29'});
+    const edited = editSales(batch, [first], {sellLevel: 'SAFE_SELL'});
+    const reverted = editSales(edited, [second], {sellDate: second.sellDate});
+    expect(Object.values(reverted)).toEqual([{id: 1, sellLevel: 'SAFE_SELL', sellDate: '2027-03-29'}]);
+    expect(first.sellDate).toBe('2027-03-30');
+});
+
+it('uses the opening price for quarterly targets and compares each price against its own base', () => {
+    const row = {op: 53300, lastP: 81200, buyTtP: 5477400, buyTtVol: 102} as Position;
+    const rule = {type: 'UP_RATE_OP_ON_BUY_DATE', subValue1: '90'};
+    expect(priceChange(row.op, 53700)).toBe(-0.74);
+    expect(priceChange(row.lastP, row.op)).toBe(52.35);
+    expect(sellTarget(row, rule)).toMatchObject({price: 101200, fromClose: 24.63});
+    expect(sellTarget({...row, op: 0}, rule).price).toBeNull();
+    expect(priceChange(1200, 0)).toBeNull();
 });

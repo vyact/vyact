@@ -1,5 +1,5 @@
 """Local settings endpoints; saved tokens are never returned to the renderer."""
-from fastapi import APIRouter, Path
+from fastapi import APIRouter, Path, Query
 from pydantic import BaseModel, SecretStr
 
 from services import investor_trends, manual_trade, vyvow_stock
@@ -47,8 +47,8 @@ async def investor_flows(query: investor_trends.TrendQuery):
 
 
 @router.get("/stock/quarterly")
-async def quarterly_strategies():
-    return await manual_trade.accounts("BACK_TEST")
+async def quarterly_strategies(showFinished: bool = False, brokerageApiId: int = Query(0, ge=0)):
+    return await manual_trade.accounts("BACK_TEST", show_finished=showFinished, brokerage_id=brokerageApiId)
 
 
 @router.post("/stock/quarterly/stop/{ps_id}")
@@ -112,3 +112,28 @@ async def quarterly_additional_buy(request: manual_trade.AdditionalBuy):
 @router.post("/stock/quarterly/conditions")
 async def quarterly_conditions(request: manual_trade.QuarterlyConditions):
     return await manual_trade.update_quarterly(request)
+
+
+@router.post("/stock/quarterly/create")
+async def create_quarterly_strategy(request: manual_trade.NewQuarterlyStrategy):
+    return await manual_trade.create_quarterly(request)
+
+
+@router.delete("/stock/quarterly/transactions")
+async def clear_transactions(confirmation: manual_trade.ClearTransactions):
+    return await manual_trade.clear_transactions()
+
+
+@router.post("/stock/quarterly/adjust-prices")
+async def adjust_quarterly_prices(target: manual_trade.QuarterlyTarget):
+    return await manual_trade.adjust_quarterly_prices(target)
+
+
+@router.post("/stock/quarterly/sell")
+async def change_quarterly_sales(request: manual_trade.QuarterlySellChanges):
+    return await manual_trade.change_quarterly_sales(request)
+
+
+@router.post("/stock/quarterly/re-register")
+async def register_quarterly_stocks(target: manual_trade.QuarterlyTarget):
+    return await manual_trade.register_quarterly_stocks(target)
