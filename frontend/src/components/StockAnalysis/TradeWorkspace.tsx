@@ -20,7 +20,7 @@ import {priceChange, quarterlyConditions, editSales, type SaleEdits, newQuarterl
     type Brokerage, type Conditions, type Instrument, type Portfolio, type Position, type Strategy,
 } from '../../services/manualTrade';
 import StockLoadingIndicator from './StockLoadingIndicator';
-import ManualTradeReview from './ManualTradeReview';
+import TradeReview from './TradeReview';
 import ManualTradeForm from './ManualTradeForm';
 import './ManualTrade.css';
 
@@ -254,7 +254,7 @@ function TradeDetails({reload, mode, schedules, favorites, selection, request, s
     const apply = (stock: Instrument, form: Conditions) => request({
         title: draft.editing ? t('common:edit') : tr('add'), path: 'strategy',
         details: [],
-        review: <ManualTradeReview accountName={account.accountName} stock={stock} form={form}/>,
+        review: <TradeReview accountName={account.accountName} stock={stock} form={form}/>,
         body: {...form, sellConditions: form.sellConditions.map(sellPayload), sellDate: form.sellDate || null, brokerageApiId: account.id, stocksId: stock.id, modify: draft.editing ? 'Y' : 'N'},
     });
     if (view === 'memo') return <div className="trade-stack trade-memo-editor">

@@ -7,11 +7,12 @@ import ConfirmModal from '../common/ConfirmModal/ConfirmModal';
 import {balance, type Brokerage, quarterLabel, type QuarterlySchedule, type Rule, buys, orderTypes, quarterlyConditions, quarterlySells, quarterlyTotals, sellPayload, validStopLoss,
     type Strategy, type groupPositions} from '../../services/manualTrade';
 import {TradeAmount, RuleEditor} from './TradeFormFields';
+import TradeReview from './TradeReview';
 import {TradeHelp} from './TradeStockDetails';
 import {useTradeLabels} from './useTradeLabels';
 
 type Rows = ReturnType<typeof groupPositions>['all'];
-type Request = (change: {title: string; details: string[]; path: `assets/${number}` | 'create' | 'conditions' | 'additional-buy'; body?: unknown}) => void;
+type Request = (change: {title: string; details: string[]; review?: React.ReactNode; path: `assets/${number}` | 'create' | 'conditions' | 'additional-buy'; body?: unknown}) => void;
 
 export function QuarterlyTotals({rows}: {rows: Rows}) {
     const {tr, format, profit} = useTradeLabels();
@@ -57,25 +58,6 @@ export function QuarterlyForm({schedules = [], strategy, identity = [], accounts
         form.minTradingValue <= 2147483647 && form.maxBudget > 0 && form.maxStockBudget > 0 && form.buyConditions.length > 0 &&
         form.buyConditions.every(rule => !buys.slice(2).includes(rule.type) || (orderTypes.includes(rule.subValue1) && Number(rule.subValue2) > 0)) &&
         form.sellConditions.every(rule => rule.type === 'STOP_LOSS' ? validStopLoss(rule) : Number(rule.subValue1) > 0);
-    const metrics = form ? [
-        quarterLabel(form) + ' · ' + form.buyDate + ' → ' + form.sellDate,
-        ...([['minTradingValue', 'minTradingValue'], ['totalStocks', 'itemCnt'], ['budget', 'maxBudget'], ['perStock', 'maxStockBudget']] as const)
-            .map(([label, field]) => tr(label) + ' ' + format(form[field])),
-        tr('turnoverLimit') + ' ' + format(limit) + '%',
-    ] : [];
-    const ruleText = (rule: Rule) => {
-        const type = rule.type;
-        const label = [...buys, ...quarterlySells].includes(type) ? tr(type) : type;
-        if (type === 'STOP_LOSS') return label + ' ' + rule.subValue2 + (rule.subValue1 === 'RATE' ? '%' : ' KRW');
-        if (rule.subValue1 && orderTypes.includes(rule.subValue1)) {
-            return [label, tr(rule.subValue1), tr('orderGap'), rule.subValue2].join(' · ');
-        }
-        return label + (rule.subValue1 ? ' ' + rule.subValue1 + '%' : '');
-    };
-    const rules = form ? [
-        {side: 'buy', label: tr('buyCondition'), lines: form.buyConditions.map(ruleText)},
-        {side: 'sell', label: tr('sellCondition'), lines: form.sellConditions.map(ruleText)},
-    ] : [];
     const {i18n} = useTranslation();
     const dateFormat = new Intl.DateTimeFormat(i18n.resolvedLanguage || i18n.language,
         {year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', timeZone: 'UTC'});
@@ -91,7 +73,8 @@ export function QuarterlyForm({schedules = [], strategy, identity = [], accounts
                 <form className="trade-form" onSubmit={event => {
                     event.preventDefault();
                     if (valid) request({path: creating ? 'create' : 'conditions', title: tr(creating ? 'registerStrategy' : 'tradeConditions'),
-                        details: [...(creating ? [account?.accountName ?? ''] : identity), ...metrics, ...rules.flatMap(group => [group.label, ...group.lines])],
+                        details: [],
+                        review: <TradeReview accountName={account?.accountName ?? identity[0]} form={form} limit={limit} psId={strategy.psId}/>,
                         body: {psId: strategy.psId, brokerageApiId: accountId, ...(creating && {turnoverLimitRate: limit}), ...form, sellConditions: form.sellConditions.map(sellPayload)}});
                 }}>
                     <div className="trade-stack quarterly-fields">
@@ -180,6 +163,6 @@ export default function QuarterlyOverview({schedules = [], strategy, identity, r
     </>;
 }
 
-function normalizeRule(rule: {type: string; subValue1?: string; subValue2?: string}) {
+function normalizeRule(rule: Rule) {
     return {type: rule.type, subValue1: rule.subValue1 ?? '', subValue2: rule.subValue2 ?? ''};
 }
