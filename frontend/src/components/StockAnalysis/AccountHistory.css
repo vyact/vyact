@@ -1,0 +1,45 @@
+.account-history .history-filters {
+    grid-template-columns: minmax(90px, 1fr) minmax(144px, 1fr) auto minmax(144px, 1fr) auto auto;
+    overflow-x: auto;
+    padding: 2px;
+    color: var(--trade-label);
+}
+.history-filters .date-input {min-height: 34px; padding-block: 0;}
+.history-filters .date-input input {grid-column: auto;}
+.history-filters :is(.custom-select-trigger, button.modal-action-submit, button.modal-action-cancel) {
+    height: 34px;
+    white-space: nowrap;
+}
+.history-summary {
+    display: grid;
+    grid-template-columns: .65fr repeat(4, 1fr) 1.55fr;
+    padding: 14px 0;
+    row-gap: 14px;
+}
+.history-summary > div {display: grid; gap: 4px; padding-inline: 16px; overflow-wrap: anywhere;}
+.history-summary > div + div {border-inline-start: 1px solid var(--border);}
+.history-summary b {font-size: 15px;}
+.account-history .history-table {flex: 0 1 auto; min-height: 128px;}
+.history-table :is(td, th) {text-align: center;}
+.history-table td:first-child {color: var(--trade-label);}
+.history-table .history-amount {text-align: end; width: 16%; color: var(--trade-label);}
+.history-table td[data-direction] {font-weight: 600;}
+.history-table .history-memo {width: 40%; min-width: 130px; white-space: pre-wrap; overflow-wrap: anywhere; text-align: start;}
+.history-table button.modal-action-cancel {
+    min-height: 27px;
+    padding: 4px 12px;
+    font-size: 12px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    white-space: nowrap;
+}
+.history-table button.modal-action-cancel:hover {background: var(--surface2); text-decoration: none;}
+@container (max-width: 970px) {
+    .history-summary {grid-template-columns: repeat(3, minmax(0, 1fr));}
+    .history-summary > div:nth-child(4) {border: none;}
+}
+@container (max-width: 560px) {
+    .history-summary {grid-template-columns: 1fr 1fr;}
+    .history-summary > div:nth-child(odd) {border: none;}
+    .history-summary > div:nth-child(even) {border-inline-start: 1px solid var(--border);}
+}

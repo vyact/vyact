@@ -1,4 +1,5 @@
 import QuarterlyOverview, {QuarterlyForm, QuarterlyTotals} from './QuarterlyOverview';
+import TradeBackButton from './TradeBackButton';
 import TradeMemoActions from './TradeMemoActions';
 import {tradeMemoHtml} from './tradeMemoText';
 import StockContextDateInput from './StockContextDateInput';
@@ -11,7 +12,7 @@ import StockExternalLinks from './StockExternalLinks';
 import ManualTransactions from './ManualTransactions';
 import TradeCounts from './TradeCounts';
 import {useTradeLabels} from './useTradeLabels';
-import {ArrowLeft, ArrowRight, CalendarRange, ChevronRight, RefreshCw, WalletCards} from 'lucide-react';
+import {ArrowRight, CalendarRange, ChevronRight, RefreshCw, WalletCards} from 'lucide-react';
 import ConfirmModal from '../common/ConfirmModal/ConfirmModal';
 import CustomSelect from '../CustomSelect/CustomSelect';
 import ToggleSwitch from '../common/ToggleSwitch/ToggleSwitch';
@@ -560,8 +561,7 @@ export default function TradeWorkspace({mode, visible, favorites}: {mode: TradeM
     const stopLabel = tr(quarterly ? 'stopStrategy' : 'stopSession');
     return <section className="manual-trade trade-stack stock-market-colors" data-market="KR">
         <header className="stock-history-heading">
-            <h2>{selected || registration ? <button className="settings-icon-button" aria-label={t('common:back')} aria-keyshortcuts="Meta+ArrowLeft Control+ArrowLeft"
-                disabled={saving} onClick={returnToAccounts}><ArrowLeft size={17}/></button> : quarterly ? <CalendarRange size={18}/> : <WalletCards size={18}/>}
+            <h2>{selected || registration ? <TradeBackButton disabled={saving} onBack={returnToAccounts}/> : quarterly ? <CalendarRange size={18}/> : <WalletCards size={18}/>}
                 {registration ? tr('registerStrategy') : selected?.view === 'memo' ? tr('memo_btn') : selected?.view === 'transactions' ? tr('s_tx') : title}
             </h2>
             {quarterly && !selected && !registration && portfolio && <>

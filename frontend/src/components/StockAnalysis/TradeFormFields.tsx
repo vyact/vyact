@@ -54,10 +54,9 @@ export function RuleEditor({buy, rules, onChange, choices = buy ? buys : sells}:
     </div>;
 }
 
-export function TradeAmount({budget, label, disabled = false, help, onChange, steps = BUDGET_STEPS}: {
+export function TradeAmount({budget, label, disabled = false, help, onChange, steps}: {
     disabled?: boolean; help?: 'minTradingValue'; budget: number; label: string; onChange: (amount: number) => void; steps?: number[];
 }) {
-    const {tr} = useTradeLabels();
     return <>
             <div className="trade-date">
                 <span>{help ? <TradeHelp field={help}/> : label} · KRW</span>
@@ -66,12 +65,19 @@ export function TradeAmount({budget, label, disabled = false, help, onChange, st
                     if (/^\d*$/.test(value) && Number.isSafeInteger(Number(value))) onChange(Number(value));
                 }}/>
             </div>
-            <div className="trade-line trade-amounts">
-                {steps.map(amount => <button type="button" key={amount} className="modal-action-cancel"
-                    disabled={disabled || !Number.isSafeInteger(budget + amount)}
-                    onClick={() => onChange(budget + amount)}>+{tr('step' + amount)}</button>)}
-                <button type="button" className="modal-action-cancel trade-reset" disabled={disabled || !budget}
-                    onClick={() => onChange(0)}>{tr('budgetReset')}</button>
-            </div>
+            <TradeAmountButtons budget={budget} disabled={disabled} steps={steps} onChange={onChange}/>
     </>;
+}
+
+export function TradeAmountButtons({budget, disabled, onChange, steps = BUDGET_STEPS}: {
+    budget: number; disabled: boolean; onChange: (amount: number) => void; steps?: number[];
+}) {
+    const {tr} = useTradeLabels();
+    return <div className="trade-line trade-amounts">
+        {steps.map(amount => <button type="button" key={amount} className="modal-action-cancel"
+            disabled={disabled || !Number.isSafeInteger(budget + amount)}
+            onClick={() => onChange(budget + amount)}>+{tr('step' + amount)}</button>)}
+        <button type="button" className="modal-action-cancel trade-reset" disabled={disabled || !budget}
+            onClick={() => onChange(0)}>{tr('budgetReset')}</button>
+    </div>;
 }

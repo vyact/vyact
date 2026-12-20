@@ -8,6 +8,7 @@ import {stockRequest} from '../../services/vyvowStock';
 import ConfirmModal from '../common/ConfirmModal/ConfirmModal';
 import ToggleSwitch from '../common/ToggleSwitch/ToggleSwitch';
 import StockLoadingIndicator from './StockLoadingIndicator';
+import TradeBackButton from './TradeBackButton';
 import TradeMemoActions from './TradeMemoActions';
 import {TradeHelp} from './TradeStockDetails';
 import useStockBackShortcut from './useStockBackShortcut';
@@ -74,9 +75,14 @@ export default function StockAccounts({visible}: {visible: boolean}) {
     }
     const failure = error && <p role="alert">{error === 'duplicateAccount' ? tr(error) : t('stockAnalysis.connection.' + error)}</p>;
     if (view) return <section className="manual-trade trade-stack stock-market-colors" data-market="KR">
-        <h2><button className="modal-action-cancel" aria-keyshortcuts="Meta+ArrowLeft Control+ArrowLeft" disabled={saving} onClick={close}>{tr('accounts')}</button>
-            {view.account?.accountName} · {view.mode === 'edit' ? t('common:edit') : tr(view.mode === 'add' ? 'addAccount' : view.mode === 'memo' ? 'memo_btn' : 'history')}
-        </h2>
+        <header className="stock-history-heading">
+            <h2><TradeBackButton disabled={saving} onBack={close}/>{tr('accounts')}</h2>
+            <div className="trade-header-account">
+                <strong>{view.account && view.account.accountName + ' · '}
+                    {view.mode === 'edit' ? t('common:edit') : tr(view.mode === 'add' ? 'addAccount' : view.mode === 'memo' ? 'memo_btn' : 'history')}
+                </strong>
+            </div>
+        </header>
         {failure}
         {view.mode === 'history' ? <AccountHistory account={rows?.find(row => row.id === view.account.id) ?? view.account}
             refresh={() => load({...query})}/> : <AccountEditor view={view} cancel={close} save={save} busy={saving}/>}
@@ -151,7 +157,7 @@ export default function StockAccounts({visible}: {visible: boolean}) {
                 </article>;
             })}
         </div>}
-        {change && <ConfirmModal title={tr('accounts')} details={change.details} loading={saving} loadingValue="apply"
+        {change && <ConfirmModal actionLayout="horizontal" title={tr('accounts')} details={change.details} loading={saving} loadingValue="apply"
             options={[{value: 'cancel', label: t('common:cancel')}, {value: 'apply', label: t('common:confirm'), variant: 'primary'}]}
             onClose={() => setChange(undefined)} onSelect={value => value === 'apply' ? void apply(change) : setChange(undefined)}/>}
     </section>;
