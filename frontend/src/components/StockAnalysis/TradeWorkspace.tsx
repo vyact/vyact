@@ -20,6 +20,7 @@ import {priceChange, quarterlyConditions, editSales, type SaleEdits, newQuarterl
     type Brokerage, type Conditions, type Instrument, type Portfolio, type Position, type Strategy,
 } from '../../services/manualTrade';
 import StockLoadingIndicator from './StockLoadingIndicator';
+import ManualTradeReview from './ManualTradeReview';
 import ManualTradeForm from './ManualTradeForm';
 import './ManualTrade.css';
 
@@ -116,10 +117,6 @@ function AccountCard({onCopy, mode, account, strategy, open, request}: Omit<Sele
 
 function SellPrice({row, rule}: {row: Position; rule: Rule}) {
     const {format, tr} = useTradeLabels();
-    if (rule.type === 'STOP_LOSS') return <div className="trade-target">
-        <span>{tr(rule.type)}</span>
-        <b>{format(Number(rule.subValue2))}{rule.subValue1 === 'RATE' ? '%' : ' KRW'}</b>
-    </div>;
     const {price, fromBuy, fromClose} = sellTarget(row, rule);
     if (rule.type === 'UP_RATE_OP_ON_BUY_DATE') {
         const reached = price !== null && row.sellTtVol > 0 && row.sellTtP / row.sellTtVol >= price;
@@ -131,6 +128,17 @@ function SellPrice({row, rule}: {row: Position; rule: Rule}) {
         </>;
     }
     const percent = (rate: number) => (rate > 0 ? '+' : '') + format(rate) + '%';
+    const gap = fromClose !== null && <>{tr('fromClose')} {percent(fromClose)}</>;
+    if (rule.type === 'STOP_LOSS') {
+        const rate = rule.subValue1 === 'RATE';
+        return <div className="trade-target">
+            <span>{tr(rule.type)}</span>
+            <b>{format(Number(rule.subValue2))}{rate && '%'}</b>
+            {rate && price !== null ? <small>
+                <b data-direction="down">{format(price)}</b>{gap && <> · {gap}</>}
+            </small> : gap && <small>{gap}</small>}
+        </div>;
+    }
     const target = rule.type === 'UP_RATE_ON_BUY_PRICE';
     return <div className="trade-target">
         <TradeHelp field={target ? 'targetPrice' : 'limitPrice'}
@@ -138,7 +146,7 @@ function SellPrice({row, rule}: {row: Position; rule: Rule}) {
         <b data-direction={fromBuy ? fromBuy > 0 ? 'up' : 'down' : undefined}>
             {format(price)}{fromBuy !== null && ' (' + percent(fromBuy) + ')'}
         </b>
-        {fromClose !== null && <small>{tr('fromClose')} {percent(fromClose)}</small>}
+        {gap && <small>{gap}</small>}
     </div>;
 }
 
@@ -245,9 +253,8 @@ function TradeDetails({reload, mode, schedules, favorites, selection, request, s
     };
     const apply = (stock: Instrument, form: Conditions) => request({
         title: draft.editing ? t('common:edit') : tr('add'), path: 'strategy',
-        details: [account.accountName, stock.name + ' · ' + stock.stocksNo, format(form.budget) + ' KRW',
-            form.buyDate + ' → ' + (form.sellDate || '–'), ...[...form.buyConditions, ...form.sellConditions].map(rule =>
-                [tr(rule.type), rule.subValue1 && (rule.type === 'STOP_LOSS' || rule.subValue1.startsWith('BUY_')) ? tr(rule.subValue1) : rule.subValue1, rule.subValue2].join(' '))],
+        details: [],
+        review: <ManualTradeReview accountName={account.accountName} stock={stock} form={form}/>,
         body: {...form, sellConditions: form.sellConditions.map(sellPayload), sellDate: form.sellDate || null, brokerageApiId: account.id, stocksId: stock.id, modify: draft.editing ? 'Y' : 'N'},
     });
     if (view === 'memo') return <div className="trade-stack trade-memo-editor">

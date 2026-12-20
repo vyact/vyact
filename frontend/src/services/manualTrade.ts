@@ -207,13 +207,22 @@ export function priceChange(price: number, base: number) {
     return price > 0 && base > 0 ? Math.round((price - base) / base * 10000) / 100 : null;
 }
 
-export function sellTarget(row: Position, rule: Rule) {
-    const average = averageBuyPrice(row);
+function sellThreshold(row: Position, rule: Rule, average: number) {
+    if (rule.type === 'STOP_LOSS') {
+        const threshold = Number(rule.subValue2);
+        // Vyvow compares integer quotes directly to the threshold without rounding to a sell tick.
+        return rule.subValue1 === 'PRICE' ? threshold : Math.floor(average * (1 - Math.abs(threshold) / 100));
+    }
     const value = Number(rule.subValue1);
     const basePrice = rule.type === 'UP_RATE_OP_ON_BUY_DATE' ? row.op : average;
     const raw = basePrice * (1 + value / 100);
     const tick = sellTicks.find(([limit]) => raw < limit)?.[1] ?? 1000;
-    const price = rule.type === 'SELL_PRICE' ? value : Math.floor(raw / tick) * tick;
+    return rule.type === 'SELL_PRICE' ? value : Math.floor(raw / tick) * tick;
+}
+
+export function sellTarget(row: Position, rule: Rule) {
+    const average = averageBuyPrice(row);
+    const price = sellThreshold(row, rule, average);
     return {price: price > 0 ? price : null, fromBuy: priceChange(price, average), fromClose: priceChange(price, row.lastP)};
 }
 

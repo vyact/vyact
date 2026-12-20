@@ -153,3 +153,16 @@ it('uses the opening price for quarterly targets and compares each price against
     expect(sellTarget({...row, op: 0}, rule).price).toBeNull();
     expect(priceChange(1200, 0)).toBeNull();
 });
+
+it('shows stop thresholds and the signed distance from the last price', () => {
+    const row = {buyTtVol: 3, buyTtP: 100500, lastP: 35850} as Position;
+    const rate = {type: 'STOP_LOSS', subValue1: 'RATE', subValue2: '10'};
+    const price = {...rate, subValue1: 'PRICE', subValue2: '30150'};
+    expect(sellTarget(row, rate)).toEqual({price: 30150, fromBuy: -10, fromClose: -15.9});
+    expect(sellTarget(row, price)).toEqual(sellTarget(row, rate));
+    expect(sellTarget({...row, buyTtP: 100505}, {...rate, subValue2: '7.5'}).price).toBe(30988);
+    expect(sellTarget({...row, lastP: 30000}, rate).fromClose).toBe(0.5);
+    expect(sellTarget({...row, lastP: 0}, rate).fromClose).toBeNull();
+    expect(sellTarget({...row, buyTtVol: 0}, rate).price).toBeNull();
+    expect(sellTarget({...row, buyTtVol: 0}, price).price).toBe(30150);
+});
