@@ -12,7 +12,7 @@ import StockPriceChart from './StockPriceChart';
 import './TradePriceViews.css';
 
 type View = 'monthlyTrend' | 'buyChart';
-type Props = {row: Position; buyDay: string};
+type Props = {row: Pick<Position, 'stocksNo' | 'stocksName' | 'stocksNameEn' | 'stocksType'>; buyDay: string};
 
 function Frequency({changes}: {changes: (number | undefined)[]}) {
     const valid = changes.filter(value => value !== undefined);

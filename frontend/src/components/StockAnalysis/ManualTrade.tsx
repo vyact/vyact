@@ -144,7 +144,7 @@ function AccountSummary({account}: {account: Brokerage}) {
     </>;
 }
 
-function TradeDetails({selection, request, syncedId, saving, onCancel}: {saving: boolean; onCancel: () => void; selection: Selection; syncedId?: number; request: (change: Change) => void}) {
+function TradeDetails({favorites, selection, request, syncedId, saving, onCancel}: {favorites: string[]; saving: boolean; onCancel: () => void; selection: Selection; syncedId?: number; request: (change: Change) => void}) {
     const {account, strategy, view} = selection;
     const {tr, t, format, profit, name} = useTradeLabels();
     const [stocks, setStocks] = useState<Instrument[]>([]);
@@ -203,7 +203,7 @@ function TradeDetails({selection, request, syncedId, saving, onCancel}: {saving:
                 {view === 'stocks' && <>
                     {state === 'ready' && <details ref={editor} className="trade-editor">
                         <summary><ChevronRight size={16}/>{tr('tradeConditions')}</summary>
-                        <ManualTradeForm key={formVersion} {...draft} instruments={stocks} onApply={apply}
+                        <ManualTradeForm favorites={favorites} key={formVersion} {...draft} instruments={stocks} onApply={apply}
                             onReset={() => {
                                 setDraft({initial: emptyConditions});
                                 setFormVersion(v => v + 1);
@@ -290,7 +290,7 @@ function TradeDetails({selection, request, syncedId, saving, onCancel}: {saving:
     </>;
 }
 
-export default function ManualTrade({visible}: {visible: boolean}) {
+export default function ManualTrade({visible, favorites}: {favorites: string[]; visible: boolean}) {
     const {t, tr} = useTradeLabels();
     const [portfolio, setPortfolio] = useState<Portfolio>();
     const [selected, setSelected] = useState<Selection>();
@@ -396,7 +396,7 @@ export default function ManualTrade({visible}: {visible: boolean}) {
         </header>
         {error && <p role="alert">{t(`stockAnalysis.connection.${error}`)}</p>}
         {!portfolio && !error && <StockLoadingIndicator title={tr('title')} iconOnly/>}
-        {portfolio && (selected ? <TradeDetails onCancel={returnToAccounts} syncedId={syncedId} selection={selected}
+        {portfolio && (selected ? <TradeDetails favorites={favorites} onCancel={returnToAccounts} syncedId={syncedId} selection={selected}
             saving={saving} request={next => next.path === 'memo' ? void save(next) : setChange(next)}/> :
             portfolio.accounts.length ? <div className="trade-stack trade-scroll">{portfolio.accounts.map(account => <AccountCard key={account.id} account={account}
                 strategy={portfolio.strategies.find(item => item.brokerageApiId === account.id)} open={setSelected} request={setChange}/>)}</div>

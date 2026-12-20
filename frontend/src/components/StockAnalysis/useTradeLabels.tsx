@@ -8,6 +8,6 @@ export function useTradeLabels() {
     const profit = (amount: number, cost: number) => <b data-direction={amount > 0 ? 'up' : amount < 0 ? 'down' : undefined}>
         {format(amount)} {cost > 0 && Number.isFinite(amount) && `(${(amount / cost * 100).toFixed(2)}%)`}
     </b>;
-    const name = (item: Position) => i18n.resolvedLanguage === 'ko' ? item.stocksName : item.stocksNameEn || item.stocksName;
+    const name = (item: Pick<Position, 'stocksName' | 'stocksNameEn'>) => i18n.resolvedLanguage === 'ko' ? item.stocksName : item.stocksNameEn || item.stocksName;
     return {t, tr, format, profit, name};
 }

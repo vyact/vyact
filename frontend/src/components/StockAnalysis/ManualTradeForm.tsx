@@ -1,6 +1,8 @@
 import {useMemo, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {Plus, Trash2} from 'lucide-react';
+import TradePriceViews from './TradePriceViews';
+import {stockWatchlistKey} from '../../utils/stockSymbols';
 import StockContextDateInput from './StockContextDateInput';
 import AmountInput from '../CalcStudio/AmountInput';
 import CustomSelect from '../CustomSelect/CustomSelect';
@@ -55,8 +57,8 @@ function RuleEditor({buy, rules, onChange}: {buy: boolean; rules: Rule[]; onChan
     </div>;
 }
 
-export default function ManualTradeForm({initial, instruments, editing, onApply, onReset}: {
-    initial: Conditions; instruments: Instrument[]; editing?: Instrument;
+export default function ManualTradeForm({favorites, initial, instruments, editing, onApply, onReset}: {
+    favorites: string[]; initial: Conditions; instruments: Instrument[]; editing?: Instrument;
     onApply: (instrument: Instrument, conditions: Conditions) => void; onReset: () => void;
 }) {
     const {t, i18n} = useTranslation('main');
@@ -67,6 +69,11 @@ export default function ManualTradeForm({initial, instruments, editing, onApply,
     const options = useMemo(() => instruments.map(item => ({value: String(item.id),
         label: (i18n.resolvedLanguage === 'ko' ? item.name : item.nameEn || item.name) + ' · ' + item.stocksNo,
     })), [instruments, i18n.resolvedLanguage]);
+    const [favoritesOnly, setFavoritesOnly] = useState(false);
+    const favoriteOptions = useMemo(() => {
+        const byKey = new Map(instruments.map((item, index) => [stockWatchlistKey('KR', item.stocksNo), options[index]]));
+        return favorites.flatMap(key => byKey.get(key) ?? []);
+    }, [favorites, instruments, options]);
     const [today] = useState(() => localTradeDay());
     const valid = stock && form.buyDate && (!form.sellDate || form.sellDate >= form.buyDate) && form.budget > 0 && Number.isSafeInteger(form.budget) && form.buyConditions.length && (form.sellDate || form.sellConditions.length)
         && form.sellConditions.every(rule => rule.type !== 'STOP_LOSS' || validStopLoss(rule))
@@ -76,9 +83,22 @@ export default function ManualTradeForm({initial, instruments, editing, onApply,
         if (stock && valid) onApply(stock, form);
     }}>
         <div className="trade-line trade-fields">
-            {editing ? <strong>{editing.name} · {editing.stocksNo}</strong> :
-                <CustomSelect portal searchable optionsPageSize={60} options={options} value={id} onChange={setId}
-                    placeholder={tr('search')} searchPlaceholder={tr('search')} ariaLabel={tr('search')}/>}
+            <div className="trade-instrument">
+                {stock && <TradePriceViews row={{stocksNo: stock.stocksNo, stocksName: stock.name, stocksNameEn: stock.nameEn}}
+                    buyDay={form.buyDate}/>}
+                {editing ? <strong>{editing.name} · {editing.stocksNo}</strong> :
+                    <CustomSelect portal searchable optionsPageSize={60} options={favoritesOnly ? favoriteOptions : options}
+                        value={id} onChange={setId} renderTriggerLabel={label => options.find(item => item.value === id)?.label ?? label}
+                        header={<div className="stock-watchlist-switch trade-stock-tabs" role="group" aria-label={t('stockAnalysis.listView')}>
+                            <button type="button" aria-pressed={!favoritesOnly} onMouseDown={event => event.preventDefault()}
+                                onClick={() => setFavoritesOnly(false)}>{t('stockAnalysis.allStocks')}</button>
+                            <button type="button" aria-pressed={favoritesOnly} onMouseDown={event => event.preventDefault()}
+                                onClick={() => setFavoritesOnly(true)}>{t('stockAnalysis.watchlist')}
+                                <span className="stock-watchlist-count">{favoriteOptions.length}</span>
+                            </button>
+                        </div>}
+                        placeholder={tr('search')} searchPlaceholder={tr('search')} ariaLabel={tr('search')}/>}
+            </div>
             {(['buyDate', 'sellDate'] as const).map(field => {
                 const label = tr(field === 'buyDate' ? 'buyDay' : 'sellDay');
                 return <div key={field} className="trade-date">{label}

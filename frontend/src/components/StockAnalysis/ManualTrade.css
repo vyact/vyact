@@ -82,10 +82,12 @@
 .manual-trade .custom-select-wrap {min-width: 0; max-width: 100%;}
 .trade-line > .custom-select-wrap {width: auto;}
 .trade-fields {align-items: end;}
-.trade-fields > .custom-select-wrap {flex: 1 1 220px;}
+.trade-fields > .trade-instrument {flex: 1 1 220px;}
 .trade-fields > label, .trade-date {flex: 1 1 136px;}
 .trade-fields > label:last-of-type {flex-basis: 150px;}
-.trade-fields > strong {align-self: center; margin-inline-end: auto;}
+.trade-instrument {display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 35px;}
+.trade-instrument > .custom-select-wrap {flex: 1; min-width: 0;}
+.stock-watchlist-switch.trade-stock-tabs {grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 8px 8px 0;}
 .trade-form label, .trade-date {display: grid; gap: 5px; min-width: 0;}
 .trade-form input, .manual-trade textarea {
     box-sizing: border-box; width: 100%; min-width: 0; font: inherit; font-size: 13px; padding: 7px 9px;
@@ -153,7 +155,7 @@
     .trade-actions > small {margin-inline-end: auto;}
     .trade-actions > .trade-level {width: 242px; max-width: 100%;}
     .trade-columns {grid-template-columns: minmax(0, 1fr);}
-    .trade-fields > .custom-select-wrap {flex-basis: 100%;}
+    .trade-fields > .trade-instrument {flex-basis: 100%;}
 }
 @container (max-width: 760px) {
     .trade-account, .trade-position {grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;}
