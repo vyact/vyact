@@ -30,6 +30,16 @@ export default function IndicatorLegends({interval, benchmark, rise, fall, bread
     });
     const directionColor = (value: number) => value > 0 ? rise : value < 0 ? fall : undefined;
     const firstPane = hasActivity ? 2 : 1;
+    const help = (title: string, content: React.ReactNode) => (
+        <Tooltip multiline size="medium" placement="below" align="start" content={<div className="rich-tooltip-content stock-indicator-help">
+            <strong className="rich-tooltip-title">{title}</strong>
+            {content}
+        </div>}>
+            <button type="button" className="stock-indicator-help-button" aria-label={t('stockAnalysis.indicatorHelp.label', {name: title})}
+                onPointerDown={event => event.stopPropagation()}><CircleHelp size={14} aria-hidden="true"/></button>
+        </Tooltip>
+    );
+    const breadthPeriod = t('stockAnalysis.rsTradingDays', {value: BREADTH_SESSIONS});
     const panels = indicators.filter(kind => !OVERLAY_INDICATORS.includes(kind as OverlayIndicator));
     const overlays = indicators.filter(kind => OVERLAY_INDICATORS.includes(kind as OverlayIndicator));
     return <>{indicators.map(kind => {
@@ -42,8 +52,7 @@ export default function IndicatorLegends({interval, benchmark, rise, fall, bread
             period: kind === 'rs' && interval === 'day' ? t('stockAnalysis.rsTradingDays', {value: settings.rs.days}) : period,
         });
         return createPortal(<div className="stock-indicator-legend" style={overlayIndex >= 0 ? {top: 6 + overlayIndex * 24} : undefined}>
-            <Tooltip multiline size="medium" placement="below" align="start" content={<div className="rich-tooltip-content stock-indicator-help">
-                <strong className="rich-tooltip-title">{t(`stockAnalysis.indicators.${kind}`)}</strong>
+            {help(t(`stockAnalysis.indicators.${kind}`), <>
                 <p className="rich-tooltip-description">{t(`stockAnalysis.indicatorHelp.${kind}.description`)}</p>
                 <strong className="stock-indicator-help-heading">{t('stockAnalysis.indicatorHelp.reading')}</strong>
                 {reading.includes('\n') ? <ul className="stock-indicator-help-list">
@@ -52,10 +61,7 @@ export default function IndicatorLegends({interval, benchmark, rise, fall, bread
                     <p className="rich-tooltip-description">{reading}</p>
                     <div className="rich-tooltip-callout">{t('stockAnalysis.indicatorHelp.caution')}</div>
                 </>}
-            </div>}>
-                <button type="button" className="stock-indicator-help-button" aria-label={t('stockAnalysis.indicatorHelp.label', {name: t(`stockAnalysis.indicators.${kind}`)})}
-                    onPointerDown={event => event.stopPropagation()}><CircleHelp size={14} aria-hidden="true"/></button>
-            </Tooltip>
+            </>)}
             <strong>{t(`stockAnalysis.indicators.${kind}`)}</strong>
             {kind === 'adl' ? <>
                 <span>{breadthMarket}</span>
@@ -65,7 +71,13 @@ export default function IndicatorLegends({interval, benchmark, rise, fall, bread
                     <span style={{color: fall}}>↓ {count(breadth.downCnt)}</span>
                     <span className="stock-adl-muted">→ {breadth.flatCnt == null ? '—' : count(breadth.flatCnt)}</span>
                     {trend && <>
-                        <span className="stock-adl-period">{t('stockAnalysis.rsTradingDays', {value: BREADTH_SESSIONS})}</span>
+                        <span className="stock-adl-period">
+                            {help(breadthPeriod, <>
+                                <p className="rich-tooltip-description">{t('stockAnalysis.adlPeriodHelp', {market: breadthMarket, value: BREADTH_SESSIONS})}</p>
+                                <div className="rich-tooltip-callout">{t('stockAnalysis.adlDivergence')}</div>
+                            </>)}
+                            {breadthPeriod}
+                        </span>
                         <span style={{color: directionColor(trend.indexPercent)}}>{breadthMarket} {signed(trend.indexPercent, 2)}%</span>
                         <span style={{color: directionColor(trend.advances)}}>ADL {signed(trend.advances)}</span>
                     </>}

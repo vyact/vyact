@@ -14,12 +14,12 @@ export default function useRelativeStrength(stockSymbol: string, symbol: string 
         if (symbol && showRs) requestHistory();
     }, [symbol, showRs, requestHistory]);
     const daily = useMemo(() => {
-        if (!symbol || history === rows) return rows;
+        if (!symbol || !showRs || history === rows) return rows;
         const latest = interval === 'day' ? rows : recent && recent.history === history ? recent.rows : undefined;
         if (!latest?.length) return history;
         if (!history) return latest;
         return [...history.filter(row => row.day < latest[0].day), ...latest];
-    }, [symbol, interval, rows, history, recent]);
+    }, [symbol, interval, rows, history, recent, showRs]);
     // Accumulate from the first available index session regardless of stock listing or chart range.
     const start = daily?.[0]?.day ?? rows[0]?.day;
     useEffect(() => {

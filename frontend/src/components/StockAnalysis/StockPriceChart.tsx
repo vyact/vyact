@@ -549,7 +549,7 @@ export default function StockPriceChart({buyDay, sellDay, symbol, name, rows, ex
                 toggleDrawing={mode => {setMeasuring(false); setDrawingMode(current => current === mode ? null : mode);}}
                 onUndo={() => {if (measuring) ruler.current?.undo(); else drawings.current?.undo();}}
                 onClear={() => {ruler.current?.clear(); drawings.current?.clear();}}/>
-            <CustomSelect showGroupLabels dropdownClassName="stock-indicator-dropdown" className="stock-indicator-select" value="" selectedValues={indicators}
+            <CustomSelect showGroupLabels portalWidthBoundaryRef={container} dropdownClassName="stock-indicator-dropdown" className="stock-indicator-select" value="" selectedValues={indicators}
                 placeholder={t('stockAnalysis.indicatorSelect', {count: indicators.length})}
                 ariaLabel={t('stockAnalysis.indicatorSelect', {count: indicators.length})}
                 options={[...OVERLAY_INDICATORS, ...available.filter(value => !OVERLAY_INDICATORS.includes(value as OverlayIndicator))].map(value => ({value, label: t(`stockAnalysis.indicators.${value}`), group: t(OVERLAY_INDICATORS.includes(value as OverlayIndicator) ? 'stockAnalysis.overlayGroup' : 'stockAnalysis.panelGroup')}))}

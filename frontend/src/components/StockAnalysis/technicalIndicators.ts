@@ -3,7 +3,7 @@ import {DEFAULT_INDICATOR_SETTINGS, type IndicatorSettings} from './indicatorSet
 import type {BreadthReading} from './relativeStrength';
 import type {DailyPrice} from '../../services/stockAnalysis';
 
-export const INDICATORS = ['macd', 'rs', 'adl', 'rsi', 'adx', 'obv', 'fastStochastic', 'slowStochastic', ...OVERLAY_INDICATORS] as const;
+export const INDICATORS = ['adl', 'macd', 'rs', 'rsi', 'adx', 'obv', 'fastStochastic', 'slowStochastic', ...OVERLAY_INDICATORS] as const;
 export type Indicator = typeof INDICATORS[number];
 type Value = number | null;
 export type IndicatorLine = {label: string; color: string; values: Value[]; histogram?: boolean};
