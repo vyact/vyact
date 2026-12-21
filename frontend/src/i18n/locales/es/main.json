@@ -2677,8 +2677,8 @@
       "distance": "Desde el precio actual"
     },
     "levelHelp": {
-      "zones": "El soporte marca dónde rebotó el precio al caer. La resistencia indica dónde cedió al subir.",
-      "current": "Muestra soportes y resistencias cercanos. «En zona» indica que el precio está dentro del rango.",
+      "zones": "El <rising>soporte</rising> marca dónde rebotó el precio al caer. La <falling>resistencia</falling> indica dónde cedió al subir.",
+      "current": "Muestra <rising>soportes</rising> y <falling>resistencias</falling> cercanos. «<inside>En zona</inside>» indica que el precio está dentro del rango.",
       "move": "Variación media entre el primer cierre de contacto y el de {{window}} velas después o el de ruptura si ocurre antes. Los contactos consecutivos y los periodos solapados se cuentan una vez.",
       "volume": "Volumen del primer contacto frente a la media de las {{period}} velas anteriores. 120 % indica un 20 % más.",
       "center": "Punto medio del rango. −6 % indica que está un 6 % por debajo del precio actual.",
@@ -2689,20 +2689,41 @@
       "zones": "Soporte y resistencia",
       "currentZones": "Soporte y resistencia actuales",
       "range": "Rangos laterales",
-      "trend": "Líneas de tendencia"
+      "trend": "Líneas de tendencia",
+      "inverseHeadShoulders": "Hombro-cabeza-hombro invertido",
+      "doubleBottom": "Doble suelo",
+      "continuationW": "W de continuación alcista"
     },
     "patternHelp": {
       "range": {
         "description": "El precio alternó entre máximos y mínimos similares al menos dos veces por lado.",
-        "first": "Cerca del suelo, mira si el cierre vuelve al rango. Sobre el techo, comprueba si se mantiene arriba.",
-        "second": "En un rango de 90 a 100, desde 98 faltan 2 hasta el techo y 8 hasta el suelo.",
+        "first": "Cerca del <markLine>suelo</markLine>, mira si el cierre vuelve al rango. Sobre el <markLine>techo</markLine>, comprueba si se mantiene arriba.",
+        "second": "En un rango de 90 a 100, desde 98 faltan 2 hasta el <markLine>techo</markLine> y 8 hasta el <markLine>suelo</markLine>.",
         "note": "Las mechas no cierran el rango. Termina si el cierre supera un borde en más del {{margin}} % de la altura del rango."
       },
       "trend": {
-        "description": "La línea continua une mínimos crecientes o máximos decrecientes. La discontinua es su prolongación.",
-        "first": "En un retroceso, observa si el cierre se mantiene sobre la línea ascendente.",
-        "second": "Tras superar la línea descendente, comprueba si el siguiente cierre sigue arriba. Una mecha no basta.",
+        "description": "La <inside>línea continua</inside> une <rising>mínimos crecientes</rising> o <falling>máximos decrecientes</falling>. La <inside>discontinua</inside> es su prolongación. El segundo punto se confirma tres velas después. Un nuevo contacto puede cambiar la pendiente.",
+        "first": "En un retroceso, observa si el cierre se mantiene sobre la <rising>línea ascendente</rising>.",
+        "second": "Tras superar la <falling>línea descendente</falling>, comprueba si el siguiente cierre sigue arriba. Una mecha no basta.",
         "note": "La extensión termina al cruzar el cierre la línea o al alcanzar la distancia entre puntos, hasta {{limit}} velas. Su fin no implica un giro."
+      },
+      "inverseHeadShoulders": {
+        "description": "Tras una caída, el mínimo central es el más bajo y los hombros tienen alturas y distancias similares.",
+        "first": "La <markLine>línea amarilla de puntos</markLine> une los dos máximos de rebote.",
+        "second": "El <markLine>círculo vacío</markLine> indica una recuperación de al menos el 70 % desde el último mínimo hasta la <markLine>resistencia</markLine>, sin ruptura.",
+        "note": "El <markLine>trazo continuo</markLine> y el <markLine>círculo lleno</markLine> indican un cierre por encima de la <markLine>resistencia</markLine>. La vela actual puede cambiar hasta el cierre."
+      },
+      "doubleBottom": {
+        "description": "Tras caer al menos un 15 %, los mínimos distan al menos 10 velas y difieren como máximo un 5 %. El máximo intermedio supera al mínimo más alto en al menos un 8 %.",
+        "first": "La <markLine>línea turquesa de puntos</markLine> marca el máximo intermedio.",
+        "second": "El <markLine>círculo vacío</markLine> indica una recuperación de al menos el 70 % desde el último mínimo hasta la <markLine>resistencia</markLine>, sin ruptura.",
+        "note": "El <markLine>trazo continuo</markLine> y el <markLine>círculo lleno</markLine> indican un cierre por encima de la <markLine>resistencia</markLine>. La vela actual puede cambiar hasta el cierre."
+      },
+      "continuationW": {
+        "description": "W tras subir al menos un 15 % y retroceder menos del 15 %. Los mínimos distan al menos 6 velas y el rebote alcanza al menos un 5 %.",
+        "first": "La <markLine>línea verde lima de puntos</markLine> marca el máximo intermedio.",
+        "second": "El <markLine>círculo vacío</markLine> indica una recuperación de al menos el 70 % desde el último mínimo hasta la <markLine>resistencia</markLine>, sin ruptura.",
+        "note": "El <markLine>trazo continuo</markLine> y el <markLine>círculo lleno</markLine> indican un cierre por encima de la <markLine>resistencia</markLine>. La vela actual puede cambiar hasta el cierre."
       }
     },
     "indicatorSelect": "Indicadores ({{count}})",

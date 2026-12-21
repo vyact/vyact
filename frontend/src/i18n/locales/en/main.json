@@ -2677,8 +2677,8 @@
       "distance": "From current price"
     },
     "levelHelp": {
-      "zones": "Support marks where falling prices bounced. Resistance marks where rising prices turned down.",
-      "current": "Shows nearby support and resistance. “In zone” means the latest price is within the range.",
+      "zones": "<rising>Support</rising> marks where falling prices bounced. <falling>Resistance</falling> marks where rising prices turned down.",
+      "current": "Shows nearby <rising>support</rising> and <falling>resistance</falling>. “<inside>In zone</inside>” means the latest price is within the range.",
       "move": "Mean change from the first touch close to the close {{window}} bars later, or the break close if earlier. Consecutive touches and overlapping windows count once.",
       "volume": "First-touch volume vs. the preceding {{period}} bars’ average. 120% means 20% above average.",
       "center": "The middle of the range. −6% means it sits 6% below the latest price.",
@@ -2689,20 +2689,41 @@
       "zones": "Support & resistance",
       "currentZones": "Current support & resistance",
       "range": "Trading ranges",
-      "trend": "Trend lines"
+      "trend": "Trend lines",
+      "inverseHeadShoulders": "Inverse head and shoulders",
+      "doubleBottom": "Double bottom",
+      "continuationW": "Continuation W"
     },
     "patternHelp": {
       "range": {
         "description": "Price has alternated between similar highs and lows at least twice on each side.",
-        "first": "At the floor, look for a close back inside. At the ceiling, check whether closes hold above it.",
-        "second": "In a 90–100 range, a price of 98 is 2 below the ceiling and 8 above the floor.",
+        "first": "At the <markLine>floor</markLine>, look for a close back inside. At the <markLine>ceiling</markLine>, check whether closes hold above it.",
+        "second": "In a 90–100 range, a price of 98 is 2 below the <markLine>ceiling</markLine> and 8 above the <markLine>floor</markLine>.",
         "note": "Wicks alone do not end the box. A close beyond either edge by more than {{margin}}% of the box height ends it."
       },
       "trend": {
-        "description": "Solid lines connect rising lows or falling highs. Dashes extend the line beyond the second point.",
-        "first": "On a pullback, check whether the close stays above rising support.",
-        "second": "After a close above falling resistance, check if the next close holds above the line. A wick alone does not count.",
+        "description": "<inside>Solid lines</inside> connect <rising>rising lows</rising> or <falling>falling highs</falling>. <inside>Dashes</inside> extend the line beyond the second point. The second anchor is confirmed three bars later. A new touch can change the slope.",
+        "first": "On a pullback, check whether the close stays above <rising>rising support</rising>.",
+        "second": "After a close above <falling>falling resistance</falling>, check if the next close holds above the line. A wick alone does not count.",
         "note": "Extensions stop on a close through the line or after the span between the two points, capped at {{limit}} bars. An ending alone need not mean a reversal."
+      },
+      "inverseHeadShoulders": {
+        "description": "After a decline, the middle low is deepest and the shoulders are similar in height and spacing.",
+        "first": "The <markLine>yellow dotted neckline</markLine> connects the two rebound highs.",
+        "second": "An <markLine>open circle</markLine> means price has recovered at least 70% of the distance from the last low to <markLine>resistance</markLine> and awaits a breakout.",
+        "note": "A <markLine>solid path</markLine> and <markLine>filled circle</markLine> mark a close above <markLine>resistance</markLine>. The current bar can change until it closes."
+      },
+      "doubleBottom": {
+        "description": "A decline of at least 15% leads into two lows at least 10 bars apart and within 5% of each other. The middle high is at least 8% above the higher low.",
+        "first": "The <markLine>cyan dotted line</markLine> marks the high between the lows.",
+        "second": "An <markLine>open circle</markLine> means price has recovered at least 70% of the distance from the last low to <markLine>resistance</markLine> and awaits a breakout.",
+        "note": "A <markLine>solid path</markLine> and <markLine>filled circle</markLine> mark a close above <markLine>resistance</markLine>. The current bar can change until it closes."
+      },
+      "continuationW": {
+        "description": "A W after a rise of at least 15% and a pullback under 15%. The lows are at least 6 bars apart with a rebound of at least 5%.",
+        "first": "The <markLine>lime dotted line</markLine> marks the high between the lows.",
+        "second": "An <markLine>open circle</markLine> means price has recovered at least 70% of the distance from the last low to <markLine>resistance</markLine> and awaits a breakout.",
+        "note": "A <markLine>solid path</markLine> and <markLine>filled circle</markLine> mark a close above <markLine>resistance</markLine>. The current bar can change until it closes."
       }
     },
     "indicatorSelect": "Indicators ({{count}})",

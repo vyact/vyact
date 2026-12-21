@@ -1,6 +1,6 @@
 import type {DailyPrice} from '../../services/stockAnalysis';
 
-export const PATTERNS = ['zones', 'currentZones', 'range', 'trend'] as const;
+export const PATTERNS = ['zones', 'currentZones', 'range', 'trend', 'inverseHeadShoulders', 'doubleBottom', 'continuationW'] as const;
 export type Pattern = typeof PATTERNS[number];
 type Bar = Pick<DailyPrice, 'high' | 'low' | 'close'>;
 type Point = {index: number; price: number};
@@ -87,6 +87,7 @@ function selectTrend(bars: Bar[], pivots: Point[], anchor: Point, high: boolean,
 }
 
 export function detectPatterns(bars: Bar[]) {
+    const lows: Point[] = [];
     const levels: Level[] = [], trends: Trend[] = [], ranges: Range[] = [];
     const sides = [true, false].map(high => ({
         high, pivots: [] as Point[], points: [] as Point[], level: undefined as Level | undefined,
@@ -132,6 +133,7 @@ export function detectPatterns(bars: Bar[]) {
             const window = bars.slice(index - PIVOT_RADIUS, i + 1);
             if (window.some((bar, j) => direction * (bar[field] - price) > 0 ||
                 (j < PIVOT_RADIUS && bar[field] === price))) continue;
+            if (!upper) lows.push({index, price});
             const width = volatility * 0.5;
             side.points = side.points.filter(point => index - point.index < LOOKBACK);
             const active = side.level;
@@ -175,7 +177,7 @@ export function detectPatterns(bars: Bar[]) {
         range = findRange(bars, i, lastRangeEnd + 1, volatility);
         if (range) ranges.push(range);
     });
-    return {levels, trends, ranges};
+    return {levels, trends, ranges, lows};
 }
 
 const LEVELS_PER_SIDE = 3;

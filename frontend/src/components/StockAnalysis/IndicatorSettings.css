@@ -82,3 +82,5 @@
 .stock-pattern-dropdown {min-width: min(190px, calc(100vw - 24px));}
 .stock-pattern-dropdown .stock-indicator-help-button {flex-shrink: 0;}
 .stock-pattern-dropdown .custom-select-item-label {white-space: normal;}
+.stock-indicator-help .stock-pattern-term {color: var(--term-dark);}
+[data-theme="light"] .stock-indicator-help .stock-pattern-term {color: var(--term-light);}

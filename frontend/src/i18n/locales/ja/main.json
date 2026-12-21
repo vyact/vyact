@@ -2674,9 +2674,9 @@
       "distance": "現在値比"
     },
     "levelHelp": {
-      "zones": "下落後に反発した価格帯が支持、上昇後に反落した価格帯が抵抗です。",
-      "current": "現在値に近い支持と抵抗を表示します。範囲内なら「現在値を含む」と表示します。",
-      "move": "最初の接触時から{{window}}本後までの終値の騰落率を平均します。先に支持を下抜けるか抵抗を上抜けた場合はその終値を使い、連続・重複は一度だけ数えます。",
+      "zones": "下落後に反発した価格帯が<rising>支持</rising>、上昇後に反落した価格帯が<falling>抵抗</falling>です。",
+      "current": "現在値に近い<rising>支持</rising>と<falling>抵抗</falling>を表示します。範囲内なら「<inside>現在値を含む</inside>」と表示します。",
+      "move": "最初の接触時から{{window}}本後までの終値の騰落率を平均します。先に<rising>支持</rising>を下抜けるか<falling>抵抗</falling>を上抜けた場合はその終値を使い、連続・重複は一度だけ数えます。",
       "volume": "初回接触時の出来高を直前{{period}}本の平均と比較します。120%なら平均より20%多い状態です。",
       "center": "価格帯の中央です。−6%なら現在値より6%下です。",
       "score": "反発・反落の回数や幅、出来高、時期などに基づく評価で、上昇確率ではありません。"
@@ -2686,20 +2686,41 @@
       "zones": "支持帯・抵抗帯",
       "currentZones": "現在の支持・抵抗",
       "range": "ボックス圏",
-      "trend": "自動トレンドライン"
+      "trend": "自動トレンドライン",
+      "inverseHeadShoulders": "逆三尊",
+      "doubleBottom": "ダブルボトム",
+      "continuationW": "上昇継続型W"
     },
     "patternHelp": {
       "range": {
         "description": "同じような水準で高値と安値が交互に各2回以上現れた範囲です。",
-        "first": "下限では終値が範囲内に戻るか、上限では上抜けた後も終値が上に残るかを確認します。",
-        "second": "90〜100の範囲で現在値が98なら、上限まで2、下限まで8です。",
-        "note": "ヒゲだけでは終了しません。終値が境界を値幅の{{margin}}%を超えて抜けると終了します。"
+        "first": "<markLine>下限</markLine>では終値が範囲内に戻るか、<markLine>上限</markLine>では上抜けた後も終値が上に残るかを確認します。",
+        "second": "90〜100の範囲で現在値が98なら、<markLine>上限</markLine>まで2、<markLine>下限</markLine>まで8です。",
+        "note": "ヒゲだけでは終了しません。終値が<markLine>境界</markLine>を値幅の{{margin}}%を超えて抜けると終了します。"
       },
       "trend": {
-        "description": "切り上がる安値や切り下がる高値を実線で結び、点線で延長します。",
-        "first": "押し目で終値が上昇線の上を維持するか確認します。",
-        "second": "下降線を上抜けたら次の足の終値も上にあるか確認します。ヒゲだけでは判断しません。",
+        "description": "<rising>切り上がる安値</rising>や<falling>切り下がる高値</falling>を<inside>実線</inside>で結び、<inside>点線</inside>で延長します。 2つ目の基準点は3本後に確定し、新たな接点で傾きが変わることがあります。",
+        "first": "押し目で終値が<rising>上昇線</rising>の上を維持するか確認します。",
+        "second": "<falling>下降線</falling>を上抜けたら次の足の終値も上にあるか確認します。ヒゲだけでは判断しません。",
         "note": "終値が線を越えるか、2点間と同じ本数（最大{{limit}}本）で延長が終わります。終了だけで反転とは限りません。"
+      },
+      "inverseHeadShoulders": {
+        "description": "下落後に中央の谷が最も深く、左右の肩の高さと間隔が近い形です。",
+        "first": "<markLine>黄色の点線</markLine>は戻り高値を結ぶ<markLine>ネックライン</markLine>です。",
+        "second": "<markLine>白抜きの丸</markLine>は直近の底から<markLine>抵抗線</markLine>までの距離を70%以上戻した突破待ちの状態です。",
+        "note": "<markLine>実線</markLine>と<markLine>塗りつぶした丸</markLine>は終値での上抜けを示します。未確定の足では変動します。"
+      },
+      "doubleBottom": {
+        "description": "15%以上下落後、10本以上離れた2つの安値の差が5%以内で、高い方の安値から中間高値まで8%以上反発した形です。",
+        "first": "<markLine>青緑の点線</markLine>は2つの底の間の高値です。",
+        "second": "<markLine>白抜きの丸</markLine>は直近の底から<markLine>抵抗線</markLine>までの距離を70%以上戻した突破待ちの状態です。",
+        "note": "<markLine>実線</markLine>と<markLine>塗りつぶした丸</markLine>は終値での上抜けを示します。未確定の足では変動します。"
+      },
+      "continuationW": {
+        "description": "15%以上上昇後、15%未満の調整でできるW型です。安値の間隔は6本以上、反発幅は5%以上です。",
+        "first": "<markLine>黄緑の点線</markLine>は2つの底の間の高値です。",
+        "second": "<markLine>白抜きの丸</markLine>は直近の底から<markLine>抵抗線</markLine>までの距離を70%以上戻した突破待ちの状態です。",
+        "note": "<markLine>実線</markLine>と<markLine>塗りつぶした丸</markLine>は終値での上抜けを示します。未確定の足では変動します。"
       }
     },
     "indicatorSelect": "指標 ({{count}})",

@@ -1,3 +1,4 @@
+import {findBottoms} from './bottomPatterns';
 import type {DailyPrice} from '../../services/stockAnalysis';
 import {currentLevels, detectPatterns, type Level, type Pattern} from './chartPatterns';
 
@@ -100,7 +101,7 @@ export function rateLevel(level: Level, bars: DailyPrice[], end: number) {
 }
 
 export function analyzePatterns(bars: DailyPrice[], selected: Pattern[]) {
-    const {levels, ...patterns} = detectPatterns(bars);
+    const {levels, lows, ...patterns} = detectPatterns(bars);
     const latest = bars.length - 1;
     const qualifies = (level: ReturnType<typeof rateLevel>) => level.score >= LEVEL_STYLE.medium.min;
     const historical = selected.includes('zones') ? levels.map(level => rateLevel(level, bars, level.end)).filter(qualifies) : [];
@@ -111,7 +112,7 @@ export function analyzePatterns(bars: DailyPrice[], selected: Pattern[]) {
         start: level.index, historical: true}));
     const active = current.map(level => ({...level, historical: false, end: latest,
         start: historical.some(old => old.touches === level.touches) ? level.touches[level.touches.length - 1] : level.index}));
-    return {...patterns, zones: [...zones, ...active]};
+    return {...patterns, bottoms: findBottoms(bars, lows, selected), zones: [...zones, ...active]};
 }
 
 export type RatedZone = ReturnType<typeof analyzePatterns>['zones'][number];

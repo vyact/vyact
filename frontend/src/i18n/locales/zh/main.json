@@ -2674,9 +2674,9 @@
       "distance": "距当前价"
     },
     "levelHelp": {
-      "zones": "下跌后反弹的价格区间为支撑，上涨后回落的区间为阻力。",
-      "current": "显示当前价附近的支撑和阻力。若当前价在区间内，会标注“当前价所在区间”。",
-      "move": "从首次触及的收盘价算到{{window}}根K线后的收盘价，取平均涨跌幅。若提前跌破支撑或突破阻力，则用当时收盘价。连续触及及重叠时段只计一次。",
+      "zones": "下跌后反弹的价格区间为<rising>支撑</rising>，上涨后回落的区间为<falling>阻力</falling>。",
+      "current": "显示当前价附近的<rising>支撑</rising>和<falling>阻力</falling>。若当前价在区间内，会标注“<inside>当前价所在区间</inside>”。",
+      "move": "从首次触及的收盘价算到{{window}}根K线后的收盘价，取平均涨跌幅。若提前跌破<rising>支撑</rising>或突破<falling>阻力</falling>，则用当时收盘价。连续触及及重叠时段只计一次。",
       "volume": "首次触及时的成交量与前{{period}}根K线均量相比。120%表示高出20%。",
       "center": "价格区间的中点。−6%表示比当前价低6%。",
       "score": "根据反转次数、幅度、成交量和时间等评分，并非上涨概率。"
@@ -2686,20 +2686,41 @@
       "zones": "支撑与阻力区",
       "currentZones": "当前支撑与阻力",
       "range": "箱体区间",
-      "trend": "自动趋势线"
+      "trend": "自动趋势线",
+      "inverseHeadShoulders": "头肩底",
+      "doubleBottom": "双底",
+      "continuationW": "上涨中继 W 形"
     },
     "patternHelp": {
       "range": {
         "description": "高点和低点在相近价位交替出现，上下各至少两次。",
-        "first": "靠近下沿时看收盘价能否回到区间内，突破上沿后看收盘价能否站稳。",
-        "second": "区间为90至100、现价为98时，距上沿2，距下沿8。",
+        "first": "靠近<markLine>下沿</markLine>时看收盘价能否回到区间内，突破<markLine>上沿</markLine>后看收盘价能否站稳。",
+        "second": "区间为90至100、现价为98时，距<markLine>上沿</markLine>2，距<markLine>下沿</markLine>8。",
         "note": "仅影线越界不会结束箱体。收盘价越界超过箱体高度的{{margin}}%时结束。"
       },
       "trend": {
-        "description": "实线连接逐步抬高的低点或逐步降低的高点，虚线为延长线。",
-        "first": "回落时观察收盘价能否守住上升线。",
-        "second": "突破下降线后，观察下一根K线是否仍收在线上方。仅影线越过不算突破。",
-        "note": "收盘价穿线或延长达到两点间的K线数（最多{{limit}}根）时结束。虚线结束不一定表示反转。"
+        "description": "<inside>实线</inside>连接<rising>逐步抬高的低点</rising>或<falling>逐步降低的高点</falling>，<inside>虚线</inside>为延长线。 第二个基准点在3根K线后确认，新的触点可能改变斜率。",
+        "first": "回落时观察收盘价能否守住<rising>上升线</rising>。",
+        "second": "突破<falling>下降线</falling>后，观察下一根K线是否仍收在线上方。仅影线越过不算突破。",
+        "note": "收盘价穿线或延长达到两点间的K线数（最多{{limit}}根）时结束。<inside>虚线</inside>结束不一定表示反转。"
+      },
+      "inverseHeadShoulders": {
+        "description": "下跌后中间的低点最深，左右肩高度和间距相近。",
+        "first": "<markLine>黄色点线</markLine>是连接两个反弹高点的<markLine>颈线</markLine>。",
+        "second": "<markLine>空心圆</markLine>表示从最后一个低点到<markLine>阻力线</markLine>已收复至少 70%，等待突破。",
+        "note": "<markLine>实线</markLine>和<markLine>实心圆</markLine>表示收盘价突破<markLine>阻力线</markLine>。当前 K 线收盘前仍可能变化。"
+      },
+      "doubleBottom": {
+        "description": "下跌至少15%后，两底相隔至少10根K线，价差不超过5%。中间高点比两个底中较高者高至少8%。",
+        "first": "<markLine>青色点线</markLine>标出两底之间的高点。",
+        "second": "<markLine>空心圆</markLine>表示从最后一个低点到<markLine>阻力线</markLine>已收复至少 70%，等待突破。",
+        "note": "<markLine>实线</markLine>和<markLine>实心圆</markLine>表示收盘价突破<markLine>阻力线</markLine>。当前 K 线收盘前仍可能变化。"
+      },
+      "continuationW": {
+        "description": "上涨至少15%后回调不足15%形成的 W 形。两底相隔至少6根K线，反弹至少5%。",
+        "first": "<markLine>黄绿色点线</markLine>标出两底之间的高点。",
+        "second": "<markLine>空心圆</markLine>表示从最后一个低点到<markLine>阻力线</markLine>已收复至少 70%，等待突破。",
+        "note": "<markLine>实线</markLine>和<markLine>实心圆</markLine>表示收盘价突破<markLine>阻力线</markLine>。当前 K 线收盘前仍可能变化。"
       }
     },
     "indicatorSelect": "技术指标 ({{count}})",

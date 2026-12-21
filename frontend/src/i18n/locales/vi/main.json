@@ -2674,8 +2674,8 @@
       "distance": "So với giá hiện tại"
     },
     "levelHelp": {
-      "zones": "Hỗ trợ là vùng giá bật lên sau khi giảm. Kháng cự là vùng giá quay đầu giảm sau khi tăng.",
-      "current": "Hiển thị hỗ trợ và kháng cự gần giá hiện tại. “Trong vùng” nghĩa là giá nằm trong khoảng này.",
+      "zones": "<rising>Hỗ trợ</rising> là vùng giá bật lên sau khi giảm. <falling>Kháng cự</falling> là vùng giá quay đầu giảm sau khi tăng.",
+      "current": "Hiển thị <rising>hỗ trợ</rising> và <falling>kháng cự</falling> gần giá hiện tại. “<inside>Trong vùng</inside>” nghĩa là giá nằm trong khoảng này.",
       "move": "Mức thay đổi trung bình từ giá đóng cửa khi chạm lần đầu đến {{window}} nến sau hoặc khi phá vùng nếu sớm hơn. Chỉ tính một lần khi chạm liên tiếp hoặc trùng kỳ.",
       "volume": "Khối lượng lần chạm đầu so với trung bình {{period}} nến trước. 120% là cao hơn 20%.",
       "center": "Điểm giữa khoảng giá. −6% nghĩa là thấp hơn giá hiện tại 6%.",
@@ -2686,20 +2686,41 @@
       "zones": "Hỗ trợ và kháng cự",
       "currentZones": "Hỗ trợ và kháng cự hiện tại",
       "range": "Vùng đi ngang",
-      "trend": "Đường xu hướng"
+      "trend": "Đường xu hướng",
+      "inverseHeadShoulders": "Vai đầu vai ngược",
+      "doubleBottom": "Hai đáy",
+      "continuationW": "W tiếp diễn tăng"
     },
     "patternHelp": {
       "range": {
-        "description": "Giá luân phiên tạo đỉnh và đáy ở các mức tương tự, mỗi bên ít nhất hai lần.",
-        "first": "Gần đáy, xem giá đóng cửa có trở lại trong vùng không. Khi vượt đỉnh, xem giá đóng cửa có giữ được phía trên không.",
-        "second": "Trong vùng 90–100, giá 98 cách đỉnh 2 và cách đáy 8.",
+        "description": "Giá luân phiên tạo <markLine>đỉnh</markLine> và <markLine>đáy</markLine> ở các mức tương tự, mỗi bên ít nhất hai lần.",
+        "first": "Gần <markLine>đáy</markLine>, xem giá đóng cửa có trở lại trong vùng không. Khi vượt <markLine>đỉnh</markLine>, xem giá đóng cửa có giữ được phía trên không.",
+        "second": "Trong vùng 90–100, giá 98 cách <markLine>đỉnh</markLine> 2 và cách <markLine>đáy</markLine> 8.",
         "note": "Râu nến không làm vùng kết thúc. Vùng kết thúc khi giá đóng cửa vượt biên quá {{margin}}% chiều cao vùng."
       },
       "trend": {
-        "description": "Nét liền nối các đáy cao dần hoặc đỉnh thấp dần. Nét đứt là phần kéo dài.",
-        "first": "Khi giá giảm về đường tăng, xem giá đóng cửa có giữ trên đường không.",
-        "second": "Sau khi vượt đường giảm, xem nến kế tiếp có đóng cửa phía trên không. Chỉ râu nến vượt qua thì chưa đủ.",
+        "description": "<inside>Nét liền</inside> nối các <rising>đáy cao dần</rising> hoặc <falling>đỉnh thấp dần</falling>. <inside>Nét đứt</inside> là phần kéo dài. Điểm thứ hai được xác nhận sau 3 nến. Điểm chạm mới có thể thay đổi độ dốc.",
+        "first": "Khi giá giảm về <rising>đường tăng</rising>, xem giá đóng cửa có giữ trên đường không.",
+        "second": "Sau khi vượt <falling>đường giảm</falling>, xem nến kế tiếp có đóng cửa phía trên không. Chỉ râu nến vượt qua thì chưa đủ.",
         "note": "Đường dừng khi giá đóng cửa cắt qua hoặc khi kéo dài bằng khoảng cách giữa hai điểm, tối đa {{limit}} nến. Đường kết thúc chưa chắc là đảo chiều."
+      },
+      "inverseHeadShoulders": {
+        "description": "Sau đà giảm, đáy giữa sâu nhất và hai vai gần đối xứng về độ cao và khoảng cách.",
+        "first": "<markLine>Đường chấm vàng</markLine> nối hai đỉnh hồi phục tạo thành <markLine>đường cổ</markLine>.",
+        "second": "<markLine>Vòng tròn rỗng</markLine> cho biết giá đã hồi ít nhất 70% quãng đường từ đáy cuối đến <markLine>kháng cự</markLine> và đang chờ vượt cản.",
+        "note": "<markLine>Nét liền</markLine> và <markLine>chấm đặc</markLine> cho biết giá đóng cửa vượt <markLine>kháng cự</markLine>. Nến hiện tại có thể thay đổi trước khi đóng."
+      },
+      "doubleBottom": {
+        "description": "Sau khi giảm ít nhất 15%, hai đáy cách nhau ít nhất 10 nến và chênh lệch tối đa 5%. Đỉnh giữa cao hơn đáy cao hơn ít nhất 8%.",
+        "first": "<markLine>Đường chấm xanh ngọc</markLine> đánh dấu đỉnh giữa hai đáy.",
+        "second": "<markLine>Vòng tròn rỗng</markLine> cho biết giá đã hồi ít nhất 70% quãng đường từ đáy cuối đến <markLine>kháng cự</markLine> và đang chờ vượt cản.",
+        "note": "<markLine>Nét liền</markLine> và <markLine>chấm đặc</markLine> cho biết giá đóng cửa vượt <markLine>kháng cự</markLine>. Nến hiện tại có thể thay đổi trước khi đóng."
+      },
+      "continuationW": {
+        "description": "W xuất hiện sau khi tăng ít nhất 15% rồi điều chỉnh dưới 15%. Hai đáy cách nhau ít nhất 6 nến với mức hồi ít nhất 5%.",
+        "first": "<markLine>Đường chấm xanh nõn chuối</markLine> đánh dấu đỉnh giữa hai đáy.",
+        "second": "<markLine>Vòng tròn rỗng</markLine> cho biết giá đã hồi ít nhất 70% quãng đường từ đáy cuối đến <markLine>kháng cự</markLine> và đang chờ vượt cản.",
+        "note": "<markLine>Nét liền</markLine> và <markLine>chấm đặc</markLine> cho biết giá đóng cửa vượt <markLine>kháng cự</markLine>. Nến hiện tại có thể thay đổi trước khi đóng."
       }
     },
     "indicatorSelect": "Chỉ báo ({{count}})",

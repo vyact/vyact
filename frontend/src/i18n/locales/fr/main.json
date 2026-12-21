@@ -2678,8 +2678,8 @@
       "distance": "Écart au cours"
     },
     "levelHelp": {
-      "zones": "Le support marque les rebonds après une baisse, la résistance les replis après une hausse.",
-      "current": "Affiche les supports et résistances proches. « Dans la zone » signifie que le cours est dans la fourchette.",
+      "zones": "Le <rising>support</rising> marque les rebonds après une baisse, la <falling>résistance</falling> les replis après une hausse.",
+      "current": "Affiche les <rising>supports</rising> et <falling>résistances</falling> proches. « <inside>Dans la zone</inside> » signifie que le cours est dans la fourchette.",
       "move": "Variation moyenne entre la clôture du premier contact et celle {{window}} bougies plus tard ou à la rupture si elle survient avant. Les contacts consécutifs et périodes qui se chevauchent comptent une fois.",
       "volume": "Volume au premier contact comparé à la moyenne des {{period}} bougies précédentes. 120 % indique un surplus de 20 %.",
       "center": "Milieu de la fourchette. −6 % le situe 6 % sous le cours actuel.",
@@ -2690,20 +2690,41 @@
       "zones": "Supports et résistances",
       "currentZones": "Supports et résistances actuels",
       "range": "Zones de consolidation",
-      "trend": "Lignes de tendance"
+      "trend": "Lignes de tendance",
+      "inverseHeadShoulders": "Épaule-tête-épaule inversée",
+      "doubleBottom": "Double creux",
+      "continuationW": "W de continuation haussière"
     },
     "patternHelp": {
       "range": {
         "description": "Les sommets et creux alternent à des niveaux similaires au moins deux fois de chaque côté.",
-        "first": "Au plancher, vérifiez si le cours clôture de nouveau dans la zone. Au plafond, voyez si les clôtures restent au-dessus.",
-        "second": "Entre 90 et 100, un cours de 98 est à 2 du plafond et à 8 du plancher.",
+        "first": "Au <markLine>plancher</markLine>, vérifiez si le cours clôture de nouveau dans la zone. Au <markLine>plafond</markLine>, voyez si les clôtures restent au-dessus.",
+        "second": "Entre 90 et 100, un cours de 98 est à 2 du <markLine>plafond</markLine> et à 8 du <markLine>plancher</markLine>.",
         "note": "Une mèche ne suffit pas. La zone prend fin si la clôture dépasse une borne de plus de {{margin}} % de sa hauteur."
       },
       "trend": {
-        "description": "Le trait plein relie les creux ascendants ou les sommets descendants. Les pointillés le prolongent.",
-        "first": "Lors d’un repli, vérifiez si la clôture reste au-dessus de la ligne ascendante.",
-        "second": "Après le franchissement de la ligne descendante, vérifiez si la clôture suivante reste au-dessus. Une mèche ne suffit pas.",
+        "description": "Le <inside>trait plein</inside> relie les <rising>creux ascendants</rising> ou les <falling>sommets descendants</falling>. Les <inside>pointillés</inside> le prolongent. Le deuxième point est confirmé trois bougies plus tard. Un nouveau contact peut modifier la pente.",
+        "first": "Lors d’un repli, vérifiez si la clôture reste au-dessus de la <rising>ligne ascendante</rising>.",
+        "second": "Après le franchissement de la <falling>ligne descendante</falling>, vérifiez si la clôture suivante reste au-dessus. Une mèche ne suffit pas.",
         "note": "Le prolongement cesse si la clôture franchit la ligne ou après la distance entre les points, limitée à {{limit}} bougies. Sa fin ne signifie pas forcément un retournement."
+      },
+      "inverseHeadShoulders": {
+        "description": "Après une baisse, le creux central est le plus bas et les épaules sont presque symétriques.",
+        "first": "La <markLine>ligne de cou jaune en pointillé</markLine> relie les deux sommets des rebonds.",
+        "second": "Le <markLine>cercle vide</markLine> indique un rebond couvrant au moins 70 % du trajet du dernier creux à la <markLine>résistance</markLine>, sans franchissement.",
+        "note": "Le <markLine>trait continu</markLine> et le <markLine>cercle plein</markLine> indiquent une clôture au-dessus de la <markLine>résistance</markLine>. La bougie en cours peut encore changer."
+      },
+      "doubleBottom": {
+        "description": "Après une baisse de 15 % ou plus, deux creux distants d’au moins 10 bougies diffèrent de 5 % au plus. Le sommet intermédiaire dépasse le creux supérieur d’au moins 8 %.",
+        "first": "Le <markLine>pointillé turquoise</markLine> marque le sommet intermédiaire.",
+        "second": "Le <markLine>cercle vide</markLine> indique un rebond couvrant au moins 70 % du trajet du dernier creux à la <markLine>résistance</markLine>, sans franchissement.",
+        "note": "Le <markLine>trait continu</markLine> et le <markLine>cercle plein</markLine> indiquent une clôture au-dessus de la <markLine>résistance</markLine>. La bougie en cours peut encore changer."
+      },
+      "continuationW": {
+        "description": "Un W après une hausse d’au moins 15 % et un repli inférieur à 15 %. Au moins 6 bougies séparent les creux et le rebond atteint au moins 5 %.",
+        "first": "Le <markLine>pointillé vert citron</markLine> marque le sommet intermédiaire.",
+        "second": "Le <markLine>cercle vide</markLine> indique un rebond couvrant au moins 70 % du trajet du dernier creux à la <markLine>résistance</markLine>, sans franchissement.",
+        "note": "Le <markLine>trait continu</markLine> et le <markLine>cercle plein</markLine> indiquent une clôture au-dessus de la <markLine>résistance</markLine>. La bougie en cours peut encore changer."
       }
     },
     "indicatorSelect": "Indicateurs ({{count}})",

@@ -6,8 +6,8 @@ const bars = (values: number[]) => values.map(close => ({high: close + 1, low: c
 const base = [15, 17, 18, 20, 18, 15, 12, 10, 12, 15, 18, 20, 18, 15, 12, 10, 12, 15, 18];
 
 describe('chart patterns', () => {
-    it('offers only zones, current zones, ranges and trends', () => {
-        expect(PATTERNS).toEqual(['zones', 'currentZones', 'range', 'trend']);
+    it('lists reversal and continuation patterns after trend lines', () => {
+        expect(PATTERNS).toEqual(['zones', 'currentZones', 'range', 'trend', 'inverseHeadShoulders', 'doubleBottom', 'continuationW']);
     });
     it('waits for confirmation and two touches on both sides', () => {
         expect(detectPatterns(bars(base.slice(0, -1))).ranges).toHaveLength(0);

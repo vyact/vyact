@@ -2684,9 +2684,9 @@
       "distance": "현재가 대비"
     },
     "levelHelp": {
-      "zones": "주가가 내려오다 반등한 가격대는 지지, 오르다 하락한 가격대는 저항으로 표시합니다.",
-      "current": "현재가 근처의 지지와 저항을 보여줍니다. 현재가가 가격 범위 안에 있으면 ‘현재가 포함’으로 표시합니다.",
-      "move": "가격대에 처음 닿은 봉의 종가와 {{window}}봉 뒤 종가를 비교해 평균합니다. 그 전에 지지가 깨지거나 저항을 돌파하면 해당 봉의 종가를 씁니다. 연속 접촉과 겹치는 기간은 한 번만 셉니다.",
+      "zones": "주가가 내려오다 반등한 가격대는 <rising>지지</rising>, 오르다 하락한 가격대는 <falling>저항</falling>으로 표시합니다.",
+      "current": "현재가 근처의 <rising>지지</rising>와 <falling>저항</falling>을 보여줍니다. 현재가가 가격 범위 안에 있으면 ‘<inside>현재가 포함</inside>’으로 표시합니다.",
+      "move": "가격대에 처음 닿은 봉의 종가와 {{window}}봉 뒤 종가를 비교해 평균합니다. 그 전에 <rising>지지</rising>가 깨지거나 <falling>저항</falling>을 돌파하면 해당 봉의 종가를 씁니다. 연속 접촉과 겹치는 기간은 한 번만 셉니다.",
       "volume": "첫 접촉 봉의 거래량을 직전 {{period}}개 봉 평균과 비교합니다. 120%면 평균보다 20% 많습니다.",
       "center": "가격 범위의 중간값입니다. −6%라면 현재가보다 6% 낮습니다.",
       "score": "반등·하락 폭과 횟수, 거래량, 최근성 등을 반영한 점수입니다. 상승 확률은 아닙니다."
@@ -2696,20 +2696,41 @@
       "zones": "지지·저항 영역",
       "currentZones": "현재 지지·저항",
       "range": "박스권",
-      "trend": "자동 추세선"
+      "trend": "자동 추세선",
+      "inverseHeadShoulders": "헤드앤숄더 바닥형",
+      "doubleBottom": "이중 바닥",
+      "continuationW": "상승 지속형 W"
     },
     "patternHelp": {
       "range": {
         "description": "고점과 저점이 비슷한 가격대에서 각각 두 번 이상 번갈아 나타난 구간입니다.",
-        "first": "하단에서는 종가가 다시 박스 안으로 올라오는지, 상단에서는 종가가 위에 머무는지 확인하세요.",
-        "second": "예를 들어 9만~10만 원 박스에서 현재가가 9만 8천 원이면 상단까지 2천 원, 하단까지 8천 원입니다.",
-        "note": "꼬리만 넘으면 박스가 유지됩니다. 종가가 경계 밖으로 박스 높이의 {{margin}}%를 초과하면 종료됩니다."
+        "first": "<markLine>하단</markLine>에서는 종가가 다시 박스 안으로 올라오는지, <markLine>상단</markLine>에서는 종가가 위에 머무는지 확인하세요.",
+        "second": "예를 들어 9만~10만 원 박스에서 현재가가 9만 8천 원이면 <markLine>상단</markLine>까지 2천 원, <markLine>하단</markLine>까지 8천 원입니다.",
+        "note": "꼬리만 넘으면 박스가 유지됩니다. 종가가 <markLine>경계</markLine> 밖으로 <markLine>박스 높이</markLine>의 {{margin}}%를 초과하면 종료됩니다."
       },
       "trend": {
-        "description": "상승선은 높아지는 저점을, 하락선은 낮아지는 고점을 잇습니다. 실선은 두 기준점 사이, 점선은 연장 구간입니다.",
-        "first": "상승선 근처에서는 밀렸던 가격이 종가 기준으로 선 위를 지키는지 보세요.",
-        "second": "하락선을 넘었다면 다음 봉에서도 종가가 선 위에 있는지 확인하세요. 장중에만 넘었다면 돌파로 보지 않습니다.",
-        "note": "종가가 선을 넘으면 연장이 끝납니다. 두 기준점 사이의 봉 수만큼만 연장하며 최대 {{limit}}봉이므로 점선이 끝났다고 항상 추세가 꺾인 것은 아닙니다."
+        "description": "<rising>상승선</rising>은 높아지는 저점을, <falling>하락선</falling>은 낮아지는 고점을 잇습니다. <inside>실선</inside>은 두 기준점 사이, <inside>점선</inside>은 연장 구간입니다. 두 번째 기준점은 3봉 뒤에 확인하며, 새 접점에 따라 기울기가 바뀔 수 있습니다.",
+        "first": "<rising>상승선</rising> 근처에서는 밀렸던 가격이 종가 기준으로 선 위를 지키는지 보세요.",
+        "second": "<falling>하락선</falling>을 넘었다면 다음 봉에서도 종가가 선 위에 있는지 확인하세요. 장중에만 넘었다면 돌파로 보지 않습니다.",
+        "note": "종가가 선을 넘으면 연장이 끝납니다. 두 기준점 사이의 봉 수만큼만 연장하며 최대 {{limit}}봉이므로 <inside>점선</inside>이 끝났다고 항상 추세가 꺾인 것은 아닙니다."
+      },
+      "inverseHeadShoulders": {
+        "description": "하락 후 가운데 저점이 가장 깊고 양쪽 어깨의 높이와 간격이 비슷한 형태입니다.",
+        "first": "<markLine>노란색 점선</markLine>은 두 반등 고점을 이은 <markLine>목선</markLine>입니다.",
+        "second": "<markLine>빈 원</markLine>은 마지막 저점에서 <markLine>기준선</markLine>까지 70% 이상 회복한 돌파 대기 상태입니다.",
+        "note": "<markLine>실선</markLine>과 <markLine>채운 원</markLine>은 종가 돌파를 표시합니다. 진행 중인 봉은 마감 전까지 바뀔 수 있습니다."
+      },
+      "doubleBottom": {
+        "description": "첫 저점까지 15% 이상 하락하고 두 저점이 10봉 이상 떨어져야 합니다. 저점 차이는 5% 이내, 높은 저점에서 중간 고점까지 반등 폭은 8% 이상입니다.",
+        "first": "<markLine>청록색 점선</markLine>은 두 저점 사이의 고점입니다.",
+        "second": "<markLine>빈 원</markLine>은 마지막 저점에서 <markLine>기준선</markLine>까지 70% 이상 회복한 돌파 대기 상태입니다.",
+        "note": "<markLine>실선</markLine>과 <markLine>채운 원</markLine>은 종가 돌파를 표시합니다. 진행 중인 봉은 마감 전까지 바뀔 수 있습니다."
+      },
+      "continuationW": {
+        "description": "15% 이상 상승한 뒤 15% 미만 조정하며 형성된 W입니다. 두 저점 간격은 최소 6봉, 반등 폭은 최소 5%입니다.",
+        "first": "<markLine>연두색 점선</markLine>은 두 저점 사이의 고점입니다.",
+        "second": "<markLine>빈 원</markLine>은 마지막 저점에서 <markLine>기준선</markLine>까지 70% 이상 회복한 돌파 대기 상태입니다.",
+        "note": "<markLine>실선</markLine>과 <markLine>채운 원</markLine>은 종가 돌파를 표시합니다. 진행 중인 봉은 마감 전까지 바뀔 수 있습니다."
       }
     },
     "indicatorSelect": "보조지표 ({{count}})",

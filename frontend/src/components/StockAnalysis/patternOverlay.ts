@@ -1,19 +1,10 @@
+import {getPatternColors, patternColors} from './patternColors';
 import type {IChartApi, ISeriesApi, ISeriesPrimitive, IPrimitivePaneView} from 'lightweight-charts';
 import type {DailyPrice} from '../../services/stockAnalysis';
 import type {Pattern} from './chartPatterns';
 import {analyzePatterns, LEVEL_STYLE, type RatedZone} from './levelStrength';
 
-const TREND_COLORS = {
-    dark: {inside: '#c3cbd9', ascending: '#47e3bf', descending: '#ffc35c'},
-    light: {inside: '#566276', ascending: '#007c69', descending: '#a45b00'},
-};
-
-function getTrendColors() {
-    return typeof document !== 'undefined' && document.documentElement.dataset.theme === 'light'
-        ? TREND_COLORS.light : TREND_COLORS.dark;
-}
-
-export function levelColor(role: RatedZone['role'], colors = getTrendColors()) {
+export function levelColor(role: RatedZone['role'], colors = getPatternColors()) {
     return role === 'inside' ? colors.inside : role === 'support' ? colors.ascending : colors.descending;
 }
 
@@ -28,7 +19,7 @@ export function patternOverlay(chart: IChartApi, series: ISeriesApi<'Candlestick
                     const scale = chart.timeScale();
                     const x = (index: number) => scale.timeToCoordinate(bars[index].day);
                     const y = (price: number) => series.priceToCoordinate(price);
-                    const trendColors = getTrendColors();
+                    const trendColors = getPatternColors();
                     ctx.save();
                     const horizontal = (left: number, right: number, height: number) => {
                         ctx.beginPath();
@@ -41,7 +32,7 @@ export function patternOverlay(chart: IChartApi, series: ISeriesApi<'Candlestick
                     if (selected.includes('range')) for (const r of ranges) {
                         const left = x(r.index), right = x(r.end), top = y(r.top), bottom = y(r.bottom);
                         if (left === null || right === null || top === null || bottom === null || right < 0 || left > mediaSize.width) continue;
-                        ctx.fillStyle = ctx.strokeStyle = '#9985ee';
+                        ctx.fillStyle = ctx.strokeStyle = trendColors.range;
                         ctx.globalAlpha = 0.14;
                         ctx.fillRect(left, top, right - left, bottom - top);
                         ctx.globalAlpha = 0.55;
@@ -104,6 +95,55 @@ export function patternOverlay(chart: IChartApi, series: ISeriesApi<'Candlestick
                         ctx.stroke();
                     }
                     ctx.restore();
+                    for (const {kind, path, neckline, breakout} of analysis.bottoms) {
+                        const points = path.map(p => ({x: x(p.index), y: y(p.price)}));
+                        const last = points[points.length - 1];
+                        const neck = y(neckline[1].price);
+                        if (last.x === null || last.y === null || neck === null || last.x < 0 ||
+                            (points[0].x ?? Infinity) > mediaSize.width || last.x - (points[1].x ?? last.x) < 20 ||
+                            points.some(p => p.x === null || p.y === null)) continue;
+                        ctx.save();
+                        const light = trendColors === patternColors.light;
+                        const outline = light ? '#fff' : '#111318';
+                        const color = trendColors[kind];
+                        ctx.fillStyle = color;
+                        ctx.lineJoin = 'round';
+                        const strokePattern = (width: number) => {
+                            ctx.strokeStyle = outline;
+                            ctx.lineWidth = width + 2;
+                            ctx.stroke();
+                            ctx.strokeStyle = color;
+                            ctx.lineWidth = width;
+                            ctx.stroke();
+                        };
+                        ctx.setLineDash(breakout ? [] : [5, 3]);
+                        ctx.beginPath();
+                        for (const point of points) ctx.lineTo(point.x!, point.y!);
+                        strokePattern(2.6);
+                        ctx.setLineDash([4, 3]);
+                        ctx.beginPath();
+                        ctx.moveTo(points[2].x!, points[2].y!);
+                        ctx.lineTo(last.x, neck);
+                        strokePattern(1.8);
+                        ctx.setLineDash([]);
+                        ctx.beginPath();
+                        ctx.arc(last.x, last.y, 4, 0, 2 * Math.PI);
+                        if (breakout) {
+                            ctx.strokeStyle = outline;
+                            ctx.stroke();
+                            ctx.fill();
+                        } else {
+                            strokePattern(2);
+                            ctx.font = '600 12px system-ui';
+                            ctx.textAlign = 'right';
+                            const price = series.priceFormatter().format(neckline[1].price);
+                            ctx.strokeStyle = outline;
+                            ctx.lineWidth = 3;
+                            ctx.strokeText(price, last.x - 5, neck - 7);
+                            ctx.fillText(price, last.x - 5, neck - 7);
+                        }
+                        ctx.restore();
+                    }
                     ctx.restore();
                 });
             },
