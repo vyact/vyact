@@ -2,7 +2,7 @@ import {useTranslation} from 'react-i18next';
 import {Plus, Trash2} from 'lucide-react';
 import AmountInput from '../CalcStudio/AmountInput';
 import CustomSelect from '../CustomSelect/CustomSelect';
-import {buys, sells, orderTypes, type Rule} from '../../services/manualTrade';
+import {buys, maPeriods, sells, orderTypes, type Rule} from '../../services/manualTrade';
 import {TradeHelp} from './TradeStockDetails';
 import {useTradeLabels} from './useTradeLabels';
 
@@ -45,7 +45,11 @@ export function RuleEditor({buy, rules, onChange, choices = buy ? buys : sells}:
                         if (!Number(rule.subValue2)) patch(index, {...rule, subValue2: ''});
                     }}/></label>
             </>}
-            {!buy && rule.type !== 'STOP_LOSS' && <label>{rule.type !== sells[1] ? '%' : 'KRW'}<input type="number" required
+            {rule.type === 'BELOW_MA' && <CustomSelect portal ariaLabel={tr('BELOW_MA')} placeholder={tr('BELOW_MA')}
+                value={rule.subValue1 || ''} options={maPeriods.map(value => ({
+                    value, label: t('stockAnalysis.trade.maDays', {n: value}),
+                }))} onChange={subValue1 => patch(index, {type: rule.type, subValue1})}/>}
+            {!buy && rule.type !== 'BELOW_MA' && rule.type !== 'STOP_LOSS' && <label>{rule.type !== sells[1] ? '%' : 'KRW'}<input type="number" required
                 max={rule.type === sells[1] ? 2147483647 : undefined} min={rule.type !== sells[1] ? 0.01 : 1} step={rule.type !== sells[1] ? 0.01 : 1}
                 value={rule.subValue1 ?? ''} onChange={e => patch(index, {...rule, subValue1: e.target.value})}/></label>}
             <button type="button" className="trade-rule-remove" aria-label={t('common:delete')}

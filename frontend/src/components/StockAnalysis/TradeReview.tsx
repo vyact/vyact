@@ -6,7 +6,7 @@ import './TradeReview.css';
 
 function ConditionGroup({buy, rules}: {buy: boolean; rules: Rule[]}) {
     const {tr} = useTradeLabels();
-    const {i18n} = useTranslation();
+    const {i18n, t} = useTranslation('main');
     const minutes = new Intl.NumberFormat(i18n.language, {style: 'unit', unit: 'minute'});
     const number = new Intl.NumberFormat(i18n.language, {maximumFractionDigits: 20});
     function valueFor(rule: Rule) {
@@ -14,6 +14,7 @@ function ConditionGroup({buy, rules}: {buy: boolean; rules: Rule[]}) {
             <b>{tr(rule.subValue1)}</b>
             <small>{tr('orderGap')} {minutes.format(Number(rule.subValue2))}</small>
         </>;
+        if (rule.type === 'BELOW_MA') return <b>{t('stockAnalysis.trade.maDays', {n: rule.subValue1})}</b>;
         const stop = rule.type === 'STOP_LOSS';
         const price = stop ? rule.subValue1 === 'PRICE' : rule.type === 'SELL_PRICE';
         const value = number.format(Number(stop ? rule.subValue2 : rule.subValue1));

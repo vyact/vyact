@@ -364,3 +364,22 @@ async def test_quarterly_timeseries(monkeypatch):
     for override in ({"stockIds": []}, {"endDate": "2025-01-01"}):
         with pytest.raises(ValidationError):
             manual_trade.QuarterlyTimeseries(**{**query, **override})
+
+
+@pytest.mark.parametrize("period", ["5", "10", "20", "30", "60"])
+def test_moving_average_sell_conditions(period):
+    rule = {"type": "BELOW_MA", "subValue1": period}
+    manual = manual_trade.Strategy(**{**STRATEGY, "sellConditions": [rule]})
+    quarterly = manual_trade.QuarterlyConditions(
+        psId=3, brokerageApiId=1, quarter=4, buyDate="2026-03-30", sellDate="2026-05-15", itemCnt=15,
+        minTradingValue=100000000, maxBudget=20000000, maxStockBudget=2000000,
+        buyConditions=[{"type": "BUY_OP"}], sellConditions=[rule])
+    for form in (manual, quarterly):
+        assert form.model_dump(mode="json")["sellConditions"] == [rule]
+    with pytest.raises(ValidationError):
+        manual_trade.MovingAverageRule(type="BELOW_MA", subValue1="15")
+
+
+def test_below_ma_sell_level():
+    update = manual_trade.SellUpdate(id=1, sellDate=None, sellLevel="BELOW_MA_SELL")
+    assert update.model_dump(mode="json")["sellLevel"] == "BELOW_MA_SELL"

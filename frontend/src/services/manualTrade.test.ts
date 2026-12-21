@@ -1,5 +1,5 @@
 import {expect, it} from 'vitest';
-import {editSales, newQuarterlyStrategy, quarterlyConditions, quarterlyTotals, tradeCards, quarterlySummary, validStopLoss, sellPayload, priceChange, sellTarget, copyTradeDates, groupPositions, positionTotals, balance, conditionsFor, valuation, defaultTransactionFilters, positionCounts, transactionQuery, type Brokerage, type Position} from './manualTrade';
+import {editSales, newQuarterlyStrategy, quarterlyConditions, quarterlyTotals, tradeCards, quarterlySummary, validSellRule, validStopLoss, sellPayload, priceChange, sellTarget, copyTradeDates, groupPositions, positionTotals, balance, conditionsFor, valuation, defaultTransactionFilters, positionCounts, transactionQuery, type Brokerage, type Position} from './manualTrade';
 
 const account = {feeRate: 0.015, ordAbleAmt: 5000, outAbleAmt: 4500, allowedAmt: 3000,
     balEvalAmt: 50000, fixedDepositAmt: 60000, fixedWithdrawalAmt: 15000} as Brokerage;
@@ -165,4 +165,13 @@ it('shows stop thresholds and the signed distance from the last price', () => {
     expect(sellTarget({...row, lastP: 0}, rate).fromClose).toBeNull();
     expect(sellTarget({...row, buyTtVol: 0}, rate).price).toBeNull();
     expect(sellTarget({...row, buyTtVol: 0}, price).price).toBe(30150);
+});
+
+it('preserves moving average periods without interpreting them as profit percentages', () => {
+    const rule = {type: 'BELOW_MA', subValue1: '20'};
+    const row = {detailStrategy: JSON.stringify({buyConditions: [], sellConditions: [rule]})} as Position;
+    expect(conditionsFor(row)?.sellConditions).toEqual([rule]);
+    expect(validSellRule(rule)).toBe(true);
+    expect(validSellRule({...rule, subValue1: '15'})).toBe(false);
+    expect(sellTarget(row, rule).price).toBeNull();
 });

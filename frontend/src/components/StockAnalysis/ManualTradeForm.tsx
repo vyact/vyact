@@ -5,7 +5,7 @@ import TradePriceViews from './TradePriceViews';
 import {stockWatchlistKey} from '../../utils/stockSymbols';
 import StockContextDateInput from './StockContextDateInput';
 import CustomSelect from '../CustomSelect/CustomSelect';
-import {localTradeDay, validStopLoss, buys, type Conditions, type Instrument} from '../../services/manualTrade';
+import {localTradeDay, validSellRule, buys, type Conditions, type Instrument} from '../../services/manualTrade';
 
 export default function ManualTradeForm({favorites, initial, instruments, editing, onApply, onReset}: {
     favorites: string[]; initial: Conditions; instruments: Instrument[]; editing?: Instrument;
@@ -26,7 +26,7 @@ export default function ManualTradeForm({favorites, initial, instruments, editin
     }, [favorites, instruments, options]);
     const [today] = useState(() => localTradeDay());
     const valid = stock && form.buyDate && (!form.sellDate || form.sellDate >= form.buyDate) && form.budget > 0 && Number.isSafeInteger(form.budget) && form.buyConditions.length && (form.sellDate || form.sellConditions.length)
-        && form.sellConditions.every(rule => rule.type !== 'STOP_LOSS' || validStopLoss(rule))
+        && form.sellConditions.every(validSellRule)
         && form.buyConditions.every(rule => !buys.slice(2).includes(rule.type) || rule.subValue1);
     return <form className="trade-card trade-form" onSubmit={event => {
         event.preventDefault();

@@ -50,9 +50,15 @@ export interface Transaction {
 }
 export type Rule = {type: string; subValue1?: string; subValue2?: string};
 export const buys = ['BUY_OP', 'BUY_CP', 'BUY_MORNING', 'BUY_AFTERNOON'];
-export const sells = ['UP_RATE_ON_BUY_PRICE', 'SELL_PRICE', 'STOP_LOSS'];
-export const levels = ['DEPEND_ON_DATE', 'SAFE_SELL', 'STOP_LOSS_SELL', 'MODERATE_SELL', 'IMMEDIATELY_SELL'];
+export const maPeriods = ['5', '10', '20', '30', '60'];
+export const sells = ['UP_RATE_ON_BUY_PRICE', 'SELL_PRICE', 'STOP_LOSS', 'BELOW_MA'];
+export const levels = ['DEPEND_ON_DATE', 'SAFE_SELL', 'STOP_LOSS_SELL', 'BELOW_MA_SELL', 'MODERATE_SELL', 'IMMEDIATELY_SELL'];
 export const orderTypes = ['BUY_DEFENSIVE', 'BUY_AGGRESSIVE'];
+export function validSellRule(rule: Rule) {
+    if (rule.type === 'BELOW_MA') return maPeriods.includes(rule.subValue1 ?? '');
+    return rule.type === 'STOP_LOSS' ? validStopLoss(rule) : Number(rule.subValue1) > 0;
+}
+
 export function validStopLoss(rule: Rule) {
     const value = Number(rule.subValue2);
     if (!(value > 0)) return false;
@@ -212,6 +218,7 @@ export function priceChange(price: number, base: number) {
 }
 
 function sellThreshold(row: Position, rule: Rule, average: number) {
+    if (rule.type === 'BELOW_MA') return 0;
     if (rule.type === 'STOP_LOSS') {
         const threshold = Number(rule.subValue2);
         // Vyvow compares integer quotes directly to the threshold without rounding to a sell tick.
@@ -270,7 +277,7 @@ export function quarterlyTotals(rows: ReturnType<typeof groupPositions>['all']) 
     }, {...totals, sold: 0, openBuy: 0, openSell: 0, boughtCount: 0, soldCount: 0});
 }
 
-export const quarterlySells = ['UP_RATE_OP_ON_BUY_DATE', 'STOP_LOSS'];
+export const quarterlySells = ['UP_RATE_OP_ON_BUY_DATE', 'STOP_LOSS', 'BELOW_MA'];
 export function quarterlyConditions(strategy: Strategy) {
     try {
         const data = JSON.parse(strategy.detailStrategy || '');

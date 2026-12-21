@@ -4,7 +4,7 @@ import {useTranslation} from 'react-i18next';
 import {ArrowRight, ChevronRight, LockKeyhole} from 'lucide-react';
 import StockContextDateInput from './StockContextDateInput';
 import ConfirmModal from '../common/ConfirmModal/ConfirmModal';
-import {balance, type Brokerage, quarterLabel, type QuarterlySchedule, type Rule, buys, orderTypes, quarterlyConditions, quarterlySells, quarterlyTotals, sellPayload, validStopLoss,
+import {balance, type Brokerage, quarterLabel, type QuarterlySchedule, type Rule, buys, orderTypes, quarterlyConditions, quarterlySells, quarterlyTotals, sellPayload, validSellRule,
     type Strategy, type groupPositions} from '../../services/manualTrade';
 import {TradeAmount, RuleEditor} from './TradeFormFields';
 import TradeReview from './TradeReview';
@@ -57,7 +57,7 @@ export function QuarterlyForm({schedules = [], strategy, identity = [], accounts
     const valid = editable && (!creating || account) && form && form.quarter && form.buyDate && form.sellDate >= form.buyDate && form.itemCnt > 0 && form.minTradingValue >= 100000000 &&
         form.minTradingValue <= 2147483647 && form.maxBudget > 0 && form.maxStockBudget > 0 && form.buyConditions.length > 0 &&
         form.buyConditions.every(rule => !buys.slice(2).includes(rule.type) || (orderTypes.includes(rule.subValue1) && Number(rule.subValue2) > 0)) &&
-        form.sellConditions.every(rule => rule.type === 'STOP_LOSS' ? validStopLoss(rule) : Number(rule.subValue1) > 0);
+        form.sellConditions.every(validSellRule);
     const {i18n} = useTranslation();
     const dateFormat = new Intl.DateTimeFormat(i18n.resolvedLanguage || i18n.language,
         {year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', timeZone: 'UTC'});

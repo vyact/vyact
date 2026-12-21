@@ -1,3 +1,4 @@
+import {useTranslation} from 'react-i18next';
 import QuarterlyReturns from './QuarterlyReturns';
 import QuarterlyOverview, {QuarterlyForm, QuarterlyTotals} from './QuarterlyOverview';
 import TradeBackButton from './TradeBackButton';
@@ -120,6 +121,8 @@ function AccountCard({onCopy, mode, account, strategy, open, request}: Omit<Sele
 
 function SellPrice({row, rule}: {row: Position; rule: Rule}) {
     const {format, tr} = useTradeLabels();
+    const {t} = useTranslation('main');
+    if (rule.type === 'BELOW_MA') return <span>{tr(rule.type)} <b>{t('stockAnalysis.trade.maDays', {n: rule.subValue1})}</b></span>;
     const {price, fromBuy, fromClose} = sellTarget(row, rule);
     if (rule.type === 'UP_RATE_OP_ON_BUY_DATE') {
         const reached = price !== null && row.sellTtVol > 0 && row.sellTtP / row.sellTtVol >= price;
@@ -191,8 +194,8 @@ function TradeDetails({reload, mode, schedules, favorites, selection, request, s
     const [initialMemo] = useState(() => view === 'memo' ? tradeMemoHtml(strategy?.memo) : '');
     const [state, setState] = useState<'pending' | 'failed' | 'ready'>('pending');
     const manual = mode === 'manual';
-    const quarterlyTarget = !manual && strategy ? quarterlyConditions(strategy)?.sellConditions
-        .find(rule => rule.type === 'UP_RATE_OP_ON_BUY_DATE') : undefined;
+    const quarterlyTargets = !manual && strategy ? quarterlyConditions(strategy)?.sellConditions
+        .filter(rule => rule.type === 'UP_RATE_OP_ON_BUY_DATE' || rule.type === 'BELOW_MA') : undefined;
     const [finished, setFinished] = useState(!manual);
     const [formVersion, setFormVersion] = useState(0);
     const [draft, setDraft] = useState<{initial: Conditions; editing?: Instrument}>({initial: emptyConditions});
@@ -369,8 +372,7 @@ function TradeDetails({reload, mode, schedules, favorites, selection, request, s
                                         body: {psId: strategy.psId, sbsId: row.id, buyTtP: row.buyTtP, assignedTtP: row.assignedTtP,
                                             usingTtP: row.usingTtP ?? null, buyProvisionalTtP: row.buyProvisionalTtP ?? null},
                                     })}>{tr('syncPurchase')}</button>}
-                                {quarterlyTarget && <SellPrice row={row} rule={quarterlyTarget}/>}
-                                {initial?.sellConditions.map(rule => <SellPrice key={rule.type} row={row} rule={rule}/>)}
+                                {(initial?.sellConditions ?? quarterlyTargets)?.map(rule => <SellPrice key={rule.type} row={row} rule={rule}/>)}
                             </div>
                             <div className="trade-metrics">
                                 {([['buyOp', row.op, averageBuyPrice(row)], ['cp', row.lastP, row.op]] as const).map(([key, price, base]) => {
