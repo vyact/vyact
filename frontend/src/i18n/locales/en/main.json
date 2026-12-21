@@ -2328,7 +2328,8 @@
       "investingCashflow": "Investing cash flow",
       "financingCashflow": "Financing cash flow",
       "freeCashflow": "Free cash flow",
-      "dartSource": "Highlighted figures come from DART. Other figures come from Yahoo Finance.",
+      "preliminaryLegend": "Preliminary results",
+      "dartSource": "Source: DART · Yahoo Finance",
       "source": "Source: Yahoo Finance"
     },
     "groups": {

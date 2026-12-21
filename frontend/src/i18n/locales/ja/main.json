@@ -2325,7 +2325,8 @@
       "investingCashflow": "投資キャッシュフロー",
       "financingCashflow": "財務キャッシュフロー",
       "freeCashflow": "フリーキャッシュフロー",
-      "dartSource": "強調表示の数値はDART、その他はYahoo Financeが出典です。",
+      "preliminaryLegend": "未確定の業績",
+      "dartSource": "出典: DART · Yahoo Finance",
       "source": "出典: Yahoo Finance"
     },
     "groups": {

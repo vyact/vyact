@@ -2328,7 +2328,8 @@
       "investingCashflow": "Flujo de inversión",
       "financingCashflow": "Flujo de financiación",
       "freeCashflow": "Flujo de caja libre",
-      "dartSource": "Las cifras resaltadas provienen de DART y las demás de Yahoo Finance.",
+      "preliminaryLegend": "Resultados provisionales",
+      "dartSource": "Fuente: DART · Yahoo Finance",
       "source": "Fuente: Yahoo Finance"
     },
     "groups": {

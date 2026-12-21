@@ -2325,7 +2325,8 @@
       "investingCashflow": "กระแสเงินสดจากการลงทุน",
       "financingCashflow": "กระแสเงินสดจากการจัดหาเงิน",
       "freeCashflow": "กระแสเงินสดอิสระ",
-      "dartSource": "ตัวเลขที่เน้นมาจาก DART ส่วนตัวเลขอื่นมาจาก Yahoo Finance",
+      "preliminaryLegend": "ผลประกอบการเบื้องต้น",
+      "dartSource": "แหล่งข้อมูล: DART · Yahoo Finance",
       "source": "แหล่งข้อมูล: Yahoo Finance"
     },
     "groups": {

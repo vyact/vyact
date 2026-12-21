@@ -2325,7 +2325,8 @@
       "investingCashflow": "Dòng tiền đầu tư",
       "financingCashflow": "Dòng tiền tài chính",
       "freeCashflow": "Dòng tiền tự do",
-      "dartSource": "Số liệu tô sáng lấy từ DART, các số liệu khác từ Yahoo Finance.",
+      "preliminaryLegend": "Kết quả sơ bộ",
+      "dartSource": "Nguồn: DART · Yahoo Finance",
       "source": "Nguồn: Yahoo Finance"
     },
     "groups": {

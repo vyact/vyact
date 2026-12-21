@@ -2325,7 +2325,8 @@
       "investingCashflow": "投资现金流",
       "financingCashflow": "融资现金流",
       "freeCashflow": "自由现金流",
-      "dartSource": "高亮数值来自DART，其余来自Yahoo Finance。",
+      "preliminaryLegend": "未确认业绩",
+      "dartSource": "来源：DART · Yahoo Finance",
       "source": "来源：Yahoo Finance"
     },
     "groups": {

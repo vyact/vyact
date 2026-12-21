@@ -2335,7 +2335,8 @@
       "investingCashflow": "투자활동 현금흐름",
       "financingCashflow": "재무활동 현금흐름",
       "freeCashflow": "잉여현금흐름",
-      "dartSource": "강조된 금액은 DART, 나머지는 Yahoo Finance에서 가져옵니다.",
+      "preliminaryLegend": "미확정 실적",
+      "dartSource": "출처: DART · Yahoo Finance",
       "source": "출처: Yahoo Finance"
     },
     "groups": {
