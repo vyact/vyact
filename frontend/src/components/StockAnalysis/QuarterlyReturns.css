@@ -50,9 +50,9 @@
     .returns-body {grid-template-columns: 1fr; grid-template-rows: 260px 180px; min-height: 450px;}
     .returns-date:nth-child(even) span {display: none;}
 }
-.trade-account-counts:has(.quarterly-trigger) {gap: 4px 6px; justify-content: center;}
-.trade-account-counts:has(.quarterly-trigger) .trade-totals {column-gap: 6px; justify-content: center;}
-.trade-account-counts .trade-totals + .trade-counts.quarterly-trigger {margin-inline-start: 0;}
+[data-mode=quarterly] .trade-account-counts {flex-direction: column; gap: 4px;}
+[data-mode=quarterly] .trade-account-counts .trade-totals {column-gap: 6px; justify-content: center;}
+[data-mode=quarterly] .trade-account-counts .trade-totals + .trade-counts {margin-inline-start: 0;}
 .returns-counts {display: flex; align-items: center; width: 100%; gap: 12px; font-size: 12px;}
 .returns-counts > span {margin-inline-end: auto; color: var(--muted); font-weight: 500;}
 .returns-body aside > div {display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 6px;}

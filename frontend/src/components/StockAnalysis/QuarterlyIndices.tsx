@@ -13,12 +13,15 @@ export default function QuarterlyIndices({strategy}: {strategy: Strategy}) {
         {([
             [kospi, strategy.spiOp, strategy.spiEndOp, strategy.spiOpPbr, strategy.spiCpPbr],
             [kosdaq, strategy.daqOp, strategy.daqEndOp, strategy.daqOpPbr, strategy.daqCpPbr],
-        ] as const).map(([index, start, end, from, to]) =>
-            <button key={index.symbol} type="button" onClick={() => setSelected(index)}>
-                <span><ChartNoAxesCombined size={14}/>{t('stockAnalysis.' + index.key)}</span>
-                <b>{format(end)} {start && start > 0 && end != null ? '(' + ((end / start - 1) * 100).toFixed(2) + '%)' : null}</b>
+        ] as const).map(([index, start, end, from, to]) => {
+            const change = start != null && start > 0 && end != null ? (end / start - 1) * 100 : null;
+            const direction = change ? (change > 0 ? 'up' : 'down') : undefined;
+            return <button key={index.symbol} type="button" onClick={() => setSelected(index)}>
+                <span data-direction={direction}><ChartNoAxesCombined size={14}/>{t('stockAnalysis.' + index.key)}</span>
+                <b data-direction={direction}>{format(end)} {change != null ? '(' + change.toFixed(2) + '%)' : null}</b>
                 <small>PBR {format(from)} → {format(to)}</small>
-            </button>)}
+            </button>;
+        })}
         {selected && <TradePriceDialog view="buyChart" close={() => setSelected(undefined)}
             row={{stocksNo: selected.symbol, stocksName: t('stockAnalysis.' + selected.key)}}
             buyDay={strategy.buyDate ?? ''} sellDay={strategy.sellDate}/>}

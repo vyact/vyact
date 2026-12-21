@@ -101,7 +101,8 @@ function AccountCard({onCopy, mode, account, strategy, open, request}: Omit<Sele
         </div>
         <div className="trade-metrics">
             {summary && strategy ? <>
-                <span>{tr('budgetPair')} <b>{format(strategy.maxBudget)} / {format(summary.cost)}</b></span>
+                <span>{tr('strategyBudget')} <b>{format(strategy.maxBudget)}</b></span>
+                <span>{tr('actualPurchase')} <b>{format(summary.cost)}</b></span>
                 <span>{tr('perStock')} <b>{format(strategy.maxStockBudget)}</b></span>
             </> : <>
             <span>{tr('available')} <b className="trade-cash">{format(funds.available)}</b></span>
@@ -113,8 +114,8 @@ function AccountCard({onCopy, mode, account, strategy, open, request}: Omit<Sele
         <div className="trade-actions">
             <button className="modal-action-submit" onClick={() => select('stocks')}>{tr('item')}</button>
             {!!positions.length && <button className="modal-action-cancel" onClick={() => select('transactions')}>{tr('s_tx')}</button>}
-            {summary && strategy && <button type="button" className="modal-action-cancel" onClick={() => onCopy(strategy)}>{tr('copy')}</button>}
             {strategy && <TradeMemoActions name={account.accountName} memo={strategy.memo} onEdit={() => select('memo')}/>}
+            {summary && strategy && <button type="button" className="modal-action-cancel" onClick={() => onCopy(strategy)}>{tr('copy')}</button>}
         </div>
     </article>;
 }

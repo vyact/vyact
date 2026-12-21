@@ -29,6 +29,15 @@
 .trade-account {padding-block: 10px; row-gap: 8px;}
 .trade-account .trade-actions, .trade-memo-actions {gap: 5px;}
 .trade-account .trade-actions button {min-height: 27px; padding: 4px 9px; font-size: 12px;}
+.trade-account[data-mode] .trade-actions {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch;
+}
+.trade-account[data-mode] .trade-actions > :is(.trade-memo-actions, button:last-child, button:has(+ .trade-memo-actions):first-child) {
+    grid-column: 1/-1;
+}
+.trade-account[data-mode] .trade-actions > button {
+    padding-inline: 4px; white-space: normal; overflow-wrap: anywhere;
+}
 .trade-memo-actions {display: flex;}
 .trade-memo-actions > button:first-child {flex: 1;}
 .trade-memo-editor {flex: 1; min-height: 0;}
