@@ -40,6 +40,9 @@ export default function ChartQuoteDetails({quote, previous, lines, quoteIndex, m
             {activityNumber.format(quote.tradingValue)}
             {detailed && <ChartQuoteChange rate={quoteChange(quote.tradingValue, previous?.tradingValue)}/>}
         </dd></div>}
-        <MovingAverageValues lines={lines} index={quoteIndex} format={number.format}/>
+        <MovingAverageValues lines={lines} index={quoteIndex} renderValue={value => <>
+            {number.format(value)}
+            <ChartQuoteChange rate={quoteChange(value, quote.close)}/>
+        </>}/>
     </dl>;
 }
