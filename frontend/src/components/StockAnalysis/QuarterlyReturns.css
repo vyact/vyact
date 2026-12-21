@@ -1,0 +1,45 @@
+.quarterly-trigger.trade-counts {
+    border: 0; background: transparent; padding: 2px 0; cursor: pointer; gap: 5px; font: inherit; font-size: 12px;
+}
+.quarterly-trigger:hover {color: var(--accent); text-decoration: underline;}
+.trade-prices.quarterly-returns {
+    max-width: 1040px; max-height: 640px; font-size: 13px; font-variant-numeric: tabular-nums;
+    container-type: inline-size;
+}
+.quarterly-returns [data-direction=up] {color: var(--stock-market-up);}
+.quarterly-returns [data-direction=down] {color: var(--stock-market-down);}
+.returns-content {
+    --return-color: var(--stock-market-up);
+    display: flex; flex-direction: column; gap: 14px; flex: 1; min-height: 0;
+}
+.returns-content[data-loss=true] {--return-color: var(--stock-market-down);}
+.returns-summary {display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;}
+.returns-summary > div, .returns-body aside {
+    padding: 12px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); color: var(--muted);
+}
+.returns-summary b {display: block; font-size: 18px; margin: 5px 0;}
+.returns-legend {display: flex; flex-wrap: wrap; align-items: center; gap: 12px; color: var(--muted);}
+.returns-legend strong {color: var(--return-color);}
+.returns-legend span {color: var(--warn);}
+.returns-body {display: grid; grid-template-columns: minmax(0, 1fr) 240px; flex: 1; min-height: 300px; gap: 10px;}
+.returns-body aside {overflow: auto; padding-block: 0;}
+.returns-body aside:not(:has(header)) {display: grid; place-items: center;}
+.returns-body aside > * {display: flex; justify-content: space-between; flex-wrap: wrap; gap: 3px; padding: 8px 0; color: var(--text); border-bottom: 1px solid var(--border);}
+.returns-body aside header {position: sticky; top: 0; background: var(--surface); font-weight: 600;}
+.returns-body aside small {width: 100%; color: var(--muted);}
+.returns-plot {position: relative; margin: 12px 24px 30px 65px; cursor: crosshair; touch-action: pan-y; color: var(--muted); font-size: 11px;}
+.returns-plot > * {position: absolute; pointer-events: none;}
+.returns-grid {width: 100%; border-top: 1px solid var(--border);}
+.returns-grid span {position: absolute; right: calc(100% + 6px); transform: translateY(-50%);}
+.returns-date, .returns-cursor {height: 100%; border-left: 1px solid var(--border);}
+.returns-date span {position: absolute; top: calc(100% + 6px); transform: translateX(-50%); white-space: nowrap;}
+.returns-cursor {border-left: 1px dashed var(--muted);}
+.returns-plot svg {width: 100%; height: 100%; overflow: visible;}
+.returns-plot path {vector-effect: non-scaling-stroke; fill: none; stroke: currentColor; stroke-opacity: .35;}
+.returns-plot .returns-total {stroke: var(--return-color); stroke-width: 2.5; stroke-opacity: 1;}
+.returns-plot i {width: 10px; height: 10px; border-radius: 50%; transform: translate(-50%, -50%); background: var(--return-color);}
+@container (width < 690px) {
+    .returns-summary {grid-template-columns: repeat(2, 1fr);}
+    .returns-body {grid-template-columns: 1fr; grid-template-rows: 260px 180px; min-height: 450px;}
+    .returns-date:nth-child(even) span {display: none;}
+}

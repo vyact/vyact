@@ -220,7 +220,7 @@
 .trade-position {padding: 10px 14px; row-gap: 9px;}
 .trade-position header {padding-bottom: 6px;}
 .trade-identity .trade-stop {
-    justify-self: start; padding: 4px 12px; color: var(--warn);
+    min-height: 26px; padding: 3px 8px; font-size: 12px; color: var(--warn);
     border-color: color-mix(in srgb, var(--warn) 50%, var(--border));
 }
 .trade-identity .trade-stop:hover {background: color-mix(in srgb, var(--warn) 12%, transparent);}

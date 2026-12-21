@@ -52,6 +52,11 @@ async def quarterly_strategies(showFinished: bool = False, brokerageApiId: int =
     return await manual_trade.accounts("BACK_TEST", show_finished=showFinished, brokerage_id=brokerageApiId)
 
 
+@router.post("/stock/quarterly/timeseries")
+async def quarterly_timeseries(request: manual_trade.QuarterlyTimeseries):
+    return await manual_trade.quarterly_timeseries(request)
+
+
 @router.post("/stock/quarterly/stop/{ps_id}")
 async def stop_quarterly_strategy(ps_id: int = Path(gt=0)):
     return await manual_trade.stop_session(ps_id, quarterly=True)

@@ -117,6 +117,28 @@ async def accounts(strategy_type: Literal["MANUAL", "BACK_TEST"] = "MANUAL", *,
         raise HTTPException(502) from None
 
 
+class QuarterlyTimeseries(BaseModel):
+    stockIds: list[PositiveInt] = Field(min_length=1)
+    startDate: date
+    endDate: date
+
+    @model_validator(mode="after")
+    def validate_dates(self):
+        if self.startDate > self.endDate:
+            raise ValueError("Invalid trading period")
+        return self
+
+
+async def quarterly_timeseries(query: QuarterlyTimeseries) -> dict:
+    payload = await request_stock("/api/s/backtest/searchTimeseries", query.model_dump(mode="json"))
+    try:
+        series = payload["result"]["timeseriesMap"]
+        return {day: [fields(row, "stocksId adjCp adjHp") for row in rows]
+                for day, rows in series.items()}
+    except (AttributeError, KeyError, TypeError):
+        raise HTTPException(502) from None
+
+
 async def transactions(query: Transactions) -> list:
     payload = await request_stock(TRADE + "searchTx", query.model_dump())
     if not isinstance(payload.get("result"), list):

@@ -346,3 +346,21 @@ async def test_daily_memo_does_not_clear_amounts(monkeypatch):
     request.assert_awaited_once_with("/api/s/account/saveDailyDetailMemo", {"id": 5, "memo": "updated"})
     with pytest.raises(ValidationError):
         stock_accounts.EditEntry(id=5, memo="", depositAmount=-1)
+
+
+@pytest.mark.asyncio
+async def test_quarterly_timeseries(monkeypatch):
+    query = {"stockIds": [5], "startDate": "2026-11-17", "endDate": "2027-03-30"}
+    row = {"stocksId": 5, "adjCp": 1020, "adjHp": 1040}
+    request = AsyncMock(return_value={"result": {"timeseriesMap": {"2026-11-17": [{**row, "extra": 2}]}}})
+    monkeypatch.setattr(manual_trade, "request_stock", request)
+    parsed = manual_trade.QuarterlyTimeseries(**query)
+    assert await manual_trade.quarterly_timeseries(parsed) == {"2026-11-17": [row]}
+    request.assert_awaited_once_with("/api/s/backtest/searchTimeseries", query)
+    request.return_value = {"result": {}}
+    with pytest.raises(HTTPException) as error:
+        await manual_trade.quarterly_timeseries(parsed)
+    assert error.value.status_code == 502
+    for override in ({"stockIds": []}, {"endDate": "2025-01-01"}):
+        with pytest.raises(ValidationError):
+            manual_trade.QuarterlyTimeseries(**{**query, **override})

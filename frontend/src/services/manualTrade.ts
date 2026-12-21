@@ -97,6 +97,10 @@ export function valuation(row: Position, account: Brokerage) {
     const cost = row.buyTtP;
     const price = row.lastP ?? Math.floor(cost / row.buyTtVol);
     const value = row.sellTtP + (row.status === 'FINISH' ? 0 : (row.buyTtVol - row.sellTtVol) * price);
+    return tradeProfit(cost, value, account);
+}
+
+export function tradeProfit(cost: number, value: number, account: Brokerage) {
     const rate = account.feeRate ?? DEFAULT_COMMISSION;
     const fee = cost ? Math.floor(cost * rate / 100) + Math.floor(value * rate / 100) + Math.floor(value * SELL_TAX / 100) : 0;
     return {fee, profit: cost ? value - fee - cost : 0};
@@ -216,8 +220,12 @@ function sellThreshold(row: Position, rule: Rule, average: number) {
     const value = Number(rule.subValue1);
     const basePrice = rule.type === 'UP_RATE_OP_ON_BUY_DATE' ? row.op : average;
     const raw = basePrice * (1 + value / 100);
+    return rule.type === 'SELL_PRICE' ? value : floorToTick(raw);
+}
+
+export function floorToTick(raw: number) {
     const tick = sellTicks.find(([limit]) => raw < limit)?.[1] ?? 1000;
-    return rule.type === 'SELL_PRICE' ? value : Math.floor(raw / tick) * tick;
+    return Math.floor(raw / tick) * tick;
 }
 
 export function sellTarget(row: Position, rule: Rule) {

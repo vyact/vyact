@@ -1,3 +1,4 @@
+import QuarterlyReturns from './QuarterlyReturns';
 import QuarterlyOverview, {QuarterlyForm, QuarterlyTotals} from './QuarterlyOverview';
 import TradeBackButton from './TradeBackButton';
 import TradeMemoActions from './TradeMemoActions';
@@ -65,31 +66,33 @@ function AccountCard({onCopy, mode, account, strategy, open, request}: Omit<Sele
     const summary = mode === 'quarterly' && strategy ? quarterlySummary(strategy, account) : null;
     const values = positions.map(row => valuation(row, account));
     const select = (view: Selection['view']) => open({account, strategy, view});
+    const strategyId = strategy && strategy.psId > 0 && <StrategyId id={strategy.psId}/>;
+    const stopButton = strategy && strategy.psId > 0 && strategy.status === 'RUNNING' &&
+        <button type="button" className="modal-action-cancel trade-stop" onClick={() => request({
+            title: tr(summary ? 'confirmStrategyStop' : 'confirmStop'),
+            details: [account.accountName, ...(summary ? [summary.label + ' · ' + tr('psId') + ' ' + strategy.psId] : [])], path: `stop/${strategy.psId}`,
+        })}>{tr(summary ? 'stopStrategy' : 'stopSession')}</button>;
     return <article className="trade-card trade-account" data-mode={mode} data-finished={summary && strategy?.status === 'FINISH'}>
         <div className="trade-identity">
             <div className="trade-line"><strong>{summary && summary.label + ' · '}{account.accountName}</strong>
                 {strategy && <small className="trade-status" data-status={strategy.status}>{tr('s_' + strategy.status.toLowerCase())}</small>}
             </div>
-            {strategy && strategy.psId > 0 && strategy.status === 'RUNNING' &&
-                <button type="button" className="modal-action-cancel trade-stop" onClick={() => request({
-                    title: tr(summary ? 'confirmStrategyStop' : 'confirmStop'),
-                    details: [account.accountName, ...(summary ? [summary.label + ' · ' + tr('psId') + ' ' + strategy.psId] : [])], path: `stop/${strategy.psId}`,
-                })}>{tr(summary ? 'stopStrategy' : 'stopSession')}</button>}
-            {!summary && <small>{account.type} · {tr('fee')} {account.feeRate ?? DEFAULT_COMMISSION}%</small>}
-            {summary && strategy && <>
-                <span>{strategy.buyDate} → {strategy.sellDate || '–'}</span>
-                <small>{tr('elapsed')} {format(strategy.elapsedDays)}</small>
-            </>}
-            {strategy && strategy.psId > 0 && <StrategyId id={strategy.psId}/>}
+            {summary && strategy
+                ? <span>{strategy.buyDate} → {strategy.sellDate || '–'}</span>
+                : <small>{account.type} · {tr('fee')} {account.feeRate ?? DEFAULT_COMMISSION}%</small>}
+            {(summary || strategyId) && <div className="trade-line">
+                {stopButton}
+                {summary && strategy && <small>{tr('elapsed')} {format(strategy.elapsedDays)}</small>}
+                {strategyId}
+            </div>}
         </div>
         <div className="trade-metrics">
             {strategy ? <>
                 <div className="trade-account-counts">
                     <TradeCounts positions={positions}/>
-                    {!!positions.length && <div className="trade-counts">
-                        <b data-direction="up">↑ {values.filter(v => v.profit > 0).length}</b>
-                        <b data-direction="down">↓ {values.filter(v => v.profit < 0).length}</b>
-                    </div>}
+                    {!!positions.length && <QuarterlyReturns account={account} strategy={strategy}
+                        enabled={!!summary} up={values.filter(v => v.profit > 0).length}
+                        down={values.filter(v => v.profit < 0).length}/>}
                 </div>
                 <span>{tr('profit')} {summary ? profit(summary.profit, summary.cost) : profit(funds.profit, funds.deposit)}</span>
                 {!summary && <span>{tr('fee')} <b>{format(values.reduce((sum, item) => sum + item.fee, 0))}</b></span>}

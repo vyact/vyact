@@ -1,0 +1,136 @@
+import {useEffect, useMemo, useState} from 'react';
+import {ChartNoAxesCombined} from 'lucide-react';
+import {useTranslation} from 'react-i18next';
+import type {Brokerage, Strategy} from '../../services/manualTrade';
+import {fetchQuarterlyQuotes, quarterlyReturns, RETURN_CAP} from '../../services/quarterlyReturns';
+import ModalOverlay from '../common/ModalOverlay/ModalOverlay';
+import ModalCloseButton from '../common/ModalOverlay/ModalCloseButton';
+import StockLoadingIndicator from './StockLoadingIndicator';
+import {useTradeLabels} from './useTradeLabels';
+import './QuarterlyReturns.css';
+
+type Props = {strategy: Strategy; account: Brokerage};
+type Days = ReturnType<typeof quarterlyReturns>;
+
+export default function QuarterlyReturns({strategy, account, enabled, up, down}: Props & {enabled: boolean; up: number; down: number}) {
+    const [snapshot, setSnapshot] = useState<Props>();
+    const {tr} = useTradeLabels();
+    const counts = <><b data-direction="up">↑ {up}</b><b data-direction="down">↓ {down}</b></>;
+    if (!enabled || !strategy.buyDate || !strategy.sellDate) return <div className="trade-counts">{counts}</div>;
+    return <>
+        <button type="button" className="trade-counts quarterly-trigger" title={tr('dailyReturns')}
+            aria-haspopup="dialog" onClick={() => setSnapshot({strategy, account})}>
+            <ChartNoAxesCombined size={13}/>{counts}
+        </button>
+        {snapshot && <ReturnsDialog {...snapshot} close={() => setSnapshot(undefined)}/>}
+    </>;
+}
+
+function ReturnsDialog({strategy, account, close}: Props & {close: () => void}) {
+    const {t, tr} = useTradeLabels();
+    const [days, setDays] = useState<Days>();
+    const [failed, setFailed] = useState(false);
+    useEffect(() => {
+        const controller = new AbortController();
+        fetchQuarterlyQuotes(strategy, controller.signal)
+            .then(quotes => quarterlyReturns(strategy, account, quotes))
+            .then(data => {if (!controller.signal.aborted) setDays(data);})
+            .catch(() => {if (!controller.signal.aborted) setFailed(true);});
+        return () => controller.abort();
+    }, [strategy, account]);
+    const title = tr('dailyReturns');
+    return <ModalOverlay onClose={close} closeOnBackdrop captureEscape aria-label={title}>
+        <div className="trade-prices quarterly-returns stock-market-colors" data-market="KR">
+            <header><strong>{title}</strong><ModalCloseButton onClick={close}/></header>
+            {failed ? <p role="alert">{t('stockAnalysis.connection.failed')}</p>
+                : !days ? <StockLoadingIndicator title={title}/>
+                : days.some(day => day.rate !== null) ? <ReturnsChart days={days}/>
+                : <p>{t('stockAnalysis.noPrices')}</p>}
+        </div>
+    </ModalOverlay>;
+}
+
+function plot(days: Days) {
+    const rates = days.flatMap(day => [day.rate, ...day.stocks.map(stock => stock?.rate ?? null)])
+        .filter(value => value !== null);
+    const low = rates.reduce((a, b) => Math.min(a, b), 0);
+    const high = rates.reduce((a, b) => Math.max(a, b), 0);
+    const rough = (high - low || 1) / 5;
+    const unit = 10 ** Math.floor(Math.log10(rough));
+    const step = Math.ceil(rough / unit) * unit;
+    const bottom = Math.floor(low / step) * step;
+    const top = Math.ceil(high / step) * step || (low === 0 ? step : 0);
+    const x = (i: number) => days.length === 1 ? 50 : i / (days.length - 1) * 100;
+    const y = (rate: number) => (top - rate) / (top - bottom) * 100;
+    function path(values: (number | null)[]) {
+        return values.map((rate, i) => rate === null ? '' :
+            `${values[i - 1] == null ? 'M' : 'L'}${x(i)},${y(rate)}`).join(' ');
+    }
+    return {x, y, ticks: Array.from({length: Math.round((top - bottom) / step) + 1}, (_, i) => bottom + i * step),
+        portfolio: path(days.map(day => day.rate)),
+        lines: days[0].stocks.map((_, i) => path(days.map(day => day.stocks[i]?.rate ?? null)))};
+}
+
+function ReturnsChart({days}: {days: Days}) {
+    const {tr, t, name, format} = useTradeLabels();
+    const {i18n} = useTranslation();
+    const [selected, setSelected] = useState<number>();
+    const chart = useMemo(() => plot(days), [days]);
+    const last = days.length - 1;
+    const active = selected === undefined ? undefined : days[selected];
+    const percent = new Intl.NumberFormat(i18n.language, {style: 'percent', signDisplay: 'exceptZero', minimumFractionDigits: 2});
+    const date = (day: Days[number], short = false) => new Date(day.date + 'T00:00:00').toLocaleDateString(i18n.language,
+        short ? {month: 'numeric', day: 'numeric'} : undefined);
+    const rate = (value: number | null) => value === null ? '–' :
+        <b data-direction={value > 0 ? 'up' : value < 0 ? 'down' : undefined}>{percent.format(value / 100)}</b>;
+    const valid = days.filter(day => day.rate !== null);
+    const peak = valid.reduce((a, b) => a.rate! >= b.rate! ? a : b);
+    const trough = valid.reduce((a, b) => a.rate! <= b.rate! ? a : b);
+    const session = (day: Days[number]) => t('stockAnalysis.trade.returnDay', {n: days.indexOf(day) + 1});
+    const focus = active ?? days[last];
+    const labels = Math.min(6, days.length);
+    return <section className="returns-content" data-loss={(days[last].rate ?? 0) < 0}>
+        <div className="returns-summary">
+            <div>{tr('finalReturn')}{rate(days[last].rate)}</div>
+            <div>{tr('peakReturn')}{rate(peak.rate)}<small>{date(peak)} · {session(peak)}</small></div>
+            <div>{tr('lowestReturn')}{rate(trough.rate)}<small>{date(trough)} · {session(trough)}</small></div>
+            <div>{tr('holdingDays')}<b>{format(days.length)}</b></div>
+        </div>
+        <div className="returns-legend"><strong>{tr('portfolioReturn')}</strong>{tr('individualReturns')}
+            <span>★ {t('stockAnalysis.trade.returnCap', {cap: RETURN_CAP})}</span></div>
+        <div className="returns-body">
+            <div className="returns-plot" role="slider" tabIndex={0} aria-label={tr('dailyReturns')}
+                aria-valuemin={1} aria-valuemax={days.length} aria-valuenow={(selected ?? last) + 1}
+                aria-valuetext={date(focus)}
+                onKeyDown={event => {
+                    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+                    event.preventDefault();
+                    setSelected(Math.max(0, Math.min(last, (selected ?? last) + (event.key === 'ArrowLeft' ? -1 : 1))));
+                }}
+                onPointerMove={event => {
+                    const rect = event.currentTarget.getBoundingClientRect();
+                    setSelected(Math.round(Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width)) * last));
+                }}>
+                {chart.ticks.map(tick => <div key={tick} className="returns-grid" style={{top: chart.y(tick) + '%'}}>
+                    <span>{format(+tick.toFixed(4))}%</span></div>)}
+                {Array.from({length: labels}, (_, n) => {
+                    const i = Math.round(n * last / Math.max(1, labels - 1));
+                    return <div key={i} className="returns-date" style={{left: chart.x(i) + '%'}}><span>{date(days[i], true)}</span></div>;
+                })}
+                <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+                    {chart.lines.map((line, i) => <path key={i} d={line}/>)}
+                    <path className="returns-total" d={chart.portfolio}/>
+                </svg>
+                {active && <div className="returns-cursor" style={{left: chart.x(selected!) + '%'}}/>}
+                {focus.rate !== null && <i style={{left: chart.x(selected ?? last) + '%',
+                    top: chart.y(focus.rate) + '%'}}/>}
+            </div>
+            <aside>{active ? <>
+                <header>{date(active)} {rate(active.rate)}</header>
+                {active.stocks.filter(stock => stock !== null).sort((a, b) => b.rate - a.rate).map(stock =>
+                    <div key={stock.row.id}><span>{stock.locked && '★ '}{name(stock.row)}</span>{rate(stock.rate)}
+                        <small>{format(stock.buy)} → {format(stock.price)}</small></div>)}
+            </> : tr('hoverReturns')}</aside>
+        </div>
+    </section>;
+}
