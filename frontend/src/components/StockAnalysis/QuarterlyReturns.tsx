@@ -59,11 +59,12 @@ function plot(days: Days) {
         .filter(value => value !== null);
     const low = rates.reduce((a, b) => Math.min(a, b), 0);
     const high = rates.reduce((a, b) => Math.max(a, b), 0);
-    const rough = (high - low || 1) / 5;
+    const range = high - low || 1;
+    const rough = range / 5;
     const unit = 10 ** Math.floor(Math.log10(rough));
-    const step = Math.ceil(rough / unit) * unit;
+    const step = Math.max(1, Math.round(rough / unit)) * unit;
     const bottom = Math.floor(low / step) * step;
-    const top = Math.ceil(high / step) * step || (low === 0 ? step : 0);
+    const top = Math.ceil((high + range * 0.06) / step) * step;
     const x = (i: number) => days.length === 1 ? 50 : i / (days.length - 1) * 100;
     const y = (rate: number) => (top - rate) / (top - bottom) * 100;
     function path(values: (number | null)[]) {
@@ -72,7 +73,15 @@ function plot(days: Days) {
     }
     return {x, y, ticks: Array.from({length: Math.round((top - bottom) / step) + 1}, (_, i) => bottom + i * step),
         portfolio: path(days.map(day => day.rate)),
-        lines: days[0].stocks.map((_, i) => path(days.map(day => day.stocks[i]?.rate ?? null)))};
+        lines: days[0].stocks.map((_, i) => {
+            const stocks = days.map(day => day.stocks[i]);
+            const first = stocks.findIndex(stock => stock?.locked);
+            const hit = stocks[first];
+            return {
+                path: path(stocks.map(stock => stock?.rate ?? null)),
+                marker: hit && {left: x(first) + '%', top: y(hit.rate) + '%'},
+            };
+        })};
 }
 
 function ReturnsChart({days}: {days: Days}) {
@@ -123,9 +132,10 @@ function ReturnsChart({days}: {days: Days}) {
                     return <div key={i} className="returns-date" style={{left: chart.x(i) + '%'}}><span>{date(days[i], true)}</span></div>;
                 })}
                 <svg viewBox="0 0 100 100" preserveAspectRatio="none">
-                    {chart.lines.map((line, i) => <path key={i} d={line}/>)}
+                    {chart.lines.map((line, i) => <path key={i} d={line.path} className={line.marker ? "returns-capped" : undefined}/>)}
                     <path className="returns-total" d={chart.portfolio}/>
                 </svg>
+                {chart.lines.map((line, i) => line.marker && <i key={i} className="returns-capped" style={line.marker}/>)}
                 {active && <div className="returns-cursor" style={{left: chart.x(selected!) + '%'}}/>}
                 {focus.rate !== null && <i style={{left: chart.x(selected ?? last) + '%',
                     top: chart.y(focus.rate) + '%'}}/>}
