@@ -1,6 +1,7 @@
 import {OVERLAY_INDICATORS, calculateOverlay, type OverlayIndicator} from './overlayIndicators';
 import {DEFAULT_INDICATOR_SETTINGS, type IndicatorSettings} from './indicatorSettings';
-import type {DailyPrice, IndexClose} from '../../services/stockAnalysis';
+import type {BreadthReading} from './relativeStrength';
+import type {DailyPrice} from '../../services/stockAnalysis';
 
 export const INDICATORS = ['macd', 'rs', 'adl', 'rsi', 'adx', 'obv', 'fastStochastic', 'slowStochastic', ...OVERLAY_INDICATORS] as const;
 export type Indicator = typeof INDICATORS[number];
@@ -30,7 +31,7 @@ function sma(values: Value[], period: number): Value[] {
 }
 const line = (label: string, values: Value[], color = COLORS.main): IndicatorLine => ({label, values, color});
 
-export type IndicatorBar = DailyPrice & {rs?: number | null; ratio?: number; adl?: number; breadth?: IndexClose};
+export type IndicatorBar = DailyPrice & {rs?: number | null; ratio?: number; adl?: number; breadth?: BreadthReading};
 
 export function calculateIndicator(kind: Indicator, rows: IndicatorBar[], settings: IndicatorSettings = DEFAULT_INDICATOR_SETTINGS): IndicatorLine[] {
     if (kind === 'adl') return [line('ADL', rows.map(row => row.adl ?? null))];

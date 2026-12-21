@@ -22,6 +22,20 @@ it('accumulates market advances minus declines before selecting period closes', 
     expect([...advanceDeclineLine(rows, 'week').values()].map(row => row.adl)).toEqual([-230, 70]);
 });
 
+it('skips null counts, preserves zero and compares only complete trading windows', () => {
+    const rows = Array.from({length: 21}, (_, i) => ({
+        day: `2026-05-${String(i + 1).padStart(2, '0')}`, close: 100 + i, upCnt: 0, downCnt: 2,
+    }));
+    const last = [...advanceDeclineLine(rows, 'day').values()].at(-1)!;
+    expect(last.adl).toBe(-42);
+    expect(last.breadth.trend?.advances).toBe(-40);
+    expect(last.breadth.trend?.indexPercent).toBeCloseTo(20);
+    const missing = advanceDeclineLine(rows.map((row, i) => i === 3 ? {...row, upCnt: null} : row), 'day');
+    expect(missing.has(rows[3].day)).toBe(false);
+    expect([...missing.values()].at(-1)?.adl).toBe(-40);
+    expect([...missing.values()].at(-1)?.breadth.trend).toBeUndefined();
+});
+
 describe('Mansfield relative strength', () => {
     it('selects cash indices by exchange and skips unknown exchanges and indices', () => {
         expect(rsBenchmark('KR', '005930', 'KOSPI')?.symbol).toBe('KS11');

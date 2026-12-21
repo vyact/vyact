@@ -2,8 +2,21 @@ from datetime import datetime, timedelta, timezone
 from unittest.mock import AsyncMock
 
 import pytest
+from fastapi import HTTPException
 
 from services.microsoft_workspace import calendar_notifications as notifications
+
+
+@pytest.mark.asyncio
+async def test_calendar_retries_gateway_error_once_but_respects_throttling(monkeypatch):
+    graph = AsyncMock(side_effect=[HTTPException(502), {"value": []}, HTTPException(429)])
+    monkeypatch.setattr(notifications, 'graph', graph)
+    monkeypatch.setattr(notifications.asyncio, 'sleep', AsyncMock())
+    assert await notifications._calendar_page('/me/calendarView', account_id='a') == {"value": []}
+    with pytest.raises(HTTPException) as error:
+        await notifications._calendar_page('/me/calendarView', account_id='a')
+    assert error.value.status_code == 429
+    assert graph.await_count == 3
 
 
 @pytest.mark.asyncio

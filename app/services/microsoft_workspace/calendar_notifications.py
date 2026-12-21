@@ -1,6 +1,9 @@
 """Collect Outlook calendar reminders independently of mail preferences."""
+import asyncio
 import logging
 from datetime import datetime, timedelta, timezone
+
+from fastapi import HTTPException
 
 from services.microsoft_workspace.auth import graph, status
 from services.microsoft_workspace.mail import page_path
@@ -29,10 +32,20 @@ async def collect_microsoft_calendar_notifications() -> None:
             logger.exception('Microsoft calendar notification collection failed')
 
 
+async def _calendar_page(path: str, *, account_id: str, params: dict | None = None):
+    try:
+        return await graph(path, account_id=account_id, params=params)
+    except HTTPException as error:
+        if error.status_code not in (502, 503, 504):
+            raise
+        await asyncio.sleep(1)
+        return await graph(path, account_id=account_id, params=params)
+
+
 async def _collect_account(account_id: str, email: str, now: datetime) -> None:
     window_start = max(_last_checked.get(account_id, now - timedelta(seconds=LOOKBACK_SECONDS)),
                        now - timedelta(seconds=LOOKBACK_SECONDS))
-    data = await graph('/me/calendarView', account_id=account_id, params={
+    data = await _calendar_page('/me/calendarView', account_id=account_id, params={
         'startDateTime': (now - timedelta(minutes=1)).isoformat(),
         'endDateTime': (now + timedelta(minutes=MAX_REMINDER_MINUTES)).isoformat(),
         '$top': '250',
@@ -68,6 +81,6 @@ async def _collect_account(account_id: str, email: str, now: datetime) -> None:
         next_link = data.get('@odata.nextLink')
         if not next_link:
             break
-        data = await graph(page_path(next_link, '/me/'), account_id=account_id)
+        data = await _calendar_page(page_path(next_link, '/me/'), account_id=account_id)
     _known[account_id] = known
     _last_checked[account_id] = now

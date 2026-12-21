@@ -7,11 +7,9 @@ import {DEFAULT_GROUP_SAMPLE_SIZE} from './groupSampling';
 import InvestorTrends from './InvestorTrends';
 import {toast} from '../common/ToastNotifications/ToastNotifications';
 import type {MarketSummaryAttachmentAction} from '../common/CommunityChat/CommunityChat';
-import {REAL_YIELD_SYMBOL, isGlobalIndicator, stockWatchlistKey, supportsStockFinancials} from '../../utils/stockSymbols';
+import {isGlobalIndicator, stockWatchlistKey, supportsStockFinancials} from '../../utils/stockSymbols';
 import {captureMarketSummary} from './marketSummarySnapshot';
 import {captureFinancialStatement} from './financialStatementSnapshot';
-import BankCreditDetail from './BankCreditDetail';
-import {BANK_CREDIT_CODES} from './globalIndicatorLayout';
 import GlobalMarketIndicators from './GlobalMarketIndicators';
 import GlobalMarketRiskBadge from './GlobalMarketRiskBadge';
 import useGlobalMarketIndicators from './useGlobalMarketIndicators';
@@ -34,7 +32,7 @@ import TradeWorkspace from './TradeWorkspace';
 import {ChartCandlestick, CalendarRange, Landmark, WalletCards, ChartNoAxesCombined, ArrowLeft, ChartLine, RefreshCw, Search, Settings, Star, Plus, Pencil, Trash2, LayoutGrid, Folders, ChevronDown, Maximize2, Minimize2} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import {stockSnapshotCache} from '../../services/stockSnapshotCache';
-import {stockAnalysis, STOCK_ANALYSIS_SHORTCUT_KEY, STOCK_MARKETS, type BankCreditHistory, type BankCreditSeries, type MarketSector, type StockMarket, type StockSymbol} from '../../services/stockAnalysis';
+import {stockAnalysis, STOCK_ANALYSIS_SHORTCUT_KEY, STOCK_MARKETS, type MarketSector, type StockMarket, type StockSymbol} from '../../services/stockAnalysis';
 import WorkspaceExitButton from '../common/WorkspaceLayout/WorkspaceExitButton';
 import WorkspaceLayout from '../common/WorkspaceLayout/WorkspaceLayout';
 import PanelResizer from '../common/PanelResizer/PanelResizer';
@@ -196,7 +194,6 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     }), [favoriteShare, groupShare, watchlist.loaded, stockGroups.loaded]);
 
     const [active, setActive] = useState<StockSymbol | null>(null);
-    const [bankCredit, setBankCredit] = useState<BankCreditSeries | null>(null);
     const hasVyvowToken = useVyvowTokenStatus();
     const canViewVyvow = market === 'KR' && hasVyvowToken;
     const [stockView, setStockView] = useState<'overview' | 'trends' | 'quarterly' | 'manual' | 'accounts'>('overview');
@@ -214,30 +211,16 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     const trendsOpen = canViewVyvow && stockView === 'trends';
     const tradeOpen = canViewVyvow && (stockView === 'manual' || stockView === 'quarterly');
     const accountsOpen = canViewVyvow && stockView === 'accounts';
-    const overview = !accountsOpen && !active && !bankCredit && !trendsOpen && !tradeOpen;
-    const [bankCreditHistory, setBankCreditHistory] = useState<BankCreditHistory>();
-    const bankCreditOpen = bankCredit !== null;
-    const bankObservations = bankCredit ? bankCreditHistory?.data?.[bankCredit] : undefined;
-    useEffect(() => {
-        if (!bankCreditOpen) return;
-        const controller = new AbortController();
-        stockAnalysis.bankCreditHistory(controller.signal).then(result => {
-            if (!controller.signal.aborted) setBankCreditHistory(previous => ({...result, data: result.data ?? previous?.data ?? null}));
-        }).catch(() => {
-            if (!controller.signal.aborted) setBankCreditHistory(previous => ({data: previous?.data ?? null, stale: true}));
-        });
-        return () => controller.abort();
-    }, [bankCreditOpen]);
+    const overview = !accountsOpen && !active && !trendsOpen && !tradeOpen;
 
     const [directoryState, setDirectoryState] = useState<'loading' | 'ready' | 'error'>(() => symbols.length ? 'ready' : 'loading');
     const [directoryVersion, setDirectoryVersion] = useState(0);
     const [refreshVersion, setRefreshVersion] = useState(0);
     const returnToOverview = useCallback(() => {
         setActive(null);
-        setBankCredit(null);
         setRefreshVersion(0);
     }, []);
-    useStockBackShortcut(!!active || bankCreditOpen, returnToOverview);
+    useStockBackShortcut(!!active, returnToOverview);
     const [chartRefreshSeconds, setChartRefreshSeconds] = useState(readChartRefreshSeconds);
     const changeChartRefreshSeconds = (seconds: number) => {
         setChartRefreshSeconds(seconds);
@@ -272,7 +255,6 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
         resetSelection();
         setListView(view);
         setActive(null);
-        setBankCredit(null);
     };
 
     useEffect(() => {
@@ -306,7 +288,6 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
         setQuery('');
         resetSelection();
         setActive(null);
-        setBankCredit(null);
         setRefreshVersion(0);
     };
 
@@ -316,7 +297,6 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
         if (item.symbol === activeSymbol) return;
         const name = localizeStockName(item.name, i18n.resolvedLanguage ?? i18n.language);
         setDetailTab('chart');
-        setBankCredit(null);
         setActive({...item, name: item.preferred ? `${name} · ${tr('preferredShare')}` : name});
         setRefreshVersion(0);
     };
@@ -385,7 +365,6 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                                 setCollapsedGroups(current => ({...current, [group.id]: selectedGroup?.id === group.id ? !current[group.id] : false}));
                                 setSelectedGroupId(group.id);
                                 setActive(null);
-                                setBankCredit(null);
                             }}><ChevronDown size={14} aria-hidden="true"/><span>{group.name}</span></button>
                         <button type="button" className="stock-group-delete" aria-label={tr('groups.deleteNamed', {name: group.name})} onClick={() => setDeletingGroup(group)}><Trash2 size={13}/></button>
                         <button type="button" className="stock-group-edit" aria-label={tr('groups.editNamed', {name: group.name})} onClick={() => setEditingGroup(group)}><Pencil size={13}/></button>
@@ -395,7 +374,6 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                             onClick={() => {
                                 setMapGroupId(mapDetailOpen ? undefined : group.id);
                                 setActive(null);
-                                setBankCredit(null);
                             }}>
                             {mapDetailOpen ? <Minimize2 size={13} aria-hidden="true"/> : <Maximize2 size={13} aria-hidden="true"/>}
                         </button>}
@@ -490,10 +468,10 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     {apiSettingsOpen && <StockApiSettings market={market} onClose={() => setApiSettingsOpen(false)} onSaved={onApiSaved}/>}
     <WorkspaceLayout sidebarWidth={sidebarWidth} sidebarToggle={sidebarToggle} sidebarCollapsed={sidebarCollapsed} sidebarOverlay={sidebarHover} onSidebarMouseEnter={onSidebarHoverEnter} onSidebarMouseLeave={onSidebarHoverLeave} className="stock-analysis" label={tr('title')} header={header} sidebar={sidebar}>
         <div className="stock-analysis-inner has-discussion"><main ref={marketContent} tabIndex={-1} className={`stock-analysis-content${active && detailTab === 'news' ? ' stock-analysis-content-news' : ''}`}>
-            <GlobalMarketIndicators market={market} hidden={!overview} onOpen={openSymbol} onOpenBankCredit={setBankCredit} quotes={globalQuotes} failed={globalQuotesFailed}/>
-            {accountsOpen && <div hidden={!!active || !!bankCredit} className="trend-workspace"><StockAccounts visible={!active && !bankCredit}/></div>}
-            {tradeOpen && <div hidden={!!active || !!bankCredit} className="trend-workspace"><TradeWorkspace key={stockView} mode={stockView} favorites={watchlist.entries} visible={!active && !bankCredit}/></div>}
-            {trendsOpen && <div hidden={!!active || !!bankCredit} className="trend-workspace">
+            <GlobalMarketIndicators market={market} hidden={!overview} onOpen={openSymbol} quotes={globalQuotes} failed={globalQuotesFailed}/>
+            {accountsOpen && <div hidden={!!active} className="trend-workspace"><StockAccounts visible={!active}/></div>}
+            {tradeOpen && <div hidden={!!active} className="trend-workspace"><TradeWorkspace key={stockView} mode={stockView} favorites={watchlist.entries} visible={!active}/></div>}
+            {trendsOpen && <div hidden={!!active} className="trend-workspace">
                 <InvestorTrends watchlist={watchlist} result={trendResult} onResult={setTrendResult}
                     onOpen={item => openSymbol(symbols.find(stock => stock.symbol === item.symbol) ?? item)}/>
             </div>}
@@ -501,7 +479,6 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                 ? <div className="stock-watchlist-empty"><strong>{tr('groups.empty')}</strong><p>{tr('groups.emptyHint')}</p>
                     <button type="button" className="modal-action-cancel" onClick={() => setEditingGroup(marketGroups.length === 1 ? marketGroups[0] : 'new')}>{tr(marketGroups.length === 1 ? 'groups.edit' : 'groups.create')}</button></div>
                 : <StockSectorMap key={`${market}:${i18n.resolvedLanguage}:${listView === 'groups' ? 'groups' : 'market'}`} market={market} onOpen={openSymbol} directory={symbols} onCaptureChange={registerMapCapture} onAttachMarketSummary={attachMarketSummary} onSectorsChange={listView === 'groups' ? updateGroupSectors : updateMarketSectors} stockGroups={listView === 'groups' ? marketGroups : undefined} selectedGroupId={mapGroupId} onSelectedGroupChange={setMapGroupId}/>)}
-            {bankCredit && <BankCreditDetail market={market} series={bankCredit} history={bankCreditHistory} directory={symbols} captureChart={captureChart} onBack={returnToOverview}/>}
             {active && <div className="stock-analysis-heading">
                 <div className="stock-analysis-chart-title"><button type="button" className="stock-analysis-back" aria-label={tr(accountsOpen ? 'trade.accounts' : trendsOpen ? 'trends.title' : tradeOpen ? stockView === 'quarterly' ? 'trade.quarterly' : 'trade.title' : 'sectorMap')} aria-keyshortcuts="Meta+ArrowLeft Control+ArrowLeft" onClick={returnToOverview}><ArrowLeft size={16} aria-hidden="true"/></button>
                     <p className="stock-symbol-label">{active.symbol}</p><h1>{active.name}</h1>
@@ -524,10 +501,10 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
             {loading && <StockLoadingIndicator title={active.name} overlay={!!rows?.length} iconOnly/>}
             {priceError && <p role="alert">{tr('historyError')}</p>}
             {rows?.length === 0 && !loading && !priceError && <p>{tr('noPrices')}</p>}
-            {active && !!rows?.length && <StockPriceChart exchange={active.exchange} history={historyRows} requestHistory={requestContext} interval={interval} onIntervalChange={changeInterval} loadOlder={loadOlder} captureChart={captureChart} key={active.symbol} symbol={active.symbol} name={active.name} rows={rows} market={instrumentMarket} colorMarket={market} directory={symbols} directoryMarket={market} comparisonTarget={comparisonTarget} bankCreditHistory={bankCreditHistory} autoRefreshEnabled={chartVisible && !loading} refreshSeconds={chartRefreshSeconds} manualRefreshVersion={refreshVersion} label={tr('dailyPrices')}/>}
+            {active && !!rows?.length && <StockPriceChart exchange={active.exchange} history={historyRows} requestHistory={requestContext} interval={interval} onIntervalChange={changeInterval} loadOlder={loadOlder} captureChart={captureChart} key={active.symbol} symbol={active.symbol} name={active.name} rows={rows} market={instrumentMarket} colorMarket={market} directory={symbols} directoryMarket={market} comparisonTarget={comparisonTarget} autoRefreshEnabled={chartVisible && !loading} refreshSeconds={chartRefreshSeconds} manualRefreshVersion={refreshVersion} label={tr('dailyPrices')}/>}
             </div>
             <footer className="stock-chart-attribution stock-analysis-caption">
-                <span>{active.symbol === REAL_YIELD_SYMBOL ? 'FRED · DFII10' : globalIndicator ? tr('globalIndicators.source') : tr('source')}</span>
+                <span>{globalIndicator ? tr('globalIndicators.source') : tr('source')}</span>
                 <a href="https://www.tradingview.com/" target="_blank" rel="noreferrer">TradingView Lightweight Charts™ · © 2025 TradingView, Inc.</a>
             </footer></div>}
             {active && <div className="stock-analysis-detail-panel" hidden={detailTab !== 'history'} aria-busy={historyLoading}>
@@ -570,16 +547,12 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                 return true;
             }}/>}
         <StockDiscussionPanel workspaceFocusTarget={marketContent} stockListShares={stockListShares} onOpenStockList={openStockList}
-            market={bankCredit ? "US" : active ? instrumentMarket : market} directory={symbols}
+            market={active ? instrumentMarket : market} directory={symbols}
             captureMarketSummary={(overview && !showEmptyGroups) || (active && supportsFinancials && detailTab === 'financials') ? captureSummary : undefined}
             onMarketSummaryAttachmentChange={registerMarketSummaryAttachment}
             captureMap={overview && !showEmptyGroups ? captureMap : null}
-            captureChart={bankObservations?.length || (active && detailTab === 'chart' && rows?.length) ? captureChart : undefined}
+            captureChart={(active && detailTab === 'chart' && rows?.length) ? captureChart : undefined}
             renderAnalysis={visibility => {
-                if (bankCredit) return <StockDiscussionSidebar {...visibility} key={BANK_CREDIT_CODES[bankCredit]} market="US"
-                    stock={{symbol: BANK_CREDIT_CODES[bankCredit], name: tr(`globalIndicators.bankCredit.${bankCredit === 'balance' ? 'title' : bankCredit}`)}}
-                    directory={market === 'US' ? symbols : []} observationScope priceRows={bankObservations?.map(({date}) => ({day: date}))}
-                    captureChart={bankObservations?.length ? captureChart : undefined}/>;
                 if (active) return <StockDiscussionSidebar {...visibility} key={`${market}:${active.symbol}`}
                     stock={active} market={instrumentMarket} directory={symbols} priceRows={historyRows ?? []} onRequestDates={requestContext}
                     captureChart={detailTab === 'chart' ? captureChart : undefined}/>;

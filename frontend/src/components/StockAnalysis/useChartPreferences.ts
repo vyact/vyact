@@ -4,8 +4,7 @@ import type {QuoteDisplayMode} from './ChartQuoteDetails';
 import useCachedStockPreferences from './useCachedStockPreferences';
 
 type Profile = {enabled: boolean; averages: MovingAverage[]};
-type Scope = 'stock' | 'week' | 'quarter';
-type Preferences = Record<Scope, Profile> & {quoteMode: QuoteDisplayMode};
+type Preferences = {stock: Profile; quoteMode: QuoteDisplayMode};
 const CACHE_KEY = 'vyact:stock-analysis:chart-settings';
 
 function legacy(key: string) {
@@ -30,8 +29,6 @@ export function normalizeChartPreferences(value: unknown): Preferences {
     return {
         quoteMode: (saved?.quoteMode ?? legacy('quote-mode')) === 'header' ? 'header' : 'tooltip',
         stock: profile(saved?.stock, 'ma-periods', saved?.stock == null && legacy('ma-enabled') === 'true'),
-        week: profile(saved?.week, 'bank-credit-ma:week'),
-        quarter: profile(saved?.quarter, 'bank-credit-ma:quarter'),
     };
 }
 
@@ -41,14 +38,14 @@ export function useChartPreferenceStore() {
 
 export const ChartPreferenceContext = createContext<ReturnType<typeof useChartPreferenceStore> | null>(null);
 
-export default function useChartPreferences(scope: Scope) {
+export default function useChartPreferences() {
     const store = useContext(ChartPreferenceContext);
     if (!store) throw new Error('Missing chart preference provider');
     const {items, setItems, failed, retry} = store;
     return {
-        ...items[scope], quoteMode: items.quoteMode, failed, retry,
-        toggle: () => setItems(previous => ({...previous, [scope]: {...previous[scope], enabled: !previous[scope].enabled}})),
+        ...items.stock, quoteMode: items.quoteMode, failed, retry,
+        toggle: () => setItems(previous => ({...previous, stock: {...previous.stock, enabled: !previous.stock.enabled}})),
         save: (averages: MovingAverage[], quoteMode: QuoteDisplayMode) =>
-            setItems(previous => ({...previous, quoteMode, [scope]: {...previous[scope], averages}})),
+            setItems(previous => ({...previous, quoteMode, stock: {...previous.stock, averages}})),
     };
 }

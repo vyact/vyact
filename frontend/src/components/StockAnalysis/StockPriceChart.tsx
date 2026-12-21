@@ -5,8 +5,6 @@ import {PATTERNS, type Pattern} from './chartPatterns';
 import {patternOverlay} from './patternOverlay';
 import {chartLocalization} from './chartLocalization';
 import {chartPeriodRange} from './chartPeriodRange';
-import {REAL_YIELD_SYMBOL} from '../../utils/stockSymbols';
-import type {BankCreditHistory} from '../../services/stockAnalysis';
 import useChartPreferences from './useChartPreferences';
 import ChartDrawingTools from './ChartDrawingTools';
 import {addChartSnapshotHeading, drawChartIndicatorLegends, type ChartSnapshotContext, type ChartSnapshot} from './chartSnapshot';
@@ -64,7 +62,6 @@ interface Props {
     label: string;
     directory: StockSymbol[];
     directoryMarket: StockMarket;
-    bankCreditHistory?: BankCreditHistory;
     comparisonTarget: HTMLDivElement | null;
 }
 
@@ -81,7 +78,7 @@ const INDICATOR_STORAGE_KEY = 'vyact:stock-analysis:indicators';
 
 
 
-export default function StockPriceChart({buyDay, sellDay, symbol, name, rows, exchange, history, requestHistory, interval, onIntervalChange, loadOlder, market, colorMarket = market, label, directory, directoryMarket, comparisonTarget, bankCreditHistory, refreshSeconds, manualRefreshVersion, autoRefreshEnabled, captureChart}: Props) {
+export default function StockPriceChart({buyDay, sellDay, symbol, name, rows, exchange, history, requestHistory, interval, onIntervalChange, loadOlder, market, colorMarket = market, label, directory, directoryMarket, comparisonTarget, refreshSeconds, manualRefreshVersion, autoRefreshEnabled, captureChart}: Props) {
     const {t, i18n} = useTranslation('main');
     const container = useRef<HTMLDivElement>(null);
     const drawings = useRef<ReturnType<typeof attachChartDrawings> | null>(null);
@@ -115,7 +112,7 @@ export default function StockPriceChart({buyDay, sellDay, symbol, name, rows, ex
     });
     const [indicatorSettings, setIndicatorSettings] = useState(readIndicatorSettings);
     const [indicatorSettingsOpen, setIndicatorSettingsOpen] = useState(false);
-    const preferences = useChartPreferences('stock');
+    const preferences = useChartPreferences();
     const {quoteMode, averages: movingAverages, enabled: maEnabled} = preferences;
     const [hoverPoint, setHoverPoint] = useState<ChartHoverPoint & {price: number | null; axisWidth: number}>();
     const [hoveredDay, setHoveredDay] = useState<string>();
@@ -194,19 +191,14 @@ export default function StockPriceChart({buyDay, sellDay, symbol, name, rows, ex
             }};
         };
         setChartInstance(instance);
-        const series: ISeriesApi<'Candlestick' | 'Line'> = symbol === REAL_YIELD_SYMBOL
-            ? instance.addSeries(LineSeries, {
-                visible: !returnMode, color: rise, lineWidth: 2,
-                priceFormat: {type: 'custom', minMove: 0.01, formatter: (value: number) => `${value.toLocaleString(locale, {minimumFractionDigits: 2, maximumFractionDigits: 2})}%`},
-            })
-            : instance.addSeries(CandlestickSeries, {
-                visible: !returnMode, upColor: rise, downColor: fall,
-                borderVisible: false, wickUpColor: rise, wickDownColor: fall,
-                priceFormat: chartPriceFormat(locale, precision),
-            });
+        const series: ISeriesApi<'Candlestick' | 'Line'> = instance.addSeries(CandlestickSeries, {
+            visible: !returnMode, upColor: rise, downColor: fall,
+            borderVisible: false, wickUpColor: rise, wickDownColor: fall,
+            priceFormat: chartPriceFormat(locale, precision),
+        });
         priceSeries.current = series;
         const updatePrices = (rows: DailyPrice[]) => series.setData(rows.map(({day, open, high, low, close}) =>
-            symbol === REAL_YIELD_SYMBOL ? {time: day, value: close} : {time: day, open, high, low, close}));
+            ({time: day, open, high, low, close})));
         updatePrices(bars);
         dataUpdates.push(updatePrices);
         if (hasActivity) {
@@ -347,7 +339,7 @@ export default function StockPriceChart({buyDay, sellDay, symbol, name, rows, ex
         const measurement = attachChartRuler(instance, series, bars, (change, periods, difference) => {
             const direction = change < 0 ? '▼' : change > 0 ? '▲' : '•';
             const rate = percent.format(Math.abs(change));
-            const value = symbol === REAL_YIELD_SYMBOL ? rate : `${series.priceFormatter().format(Math.abs(difference))} (${rate})`;
+            const value = `${series.priceFormatter().format(Math.abs(difference))} (${rate})`;
             return t('stockAnalysis.measureResult', {change: `${direction} ${value}`, periods: number.format(periods)});
         }, {rise, fall}, setMeasurementInProgress);
         ruler.current = measurement;
@@ -540,10 +532,10 @@ export default function StockPriceChart({buyDay, sellDay, symbol, name, rows, ex
             .sort((a, b) => Math.abs(a.price - hoverPrice) - Math.abs(b.price - hoverPrice) || Number(a.historical) - Number(b.historical))[0]
         : undefined;
     const crosshairLabel = hoverPoint && hoverPoint.price !== null && !returnMode &&
-        symbol !== REAL_YIELD_SYMBOL && !measuring && !drawingMode
+        !measuring && !drawingMode
         ? formatCrosshair(hoverPoint.price, bars[bars.length - 1]?.close) : undefined;
     return <section className="stock-price-chart" aria-label={label}>
-        <StockComparison mainSymbol={symbol} mainName={name} bankCreditHistory={bankCreditHistory} returnMode={returnMode} onReturnModeChange={setReturnMode} snapshotComparisons={comparisonSnapshot} manualRefreshVersion={manualRefreshVersion} refreshSeconds={refreshSeconds} autoRefreshEnabled={autoRefreshEnabled} quoteMode={quoteMode} market={market} colorMarket={colorMarket} chart={chart} bars={bars} interval={interval} revision={chartInstance} directory={directory} directoryMarket={directoryMarket} hoveredDay={hoveredDay} actionTarget={comparisonTarget} quoteTarget={comparisonQuoteTarget}
+        <StockComparison mainSymbol={symbol} mainName={name} returnMode={returnMode} onReturnModeChange={setReturnMode} snapshotComparisons={comparisonSnapshot} manualRefreshVersion={manualRefreshVersion} refreshSeconds={refreshSeconds} autoRefreshEnabled={autoRefreshEnabled} quoteMode={quoteMode} market={market} colorMarket={colorMarket} chart={chart} bars={bars} interval={interval} revision={chartInstance} directory={directory} directoryMarket={directoryMarket} hoveredDay={hoveredDay} actionTarget={comparisonTarget} quoteTarget={comparisonQuoteTarget}
             onLayoutChange={() => {setHoveredDay(undefined); setHoverPoint(undefined);}}>
             <button type="button" className="modal-action-cancel" aria-pressed={maEnabled}
                     onClick={preferences.toggle}>{t('stockAnalysis.movingAverage')}</button>
@@ -552,7 +544,7 @@ export default function StockPriceChart({buyDay, sellDay, symbol, name, rows, ex
                 aria-pressed={interval === value} onClick={() => {setHoveredDay(undefined); onIntervalChange(value);}}>
                 {t(`stockAnalysis.interval.${value}`)}
             </button>)}
-            <ChartDrawingTools showPriceDifference={symbol !== REAL_YIELD_SYMBOL} measuring={measuring} drawingMode={drawingMode} rise={rise} fall={fall} disabled={returnMode}
+            <ChartDrawingTools showPriceDifference measuring={measuring} drawingMode={drawingMode} rise={rise} fall={fall} disabled={returnMode}
                 toggleMeasuring={() => {setDrawingMode(null); setMeasuring(value => !value);}}
                 toggleDrawing={mode => {setMeasuring(false); setDrawingMode(current => current === mode ? null : mode);}}
                 onUndo={() => {if (measuring) ruler.current?.undo(); else drawings.current?.undo();}}
@@ -655,7 +647,7 @@ export default function StockPriceChart({buyDay, sellDay, symbol, name, rows, ex
                 setMemoDialog(undefined);
             }}
             onClose={() => setMemoDialog(undefined)} onEdit={() => setMemoDialog({...memoDialog, editing: true})}/>}
-        <IndicatorLegends breadthMarket={breadthIndex && t(`stockAnalysis.${breadthIndex.key}`)} interval={interval} benchmark={benchmark && t(`stockAnalysis.${benchmark.key}`)} chart={chartInstance} indicators={indicators} settings={indicatorSettings} bars={bars} hoveredDay={hoveredDay} hasActivity={hasActivity}/>
+        <IndicatorLegends rise={rise} fall={fall} breadthMarket={breadthIndex && t(`stockAnalysis.${breadthIndex.key}`)} interval={interval} benchmark={benchmark && t(`stockAnalysis.${benchmark.key}`)} chart={chartInstance} indicators={indicators} settings={indicatorSettings} bars={bars} hoveredDay={hoveredDay} hasActivity={hasActivity}/>
         {indicatorSettingsOpen && <IndicatorSettingsDialog settings={indicatorSettings} onClose={() => setIndicatorSettingsOpen(false)} onSave={settings => {
             savedRange.current = chart.current?.timeScale().getVisibleLogicalRange() ?? null;
             setIndicatorSettings(settings);

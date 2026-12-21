@@ -51,7 +51,7 @@ describe('comparisonPoints', () => {
         expect(comparisonPoints(sessions, [price('2026-10-03', -2), price('2026-10-10', 8)], 'day', 0, true))
             .toEqual([{time: '2026-10-05', value: -2, sourceDay: '2026-10-03'}]);
     });
-    it('aligns quarter-end trading prices to FRED observation dates across years', () => {
+    it('aligns quarter-end trading prices to observation dates across years', () => {
         const observations = [price('2025-10-01', -2), price('2026-01-01', 3)];
         const stock = [price('2025-12-31', 100), price('2026-01-02', 105), price('2026-03-31', 120)];
         expect(comparisonPoints(observations, stock, 'quarter', 0)).toEqual([

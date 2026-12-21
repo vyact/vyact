@@ -5,14 +5,14 @@ import StockLoadingIndicator from './StockLoadingIndicator';
 import StockSearchResults from './StockSearchResults';
 import useStockDirectory from './useStockDirectory';
 import {GLOBAL_INDICATOR_KEYS, isGlobalIndicator} from '../../utils/stockSymbols';
-import {BANK_CREDIT_CODES, GLOBAL_CARDS, isBankCreditCard} from './globalIndicatorLayout';
+import {GLOBAL_CARDS} from './globalIndicatorLayout';
 import {withMarketIndices} from './stockDirectory';
 import {useEffect, useRef, useState, type ReactNode, type RefObject} from 'react';
 import {LineSeries, type IChartApi} from 'lightweight-charts';
 import {createPortal} from 'react-dom';
 import {ArrowLeft, ArrowRight, CircleHelp, Plus, RotateCcw} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
-import {stockAnalysis, type BankCreditHistory, type BankCreditSeries, type DailyPrice, type StockSymbol, type StockMarket} from '../../services/stockAnalysis';
+import {stockAnalysis, type DailyPrice, type StockSymbol, type StockMarket} from '../../services/stockAnalysis';
 import ModalOverlay from '../common/ModalOverlay/ModalOverlay';
 import ModalCloseButton from '../common/ModalOverlay/ModalCloseButton';
 import {comparisonPeriodChange, comparisonPoints, comparisonReturns} from './comparisonData';
@@ -24,14 +24,12 @@ import useStockPriceRefresh from './useStockPriceRefresh';
 
 const comparisonColor = () => getComputedStyle(document.documentElement).getPropertyValue('--stock-comparison-color').trim();
 
-type Candidate = StockSymbol & {bankCredit?: BankCreditSeries};
+type Candidate = StockSymbol;
 type Comparison = Candidate & {rows: DailyPrice[]; shift: number};
-const isSurvey = (item: Candidate) => item.bankCredit !== undefined && item.bankCredit !== 'balance';
 
-export default function StockComparison({chart, bars, interval, revision, directory, hoveredDay, children, actionTarget, quoteTarget, market, directoryMarket = market, colorMarket = market, onLayoutChange, quoteMode, refreshSeconds, autoRefreshEnabled = false, manualRefreshVersion = 0, snapshotComparisons, returnMode = false, onReturnModeChange, mainName, mainSymbol, bankCreditHistory}: {
+export default function StockComparison({chart, bars, interval, revision, directory, hoveredDay, children, actionTarget, quoteTarget, market, directoryMarket = market, colorMarket = market, onLayoutChange, quoteMode, refreshSeconds, autoRefreshEnabled = false, manualRefreshVersion = 0, snapshotComparisons, returnMode = false, onReturnModeChange, mainName, mainSymbol}: {
     mainName: string;
     mainSymbol: string;
-    bankCreditHistory?: BankCreditHistory;
     returnMode?: boolean;
     onReturnModeChange?: (enabled: boolean) => void;
     snapshotComparisons: RefObject<ChartSnapshotContext['comparisons']>;
@@ -66,8 +64,7 @@ export default function StockComparison({chart, bars, interval, revision, direct
         selectedMarket ?? market, language, open && selectedMarket !== undefined, directoryMarket, directory,
     );
     const directoryPending = selectedMarket !== undefined && !searchDirectory && !directoryError;
-    const creditHistory = useRef<BankCreditHistory | undefined>(undefined);
-    const displayReturns = returnMode && !items.some(isSurvey);
+    const displayReturns = returnMode;
     const [draftShifts, setDraftShifts] = useState<Record<string, string>>({});
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState(false);
@@ -89,7 +86,7 @@ export default function StockComparison({chart, bars, interval, revision, direct
                 priceFormat: displayReturns ? {type: 'custom', minMove: .01, formatter: (value: number) => `${value.toFixed(2)}%`} : chartPriceFormat(language),
                 priceLineVisible: false, lastValueVisible: false,
             });
-            const points = comparisonPoints(bars, item.rows, interval, item.shift, !!item.bankCredit);
+            const points = comparisonPoints(bars, item.rows, interval, item.shift);
             const lastDay = points[points.length - 1]?.time;
             if (lastDay && (!latestDay || lastDay > latestDay)) latestDay = lastDay;
             if (!displayReturns) line.setData(points);
@@ -101,7 +98,7 @@ export default function StockComparison({chart, bars, interval, revision, direct
             updatingReturns = true;
             try {
                 const visible = instance.timeScale().getVisibleRange();
-                const data = comparisonReturns(bars, comparisonPoints(bars, items[0].rows, interval, items[0].shift, !!items[0].bankCredit), visible ? chartDay(visible.from) : undefined);
+                const data = comparisonReturns(bars, comparisonPoints(bars, items[0].rows, interval, items[0].shift), visible ? chartDay(visible.from) : undefined);
                 returnBase.setData(data.base);
                 series[0].setData(data.comparison);
             } finally {updatingReturns = false;}
@@ -146,20 +143,9 @@ export default function StockComparison({chart, bars, interval, revision, direct
         setLoading(true);
         setError(false);
         try {
-            let rows: DailyPrice[];
-            if (symbol.bankCredit) {
-                const history = bankCreditHistory?.data ? bankCreditHistory : creditHistory.current?.data
-                    ? creditHistory.current : await stockAnalysis.bankCreditHistory(controller.signal);
-                creditHistory.current = history;
-                rows = (history.data?.[symbol.bankCredit] ?? []).map(({date, value}) => ({
-                    day: date, open: value, high: value, low: value, close: value, volume: null,
-                }));
-            } else {
-                rows = await stockAnalysis.prices(symbol.symbol, controller.signal);
-            }
+            const rows = await stockAnalysis.prices(symbol.symbol, controller.signal);
             if (controller.signal.aborted) return;
             if (!rows.length) {setError(true); return;}
-            if (isSurvey(symbol)) onReturnModeChange?.(false);
             setItems([{...symbol, rows, shift: 0}]);
             onLayoutChange();
             setDraftShifts({});
@@ -178,9 +164,7 @@ export default function StockComparison({chart, bars, interval, revision, direct
         }
     };
     const candidates: Candidate[] = selectedMarket ? withMarketIndices(selectedMarket, searchDirectory ?? [], tr)
-        : GLOBAL_CARDS.map(id => isBankCreditCard(id)
-            ? {symbol: BANK_CREDIT_CODES[id], name: tr(`globalIndicators.bankCredit.${id === 'balance' ? 'title' : id}`), bankCredit: id}
-            : {symbol: id, name: tr(`globalIndicators.${GLOBAL_INDICATOR_KEYS[id]}`)});
+        : GLOBAL_CARDS.map(id => ({symbol: id, name: tr(`globalIndicators.${GLOBAL_INDICATOR_KEYS[id]}`)}));
     const matches = candidates.filter(item => item.symbol !== mainSymbol && !items.some(selected => selected.symbol === item.symbol)
         && `${item.symbol} ${item.name}`.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 50);
     const number = new Intl.NumberFormat(i18n.resolvedLanguage, {maximumFractionDigits: 2});
@@ -191,7 +175,7 @@ export default function StockComparison({chart, bars, interval, revision, direct
                 const day = hoveredDay ?? bars[bars.length - 1]?.day;
                 if (displayReturns) {
                     const visible = chart.current?.timeScale().getVisibleRange();
-                    const data = comparisonReturns(bars, comparisonPoints(bars, item.rows, interval, item.shift, !!item.bankCredit), visible ? chartDay(visible.from) : undefined);
+                    const data = comparisonReturns(bars, comparisonPoints(bars, item.rows, interval, item.shift), visible ? chartDay(visible.from) : undefined);
                     const entries = [
                         {name: mainName, color: 'stock-comparison-main-color', point: data.base.find(point => point.time === day)},
                         {name: item.name, color: 'stock-comparison-name', point: data.comparison.find(point => point.time === day)},
@@ -202,9 +186,9 @@ export default function StockComparison({chart, bars, interval, revision, direct
                             <span>{entry.point ? `${percent.format(entry.point.value)}%` : tr('compareNoPoint')}</span></div>)}
                     </div>;
                 }
-                const point = comparisonPoints(bars, item.rows, interval, item.shift, !!item.bankCredit).find(point => point.time === day);
-                const change = point && !isSurvey(item) ? comparisonPeriodChange(item.rows, point.sourceDay, interval) : null;
-                const value = point ? <span>{isSurvey(item) ? t('stockAnalysis.globalIndicators.bankCredit.netValue', {value: number.format(point.value)}) : number.format(point.value)}
+                const point = comparisonPoints(bars, item.rows, interval, item.shift).find(point => point.time === day);
+                const change = point ? comparisonPeriodChange(item.rows, point.sourceDay, interval) : null;
+                const value = point ? <span>{number.format(point.value)}
                     {change !== null && <span className="stock-quote-change" data-direction={change > 0 ? 'up' : change < 0 ? 'down' : 'flat'}>({percent.format(change)}%)</span>}
                 </span> : <span>{tr('compareNoPoint')}</span>;
                 if (inline) return <div className="stock-comparison-quote stock-comparison-quote-inline" data-market={colorMarket} key={item.symbol}>
@@ -217,14 +201,14 @@ export default function StockComparison({chart, bars, interval, revision, direct
                         {point && <time dateTime={point.sourceDay}>{point.sourceDay}</time>}
                     </div>
                     <dl className="stock-price-chart-quote stock-price-chart-quote-detailed" data-market={colorMarket}>
-                        <div><dt>{tr(item.bankCredit || isGlobalIndicator(item.symbol) ? 'comparisonIndicatorValue' : 'close')}</dt>
+                        <div><dt>{tr(isGlobalIndicator(item.symbol) ? 'comparisonIndicatorValue' : 'close')}</dt>
                             <dd>{value}</dd></div>
                     </dl>
                 </div>;
     };
 
     return <>
-        {refreshSeconds !== undefined && items.filter(item => !item.bankCredit).map(item => <ComparisonRefresh key={item.symbol} symbol={item.symbol} seconds={refreshSeconds}
+        {refreshSeconds !== undefined && items.map(item => <ComparisonRefresh key={item.symbol} symbol={item.symbol} seconds={refreshSeconds}
             enabled={autoRefreshEnabled} manualRefreshVersion={manualRefreshVersion} onRows={rows => setItems(current => current.map(value =>
                 value.symbol === item.symbol ? {...value, rows} : value))}/>)}
         <div className="stock-price-chart-toolbar">
@@ -255,7 +239,7 @@ export default function StockComparison({chart, bars, interval, revision, direct
                 </div>}>
                     <button type="button" className="stock-comparison-help-button" aria-label={tr('compareHelpTitle')}><CircleHelp size={14} aria-hidden="true"/></button>
                 </Tooltip>
-                {onReturnModeChange && !isSurvey(item) && <div className="stock-comparison-mode" role="group" aria-label={tr('chartActions.comparisonMode')}>
+                {onReturnModeChange && <div className="stock-comparison-mode" role="group" aria-label={tr('chartActions.comparisonMode')}>
                     {[false, true].map(enabled => <button type="button" className="modal-action-cancel" key={String(enabled)} aria-pressed={displayReturns === enabled}
                         onClick={() => onReturnModeChange(enabled)}>{tr(`chartActions.${enabled ? 'returns' : 'price'}`)}</button>)}
                 </div>}

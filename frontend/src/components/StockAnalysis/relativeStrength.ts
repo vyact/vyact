@@ -22,13 +22,30 @@ export function marketBreadthIndex(market: StockMarket, symbol: string, hasToken
     return benchmark ?? MARKET_INDEX_LABELS.KR.find(index => index.symbol === stockSymbolCode(symbol));
 }
 
+export const BREADTH_SESSIONS = 20;
+export type BreadthReading = {
+    upCnt: number; downCnt: number; flatCnt?: number | null;
+    trend?: {indexPercent: number; advances: number};
+};
+
 export function advanceDeclineLine(rows: IndexClose[], interval: ChartInterval) {
-    const values = new Map<string, {adl: number; breadth: IndexClose}>();
+    const values = new Map<string, {adl: number; breadth: BreadthReading}>();
+    const window: number[] = [];
     let total = 0;
-    for (const row of rows) {
-        if (row.upCnt == null || row.downCnt == null) continue;
-        total += row.upCnt - row.downCnt;
-        values.set(periodKey(row.day, interval), {adl: total, breadth: row});
+    for (const [i, row] of rows.entries()) {
+        const {upCnt, downCnt, flatCnt} = row;
+        if (upCnt == null || downCnt == null) {
+            // A missing session interrupts the comparison, but never resets the cumulative line.
+            window.length = 0;
+            continue;
+        }
+        window.push(total);
+        if (window.length > BREADTH_SESSIONS) window.shift();
+        total += upCnt - downCnt;
+        const base = rows[i - BREADTH_SESSIONS]?.close;
+        const trend = window.length === BREADTH_SESSIONS && base > 0
+            ? {indexPercent: (row.close / base - 1) * 100, advances: total - window[0]} : undefined;
+        values.set(periodKey(row.day, interval), {adl: total, breadth: {upCnt, downCnt, flatCnt, trend}});
     }
     return values;
 }

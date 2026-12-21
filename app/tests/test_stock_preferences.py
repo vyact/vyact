@@ -70,8 +70,7 @@ async def test_chart_preferences_roundtrip_and_validation():
     es = AsyncMock()
     es.get.side_effect = NotFoundError('missing', {}, {})
     profile = {'enabled': False, 'averages': []}
-    settings = {'quoteMode': 'header', 'stock': {'enabled': True, 'averages': [{'period': 20, 'color': '#45a65a'}]},
-                'week': profile, 'quarter': profile}
+    settings = {'quoteMode': 'header', 'stock': {'enabled': True, 'averages': [{'period': 20, 'color': '#45a65a'}]}}
     app = FastAPI()
     app.include_router(preferences.router)
     with patch.object(preferences, 'get_es', return_value=es):
@@ -86,6 +85,15 @@ async def test_chart_preferences_roundtrip_and_validation():
             es.get.return_value = {'_source': es.index.await_args.kwargs['document']}
             assert (await client.get('/chart-settings')).json() == body
             for invalid in [{'quoteMode': 'other'}, {'stock': {**profile, 'averages': [{'period': 251, 'color': '#ffffff'}]}},
-                            {'week': {**profile, 'averages': [{'period': 5, 'color': 'red'}]}}]:
+                            {'stock': {**profile, 'averages': [{'period': 5, 'color': 'red'}]}}]:
                 assert (await client.put('/chart-settings', json={'items': {**settings, **invalid}})).status_code == 422
             es.index.assert_awaited_once()
+
+
+@pytest.mark.asyncio
+async def test_layout_keeps_order_and_visibility_when_cards_are_retired():
+    es = AsyncMock()
+    retained = [{'id': '^TNX', 'hidden': True}, {'id': 'ACWI', 'hidden': False}]
+    es.get.return_value = {'_source': {'value': {'items': [retained[0], {'id': 'balance'}, retained[1]]}}}
+    with patch.object(preferences, 'get_es', return_value=es):
+        assert await preferences.get_global_indicator_layout(Response()) == {'items': retained}

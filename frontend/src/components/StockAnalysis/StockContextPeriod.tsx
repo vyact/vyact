@@ -8,8 +8,8 @@ import {clampContextRange, type StockContextRange} from './stockContextRange';
 import type {StockMarket, DailyPrice} from '../../services/stockAnalysis';
 import './StockContextPeriod.css';
 
-export default function StockContextPeriod({rows, onRequestDates, observationScope = false, groupScope, market, days, onDaysChange, range, lastRange, onRangeChange, disabled}: {
-    onRequestDates?: () => void; groupScope: boolean; market: StockMarket; rows: Pick<DailyPrice, 'day'>[]; observationScope?: boolean; days: number; onDaysChange: (days: number) => void;
+export default function StockContextPeriod({rows, onRequestDates, groupScope, market, days, onDaysChange, range, lastRange, onRangeChange, disabled}: {
+    onRequestDates?: () => void; groupScope: boolean; market: StockMarket; rows: Pick<DailyPrice, 'day'>[]; days: number; onDaysChange: (days: number) => void;
     lastRange: StockContextRange; range: StockContextRange; onRangeChange: (range: StockContextRange) => void; disabled: boolean;
 }) {
     const {t} = useTranslation('main');
@@ -31,8 +31,8 @@ export default function StockContextPeriod({rows, onRequestDates, observationSco
     }, [open, market, groupScope, rangeSelected]);
     const dates = groupScope ? loaded?.market === market ? loaded.dates : [] : [...new Set(rows.map(row => row.day))].sort();
     const selectedCount = range ? dates.filter(day => day >= range.start && day <= range.end).length : days;
-    const selectedCountLabel = t(observationScope ? 'stockAnalysis.globalIndicators.bankCredit.observationCount' : 'stockAnalysis.discussion.selectedTradingDays', {count: selectedCount});
-    const countLabel = observationScope ? t('stockAnalysis.globalIndicators.bankCredit.recentObservations') : tr('contextDays');
+    const selectedCountLabel = t('stockAnalysis.discussion.selectedTradingDays', {count: selectedCount});
+    const countLabel = tr('contextDays');
     const min = dates[0];
     const max = dates[dates.length - 1];
     useEffect(() => {
@@ -71,9 +71,9 @@ export default function StockContextPeriod({rows, onRequestDates, observationSco
             {range && <div className="stock-context-period-summary-row">
                 {!!min && <small className="stock-context-period-summary" role="status">
                     {selectedCountLabel}
-                    {!observationScope && selectedCount > 500 && <> · {t('stockAnalysis.discussion.usedTradingDays', {count: 500})}</>}
+                    {selectedCount > 500 && <> · {t('stockAnalysis.discussion.usedTradingDays', {count: 500})}</>}
                 </small>}
-                <small className="stock-context-period-limit">{observationScope ? t('stockAnalysis.globalIndicators.bankCredit.observationLimit', {count: 500}) : tr('rangeLimit')}</small>
+                <small className="stock-context-period-limit">{tr('rangeLimit')}</small>
             </div>}
     </ActionMenu>;
 }

@@ -1,6 +1,7 @@
 """Exchange session windows, including holidays, breaks and daylight saving time."""
-from datetime import datetime, timedelta, time as clock_time
+from datetime import date, datetime, timedelta, time as clock_time
 from functools import lru_cache
+from threading import Lock
 import warnings
 
 import pandas_market_calendars as market_calendars
@@ -45,10 +46,23 @@ def _local_day(calendar_name: str, now: float) -> str:
     return datetime.fromtimestamp(now, _calendar(calendar_name).tz).date().isoformat()
 
 
-@lru_cache(maxsize=8)
+# Concurrent cache misses can mutate shared holiday rules inside exchange_calendars.
+_schedule_lock = Lock()
+
+
+def _schedule(calendar_name: str, start: date, end: date):
+    with _schedule_lock:
+        return _cached_schedule(calendar_name, start, end)
+
+
+@lru_cache(maxsize=16)
+def _cached_schedule(calendar_name: str, start: date, end: date):
+    return _calendar(calendar_name).schedule(start_date=start, end_date=end)
+
+
 def _daily_schedule(calendar_name: str, local_day: str):
     day = datetime.fromisoformat(local_day).date()
-    return _calendar(calendar_name).schedule(start_date=day - timedelta(days=1), end_date=day + timedelta(days=1))
+    return _schedule(calendar_name, day - timedelta(days=1), day + timedelta(days=1))
 
 
 def us_premarket_window(now: float) -> tuple[float, float] | None:
@@ -91,9 +105,7 @@ def active_session(calendar_name: str, now: float) -> tuple[float, float] | None
 @lru_cache(maxsize=4)
 def _cash_openings(local_day: str, calendar_name: str = CASH_CALENDAR) -> tuple[float, ...]:
     day = datetime.fromisoformat(local_day).date()
-    schedule = _calendar(calendar_name).schedule(
-        start_date=day, end_date=day + timedelta(days=14),
-    )
+    schedule = _schedule(calendar_name, day, day + timedelta(days=14))
     return tuple(value.timestamp() for value in schedule["market_open"])
 
 

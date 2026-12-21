@@ -296,9 +296,6 @@
     .stock-analysis.is-sidebar-collapsed .workspace-layout-sidebar-content {transition: none;}
 }
 
-.stock-bank-credit-chart {display: flex; flex-direction: column; flex: 1; margin: 0; min-height: 380px;}
-.stock-bank-credit-canvas {flex: 1; min-width: 0; min-height: 340px;}
-.stock-bank-credit-plot {min-height: 340px;}
 
 .stock-crosshair-price {
     position: absolute; right: 0; transform: translateY(-50%); z-index: 3; pointer-events: none;

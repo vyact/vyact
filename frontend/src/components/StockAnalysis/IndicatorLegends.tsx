@@ -4,14 +4,15 @@ import {OVERLAY_INDICATORS, type OverlayIndicator} from './overlayIndicators';
 import {createPortal} from 'react-dom';
 import {useTranslation} from 'react-i18next';
 import type {IChartApi} from 'lightweight-charts';
+import {BREADTH_SESSIONS} from './relativeStrength';
 import {calculateIndicator, type Indicator, type IndicatorBar} from './technicalIndicators';
 import type {IndicatorSettings} from './indicatorSettings';
 import './IndicatorSettings.css';
 
 const INDICATOR_LINE_KEYS: Record<string, string> = {Tenkan: 'conversion', Kijun: 'base', 'Senkou A': 'spanA', 'Senkou B': 'spanB', Chikou: 'lagging', M: 'middle', U: 'upper', L: 'lower'};
 
-export default function IndicatorLegends({interval, benchmark, breadthMarket, chart, indicators, settings, bars, hoveredDay, hasActivity}: {
-    chart: IChartApi | null; indicators: Indicator[]; settings: IndicatorSettings; bars: IndicatorBar[]; benchmark?: string; breadthMarket?: string; interval: string; hoveredDay?: string; hasActivity: boolean;
+export default function IndicatorLegends({interval, benchmark, rise, fall, breadthMarket, chart, indicators, settings, bars, hoveredDay, hasActivity}: {
+    chart: IChartApi | null; indicators: Indicator[]; settings: IndicatorSettings; bars: IndicatorBar[]; benchmark?: string; rise: string; fall: string; breadthMarket?: string; interval: string; hoveredDay?: string; hasActivity: boolean;
 }) {
     const {t, i18n} = useTranslation('main');
     if (!chart) return null;
@@ -21,7 +22,13 @@ export default function IndicatorLegends({interval, benchmark, breadthMarket, ch
     const period = interval === 'day' ? t('stockAnalysis.rsDays', {value: settings.rs.days}) : t('stockAnalysis.rsWeeks', {value: settings.rs.weeks});
     const rs = bars[index]?.rs;
     const breadth = bars[index]?.breadth;
-    const count = new Intl.NumberFormat(i18n.resolvedLanguage);
+    const trend = breadth?.trend;
+    const net = breadth ? breadth.upCnt - breadth.downCnt : 0;
+    const count = (value: number) => value.toLocaleString(i18n.resolvedLanguage);
+    const signed = (value: number, digits = 0) => value.toLocaleString(i18n.resolvedLanguage, {
+        signDisplay: 'exceptZero', minimumFractionDigits: digits, maximumFractionDigits: digits,
+    });
+    const directionColor = (value: number) => value > 0 ? rise : value < 0 ? fall : undefined;
     const firstPane = hasActivity ? 2 : 1;
     const panels = indicators.filter(kind => !OVERLAY_INDICATORS.includes(kind as OverlayIndicator));
     const overlays = indicators.filter(kind => OVERLAY_INDICATORS.includes(kind as OverlayIndicator));
@@ -50,10 +57,21 @@ export default function IndicatorLegends({interval, benchmark, breadthMarket, ch
                     onPointerDown={event => event.stopPropagation()}><CircleHelp size={14} aria-hidden="true"/></button>
             </Tooltip>
             <strong>{t(`stockAnalysis.indicators.${kind}`)}</strong>
-            {kind === 'adl' ? <span style={{color: lines[0].color}}>
-                {breadthMarket} · {breadth ? count.format(bars[index].adl!) : '—'}
-                {breadth && <> · ↑ {count.format(breadth.upCnt!)} ↓ {count.format(breadth.downCnt!)} → {breadth.flatCnt == null ? '—' : count.format(breadth.flatCnt)}</>}
-            </span> : kind === 'rs' ? <span style={{color: lines[0].color}}>
+            {kind === 'adl' ? <>
+                <span>{breadthMarket}</span>
+                {breadth ? <>
+                    <strong style={{color: directionColor(net)}}>{t(net > 0 ? 'stockAnalysis.adlUp' : net < 0 ? 'stockAnalysis.adlDown' : 'stockAnalysis.adlEven', {value: count(Math.abs(net))})}</strong>
+                    <span style={{color: rise}}>↑ {count(breadth.upCnt)}</span>
+                    <span style={{color: fall}}>↓ {count(breadth.downCnt)}</span>
+                    <span className="stock-adl-muted">→ {breadth.flatCnt == null ? '—' : count(breadth.flatCnt)}</span>
+                    {trend && <>
+                        <span className="stock-adl-period">{t('stockAnalysis.rsTradingDays', {value: BREADTH_SESSIONS})}</span>
+                        <span style={{color: directionColor(trend.indexPercent)}}>{breadthMarket} {signed(trend.indexPercent, 2)}%</span>
+                        <span style={{color: directionColor(trend.advances)}}>ADL {signed(trend.advances)}</span>
+                    </>}
+                    <span className="stock-adl-muted">{t('stockAnalysis.adlTotal', {value: count(bars[index].adl!)})}</span>
+                </> : <span>—</span>}
+            </> : kind === 'rs' ? <span style={{color: lines[0].color}}>
                 {benchmark} · {period}
                 {' '}{rs == null ? '—' : number.format(rs) + '%'}
             </span> : lines.map(line => <span key={line.label} style={{color: line.color}}>

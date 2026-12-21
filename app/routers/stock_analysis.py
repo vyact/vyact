@@ -19,7 +19,6 @@ from services.mcp_client import mcp_manager
 from services.mcp_config import build_servers_config
 from services.db import SETTINGS_INDEX, STOCK_CHART_MEMOS_INDEX, ensure_stock_chart_memos_index, get_es
 from services.stock_analysis.api_settings import (CHART_LIMIT, MAX_CHART_LIMIT, ChartInterval, ApiValidationRequest, EndpointKind, MarketApiSettings, STOCK_SYMBOL_PATTERN, validate_api_settings, custom_data, load_api_settings, public_settings, save_api_settings, delete_api_key, symbol_market)
-from services.stock_analysis.bank_credit import SERIES_BY_CODE as BANK_CREDIT_SERIES_BY_CODE, get_bank_credit, get_bank_credit_chat_observations, get_bank_credit_history
 from services.stock_analysis.catalog import Market, get_symbols
 from services.stock_analysis.global_indicators import GLOBAL_INDICATOR_SYMBOLS, get_global_indicators
 from services.stock_analysis.market_indices import MARKET_INDEX_SYMBOLS, get_market_indices
@@ -35,7 +34,6 @@ from services.stock_analysis.earnings_context import supplement_financial_statem
 from services.stock_analysis.financial_collection import (FinancialCollectionSettings, collection_status, save_settings, start_collection, stop_collection, resume_collection)
 from services.stock_analysis.news import fetch_news
 from services.stock_analysis.url_context import build_url_chat_context
-from services.stock_analysis.real_yield import REAL_YIELD_SYMBOL, get_real_yield_prices, get_real_yield_quote
 from services.stock_analysis.prices import fetch_prices, fetch_sparkline
 from services.stock_analysis.sector_map import get_sector_map, get_stock_quotes, get_visible_sector_map
 from services.stock_analysis.symbols import is_market_index, memo_symbol_aliases, normalize_market_indices, normalize_stock, normalize_sector_map, public_symbol
@@ -142,23 +140,6 @@ async def list_symbols(market: Market, language: str = "en"):
 @router.get("/global-indicators")
 async def global_indicators():
     return await asyncio.to_thread(get_global_indicators)
-
-
-@router.get("/global-indicators/real-yield")
-async def real_yield():
-    return await get_real_yield_quote()
-
-
-@router.get("/bank-credit")
-async def bank_credit(response: Response):
-    response.headers["Cache-Control"] = "private, max-age=900"
-    return await get_bank_credit()
-
-
-@router.get("/bank-credit/history")
-async def bank_credit_history(response: Response):
-    response.headers["Cache-Control"] = "private, max-age=900"
-    return await get_bank_credit_history()
 
 
 @router.get("/market-indices")
@@ -296,8 +277,6 @@ async def daily_prices(symbol: Symbol, response: Response):
 
 async def _builtin_prices(symbol: str):
     try:
-        if symbol == REAL_YIELD_SYMBOL:
-            return await get_real_yield_prices()
         return await get_index_prices(symbol) if is_market_index(symbol) else await asyncio.to_thread(fetch_prices, symbol)
     except YFRateLimitError as exc:
         raise HTTPException(429, "price_rate_limited") from exc
@@ -512,8 +491,6 @@ async def stock_chat(body: StockChatRequest):
 
 
 async def load_stock_chat_observations(symbol):
-    if symbol in BANK_CREDIT_SERIES_BY_CODE:
-        return await get_bank_credit_chat_observations(symbol)
     return await daily_prices(symbol, Response())
 
 
@@ -525,12 +502,6 @@ async def build_stock_chat_prompts(body, prepared=None):
                                      body.context_end.isoformat() if body.context_end else None)
 
     # Resolve price context on the server; client messages are conversation data only.
-    bank_series = BANK_CREDIT_SERIES_BY_CODE.get(body.symbol)
-    observation_label = {
-        'balance': 'FRED weekly commercial and industrial loan balances (billions of US dollars)',
-        'standards': 'FRED quarterly net share of banks tightening lending standards (percentage points)',
-        'demand': 'FRED quarterly net share of banks reporting stronger demand (percentage points)',
-    }.get(bank_series, 'Daily OHLCV')
     prices = await load_prices(body.symbol) if body.groups is None else []
     reference_context = []
     financial_symbols = [body.symbol]
@@ -554,7 +525,7 @@ async def build_stock_chat_prompts(body, prepared=None):
             return await load_prices(symbol)
         group_context, financial_symbols = await build_group_chat_context(body.groups, body.context_days, load_group_prices)
     financial_context = ""
-    if body.include_financials and not bank_series and body.symbol not in GLOBAL_INDICATOR_SYMBOLS:
+    if body.include_financials and body.symbol not in GLOBAL_INDICATOR_SYMBOLS:
         contexts = ([prepared['financials'].get(public_symbol(symbol), '') for symbol in financial_symbols]
                     if prepared is not None else await asyncio.gather(*(build_financial_chat_context(symbol) for symbol in financial_symbols)))
         financial_context = "\n".join(context for context in contexts if context) + "\n"
@@ -563,7 +534,7 @@ async def build_stock_chat_prompts(body, prepared=None):
         f"Response language: {body.language}\n"
         + (f"Selected group scope: {body.name}, market: {body.market}\n" if body.groups is not None else f"Selected instrument: {body.name} ({body.symbol}), market: {body.market}\n")
         + (f"Requested date range (inclusive): {body.context_start} to {body.context_end}; using at most {body.context_days} latest available observations per instrument within that range.\n" if body.context_start else "")
-        + (f"{observation_label}: {prices[-body.context_days:]}\n" if body.groups is None else "")
+        + (f"Daily OHLCV: {prices[-body.context_days:]}\n" if body.groups is None else "")
         + "\n".join(reference_context) + "\n"
         + group_context
         + financial_context
@@ -596,7 +567,7 @@ async def stream_prepared_stock_answer(body):
                                                    [StockChatReference(symbol=body.symbol, name=body.name), *body.reference_stocks]})
 
     async def load_financials(symbol):
-        if symbol in GLOBAL_INDICATOR_SYMBOLS or symbol in BANK_CREDIT_SERIES_BY_CODE:
+        if symbol in GLOBAL_INDICATOR_SYMBOLS:
             return '', True
         return await build_financial_chat_context(symbol, with_status=True)
 

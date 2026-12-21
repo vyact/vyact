@@ -1,4 +1,6 @@
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
+from threading import Barrier
 from unittest.mock import patch
 import warnings
 
@@ -11,6 +13,20 @@ from services.stock_analysis.market_sessions import CASH_CALENDAR, FUTURES_CALEN
 
 def stamp(value):
     return datetime.fromisoformat(value).timestamp()
+
+
+def test_concurrent_korean_session_queries_share_a_cold_schedule():
+    now = stamp('2026-12-21T10:00:00+09:00')
+    workers = 6
+    ready = Barrier(workers)
+
+    def query(_):
+        ready.wait(timeout=5)
+        return active_session('XKRX', now)
+
+    with ThreadPoolExecutor(workers) as pool:
+        windows = list(pool.map(query, range(workers)))
+    assert windows[0] and len(set(windows)) == 1
 
 
 def test_korean_and_us_comparison_refreshes_only_open_market():

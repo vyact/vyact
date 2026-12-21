@@ -6,7 +6,6 @@ from fastapi import APIRouter, Response
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from services.db import SETTINGS_INDEX, get_es
-from services.stock_analysis.bank_credit import SERIES as BANK_CREDIT_SERIES
 from services.stock_analysis.catalog import Market
 from services.stock_analysis.global_indicators import GLOBAL_INDICATOR_SYMBOLS
 from services.stock_analysis.symbols import public_symbol
@@ -31,8 +30,6 @@ class ChartProfile(BaseModel):
 class ChartSettings(BaseModel):
     quoteMode: Literal['tooltip', 'header']
     stock: ChartProfile
-    week: ChartProfile
-    quarter: ChartProfile
 
 
 class ChartPreferences(BaseModel):
@@ -78,7 +75,10 @@ async def load_preferences(key, model):
             result = await es.get(index=SETTINGS_INDEX, id=key)
         except NotFoundError:
             return {'items': None}
-        return model.model_validate(result['_source']['value']).model_dump()
+        value = result['_source']['value']
+        if key == GLOBAL_INDICATOR_LAYOUT_ID and isinstance(value.get('items'), list):
+            value = {'items': [item for item in value['items'] if item.get('id') in GLOBAL_INDICATOR_IDS]}
+        return model.model_validate(value).model_dump()
     finally:
         await es.close()
 
@@ -152,7 +152,7 @@ async def put_saved_questions(scope: Literal['stock', 'groups'], body: SavedStoc
     return await store_preferences(f'stock_analysis_questions_{scope}', body)
 
 
-GLOBAL_INDICATOR_IDS = frozenset((*GLOBAL_INDICATOR_SYMBOLS, *BANK_CREDIT_SERIES))
+GLOBAL_INDICATOR_IDS = frozenset(GLOBAL_INDICATOR_SYMBOLS)
 GLOBAL_INDICATOR_LAYOUT_ID = 'stock_analysis_global_indicator_layout'
 
 

@@ -22,23 +22,6 @@ export interface KoreaSummary {
     reports: {year: number; quarter: number; count: number}[];
 }
 export interface MarketIndex {koreaSummary?: KoreaSummary; nextRefreshAt?: number; stale?: boolean;symbol: string; indexSymbol?: string; quoteTime?: number; nextRegularOpen?: number; price: number | null; change: number | null; changePercent: number | null; date: string | null; closes: number[]}
-export interface BankCreditObservation {date: string; value: number}
-export type BankCreditSeries = 'balance' | 'standards' | 'demand';
-export interface BankCreditHistory {
-    stale: boolean;
-    data: Record<BankCreditSeries, BankCreditObservation[]> | null;
-}
-export interface BankCreditSnapshot {
-    stale: boolean;
-    data: {
-        date: string;
-        balance: number;
-        changePercent: number | null;
-        closes: number[];
-        standards: BankCreditObservation & {closes: number[]};
-        demand: BankCreditObservation & {closes: number[]};
-    } | null;
-}
 export interface MarketSectorMap {layoutVersion?: string; date: string; quoteDate: string; sectors: MarketSector[]; session?: 'regular' | 'premarket' | null; quoteTime?: string | null}
 
 export type StockInvestorGroup = 'ind' | 'for' | 'ins' | 'pen' | 'itc' | 'pef' | 'fin' | 'sur' | 'bng' | 'etc' | 'cor' | 'eor';
@@ -53,7 +36,7 @@ export interface StockInvestorTrade {
 }
 
 export type ChartPage = {items: DailyPrice[]; hasMore: boolean; paged: boolean};
-export type IndexClose = Pick<DailyPrice, 'day' | 'close'> & {upCnt?: number; downCnt?: number; flatCnt?: number};
+export type IndexClose = Pick<DailyPrice, 'day' | 'close'> & {upCnt?: number | null; downCnt?: number | null; flatCnt?: number | null};
 export interface DailyPrice {
     day: string;
     open: number;
@@ -80,10 +63,7 @@ async function request<T>(path: string, signal?: AbortSignal, options?: RequestI
 }
 
 export const stockAnalysis = {
-    realYield: (signal: AbortSignal) => request<MarketIndex>('global-indicators/real-yield', signal),
     globalIndicators: (signal: AbortSignal) => request<MarketIndex[]>('global-indicators', signal),
-    bankCreditHistory: (signal: AbortSignal) => request<BankCreditHistory>('bank-credit/history', signal),
-    bankCredit: (signal: AbortSignal) => request<BankCreditSnapshot>('bank-credit', signal),
     pinnedIndices: (signal: AbortSignal) => request<{items: PinnedMarketIndex[] | null}>('pinned-indices', signal, {cache: 'no-store'}),
     savePinnedIndices: (items: PinnedMarketIndex[]) => request<{ok: boolean}>('pinned-indices', undefined, {
         method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({items}),

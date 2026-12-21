@@ -1,14 +1,12 @@
 import {useEffect, useId, useState} from 'react';
 import {Activity, Bitcoin, ChevronDown, createLucideIcon, DollarSign, Droplets, Globe, Landmark, Plus, Receipt, RotateCcw} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
-import {stockAnalysis, type BankCreditSeries, type BankCreditSnapshot, type StockMarket, type StockSymbol, type MarketIndex} from '../../services/stockAnalysis';
-import {GLOBAL_INDICATOR_KEYS, REAL_YIELD_SYMBOL} from '../../utils/stockSymbols';
+import {type StockMarket, type StockSymbol, type MarketIndex} from '../../services/stockAnalysis';
+import {GLOBAL_INDICATOR_KEYS} from '../../utils/stockSymbols';
 import ActionMenu from '../common/ActionMenu/ActionMenu';
 import ModalCloseButton from '../common/ModalOverlay/ModalCloseButton';
-import useVisibleIndicatorSnapshot from './useVisibleIndicatorSnapshot';
 import useCachedStockPreferences from './useCachedStockPreferences';
-import {isBankCreditCard, normalizeGlobalIndicatorLayout, GLOBAL_INDICATOR_LAYOUT_KEY, type GlobalCard} from './globalIndicatorLayout';
-import BankCreditIndicator, {BANK_CREDIT_ICONS} from './BankCreditIndicator';
+import {normalizeGlobalIndicatorLayout, GLOBAL_INDICATOR_LAYOUT_KEY, type GlobalCard} from './globalIndicatorLayout';
 import GlobalMarketRiskBadge from './GlobalMarketRiskBadge';
 import StockSparkline from './StockSparkline';
 import './GlobalMarketIndicators.css';
@@ -29,17 +27,11 @@ const CopperCoil = createLucideIcon('CopperCoil', [
     ['ellipse', {cx: 8.5, cy: 12, rx: 3.7, ry: 5.3, fill: '#5c3022', stroke: 'none', key: 'core'}],
 ]);
 
-const unavailableBankCredit = (previous: BankCreditSnapshot | undefined): BankCreditSnapshot => ({data: previous?.data ?? null, stale: true});
-const unavailableRealYield = (previous: MarketIndex | undefined): MarketIndex => previous
-    ? {...previous, stale: true}
-    : {symbol: REAL_YIELD_SYMBOL, date: null, price: null, change: null, changePercent: null, closes: [], stale: true};
-
 const INDICATOR_ICONS = {
     globalEquity: Globe,
     vix: Activity,
     dollar: DollarSign,
     treasury: Landmark,
-    realYield: Landmark,
     highYield: Receipt,
     oil: Droplets,
     copper: CopperCoil,
@@ -47,7 +39,7 @@ const INDICATOR_ICONS = {
     bitcoin: Bitcoin,
 };
 
-export default function GlobalMarketIndicators({market, hidden = false, onOpen, onOpenBankCredit, quotes, failed}: {market: StockMarket; hidden?: boolean; onOpen: (stock: StockSymbol) => void; onOpenBankCredit: (series: BankCreditSeries) => void; quotes: MarketIndex[]; failed: boolean}) {
+export default function GlobalMarketIndicators({market, hidden = false, onOpen, quotes, failed}: {market: StockMarket; hidden?: boolean; onOpen: (stock: StockSymbol) => void; quotes: MarketIndex[]; failed: boolean}) {
     const {t, i18n} = useTranslation('main');
     const panelId = useId();
     const {items: layout, setItems: setLayout, failed: layoutFailed, retry} = useCachedStockPreferences(
@@ -67,8 +59,6 @@ export default function GlobalMarketIndicators({market, hidden = false, onOpen, 
         setCollapsed(next);
         try {localStorage.setItem(COLLAPSED_STORAGE_KEY, String(next));} catch { /* Keep the current view preference. */ }
     };
-    const snapshot = useVisibleIndicatorSnapshot(hidden || collapsed || !visible.some(card => isBankCreditCard(card.id)), stockAnalysis.bankCredit, unavailableBankCredit);
-    const realYield = useVisibleIndicatorSnapshot(hidden || collapsed || !visible.some(card => card.id === REAL_YIELD_SYMBOL), stockAnalysis.realYield, unavailableRealYield);
     const move = (source: GlobalCard, target: GlobalCard) => {
         if (source === target) return;
         setLayout(current => {
@@ -89,16 +79,12 @@ export default function GlobalMarketIndicators({market, hidden = false, onOpen, 
     const clearDrag = () => {setDragged(undefined); setDropTarget(undefined);};
     const tr = (key: string) => t(`stockAnalysis.globalIndicators.${key}`);
     const format = (value: number) => value.toLocaleString(i18n.resolvedLanguage, {minimumFractionDigits: 2, maximumFractionDigits: 2});
-    const cardName = (id: GlobalCard) => isBankCreditCard(id)
-        ? tr(`bankCredit.${id === 'balance' ? 'title' : id}`)
-        : tr(GLOBAL_INDICATOR_KEYS[id]);
+    const cardName = (id: GlobalCard) => tr(GLOBAL_INDICATOR_KEYS[id]);
     const renderCard = (symbol: GlobalCard) => {
-        if (isBankCreditCard(symbol)) return <BankCreditIndicator series={symbol} snapshot={snapshot} onOpen={() => onOpenBankCredit(symbol)}/>;
         const key = GLOBAL_INDICATOR_KEYS[symbol];
         const Icon = INDICATOR_ICONS[key];
-        const isRealYield = symbol === REAL_YIELD_SYMBOL;
-        const quote = isRealYield ? realYield : quotes.find(item => item.symbol === symbol);
-        const isYield = symbol === '^TNX' || isRealYield;
+        const quote = quotes.find(item => item.symbol === symbol);
+        const isYield = symbol === '^TNX';
         const change = isYield ? (quote?.change != null ? quote.change * 100 : null) : quote?.changePercent;
         const direction = change == null || change === 0 ? 'flat' : change > 0 ? 'up' : 'down';
         return <button type="button" className="stock-global-card" data-indicator={key} onClick={() => onOpen({symbol, name: tr(key)})}>
@@ -111,7 +97,6 @@ export default function GlobalMarketIndicators({market, hidden = false, onOpen, 
                 <span className="stock-global-change" data-direction={direction}>{change != null ? `${change > 0 ? '+' : ''}${format(change)}${isYield ? ' bp' : '%'}` : '—'}</span>
                 <StockSparkline closes={quote?.closes} change={change}/>
             </div>
-            {isRealYield && quote?.stale && <div className="stock-global-bank-meta">{tr(quote.price == null ? 'bankCredit.unavailable' : 'bankCredit.stale')}</div>}
         </button>;
     };
 
@@ -131,8 +116,8 @@ export default function GlobalMarketIndicators({market, hidden = false, onOpen, 
                 ariaLabel={tr('addIndicator')} triggerClassName="stock-global-add" menuClassName="hist-menu-popup stock-global-add-menu">
                 {hiddenCards.length === 0 && <span>{tr('allIndicatorsShown')}</span>}
                 {hiddenCards.map(({id}) => {
-                    const Icon = isBankCreditCard(id) ? BANK_CREDIT_ICONS[id] : INDICATOR_ICONS[GLOBAL_INDICATOR_KEYS[id]];
-                    return <button key={id} type="button" className="hist-menu-item" data-indicator={isBankCreditCard(id) ? 'bankCredit' : GLOBAL_INDICATOR_KEYS[id]} onClick={() => {
+                    const Icon = INDICATOR_ICONS[GLOBAL_INDICATOR_KEYS[id]];
+                    return <button key={id} type="button" className="hist-menu-item" data-indicator={GLOBAL_INDICATOR_KEYS[id]} onClick={() => {
                         setCardHidden(id, false);
                         setMenuOpen(false);
                         if (collapsed) toggleCollapsed();
@@ -183,7 +168,7 @@ export default function GlobalMarketIndicators({market, hidden = false, onOpen, 
                 <ModalCloseButton className="stock-global-remove" aria-label={t('stockAnalysis.globalIndicators.hideIndicator', {name: cardName(id)})}
                     onClick={() => setCardHidden(id, true)}/>
             </div>)}</div>
-            {failed && visible.some(card => !isBankCreditCard(card.id)) && <p className="stock-global-error" role="status">{tr('error')}</p>}
+            {failed && visible.length > 0 && <p className="stock-global-error" role="status">{tr('error')}</p>}
         </div>
     </section>;
 }
