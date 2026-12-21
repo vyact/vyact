@@ -1,3 +1,5 @@
+import {toast} from '../common/ToastNotifications/ToastNotifications';
+import {TradeApiError} from '../../services/vyvowStock';
 import {useTranslation} from 'react-i18next';
 import QuarterlyReturns from './QuarterlyReturns';
 import QuarterlyOverview, {QuarterlyForm, QuarterlyTotals} from './QuarterlyOverview';
@@ -279,7 +281,7 @@ function TradeDetails({reload, mode, schedules, favorites, selection, request, s
                 {view === 'stocks' && <>
                     {manual && state === 'ready' && <details ref={editor} className="trade-editor">
                         <summary><ChevronRight size={16}/>{tr('tradeConditions')}</summary>
-                        <ManualTradeForm favorites={favorites} key={formVersion} {...draft} instruments={stocks} onApply={apply}
+                        <ManualTradeForm favorites={favorites} key={formVersion} {...draft} instruments={stocks} positions={positions} onApply={apply}
                             onReset={() => {
                                 setDraft({initial: emptyConditions});
                                 setFormVersion(v => v + 1);
@@ -548,7 +550,11 @@ export default function TradeWorkspace({mode, visible, favorites}: {mode: TradeM
         } catch (reason) {
             if (controller.signal.aborted) return;
             const code = reason instanceof Error ? reason.message : '';
-            if (change.path === 'sync-purchase') {
+            if (reason instanceof TradeApiError) {
+                setError('');
+                closeChange();
+                toast.error(title, reason.message);
+            } else if (change.path === 'sync-purchase') {
                 setSyncError(code === '404' ? tr('syncUnavailable') : code === '401'
                     ? t('stockAnalysis.connection.auth') : tr('syncUnverified'));
             } else {

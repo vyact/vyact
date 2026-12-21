@@ -5,7 +5,7 @@ import uuid
 from contextvars import ContextVar, Token
 from typing import Any
 
-from fastapi import Request
+from fastapi import HTTPException as FastAPIHTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
@@ -71,13 +71,20 @@ def public_error_payload(code: str, *, request_id: str | None = None, params: di
     }
 
 
+class TradeApiError(FastAPIHTTPException):
+    def __init__(self, message: str):
+        super().__init__(502, detail="trade_api_error")
+        self.message = message
+
+
 async def http_exception_handler(request: Request, error: HTTPException) -> JSONResponse:
     request_id = request_id_for(request)
     code = error_code_for(error.status_code, error.detail)
     logger.info("API error request=%s status=%s code=%s", request_id, error.status_code, code)
     return JSONResponse(
         status_code=error.status_code,
-        content=public_error_payload(code, request_id=request_id),
+        content=public_error_payload(code, request_id=request_id,
+                                     params={"message": error.message} if isinstance(error, TradeApiError) else None),
         headers={**(error.headers or {}), "X-Request-ID": request_id},
     )
 

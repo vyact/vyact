@@ -5,20 +5,23 @@ import TradePriceViews from './TradePriceViews';
 import {stockWatchlistKey} from '../../utils/stockSymbols';
 import StockContextDateInput from './StockContextDateInput';
 import CustomSelect from '../CustomSelect/CustomSelect';
-import {localTradeDay, validSellRule, buys, type Conditions, type Instrument} from '../../services/manualTrade';
+import {localTradeDay, validSellRule, buys, type Conditions, type Instrument, type Position} from '../../services/manualTrade';
 
-export default function ManualTradeForm({favorites, initial, instruments, editing, onApply, onReset}: {
-    favorites: string[]; initial: Conditions; instruments: Instrument[]; editing?: Instrument;
+export default function ManualTradeForm({favorites, initial, instruments, positions, editing, onApply, onReset}: {
+    favorites: string[]; initial: Conditions; instruments: Instrument[]; positions: Position[]; editing?: Instrument;
     onApply: (instrument: Instrument, conditions: Conditions) => void; onReset: () => void;
 }) {
     const {t, i18n} = useTranslation('main');
     const tr = (key: string) => t(`stockAnalysis.trade.${key}`);
     const [form, setForm] = useState(initial);
     const [id, setId] = useState('');
-    const stock = editing ?? instruments.find(item => String(item.id) === id);
-    const options = useMemo(() => instruments.map(item => ({value: String(item.id),
+    const blockedIds = useMemo(() => new Set(positions
+        .filter(row => row.status === 'REGISTER' || row.status === 'RUNNING')
+        .map(row => row.stocksId)), [positions]);
+    const stock = editing ?? instruments.find(item => String(item.id) === id && !blockedIds.has(item.id));
+    const options = useMemo(() => instruments.map(item => ({value: String(item.id), disabled: blockedIds.has(item.id),
         label: (i18n.resolvedLanguage === 'ko' ? item.name : item.nameEn || item.name) + ' · ' + item.stocksNo,
-    })), [instruments, i18n.resolvedLanguage]);
+    })), [instruments, blockedIds, i18n.resolvedLanguage]);
     const [favoritesOnly, setFavoritesOnly] = useState(false);
     const favoriteOptions = useMemo(() => {
         const byKey = new Map(instruments.map((item, index) => [stockWatchlistKey('KR', item.stocksNo), options[index]]));
@@ -38,7 +41,7 @@ export default function ManualTradeForm({favorites, initial, instruments, editin
                     buyDay={form.buyDate}/>}
                 {editing ? <strong>{editing.name} · {editing.stocksNo}</strong> :
                     <CustomSelect portal searchable optionsPageSize={60} options={favoritesOnly ? favoriteOptions : options}
-                        value={id} onChange={setId} renderTriggerLabel={label => options.find(item => item.value === id)?.label ?? label}
+                        value={stock ? id : ''} onChange={setId} renderTriggerLabel={label => stock ? options.find(item => item.value === id)?.label ?? label : label}
                         header={<div className="stock-watchlist-switch trade-stock-tabs" role="group" aria-label={t('stockAnalysis.listView')}>
                             <button type="button" aria-pressed={!favoritesOnly} onMouseDown={event => event.preventDefault()}
                                 onClick={() => setFavoritesOnly(false)}>{t('stockAnalysis.allStocks')}</button>

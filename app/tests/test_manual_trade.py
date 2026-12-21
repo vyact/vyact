@@ -3,7 +3,8 @@ from unittest.mock import AsyncMock
 
 import httpx
 import pytest
-from fastapi import HTTPException
+from fastapi import HTTPException, Request
+from error_responses import http_exception_handler
 from pydantic import ValidationError
 
 from services.stock_analysis.api_settings import MarketApiSettings
@@ -383,3 +384,24 @@ def test_moving_average_sell_conditions(period):
 def test_below_ma_sell_level():
     update = manual_trade.SellUpdate(id=1, sellDate=None, sellLevel="BELOW_MA_SELL")
     assert update.model_dump(mode="json")["sellLevel"] == "BELOW_MA_SELL"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("message, expected_code", [
+    ("이미 진행 중입니다.", "trade_api_error"),
+    ("<html>Bad Gateway</html>", "upstream_error"),
+    (None, "upstream_error"),
+])
+async def test_manual_trade_error_message(monkeypatch, message, expected_code):
+    monkeypatch.setattr(vyvow_stock, "read_token", AsyncMock(return_value="mock-token"))
+    monkeypatch.setattr(vyvow_stock, "load_api_settings", AsyncMock(return_value=MarketApiSettings(baseUrl="https://feed.invalid")))
+    client = httpx.AsyncClient
+    transport = httpx.MockTransport(lambda _: httpx.Response(500, json={"code": 500, "message": message, "debug": "private"}))
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **kw: client(transport=transport, **kw))
+    with pytest.raises(HTTPException) as error:
+        await manual_trade.apply(manual_trade.Strategy(**STRATEGY))
+    response = await http_exception_handler(Request({"type": "http"}), error.value)
+    payload = json.loads(response.body)
+    assert response.status_code == 502
+    assert payload["code"] == expected_code
+    assert payload["params"] == ({"message": message} if expected_code == "trade_api_error" else {})

@@ -5,9 +5,7 @@ from typing import Literal
 from fastapi import HTTPException
 from pydantic import BaseModel, Field, PositiveInt, StrictFloat, StrictInt, model_validator
 
-from services.vyvow_stock import request_stock
-
-TRADE = "/api/s/trade/"
+from services.vyvow_stock import TRADE, request_stock
 
 
 class Transactions(BaseModel):

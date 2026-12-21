@@ -6,9 +6,11 @@ import httpx
 from fastapi import HTTPException
 from pydantic import BaseModel, Field, model_validator
 
+from error_responses import TradeApiError
 from services.stock_analysis.api_settings import load_api_settings
 from services.vyvow_credentials import read_token
 
+TRADE = "/api/s/trade/"
 QUERY_PATH = "/api/s/searchTrend"
 
 
@@ -46,11 +48,16 @@ async def request_stock(path: str, data: dict, method: str = "POST") -> dict:
                                             headers={"X-Api-Key": token}, **kwargs)
         if response.status_code in (401, 403):
             raise HTTPException(401)
-        response.raise_for_status()
         payload = response.json()
         if payload.get("code") in (401, 403):
             raise HTTPException(401)
-        if payload.get("code", 200) != 200:
+        if not response.is_success or payload.get("code", 200) != 200:
+            message = payload.get("message")
+            if (path.startswith(TRADE) and response.status_code in (200, 400, 409, 422, 500)
+                    and isinstance(payload.get("code"), int) and payload["code"] >= 400
+                    and isinstance(message, str) and 0 < len(message.strip()) <= 500
+                    and message.strip() != "SUCCESS" and not any(c in message for c in "\r\n<>")):
+                raise TradeApiError(message.strip())
             raise HTTPException(502)
         return payload
     except (httpx.HTTPError, ValueError, AttributeError):
