@@ -15,7 +15,8 @@ describe('bottom patterns', () => {
         expect(scan([...double, 110, 118])).toEqual([]);
         expect(scan([...double, 104, 106, 109])).toEqual([]);
         expect(scan([...double, 107, 112, 116])).toMatchObject([{kind: 'doubleBottom', breakout: false}]);
-        expect(scan([...double, 107, 112, 117, 120])[0].path.at(-1)).toEqual({index: 16, price: 117});
+        const {path} = scan([...double, 107, 112, 117, 120])[0];
+        expect(path[path.length - 1]).toEqual({index: 16, price: 117});
     });
     it('allows a slightly lower second low but rejects a breakdown or missing decline', () => {
         expect(scan([...double.slice(0, -1), 98, 105, 110, 120])).toHaveLength(1);
