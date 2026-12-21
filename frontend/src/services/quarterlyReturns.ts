@@ -36,7 +36,7 @@ export function quarterlyReturns(strategy: Strategy, account: Brokerage, quotes:
             const {profit} = latest ? valuation(row, account) : tradeProfit(row.buyTtP, price * row.buyTtVol, account);
             total += profit;
             if (!latest || row.byProgram === 'Y') basis += row.buyTtP;
-            return {row, buy, price, locked: !latest && locked.has(row.id), rate: profit / row.buyTtP * 100};
+            return {row, buy, price, locked: latest ? row.status === 'FINISH' && target > 0 && sale >= target : locked.has(row.id), rate: profit / row.buyTtP * 100};
         });
         return {date, stocks, rate: basis > 0 ? total / basis * 100 : null};
     });

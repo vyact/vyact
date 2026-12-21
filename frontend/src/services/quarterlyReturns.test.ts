@@ -32,3 +32,13 @@ it('weights historical costs, skips unfilled orders and matches the quarterly ca
     expect(days[1].stocks.map(item => item?.price)).toEqual([12000, 18000]);
     expect(quarterlyReturns(strategy, account, {})).toEqual([]);
 });
+
+it('marks a completed sale at the tick-rounded cap even when net return is below 90%', () => {
+    const sold = {...row, status: 'FINISH', buyTtP: 92700, sellTtVol: 10, sellTtP: 176100};
+    const days = quarterlyReturns({...strategy, positions: [sold]}, account,
+        {a: [quote], b: [{...quote, adjHp: 17610}], c: []});
+    expect(days.map(day => day.stocks[0]?.locked)).toEqual([false, true, true]);
+    expect(days[2].rate).toBeLessThan(90);
+    expect(quarterlyReturns({...strategy, positions: [{...sold, sellTtP: 175000}]}, account,
+        {a: [], b: []})[1].stocks[0]?.locked).toBe(false);
+});

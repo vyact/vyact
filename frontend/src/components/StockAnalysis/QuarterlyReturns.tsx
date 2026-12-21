@@ -12,13 +12,17 @@ import './QuarterlyReturns.css';
 type Props = {strategy: Strategy; account: Brokerage};
 type Days = ReturnType<typeof quarterlyReturns>;
 
+function DirectionCounts({up, down}: {up: number; down: number}) {
+    return <><b data-direction="up">↑ {up}</b><b data-direction="down">↓ {down}</b></>;
+}
+
 export default function QuarterlyReturns({strategy, account, enabled, up, down}: Props & {enabled: boolean; up: number; down: number}) {
     const [snapshot, setSnapshot] = useState<Props>();
     const {tr} = useTradeLabels();
-    const counts = <><b data-direction="up">↑ {up}</b><b data-direction="down">↓ {down}</b></>;
+    const counts = <DirectionCounts up={up} down={down}/>;
     if (!enabled || !strategy.buyDate || !strategy.sellDate) return <div className="trade-counts">{counts}</div>;
     return <>
-        <button type="button" className="trade-counts quarterly-trigger" title={tr('dailyReturns')}
+        <button type="button" className="trade-counts quarterly-trigger" aria-label={tr('dailyReturns')}
             aria-haspopup="dialog" onClick={() => setSnapshot({strategy, account})}>
             <ChartNoAxesCombined size={13}/>{counts}
         </button>
@@ -88,16 +92,17 @@ function ReturnsChart({days}: {days: Days}) {
     const trough = valid.reduce((a, b) => a.rate! <= b.rate! ? a : b);
     const session = (day: Days[number]) => t('stockAnalysis.trade.returnDay', {n: days.indexOf(day) + 1});
     const focus = active ?? days[last];
+    const entries = active?.stocks.filter(stock => stock !== null).sort((a, b) => b.rate - a.rate) ?? [];
     const labels = Math.min(6, days.length);
     return <section className="returns-content" data-loss={(days[last].rate ?? 0) < 0}>
         <div className="returns-summary">
             <div>{tr('finalReturn')}{rate(days[last].rate)}</div>
-            <div>{tr('peakReturn')}{rate(peak.rate)}<small>{date(peak)} · {session(peak)}</small></div>
-            <div>{tr('lowestReturn')}{rate(trough.rate)}<small>{date(trough)} · {session(trough)}</small></div>
+            <div><span>{tr('peakReturn')}<small>{date(peak)} · {session(peak)}</small></span>{rate(peak.rate)}</div>
+            <div><span>{tr('lowestReturn')}<small>{date(trough)} · {session(trough)}</small></span>{rate(trough.rate)}</div>
             <div>{tr('holdingDays')}<b>{format(days.length)}</b></div>
         </div>
-        <div className="returns-legend"><strong>{tr('portfolioReturn')}</strong>{tr('individualReturns')}
-            <span>★ {t('stockAnalysis.trade.returnCap', {cap: RETURN_CAP})}</span></div>
+        <div className="returns-legend"><strong>{tr('averageReturn')}</strong><strong>{tr('individualReturns')}</strong>
+            <span><b className="returns-max">{tr('returnMax')}</b> {t('stockAnalysis.trade.returnCap', {cap: RETURN_CAP})}</span></div>
         <div className="returns-body">
             <div className="returns-plot" role="slider" tabIndex={0} aria-label={tr('dailyReturns')}
                 aria-valuemin={1} aria-valuemax={days.length} aria-valuenow={(selected ?? last) + 1}
@@ -126,9 +131,18 @@ function ReturnsChart({days}: {days: Days}) {
                     top: chart.y(focus.rate) + '%'}}/>}
             </div>
             <aside>{active ? <>
-                <header>{date(active)} {rate(active.rate)}</header>
-                {active.stocks.filter(stock => stock !== null).sort((a, b) => b.rate - a.rate).map(stock =>
-                    <div key={stock.row.id}><span>{stock.locked && '★ '}{name(stock.row)}</span>{rate(stock.rate)}
+                <header>{date(active)} {rate(active.rate)}
+                    <span className="returns-counts">
+                        <span>{session(active)} / {t('quickCalculators.dayCount', {count: days.length})}</span>
+                        <DirectionCounts up={entries.filter(stock => stock.rate > 0).length}
+                            down={entries.filter(stock => stock.rate < 0).length}/>
+                    </span>
+                </header>
+                {entries.map(stock =>
+                    <div key={stock.row.id} data-locked={stock.locked}>
+                        <span>{name(stock.row)}</span>
+                        {stock.locked && <b className="returns-max">{tr('returnMax')}</b>}
+                        {rate(stock.rate)}
                         <small>{format(stock.buy)} → {format(stock.price)}</small></div>)}
             </> : tr('hoverReturns')}</aside>
         </div>
