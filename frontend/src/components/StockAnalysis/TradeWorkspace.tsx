@@ -337,7 +337,7 @@ function TradeDetails({reload, mode, schedules, favorites, selection, request, s
                         </div>}
                     </div>
                     {!manual && <QuarterlyTotals rows={all}/>}
-                    {(finished ? all : active).map(({row, profit: gain}) => {
+                    {(finished ? all : active).map(({row, profit: gain, fee}) => {
                         const initial = manual ? conditionsFor(row) : null;
                         const edit = (copy: boolean) => {
                             if (!initial) return;
@@ -358,7 +358,14 @@ function TradeDetails({reload, mode, schedules, favorites, selection, request, s
                                 {profit(gain, row.buyTtP)}
                             </header>
                             <div className="trade-metrics">
-                                <span><TradeHelp field="allocationPair"/> <b>{format(row.assignedTtP)} / {format(allocationPurchase(row))}</b></span>
+                                {manual ? <>
+                                    <span>{tr('assigned')} <b>{format(row.assignedTtP)}</b></span>
+                                    <span>{!row.endBuyDate && row.buyProvisionalTtP != null ? <TradeHelp field="reservedBuy"/> : tr('bought')}
+                                        <b>{format(allocationPurchase(row))}</b>
+                                    </span>
+                                    <span>{tr('sold')} <b>{row.sellTtVol ? format(row.sellTtP) : '–'}</b></span>
+                                    <span>{tr('fee')} <b>{format(fee)}</b></span>
+                                </> : <span><TradeHelp field="allocationPair"/> <b>{format(row.assignedTtP)} / {format(allocationPurchase(row))}</b></span>}
                                 {syncedId === row.id && <small role="status" className="trade-synced">{tr('syncDone')}</small>}
                                 {manual && strategy && row.assignedTtP != null && row.buyTtP > row.assignedTtP &&
                                     <button type="button" className="modal-action-cancel trade-sync" onClick={() => request({
@@ -373,7 +380,7 @@ function TradeDetails({reload, mode, schedules, favorites, selection, request, s
                                         body: {psId: strategy.psId, sbsId: row.id, buyTtP: row.buyTtP, assignedTtP: row.assignedTtP,
                                             usingTtP: row.usingTtP ?? null, buyProvisionalTtP: row.buyProvisionalTtP ?? null},
                                     })}>{tr('syncPurchase')}</button>}
-                                {(initial?.sellConditions ?? quarterlyTargets)?.map(rule => <SellPrice key={rule.type} row={row} rule={rule}/>)}
+                                {quarterlyTargets?.map(rule => <SellPrice key={rule.type} row={row} rule={rule}/>)}
                             </div>
                             <div className="trade-metrics">
                                 {([['buyOp', row.op, averageBuyPrice(row)], ['cp', row.lastP, row.op]] as const).map(([key, price, base]) => {
@@ -409,6 +416,11 @@ function TradeDetails({reload, mode, schedules, favorites, selection, request, s
                                     onClick={() => edit(false)}>{t('common:edit')}</button>}
                                 {manual && <button className="modal-action-cancel" disabled={!initial} onClick={() => edit(true)}>{tr('copy')}</button>}
                             </div>
+                            {!!initial?.sellConditions.length && <footer className="trade-sell-conditions" aria-label={tr('sellCondition')}>
+                                {initial.sellConditions.map(rule => <div className="trade-sell-condition" key={rule.type}>
+                                    <SellPrice row={row} rule={rule}/>
+                                </div>)}
+                            </footer>}
                         </article>;
                         return <Fragment key={row.id}>
                             {manual && row === closed[0]?.row && <div className="trade-finished-divider">
