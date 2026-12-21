@@ -9,8 +9,8 @@ it('only exposes explicit trade errors to the toast', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(failure('trade_api_error'))
         .mockResolvedValueOnce(failure('upstream_error')));
     const submit = () => stockRequest('stock/manual/strategy', 'POST', new AbortController().signal);
-    const error = await submit().catch(reason => reason);
-    expect(error).toBeInstanceOf(TradeApiError);
-    expect(error.message).toBe(message);
+    const failureResponse = submit();
+    await expect(failureResponse).rejects.toBeInstanceOf(TradeApiError);
+    await expect(failureResponse).rejects.toMatchObject({message});
     await expect(submit()).rejects.toThrow('502');
 });
