@@ -2325,6 +2325,7 @@
       "investingCashflow": "Dòng tiền đầu tư",
       "financingCashflow": "Dòng tiền tài chính",
       "freeCashflow": "Dòng tiền tự do",
+      "dartSource": "Số liệu tô sáng lấy từ DART, các số liệu khác từ Yahoo Finance.",
       "source": "Nguồn: Yahoo Finance"
     },
     "groups": {
@@ -2485,7 +2486,7 @@
       "deleteKeyError": "Không thể xóa khóa API.",
       "quotes": "Giá và vốn hóa cổ phiếu",
       "responseFields": {
-        "earnings": "Bổ sung kỳ còn thiếu trên Yahoo từ DART. Đơn vị KRW; kết quả năm hoặc quý riêng lẻ. Gồm ngày kết thúc kỳ, năm/quý tài chính, ngày tiếp nhận, liên kết nguồn và trạng thái sơ bộ. Không dùng trường ext; URL trống để tắt.",
+        "earnings": "Ưu tiên DART cho từng chỉ tiêu và dùng Yahoo cho dữ liệu thiếu. Đơn vị KRW; kết quả năm hoặc quý riêng lẻ. Gồm ngày kết thúc kỳ, năm/quý tài chính, ngày tiếp nhận, liên kết nguồn và trạng thái sơ bộ. Không dùng trường ext; URL trống để tắt.",
         "sharesOutstanding": "Cổ phiếu lưu hành",
         "loanBalanceVolume": "Dư nợ cho vay (cổ phiếu)",
         "loanBalanceAmount": "Dư nợ cho vay (giá trị)",
@@ -2592,7 +2593,7 @@
       "sparkline": "Giá đóng cửa biểu đồ nhỏ",
       "marketIndices": "Chỉ số thị trường",
       "sectorMap": "Bản đồ ngành",
-      "earnings": "Kết quả bổ sung (DART)",
+      "earnings": "Kết quả (ưu tiên DART)",
       "url": "URL API (trống = nguồn mặc định)",
       "method": "Phương thức",
       "body": "JSON POST bổ sung (tùy chọn)",

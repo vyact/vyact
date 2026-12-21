@@ -26,7 +26,7 @@ async def build_financial_chat_context(symbol, *, with_status=False):
         context.append(f"Financial statements for {symbol} ({frequency}), source: Yahoo Finance, "
                        f"amounts in base currency units, EPS per share: "
                        + json.dumps({'currency': result['currency'], 'checkedAt': result.get('checkedAt'), 'refreshing': result.get('refreshing', False), 'refreshFailed': result.get('refreshFailed', False), 'statements': statements}, ensure_ascii=False, allow_nan=False))
-    earnings_context, earnings_available = await build_earnings_context(symbol, results)
+    earnings_context, earnings_available = await build_earnings_context(symbol)
     if earnings_context:
         context.append(earnings_context)
     available = available and earnings_available

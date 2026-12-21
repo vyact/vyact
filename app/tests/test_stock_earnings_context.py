@@ -4,7 +4,7 @@ import pytest
 from pydantic import ValidationError
 
 from services.stock_analysis import financial_context
-from services.stock_analysis.earnings_context import build_earnings_context, missing_earnings_periods, supplement_financial_statements
+from services.stock_analysis.earnings_context import build_earnings_context, dart_periods, supplement_financial_statements
 from services.stock_analysis.api_settings import RESPONSE_ADAPTERS, ApiEndpoint, build_api_request
 
 
@@ -17,7 +17,7 @@ def earnings(period='2026-09-30', frequency='quarterly'):
 
 
 @pytest.mark.asyncio
-async def test_statement_supplement_preserves_yahoo_and_frequency_without_mutation():
+async def test_statement_supplement_prefers_dart_and_respects_frequency_without_mutation():
     yahoo = {'currency': 'KRW', 'statements': {'income': [
         {'period': '2026-06-30', 'values': {'revenue': 0}}], 'balance': [], 'cashflow': []}}
     rows = [earnings('2026-06-30'), earnings(), earnings('2025-12-31', 'yearly')]
@@ -25,7 +25,8 @@ async def test_statement_supplement_preserves_yahoo_and_frequency_without_mutati
         result = await supplement_financial_statements('005930', 'quarterly', yahoo)
     assert [row['period'] for row in result['statements']['income']] == ['2026-09-30', '2026-06-30']
     assert result['statements']['income'][0]['source'] == 'DART'
-    assert result['statements']['income'][1]['values']['revenue'] == 0
+    assert result['statements']['income'][1]['values']['revenue'] == 100
+    assert yahoo['statements']['income'][0]['values']['revenue'] == 0
     assert len(yahoo['statements']['income']) == 1
 
 
@@ -36,24 +37,24 @@ async def test_statement_supplement_failure_keeps_yahoo():
         assert await supplement_financial_statements('005930', 'quarterly', yahoo) is yahoo
 
 
-def test_missing_periods_keep_annual_and_quarterly_distinct_and_deduplicate():
-    yahoo = [{'statements': {'income': [{'period': '2026-09-30', 'values': {'revenue': 99}}]}}, RuntimeError()]
+def test_dart_periods_keep_annual_and_quarterly_distinct_and_deduplicate():
     quarterly = earnings()
-    assert missing_earnings_periods([earnings(frequency='yearly'), quarterly, quarterly], yahoo) == [quarterly]
+    annual = earnings(frequency='yearly')
+    assert dart_periods([annual, quarterly, quarterly]) == [annual, quarterly]
 
 
-def test_empty_yahoo_and_zero_earnings_are_not_missing_numbers():
-    row = earnings(); row['values'] = {'revenue': 0}
-    yahoo = [RuntimeError(), {'statements': {'income': [{'period': row['period'], 'values': {'revenue': None}}]}}]
-    assert missing_earnings_periods([row], yahoo) == [row]
-    yahoo[1]['statements']['income'][0]['values']['revenue'] = 0
-    assert missing_earnings_periods([row], yahoo) == []
+def test_empty_dart_rows_are_skipped_and_zero_is_valid():
+    row = earnings()
+    row['values'] = {'revenue': None}
+    assert dart_periods([row]) == []
+    row['values']['revenue'] = 0
+    assert dart_periods([row]) == [row]
 
 
 @pytest.mark.asyncio
 async def test_korean_earnings_reach_context_with_source_and_preliminary_warning():
     with patch('services.stock_analysis.earnings_context.custom_data', new=AsyncMock(return_value=[earnings()])) as api:
-        text, available = await build_earnings_context('005930', [RuntimeError(), RuntimeError()])
+        text, available = await build_earnings_context('005930')
     api.assert_awaited_once_with('KR', 'earnings', symbol='005930')
     assert available and 'netIncomeParent' in text and 'provisional' in text and 'https://dart.fss.or.kr/' in text
 
@@ -61,9 +62,9 @@ async def test_korean_earnings_reach_context_with_source_and_preliminary_warning
 @pytest.mark.asyncio
 async def test_other_markets_do_not_call_dart_and_failures_are_explicit():
     with patch('services.stock_analysis.earnings_context.custom_data', new=AsyncMock(side_effect=RuntimeError())) as api:
-        assert await build_earnings_context('AAPL', []) == ('', True)
+        assert await build_earnings_context('AAPL') == ('', True)
         api.assert_not_awaited()
-        text, available = await build_earnings_context('005930', [])
+        text, available = await build_earnings_context('005930')
     assert not available and 'unavailable' in text
 
 
@@ -90,14 +91,15 @@ async def test_supplement_is_included_in_financial_prompt_without_overwriting_ya
 
 
 @pytest.mark.asyncio
-async def test_incomplete_quarter_uses_whole_dart_row_only_with_revenue_and_operating_income():
-    row = earnings()
-    original = {'revenue': None, 'operatingIncome': 54, 'netIncome': -18, 'eps': 1}
+@pytest.mark.parametrize('frequency', ['yearly', 'quarterly'])
+async def test_dart_overrides_only_present_metrics(frequency):
+    row = earnings(frequency=frequency)
+    original = {'revenue': 10, 'operatingIncome': 54, 'netIncome': -18, 'eps': 1}
     yahoo = {'currency': 'KRW', 'statements': {'income': [{'period': row['period'], 'values': original}]}}
+    row['values'] = {'revenue': 0, 'operatingIncome': -19, 'netIncome': None}
     with patch('services.stock_analysis.earnings_context.custom_data', new=AsyncMock(return_value=[row])):
-        assert await supplement_financial_statements('458870', 'quarterly', yahoo) is yahoo
-        row['values'] = {'revenue': 98, 'operatingIncome': -19, 'netIncome': -19}
-        result = await supplement_financial_statements('458870', 'quarterly', yahoo)
-    assert result['statements']['income'] == [{'period': row['period'], 'values': row['values'],
-                                               'source': 'DART', 'preliminary': True}]
+        result = await supplement_financial_statements('458870', frequency, yahoo)
+    merged, = result['statements']['income']
+    assert merged['values'] == {'revenue': 0, 'operatingIncome': -19, 'netIncome': -18, 'eps': 1}
+    assert merged['dartMetrics'] == ['revenue', 'operatingIncome']
     assert original['operatingIncome'] == 54

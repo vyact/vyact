@@ -2325,6 +2325,7 @@
       "investingCashflow": "投资现金流",
       "financingCashflow": "融资现金流",
       "freeCashflow": "自由现金流",
+      "dartSource": "高亮数值来自DART，其余来自Yahoo Finance。",
       "source": "来源：Yahoo Finance"
     },
     "groups": {
@@ -2485,7 +2486,7 @@
       "deleteKeyError": "无法删除API密钥。",
       "quotes": "股票行情与市值",
       "responseFields": {
-        "earnings": "补充Yahoo缺少期间的DART业绩。金额为韩元，采用年度或单季度损益，包含期末日期、财年、季度、受理日期、来源链接及暂定标记。排除ext字段，URL留空则禁用。",
+        "earnings": "各项指标优先使用DART，缺失值由Yahoo补充。金额为韩元，采用年度或单季度损益，包含期末日期、财年、季度、受理日期、来源链接及暂定标记。排除ext字段，URL留空则禁用。",
         "sharesOutstanding": "已发行股数",
         "loanBalanceVolume": "借券余额（股数）",
         "loanBalanceAmount": "借券余额（金额）",
@@ -2592,7 +2593,7 @@
       "sparkline": "迷你图收盘价",
       "marketIndices": "市场指数",
       "sectorMap": "行业图",
-      "earnings": "补充业绩（DART）",
+      "earnings": "获取业绩（优先使用DART）",
       "url": "API URL（留空使用原有源）",
       "method": "请求方式",
       "body": "附加 POST JSON（可选）",

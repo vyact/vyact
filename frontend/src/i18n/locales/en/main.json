@@ -2328,6 +2328,7 @@
       "investingCashflow": "Investing cash flow",
       "financingCashflow": "Financing cash flow",
       "freeCashflow": "Free cash flow",
+      "dartSource": "Highlighted figures come from DART. Other figures come from Yahoo Finance.",
       "source": "Source: Yahoo Finance"
     },
     "groups": {
@@ -2488,7 +2489,7 @@
       "deleteKeyError": "Could not delete the API key.",
       "quotes": "Stock quotes & market caps",
       "responseFields": {
-        "earnings": "DART earnings for periods missing from Yahoo. Amounts in KRW; annual and standalone quarterly income only. Include period end, fiscal year/quarter, receipt date, source link and preliminary status. No ext fields. Blank URL disables supplementation.",
+        "earnings": "Use DART first for each metric and Yahoo for missing values. Amounts in KRW; annual and standalone quarterly income only. Include period end, fiscal year/quarter, receipt date, source link and preliminary status. No ext fields. Blank URL disables supplementation.",
         "sharesOutstanding": "Shares outstanding",
         "loanBalanceVolume": "Loan balance (shares)",
         "loanBalanceAmount": "Loan balance (amount)",
@@ -2595,7 +2596,7 @@
       "sparkline": "Mini chart closes",
       "marketIndices": "Market indices",
       "sectorMap": "Sector map",
-      "earnings": "Supplemental earnings (DART)",
+      "earnings": "Earnings (DART first)",
       "url": "Endpoint URL (blank = built-in)",
       "method": "Request method",
       "body": "Extra POST JSON (optional)",

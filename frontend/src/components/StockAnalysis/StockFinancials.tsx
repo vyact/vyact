@@ -70,7 +70,7 @@ export default function StockFinancials({symbol, market, attachment}: {symbol: s
                 </div>
                 {!periods.length ? <p className="stock-financials-note">{tr('empty')}</p> : <div className="stock-financials-table-wrap"><table>
                     <thead><tr><th scope="col">{tr('metric')}{data.currency && <small className="stock-financials-currency">{data.currency}</small>}</th>{visiblePeriods.map(period => <th scope="col" key={period.period} data-supplemental={period.source === 'DART' || undefined}>{new Intl.DateTimeFormat(language, {year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'UTC'}).format(new Date(`${period.period}T00:00:00Z`))}</th>)}</tr></thead>
-                    <tbody>{FINANCIAL_METRICS[statement].map(metric => <tr key={metric}><th scope="row">{tr(metric)}</th>{visiblePeriods.map(period => <td key={period.period} data-supplemental={period.source === 'DART' || undefined}>
+                    <tbody>{FINANCIAL_METRICS[statement].map(metric => <tr key={metric}><th scope="row">{tr(metric)}</th>{visiblePeriods.map(period => <td key={period.period} data-supplemental={period.dartMetrics?.includes(metric) || undefined}>
                         <span className="stock-financials-value">{period.values[metric] == null ? '—' : formatFinancialAmount(period.values[metric], metric, language, tr('hundredMillion'))}</span>
                         <div className="stock-financials-changes">{(frequency === 'quarterly' ? ['qoq', 'yoy'] as const : ['yoy'] as const).map(comparison => {
                             const change = financialChange(periods, period, metric, comparison, frequency);
@@ -84,6 +84,6 @@ export default function StockFinancials({symbol, market, attachment}: {symbol: s
                 </table></div>}
             </section>;
         })}
-        <p className="stock-financials-note">{tr('source')}</p>
+        <p className="stock-financials-note">{tr(data?.statements.income.some(period => period.dartMetrics?.length) ? 'dartSource' : 'source')}</p>
     </section>;
 }
