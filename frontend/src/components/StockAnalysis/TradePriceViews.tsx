@@ -1,17 +1,18 @@
 import {useTranslation} from 'react-i18next';
 import {useEffect, useRef, useState} from 'react';
-import {ChartNoAxesCombined, ListTree} from 'lucide-react';
+import {ChartNoAxesCombined, FileSpreadsheet, ListTree} from 'lucide-react';
 import ModalOverlay from '../common/ModalOverlay/ModalOverlay';
 import ModalCloseButton from '../common/ModalOverlay/ModalCloseButton';
 import type {Position} from '../../services/manualTrade';
 import {stockAnalysis, type DailyPrice} from '../../services/stockAnalysis';
 import {aggregatePrices, type ChartInterval} from './chartData';
 import {useTradeLabels} from './useTradeLabels';
+import StockFinancials from './StockFinancials';
 import StockLoadingIndicator from './StockLoadingIndicator';
 import StockPriceChart from './StockPriceChart';
 import './TradePriceViews.css';
 
-type View = 'monthlyTrend' | 'buyChart';
+type View = 'monthlyTrend' | 'buyChart' | 'financials';
 type Props = {row: Pick<Position, 'stocksNo' | 'stocksName' | 'stocksNameEn' | 'stocksType'>; buyDay: string; sellDay?: string};
 
 function Frequency({changes}: {changes: (number | undefined)[]}) {
@@ -57,21 +58,23 @@ export function TradePriceDialog({row, buyDay, sellDay, view, close}: Props & {v
     const [interval, setInterval] = useState<ChartInterval>('day');
     const capture = useRef(null);
     const symbol = row.stocksNo;
-    const title = name(row) + ' · ' + tr(view);
+    const title = name(row) + ' · ' + (view === 'financials' ? t('stockAnalysis.financials.tab') : tr(view));
     useEffect(() => {
+        if (view === 'financials') return;
         const controller = new AbortController();
         const {signal} = controller;
         stockAnalysis.prices(symbol, signal).then(data => {
             if (!signal.aborted) setRows(data);
         }).catch(() => {if (!signal.aborted) setFailed(true);});
         return () => controller.abort();
-    }, [symbol]);
+    }, [symbol, view]);
     return <ModalOverlay onClose={close} closeOnBackdrop captureEscape aria-label={title}>
         <div className="trade-prices stock-market-colors" data-market="KR">
             <header><strong>{title}</strong>{view === 'buyChart' && buyDay && <span>{tr('buyDay')} {buyDay}</span>}
                 {view === 'buyChart' && sellDay && <span>{tr('sellDay')} {sellDay}</span>}
                 <ModalCloseButton onClick={close}/></header>
-            {failed ? <p role="alert">{t('stockAnalysis.connection.failed')}</p>
+            {view === 'financials' ? <StockFinancials symbol={symbol} market="KR"/>
+                : failed ? <p role="alert">{t('stockAnalysis.connection.failed')}</p>
                 : !rows ? <StockLoadingIndicator title={title}/>
                 : !rows.length ? <p>{t('stockAnalysis.noPrices')}</p>
                 : view === 'monthlyTrend' ? <MonthlyTrend rows={rows}/>
@@ -85,13 +88,16 @@ export function TradePriceDialog({row, buyDay, sellDay, view, close}: Props & {v
 }
 
 export default function TradePriceViews(props: Props) {
-    const {tr} = useTradeLabels();
+    const {tr, t} = useTradeLabels();
     const [view, setView] = useState<View>();
     return <>
         <div className="trade-price-actions">
             {([['monthlyTrend', ListTree], ['buyChart', ChartNoAxesCombined]] as const).map(([key, Icon]) =>
                 <button type="button" className="settings-icon-button" key={key} aria-label={tr(key)}
                     onClick={() => setView(key)}><Icon size={15}/></button>)}
+            <button type="button" className="settings-icon-button"
+                aria-label={t('stockAnalysis.financials.tab')}
+                onClick={() => setView('financials')}><FileSpreadsheet size={15}/></button>
         </div>
         {view && <TradePriceDialog {...props} view={view} close={() => setView(undefined)}/>}
     </>;

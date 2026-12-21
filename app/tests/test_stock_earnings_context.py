@@ -87,3 +87,17 @@ async def test_supplement_is_included_in_financial_prompt_without_overwriting_ya
     assert '"revenue": 90' in text and '"revenue": 100' in text
     assert 'Yahoo Finance' in text and 'Vyvow / DART' in text
     assert yahoo['statements']['income'][0]['period'] == '2026-06-30'
+
+
+@pytest.mark.asyncio
+async def test_incomplete_quarter_uses_whole_dart_row_only_with_revenue_and_operating_income():
+    row = earnings()
+    original = {'revenue': None, 'operatingIncome': 54, 'netIncome': -18, 'eps': 1}
+    yahoo = {'currency': 'KRW', 'statements': {'income': [{'period': row['period'], 'values': original}]}}
+    with patch('services.stock_analysis.earnings_context.custom_data', new=AsyncMock(return_value=[row])):
+        assert await supplement_financial_statements('458870', 'quarterly', yahoo) is yahoo
+        row['values'] = {'revenue': 98, 'operatingIncome': -19, 'netIncome': -19}
+        result = await supplement_financial_statements('458870', 'quarterly', yahoo)
+    assert result['statements']['income'] == [{'period': row['period'], 'values': row['values'],
+                                               'source': 'DART', 'preliminary': True}]
+    assert original['operatingIncome'] == 54
