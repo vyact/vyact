@@ -10,8 +10,8 @@ import './IndicatorSettings.css';
 
 const INDICATOR_LINE_KEYS: Record<string, string> = {Tenkan: 'conversion', Kijun: 'base', 'Senkou A': 'spanA', 'Senkou B': 'spanB', Chikou: 'lagging', M: 'middle', U: 'upper', L: 'lower'};
 
-export default function IndicatorLegends({interval, benchmark, chart, indicators, settings, bars, hoveredDay, hasActivity}: {
-    chart: IChartApi | null; indicators: Indicator[]; settings: IndicatorSettings; bars: IndicatorBar[]; benchmark?: string; interval: string; hoveredDay?: string; hasActivity: boolean;
+export default function IndicatorLegends({interval, benchmark, breadthMarket, chart, indicators, settings, bars, hoveredDay, hasActivity}: {
+    chart: IChartApi | null; indicators: Indicator[]; settings: IndicatorSettings; bars: IndicatorBar[]; benchmark?: string; breadthMarket?: string; interval: string; hoveredDay?: string; hasActivity: boolean;
 }) {
     const {t, i18n} = useTranslation('main');
     if (!chart) return null;
@@ -20,6 +20,8 @@ export default function IndicatorLegends({interval, benchmark, chart, indicators
     const index = hoveredDay ? hoverIndex : bars.length - 1;
     const period = interval === 'day' ? t('stockAnalysis.rsDays', {value: settings.rs.days}) : t('stockAnalysis.rsWeeks', {value: settings.rs.weeks});
     const rs = bars[index]?.rs;
+    const breadth = bars[index]?.breadth;
+    const count = new Intl.NumberFormat(i18n.resolvedLanguage);
     const firstPane = hasActivity ? 2 : 1;
     const panels = indicators.filter(kind => !OVERLAY_INDICATORS.includes(kind as OverlayIndicator));
     const overlays = indicators.filter(kind => OVERLAY_INDICATORS.includes(kind as OverlayIndicator));
@@ -48,7 +50,10 @@ export default function IndicatorLegends({interval, benchmark, chart, indicators
                     onPointerDown={event => event.stopPropagation()}><CircleHelp size={14} aria-hidden="true"/></button>
             </Tooltip>
             <strong>{t(`stockAnalysis.indicators.${kind}`)}</strong>
-            {kind === 'rs' ? <span style={{color: lines[0].color}}>
+            {kind === 'adl' ? <span style={{color: lines[0].color}}>
+                {breadthMarket} · {breadth ? count.format(bars[index].adl!) : '—'}
+                {breadth && <> · ↑ {count.format(breadth.upCnt!)} ↓ {count.format(breadth.downCnt!)} → {breadth.flatCnt == null ? '—' : count.format(breadth.flatCnt)}</>}
+            </span> : kind === 'rs' ? <span style={{color: lines[0].color}}>
                 {benchmark} · {period}
                 {' '}{rs == null ? '—' : number.format(rs) + '%'}
             </span> : lines.map(line => <span key={line.label} style={{color: line.color}}>

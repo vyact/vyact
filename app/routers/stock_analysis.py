@@ -277,12 +277,12 @@ async def chart_prices(symbol: Symbol, response: Response, interval: ChartInterv
 
 
 @router.get("/index-closes/{symbol}")
-async def index_closes(symbol: Symbol, response: Response, start: date):
+async def index_closes(symbol: Symbol, response: Response, start: date, breadth: bool = False):
     response.headers["Cache-Control"] = "no-store"
     if not is_market_index(symbol):
         raise HTTPException(400, "invalid_index")
     try:
-        return await get_index_closes(symbol, start)
+        return await get_index_closes(symbol, start, breadth=breadth)
     except Exception as exc:
         raise HTTPException(502, "price_unavailable") from exc
 

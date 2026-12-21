@@ -32,7 +32,8 @@ import useStockMemoMarkers from './useStockMemoMarkers';
 import ChartSettings from './ChartSettings';
 import ChartQuoteTooltip, {type ChartHoverPoint} from './ChartQuoteTooltip';
 import ChartQuoteDetails from './ChartQuoteDetails';
-import {rsBenchmark} from './relativeStrength';
+import useVyvowTokenStatus from '../../hooks/useVyvowTokenStatus';
+import {marketBreadthIndex, rsBenchmark} from './relativeStrength';
 import useRelativeStrength from './useRelativeStrength';
 import {chartActivityField, periodKey, INTERVALS, movingAverage, type ChartInterval} from './chartData';
 import {attachChartRuler, chartDay} from './chartRuler';
@@ -132,9 +133,14 @@ export default function StockPriceChart({buyDay, sellDay, symbol, name, rows, ex
     const formatCrosshair = useMemo(() => crosshairPriceFormatter(locale, precision), [locale, precision]);
     const {rise, fall} = MARKET_COLORS[colorMarket];
     const benchmark = rsBenchmark(market, symbol, exchange ?? (market === 'KR' ? directory.find(item => item.symbol === symbol)?.exchange : undefined));
-    const indicators = useMemo(() => benchmark ? selectedIndicators : selectedIndicators.filter(kind => kind !== 'rs'), [benchmark, selectedIndicators]);
-    const bars = useRelativeStrength(symbol, indicators.includes('rs') ? benchmark?.symbol : undefined, rows, interval,
-        history, requestHistory, interval === 'day' ? indicatorSettings.rs.days : indicatorSettings.rs.weeks, manualRefreshVersion, autoRefreshEnabled);
+    const hasToken = useVyvowTokenStatus(market === 'KR');
+    const breadthIndex = marketBreadthIndex(market, symbol, hasToken, benchmark);
+    const available = useMemo(() => INDICATORS.filter(kind => (kind !== 'rs' || benchmark) && (kind !== 'adl' || breadthIndex)), [benchmark, breadthIndex]);
+    const indicators = useMemo(() => selectedIndicators.filter(kind => available.includes(kind)), [available, selectedIndicators]);
+    const showRs = indicators.includes('rs');
+    const showAdl = indicators.includes('adl');
+    const bars = useRelativeStrength(symbol, showAdl ? breadthIndex?.symbol : showRs ? benchmark?.symbol : undefined, rows, interval,
+        history, requestHistory, interval === 'day' ? indicatorSettings.rs.days : indicatorSettings.rs.weeks, manualRefreshVersion, autoRefreshEnabled, showRs, showAdl);
     const averageLines = useMemo(() => maEnabled && !returnMode
         ? movingAverages.map(entry => ({...entry, points: movingAverage(bars, entry.period)})) : [],
     [bars, movingAverages, maEnabled, returnMode]);
@@ -554,7 +560,7 @@ export default function StockPriceChart({buyDay, sellDay, symbol, name, rows, ex
             <CustomSelect showGroupLabels dropdownClassName="stock-indicator-dropdown" className="stock-indicator-select" value="" selectedValues={indicators}
                 placeholder={t('stockAnalysis.indicatorSelect', {count: indicators.length})}
                 ariaLabel={t('stockAnalysis.indicatorSelect', {count: indicators.length})}
-                options={[...OVERLAY_INDICATORS, ...INDICATORS.filter(value => (value !== 'rs' || benchmark) && !OVERLAY_INDICATORS.includes(value as OverlayIndicator))].map(value => ({value, label: t(`stockAnalysis.indicators.${value}`), group: t(OVERLAY_INDICATORS.includes(value as OverlayIndicator) ? 'stockAnalysis.overlayGroup' : 'stockAnalysis.panelGroup')}))}
+                options={[...OVERLAY_INDICATORS, ...available.filter(value => !OVERLAY_INDICATORS.includes(value as OverlayIndicator))].map(value => ({value, label: t(`stockAnalysis.indicators.${value}`), group: t(OVERLAY_INDICATORS.includes(value as OverlayIndicator) ? 'stockAnalysis.overlayGroup' : 'stockAnalysis.panelGroup')}))}
                 footer={closeDropdown => <div className="stock-indicator-menu-actions">
                     <button type="button" className="modal-action-cancel" aria-label={t('stockAnalysis.indicatorClearAll')} disabled={!indicators.length} onClick={() => {
                         closeDropdown();
@@ -565,7 +571,7 @@ export default function StockPriceChart({buyDay, sellDay, symbol, name, rows, ex
                     <button type="button" className="modal-action-cancel" aria-label={t('stockAnalysis.indicatorSettings')} onClick={() => {closeDropdown(); setIndicatorSettingsOpen(true);}}><Settings size={16} aria-hidden="true"/></button>
                 </div>}
                 closeOnSelect={false} portal onChange={value => {
-                    if (!INDICATORS.includes(value as Indicator)) return;
+                    if (!available.includes(value as Indicator)) return;
                     savedRange.current = chart.current?.timeScale().getVisibleLogicalRange() ?? null;
                     const next = selectedIndicators.includes(value as Indicator) ? selectedIndicators.filter(item => item !== value) : [...selectedIndicators, value as Indicator];
                     setIndicators(next);
@@ -649,7 +655,7 @@ export default function StockPriceChart({buyDay, sellDay, symbol, name, rows, ex
                 setMemoDialog(undefined);
             }}
             onClose={() => setMemoDialog(undefined)} onEdit={() => setMemoDialog({...memoDialog, editing: true})}/>}
-        <IndicatorLegends interval={interval} benchmark={benchmark && t(`stockAnalysis.${benchmark.key}`)} chart={chartInstance} indicators={indicators} settings={indicatorSettings} bars={bars} hoveredDay={hoveredDay} hasActivity={hasActivity}/>
+        <IndicatorLegends breadthMarket={breadthIndex && t(`stockAnalysis.${breadthIndex.key}`)} interval={interval} benchmark={benchmark && t(`stockAnalysis.${benchmark.key}`)} chart={chartInstance} indicators={indicators} settings={indicatorSettings} bars={bars} hoveredDay={hoveredDay} hasActivity={hasActivity}/>
         {indicatorSettingsOpen && <IndicatorSettingsDialog settings={indicatorSettings} onClose={() => setIndicatorSettingsOpen(false)} onSave={settings => {
             savedRange.current = chart.current?.timeScale().getVisibleLogicalRange() ?? null;
             setIndicatorSettings(settings);

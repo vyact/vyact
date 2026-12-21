@@ -39,6 +39,7 @@ export function aggregatePrices(rows: DailyPrice[], interval: ComparisonInterval
         const current = result[result.length - 1];
         current.high = Math.max(current.high, row.high);
         current.low = Math.min(current.low, row.low);
+        current.day = row.day;
         current.close = row.close;
         current.volume = current.volume === null || row.volume === null ? null : current.volume + row.volume;
         current.tradingValue = current.tradingValue == null || row.tradingValue == null ? null : current.tradingValue + row.tradingValue;

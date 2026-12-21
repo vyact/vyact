@@ -1,6 +1,26 @@
 import {describe, expect, it} from 'vitest';
-import {mansfieldRs, rsBenchmark} from './relativeStrength';
+import {advanceDeclineLine, mansfieldRs, marketBreadthIndex, rsBenchmark} from './relativeStrength';
 import {DEFAULT_INDICATOR_SETTINGS} from './indicatorSettings';
+
+it('requires a saved token and a known Korean market for ADL', () => {
+    const kosdaq = rsBenchmark('KR', '247540', 'KOSDAQ');
+    expect(marketBreadthIndex('KR', '247540', true, kosdaq)?.symbol).toBe('KQ11');
+    expect(marketBreadthIndex('KR', '247540', false, kosdaq)).toBeUndefined();
+    expect(marketBreadthIndex('KR', '247540', true, undefined)).toBeUndefined();
+    expect(marketBreadthIndex('KR', '^KS11', true, undefined)?.symbol).toBe('KS11');
+    expect(marketBreadthIndex('US', 'AAPL', true, rsBenchmark('US', 'AAPL'))).toBeUndefined();
+});
+
+it('accumulates market advances minus declines before selecting period closes', () => {
+    const rows = [
+        {day: '2026-05-21', close: 1, upCnt: 692, downCnt: 912, flatCnt: 400},
+        {day: '2026-05-22', close: 1, upCnt: 0, downCnt: 10},
+        {day: '2026-05-25', close: 1},
+        {day: '2026-05-26', close: 1, upCnt: 300, downCnt: 0},
+    ];
+    expect([...advanceDeclineLine(rows, 'day').values()].map(row => row.adl)).toEqual([-220, -230, 70]);
+    expect([...advanceDeclineLine(rows, 'week').values()].map(row => row.adl)).toEqual([-230, 70]);
+});
 
 describe('Mansfield relative strength', () => {
     it('selects cash indices by exchange and skips unknown exchanges and indices', () => {

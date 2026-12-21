@@ -31,6 +31,7 @@ describe('chart volume aggregation', () => {
     ] as const)('sums %s volumes and compares against the previous period total', (interval, days) => {
         const rows = days.map((day, index) => bar(day, [100, 200, 150, 300][index]));
         const periods = aggregatePrices(rows, interval);
+        expect(periods.map(row => row.day)).toEqual([days[1], days[3]]);
         expect(periods.map(row => row.volume)).toEqual([300, 450]);
         expect(quoteChange(periods[1].volume, periods[0].volume)).toBeCloseTo(50);
         expect(rows[0].volume).toBe(100);

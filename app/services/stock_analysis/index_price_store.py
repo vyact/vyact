@@ -11,6 +11,7 @@ from services.stock_analysis.market_sessions import MARKET_CASH_CALENDARS, activ
 from services.stock_analysis.prices import fetch_prices
 from services.stock_analysis.symbols import is_market_index, public_symbol, symbol_market, yahoo_symbol
 
+BREADTH_FIELDS = ("upCnt", "downCnt", "flatCnt")
 PAGE_SIZE = 2000
 BULK_SIZE = 1000
 CORRECTION_TRADING_DAYS = 5
@@ -23,10 +24,12 @@ def _bar_query(symbol: str) -> dict:
     return {"bool": {"filter": [{"term": {"symbol": symbol}}, {"term": {"kind": "bar"}}]}}
 
 
-async def _read_rows(es, symbol: str, *, closes_from: date | None = None) -> list[dict]:
+async def _read_rows(es, symbol: str, *, closes_from: date | None = None, breadth: bool = False) -> list[dict]:
     query = _bar_query(symbol)
     fields = ["day", "close"] if closes_from else ["day", "open", "high", "low", "close", "volume"]
-    if closes_from:
+    if breadth and symbol in MARKET_INDEX_SYMBOLS["KR"]:
+        fields.extend(BREADTH_FIELDS)
+    if closes_from and not breadth:
         query["bool"]["filter"].append({"range": {"day": {"gte": closes_from.isoformat()}}})
     rows = []
     after = None
@@ -37,7 +40,7 @@ async def _read_rows(es, symbol: str, *, closes_from: date | None = None) -> lis
             sort=[{"day": "asc"}], size=PAGE_SIZE, search_after=after,
         )
         hits = result["hits"]["hits"]
-        rows.extend({key: hit["_source"][key] for key in fields} for hit in hits)
+        rows.extend({key: hit["_source"][key] for key in fields if key in hit["_source"]} for hit in hits)
         if len(hits) < PAGE_SIZE:
             return rows
         after = hits[-1]["sort"]
@@ -87,8 +90,16 @@ async def _market_history(symbol: str, start: str | None) -> list[dict]:
             break
         before = date.fromisoformat(items[0]["day"])
     # Custom responses may include investor data unsupported by the strict ES mapping.
-    return [{key: row.get(key) for key in ("day", "open", "high", "low", "close", "volume")}
-            for page_rows in reversed(pages) for row in page_rows if not start or row["day"] >= start]
+    bars = []
+    for page_rows in reversed(pages):
+        for row in page_rows:
+            if start and row["day"] < start:
+                continue
+            bar = {key: row.get(key) for key in ("day", "open", "high", "low", "close", "volume")}
+            if market == "KR" and row.get("upCnt") is not None and row.get("downCnt") is not None:
+                bar.update({key: row[key] for key in BREADTH_FIELDS if row.get(key) is not None})
+            bars.append(bar)
+    return bars
 
 
 def _intraday_update(symbol: str, row: dict, quote: dict, local: datetime) -> dict:
@@ -141,27 +152,38 @@ def _schedule_refresh(symbol: str, quote: dict) -> asyncio.Task:
     return task
 
 
-async def get_index_closes(symbol: str, start: date) -> list[dict]:
+async def get_index_closes(symbol: str, start: date, *, breadth: bool = False) -> list[dict]:
     if not is_market_index(symbol):
         raise ValueError("Only market indices may use the history store")
     symbol = yahoo_symbol(symbol)
+    breadth = breadth and symbol in MARKET_INDEX_SYMBOLS["KR"]
     try:
         await asyncio.shield(_schedule_refresh(symbol, {}))
     except Exception:
         # Keep historical RS available when the provider is temporarily offline.
-        rows = await _read_rows(get_es(), symbol, closes_from=start)
+        rows = await _read_rows(get_es(), symbol, closes_from=start, breadth=breadth)
         if not rows:
             raise
         return rows
-    return await _read_rows(get_es(), symbol, closes_from=start)
+    return await _read_rows(get_es(), symbol, closes_from=start, breadth=breadth)
 
 
 async def _sync(symbol: str, es, rows: list[dict], state: dict, *, quote: dict | None = None) -> None:
     try:
         # Retry the entire bootstrap after any partial/failed initial import.
         start = rows[-CORRECTION_TRADING_DAYS:][0]["day"] if rows and state.get("initialized") else None
-        fresh = (await _market_history(symbol, start) if quote is not None else
+        fresh = (await _market_history(symbol, start) if quote is not None or symbol in MARKET_INDEX_SYMBOLS["KR"] else
                  await asyncio.to_thread(fetch_prices, symbol, start=start))
+        # Existing price-only stores normally refresh just the last five sessions.
+        breadth_loaded = state.get("breadth_loaded", False)
+        if not breadth_loaded and any("upCnt" in row for row in fresh):
+            if start:
+                fresh = await _market_history(symbol, None)
+            await es.indices.put_mapping(index=MARKET_INDEX_PRICES_INDEX, properties={
+                **{field: {"type": "integer", "index": False} for field in BREADTH_FIELDS},
+                "breadth_loaded": {"type": "boolean"},
+            })
+            breadth_loaded = any("upCnt" in row for row in fresh)
         if not fresh:
             raise ValueError(f"No index history returned: {symbol}")
         if quote:
@@ -179,6 +201,7 @@ async def _sync(symbol: str, es, rows: list[dict], state: dict, *, quote: dict |
         await es.indices.refresh(index=MARKET_INDEX_PRICES_INDEX)
         await es.index(index=MARKET_INDEX_PRICES_INDEX, id=f"{symbol}:state", document={
             "symbol": symbol, "kind": "state", "initialized": True,
+            **({"breadth_loaded": True} if breadth_loaded else {}),
             "synced_at": datetime.now(timezone.utc).isoformat(),
         }, refresh="wait_for")
     except Exception:

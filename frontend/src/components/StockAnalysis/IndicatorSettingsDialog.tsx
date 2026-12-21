@@ -22,7 +22,7 @@ export default function IndicatorSettingsDialog({settings, onSave, onClose}: {
             <div className="stock-indicator-settings-body">
                 {[
                     {label: 'overlayGroup', indicators: [...OVERLAY_INDICATORS]},
-                    {label: 'panelGroup', indicators: INDICATORS.filter(kind => !OVERLAY_INDICATORS.includes(kind as OverlayIndicator))},
+                    {label: 'panelGroup', indicators: INDICATORS.filter(kind => kind !== 'adl' && !OVERLAY_INDICATORS.includes(kind as OverlayIndicator))},
                 ].map(group => <div className="stock-indicator-settings-group" key={group.label} role="group" aria-label={t(`stockAnalysis.${group.label}`)}>
                 <p className="stock-indicator-group-title">{t(`stockAnalysis.${group.label}`)}</p>
                 {group.indicators.map(kind => <section className="stock-indicator-accordion" key={kind}>

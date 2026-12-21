@@ -1,8 +1,8 @@
 import {OVERLAY_INDICATORS, calculateOverlay, type OverlayIndicator} from './overlayIndicators';
 import {DEFAULT_INDICATOR_SETTINGS, type IndicatorSettings} from './indicatorSettings';
-import type {DailyPrice} from '../../services/stockAnalysis';
+import type {DailyPrice, IndexClose} from '../../services/stockAnalysis';
 
-export const INDICATORS = ['macd', 'rs', 'rsi', 'adx', 'obv', 'fastStochastic', 'slowStochastic', ...OVERLAY_INDICATORS] as const;
+export const INDICATORS = ['macd', 'rs', 'adl', 'rsi', 'adx', 'obv', 'fastStochastic', 'slowStochastic', ...OVERLAY_INDICATORS] as const;
 export type Indicator = typeof INDICATORS[number];
 type Value = number | null;
 export type IndicatorLine = {label: string; color: string; values: Value[]; histogram?: boolean};
@@ -30,9 +30,10 @@ function sma(values: Value[], period: number): Value[] {
 }
 const line = (label: string, values: Value[], color = COLORS.main): IndicatorLine => ({label, values, color});
 
-export type IndicatorBar = DailyPrice & {rs?: number | null; ratio?: number};
+export type IndicatorBar = DailyPrice & {rs?: number | null; ratio?: number; adl?: number; breadth?: IndexClose};
 
 export function calculateIndicator(kind: Indicator, rows: IndicatorBar[], settings: IndicatorSettings = DEFAULT_INDICATOR_SETTINGS): IndicatorLine[] {
+    if (kind === 'adl') return [line('ADL', rows.map(row => row.adl ?? null))];
     if (kind === 'rs') return [line('RS', rows.map(row => row.rs ?? null))];
     const options = settings[kind];
     if (OVERLAY_INDICATORS.includes(kind as OverlayIndicator)) return calculateOverlay(kind as OverlayIndicator, rows, options);

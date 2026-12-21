@@ -1,5 +1,5 @@
-import type {DailyPrice, StockMarket, StockSymbol} from '../../services/stockAnalysis';
-import {supportsStockFinancials} from '../../utils/stockSymbols';
+import type {DailyPrice, IndexClose, StockMarket, StockSymbol} from '../../services/stockAnalysis';
+import {stockSymbolCode, supportsStockFinancials} from '../../utils/stockSymbols';
 import {periodKey, type ChartInterval} from './chartData';
 import {MARKET_INDEX_LABELS} from './marketIndexLabels';
 
@@ -15,6 +15,22 @@ export function rsBenchmark(market: StockMarket, symbol: string, exchange?: Stoc
     }
     if (market === 'CN') return symbol.endsWith('.SZ') ? indices[1] : symbol.endsWith('.SS') ? indices[0] : undefined;
     return indices[0];
+}
+
+export function marketBreadthIndex(market: StockMarket, symbol: string, hasToken: boolean | undefined, benchmark: ReturnType<typeof rsBenchmark>) {
+    if (market !== 'KR' || !hasToken) return;
+    return benchmark ?? MARKET_INDEX_LABELS.KR.find(index => index.symbol === stockSymbolCode(symbol));
+}
+
+export function advanceDeclineLine(rows: IndexClose[], interval: ChartInterval) {
+    const values = new Map<string, {adl: number; breadth: IndexClose}>();
+    let total = 0;
+    for (const row of rows) {
+        if (row.upCnt == null || row.downCnt == null) continue;
+        total += row.upCnt - row.downCnt;
+        values.set(periodKey(row.day, interval), {adl: total, breadth: row});
+    }
+    return values;
 }
 
 export function mansfieldRs(daily: Close[], benchmark: Close[], period: number, interval: ChartInterval) {

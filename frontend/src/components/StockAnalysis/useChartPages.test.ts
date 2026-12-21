@@ -18,6 +18,12 @@ describe('chart pages', () => {
         expect(chartPageSize('week', 60)).toBe(500);
     });
 
+    it('replaces a partial week when its closing date advances', () => {
+        const previous = page(['2026-01-02', '2026-01-05'], false);
+        const latest = page(['2026-01-06'], true);
+        expect(mergeLatest(previous, latest, 'week').items).toEqual([previous.items[0], ...latest.items]);
+    });
+
     it('keeps older bars and replaces overlapping dates on refresh', () => {
         const previous = page(['2026-01-02', '2026-01-05', '2026-01-06'], false);
         const latest = page(['2026-01-06', '2026-01-07'], true, 105);

@@ -1,7 +1,7 @@
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {stockAnalysis, type ChartPage, type DailyPrice} from '../../services/stockAnalysis';
 import {readChartPeriod, type ChartPeriod} from './chartPeriodPreference';
-import type {ChartInterval} from './chartData';
+import {periodKey, type ChartInterval} from './chartData';
 import {useMarketRefresh} from './useStockPriceRefresh';
 
 const API_INTERVALS = {day: '1d', week: '1wk', month: '1mo', year: '1y'};
@@ -13,9 +13,10 @@ export function chartPageSize(interval: ChartInterval, months: ChartPeriod) {
 
 type ChartState = ChartPage & {symbol: string; interval: ChartInterval};
 
-export function mergeLatest(current: ChartPage, page: ChartPage): ChartPage {
+export function mergeLatest(current: ChartPage, page: ChartPage, interval: ChartInterval = 'day'): ChartPage {
     if (!current.paged || !page.paged || !page.hasMore || !page.items.length) return page;
-    const older = current.items.filter(row => row.day < page.items[0].day);
+    const firstPeriod = periodKey(page.items[0].day, interval);
+    const older = current.items.filter(row => periodKey(row.day, interval) < firstPeriod);
     return older.length ? {items: [...older, ...page.items], paged: true, hasMore: current.hasMore} : page;
 }
 
@@ -47,7 +48,7 @@ export default function useChartPages(symbol: string | undefined, visible: boole
         const page = await stockAnalysis.chart(code, signal, API_INTERVALS[queryInterval]);
         if (signal.aborted || !page.items.length) return;
         setData(previous => previous?.symbol === code && previous.interval === queryInterval
-            ? {...previous, ...mergeLatest(previous, page)} : previous);
+            ? {...previous, ...mergeLatest(previous, page, queryInterval)} : previous);
     });
 
     useEffect(() => {
@@ -62,7 +63,7 @@ export default function useChartPages(symbol: string | undefined, visible: boole
             setPriceError(false);
             setData(previous => {
                 const result = previous?.symbol === symbol && previous.interval === queryInterval
-                    ? mergeLatest(previous, page) : page;
+                    ? mergeLatest(previous, page, queryInterval) : page;
                 return {...result, symbol, interval: queryInterval};
             });
         }).catch(() => {

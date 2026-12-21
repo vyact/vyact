@@ -53,6 +53,7 @@ export interface StockInvestorTrade {
 }
 
 export type ChartPage = {items: DailyPrice[]; hasMore: boolean; paged: boolean};
+export type IndexClose = Pick<DailyPrice, 'day' | 'close'> & {upCnt?: number; downCnt?: number; flatCnt?: number};
 export interface DailyPrice {
     day: string;
     open: number;
@@ -120,8 +121,8 @@ export const stockAnalysis = {
         if (limit) params.set('limit', String(limit));
         return request<ChartPage>(`chart/${encodeURIComponent(stockSymbolCode(symbol))}?${params}`, signal, {cache: 'no-store'});
     },
-    indexCloses: (symbol: string, start: string, signal: AbortSignal) => request<Pick<DailyPrice, 'day' | 'close'>[]>(
-        `index-closes/${encodeURIComponent(symbol)}?start=${start}`, signal, {cache: 'no-store'}),
+    indexCloses: (symbol: string, start: string, signal: AbortSignal, breadth = false) => request<IndexClose[]>(
+        `index-closes/${encodeURIComponent(symbol)}?start=${start}${breadth ? '&breadth=true' : ''}`, signal, {cache: 'no-store'}),
     prices: (symbol: string, signal: AbortSignal) => request<DailyPrice[]>(
         `${isGlobalIndicator(symbol) ? 'global-indicators/prices' : 'prices'}/${encodeURIComponent(stockSymbolCode(symbol))}`, signal, {cache: 'no-store'},
     ),

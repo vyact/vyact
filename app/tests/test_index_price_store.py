@@ -143,6 +143,26 @@ class MarketIndexRefreshTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(ops[-3]["close"], 105)
         self.assertNotIn("tradingValue", ops[-3])
 
+    async def test_first_breadth_update_loads_full_history_then_resumes_incremental_sync(self):
+        old = bar("2026-05-20")
+        first = dict(bar("2026-05-21"), upCnt=0, downCnt=23, flatCnt=0)
+        last = dict(bar("2026-05-22"), upCnt=15, downCnt=0, flatCnt=1)
+        self.es.indices.put_mapping = AsyncMock()
+        pages = [{"items": items, "hasMore": False} for items in ([last], [old, first, last], [last])]
+        with patch.object(store, "load_api_settings", new=AsyncMock()), patch.object(store, "custom_data", side_effect=pages) as api:
+            await store._sync("^KS11", self.es, [last], {"initialized": True}, quote={})
+            ops = self.es.bulk.call_args.kwargs["operations"]
+            self.assertEqual(ops[3]["upCnt"], 0)
+            self.assertEqual(ops[5]["flatCnt"], 1)
+            state = self.es.index.call_args.kwargs["document"]
+            await store._sync("^KS11", self.es, [last], state, quote={})
+            self.assertEqual(api.await_count, 3)
+            self.es.indices.put_mapping.assert_awaited_once()
+        self.es.search = AsyncMock(return_value={"hits": {"hits": [{"_source": row} for row in (old, first)]}})
+        rows = await store._read_rows(self.es, "^KS11", closes_from=date(2026, 5, 20), breadth=True)
+        self.assertNotIn("upCnt", rows[0])
+        self.assertEqual(rows[1]["downCnt"], 23)
+
     async def test_prices_only_bootstrap_and_duplicate_refresh(self):
         with patch.object(store, "load_api_settings", new=AsyncMock()), \
              patch.object(store, "custom_data", side_effect=[None, [bar("2026-05-22")]]) as api:

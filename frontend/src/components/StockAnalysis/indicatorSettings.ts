@@ -6,6 +6,7 @@ export const DEFAULT_INDICATOR_SETTINGS = {
     rsi: {period: 14, lower: 30, upper: 70},
     adx: {period: 14, threshold: 25},
     rs: {days: 200, weeks: 52},
+    adl: {},
     obv: {},
     bollinger: {period: 20, deviation: 2},
     ichimoku: {conversion: 9, base: 26, span: 52, displacement: 26},
