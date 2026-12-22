@@ -105,7 +105,7 @@
 }
 .trade-position {grid-template-columns: 1.15fr 1fr 1.2fr 220px; align-items: start;}
 .trade-position header {grid-column: 1/-1; padding-bottom: 10px; border-bottom: 1px solid var(--border);}
-.trade-position header b {margin-inline-start: auto; font-size: 16px;}
+.trade-position header b {margin-inline-start: auto; font-size: 15px;}
 .trade-position .trade-metrics:first-of-type {padding: 0; border: none;}
 .trade-position .trade-actions {grid-template-columns: repeat(2, minmax(0, 1fr));}
 .trade-actions > :is(small, .trade-date, .custom-select-wrap, button:only-of-type) {grid-column: 1/-1;}
