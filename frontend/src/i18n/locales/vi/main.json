@@ -1910,7 +1910,7 @@
       "averageReturn": "Lợi suất trung bình",
       "individualReturns": "Từng cổ phiếu",
       "returnMax": "MAX",
-      "returnCap": "Cố định giá khi lãi {{cap}}% · Trượt giá 0%",
+      "returnCap": "Đã bán ở mức giá mục tiêu {{cap}}% trở lên",
       "hoverReturns": "Di chuột lên biểu đồ để xem chi tiết",
       "daysCount": "Số ngày",
       "entryDate": "Ngày giao dịch",

@@ -1912,7 +1912,7 @@
       "averageReturn": "Rentabilidad media",
       "individualReturns": "Acciones individuales",
       "returnMax": "MAX",
-      "returnCap": "Precio fijado al ganar un {{cap}} % · Deslizamiento del 0 %",
+      "returnCap": "Venta al precio objetivo del {{cap}} % o superior",
       "hoverReturns": "Pasa el cursor por el gráfico para ver los detalles",
       "daysCount": "Días transcurridos",
       "entryDate": "Fecha de operación",

@@ -1920,7 +1920,7 @@
       "averageReturn": "평균 수익률",
       "individualReturns": "개별 종목",
       "returnMax": "MAX",
-      "returnCap": "{{cap}}% 도달 시 가격 고정 · 슬리피지 0%",
+      "returnCap": "목표 수익률 {{cap}}%에 해당하는 호가 이상으로 매도 완료",
       "hoverReturns": "그래프에 마우스를 올려주세요",
       "daysCount": "경과일",
       "entryDate": "거래일",

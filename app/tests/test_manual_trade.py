@@ -405,3 +405,13 @@ async def test_manual_trade_error_message(monkeypatch, message, expected_code):
     assert response.status_code == 502
     assert payload["code"] == expected_code
     assert payload["params"] == ({"message": message} if expected_code == "trade_api_error" else {})
+
+
+@pytest.mark.asyncio
+async def test_transaction_history_size_is_forwarded(monkeypatch):
+    request = AsyncMock(return_value={"result": []})
+    monkeypatch.setattr(manual_trade, "request_stock", request)
+    await manual_trade.transactions(manual_trade.Transactions(sbsIds=[13], size=600))
+    assert request.await_args.args[1]["size"] == 600
+    with pytest.raises(ValidationError):
+        manual_trade.Transactions(sbsIds=[13], size=0)

@@ -9,6 +9,7 @@ from services.vyvow_stock import TRADE, request_stock
 
 
 class Transactions(BaseModel):
+    size: PositiveInt | None = None
     sbsIds: list[PositiveInt] = Field(min_length=1)
     txStatus: Literal["ALL", "REQ_BUY", "REQ_SELL", "REQ_CANCEL", "DONE_BUY", "DONE_BUY_PARTLY",
                       "DONE_SELL", "DONE_SELL_PARTLY", "DONE_CANCEL"] = "ALL"
@@ -143,7 +144,7 @@ async def quarterly_timeseries(query: QuarterlyTimeseries) -> dict:
 
 
 async def transactions(query: Transactions) -> list:
-    payload = await request_stock(TRADE + "searchTx", query.model_dump())
+    payload = await request_stock(TRADE + "searchTx", query.model_dump(exclude_none=True))
     if not isinstance(payload.get("result"), list):
         raise HTTPException(502)
     # Vyvow ignores sbsIds when looking up an order number.

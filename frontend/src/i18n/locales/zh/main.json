@@ -1910,7 +1910,7 @@
       "averageReturn": "平均收益率",
       "individualReturns": "个股",
       "returnMax": "MAX",
-      "returnCap": "涨幅达到 {{cap}}% 时锁定价格 · 滑点 0%",
+      "returnCap": "已按 {{cap}}% 目标价或更高价格卖出",
       "hoverReturns": "将鼠标移到图表上查看详情",
       "daysCount": "间隔天数",
       "entryDate": "交易日",

@@ -1910,7 +1910,7 @@
       "averageReturn": "平均収益率",
       "individualReturns": "個別銘柄",
       "returnMax": "MAX",
-      "returnCap": "{{cap}}%到達時に価格を固定 · スリッページ0%",
+      "returnCap": "{{cap}}%の目標価格以上で売却済み",
       "hoverReturns": "グラフにカーソルを合わせてください",
       "daysCount": "経過日数",
       "entryDate": "取引日",

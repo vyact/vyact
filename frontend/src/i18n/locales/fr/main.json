@@ -1913,7 +1913,7 @@
       "averageReturn": "Rendement moyen",
       "individualReturns": "Actions individuelles",
       "returnMax": "MAX",
-      "returnCap": "Prix bloqué à +{{cap}} % · Glissement de 0 %",
+      "returnCap": "Vente au prix cible de {{cap}} % ou au-dessus",
       "hoverReturns": "Survolez le graphique pour voir les détails",
       "daysCount": "Jours écoulés",
       "entryDate": "Date de transaction",

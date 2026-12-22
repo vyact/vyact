@@ -2,7 +2,7 @@ import {useEffect, useMemo, useState} from 'react';
 import {ChartNoAxesCombined} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import type {Brokerage, Strategy} from '../../services/manualTrade';
-import {fetchQuarterlyQuotes, quarterlyReturns, RETURN_CAP} from '../../services/quarterlyReturns';
+import {fetchQuarterlyReturns, quarterlyReturns, RETURN_CAP} from '../../services/quarterlyReturns';
 import ModalOverlay from '../common/ModalOverlay/ModalOverlay';
 import ModalCloseButton from '../common/ModalOverlay/ModalCloseButton';
 import StockLoadingIndicator from './StockLoadingIndicator';
@@ -36,8 +36,7 @@ function ReturnsDialog({strategy, account, close}: Props & {close: () => void}) 
     const [failed, setFailed] = useState(false);
     useEffect(() => {
         const controller = new AbortController();
-        fetchQuarterlyQuotes(strategy, controller.signal)
-            .then(quotes => quarterlyReturns(strategy, account, quotes))
+        fetchQuarterlyReturns(strategy, account, controller.signal)
             .then(data => {if (!controller.signal.aborted) setDays(data);})
             .catch(() => {if (!controller.signal.aborted) setFailed(true);});
         return () => controller.abort();
