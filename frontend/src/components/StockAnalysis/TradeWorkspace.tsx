@@ -423,7 +423,12 @@ function TradeDetails({reload, mode, schedules, favorites, selection, request, s
                                 ['sellEnd', row.endSellDate]] as const).map(([key, date]) =>
                                 <span key={key}>{tr(key)} <b>{date?.replace('T', ' ') || '–'}</b></span>)}</div>
                             <div className="trade-actions">
-                                {manual && <small>{row.buyDate} → {row.sellDate || '–'}</small>}
+                                {manual && <small className="trade-position-period">
+                                    <CalendarRange size={15} aria-hidden="true"/>
+                                    <time dateTime={row.buyDate}>{row.buyDate}</time>
+                                    <ArrowRight size={14} aria-hidden="true"/>
+                                    {row.sellDate ? <time dateTime={row.sellDate}>{row.sellDate}</time> : '–'}
+                                </small>}
                                 {!manual && <div className="trade-date">
                                     <StockContextDateInput label={tr('sellDay')} value={edits[row.id]?.sellDate ?? row.sellDate ?? ''}
                                         min={row.buyDate} today={localTradeDay()} disabled={!canEdit || row.status === 'FINISH'}

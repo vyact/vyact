@@ -109,6 +109,14 @@
 .trade-position .trade-metrics:first-of-type {padding: 0; border: none;}
 .trade-position .trade-actions {grid-template-columns: repeat(2, minmax(0, 1fr));}
 .trade-actions > :is(small, .trade-date, .custom-select-wrap, button:only-of-type) {grid-column: 1/-1;}
+.trade-position-period {
+    display: flex; align-items: center; justify-content: center; gap: 7px;
+    min-height: 24px; padding-inline: 6px; border-radius: 6px;
+    background: color-mix(in srgb, var(--accent) 7%, transparent);
+    white-space: nowrap;
+}
+.trade-position-period > svg:first-child {color: var(--accent);}
+.trade-position-period time {color: var(--text); font-weight: 500;}
 .trade-toolbar {padding: 6px 2px; gap: 10px 16px;}
 .trade-toolbar > .trade-batch {margin-inline-start: auto; max-width: 100%;}
 .trade-toolbar .trade-batch > .trade-level {width: 242px; max-width: 100%;}
