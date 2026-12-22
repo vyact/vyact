@@ -62,7 +62,16 @@ function StrategyId({id}: {id: number}) {
     return <small className="trade-ps-id">{tr('psId')} <CopyIdentifier value={id}/></small>;
 }
 
-function AccountCard({onCopy, mode, account, strategy, open, request}: Omit<Selection, 'view'> & {onCopy: (strategy: Strategy) => void; mode: TradeMode; request: (change: Change) => void; open: (selection: Selection) => void}) {
+function AssetUpdateButton({account, request, updating = false}: {account: Brokerage; updating?: boolean; request: (change: Change) => void}) {
+    const {tr} = useTradeLabels();
+    const title = tr('update_asset');
+    return <button type="button" className="modal-action-cancel trade-update-assets"
+        aria-busy={updating} disabled={updating} onClick={() => request({
+        title, path: `assets/${account.id}`, details: [account.accountName],
+    })}>{title}</button>;
+}
+
+function AccountCard({onCopy, updatingAssets, mode, account, strategy, open, request}: Omit<Selection, 'view'> & {updatingAssets: boolean; onCopy: (strategy: Strategy) => void; mode: TradeMode; request: (change: Change) => void; open: (selection: Selection) => void}) {
     const {tr, format, profit} = useTradeLabels();
     const funds = balance(account);
     const positions = strategy?.positions ?? [];
@@ -79,6 +88,7 @@ function AccountCard({onCopy, mode, account, strategy, open, request}: Omit<Sele
         <div className="trade-identity">
             <div className="trade-line"><strong>{summary && summary.label + ' · '}{account.accountName}</strong>
                 {strategy && <small className="trade-status" data-status={strategy.status}>{tr('s_' + strategy.status.toLowerCase())}</small>}
+                {mode === 'manual' && account.isTest === 'N' && <AssetUpdateButton account={account} request={request} updating={updatingAssets}/>}
             </div>
             {summary && strategy
                 ? <span>{strategy.buyDate} → {strategy.sellDate || '–'}</span>
@@ -614,9 +624,7 @@ export default function TradeWorkspace({mode, visible, favorites}: {mode: TradeM
             {selected && <div className="trade-header-account">
                 <AccountSummary account={selected.account}/>
                 {quarterly && selected.strategy && <StrategyId id={selected.strategy.psId}/>}
-                {selected.view === 'stocks' && <button type="button" className="modal-action-cancel" onClick={() => setChange({
-                    title: tr('update_asset'), path: `assets/${selected.account.id}`, details: [selected.account.accountName],
-                })}>{tr('update_asset')}</button>}
+                {selected.view === 'stocks' && <AssetUpdateButton account={selected.account} request={setChange}/>}
             </div>}
             {!registration && <button className="settings-icon-button" aria-label={t('common:refresh')} disabled={saving} onClick={refresh}><RefreshCw size={16}/></button>}
         </header>
@@ -632,7 +640,8 @@ export default function TradeWorkspace({mode, visible, favorites}: {mode: TradeM
                     {index === firstFinished && <div className="trade-finished-divider">
                         {tr('s_finish')} ({cards.length - firstFinished})
                     </div>}
-                    <AccountCard onCopy={source => setRegistration(newQuarterlyStrategy(source.brokerageApiId, source))} mode={mode} account={account} strategy={strategy} open={setSelected} request={setChange}/>
+                    <AccountCard updatingAssets={saving && change?.path === `assets/${account.id}`}
+                        onCopy={source => setRegistration(newQuarterlyStrategy(source.brokerageApiId, source))} mode={mode} account={account} strategy={strategy} open={setSelected} request={setChange}/>
                 </Fragment>)}</div>
                 : <p>{t('stockAnalysis.radarNoResults')}</p>)}
         {clearStage && <ConfirmModal key={clearStage} title={tr('clearTx')} actionLayout="horizontal"
