@@ -175,3 +175,11 @@ it('preserves moving average periods without interpreting them as profit percent
     expect(validSellRule({...rule, subValue1: '15'})).toBe(false);
     expect(sellTarget(row, rule).price).toBeNull();
 });
+
+it('compares the selected moving average with the closing price', () => {
+    const row = {lastP: 10000, avg20P: 10300, avg30P: 9276} as Position;
+    const rule = {type: 'BELOW_MA', subValue1: '30'};
+    expect(sellTarget(row, rule)).toMatchObject({price: 9276, fromClose: -7.24});
+    expect(sellTarget(row, {...rule, subValue1: '20'}).fromClose).toBe(3);
+    expect(sellTarget({...row, lastP: 0}, rule).fromClose).toBeNull();
+});

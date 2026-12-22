@@ -9,6 +9,7 @@ export interface Position {
     byProgram?: string; stocksType?: string; sectorName?: string | null; ranking?: number; usingTtP?: number; buyProvisionalTtP?: number; sellProvisionalTtVol?: number;
     id: number; stocksId: number; stocksNo: string; stocksName: string; stocksNameEn?: string;
     status: string; assignedTtP: number; buyTtP: number; sellTtP: number; buyTtVol: number; sellTtVol: number;
+    avg5P?: number | null; avg10P?: number | null; avg20P?: number | null; avg30P?: number | null; avg60P?: number | null;
     lastP: number; op: number; detailStrategy: string;
     buyDate: string; sellDate?: string; startBuyDate?: string; endBuyDate?: string;
     startSellDate?: string; endSellDate?: string; sellLevel?: string;
@@ -50,12 +51,12 @@ export interface Transaction {
 }
 export type Rule = {type: string; subValue1?: string; subValue2?: string};
 export const buys = ['BUY_OP', 'BUY_CP', 'BUY_MORNING', 'BUY_AFTERNOON'];
-export const maPeriods = ['5', '10', '20', '30', '60'];
+export const maPeriods = ['5', '10', '20', '30', '60'] as const;
 export const sells = ['UP_RATE_ON_BUY_PRICE', 'SELL_PRICE', 'STOP_LOSS', 'BELOW_MA'];
 export const levels = ['DEPEND_ON_DATE', 'SAFE_SELL', 'STOP_LOSS_SELL', 'BELOW_MA_SELL', 'MODERATE_SELL', 'IMMEDIATELY_SELL'];
 export const orderTypes = ['BUY_DEFENSIVE', 'BUY_AGGRESSIVE'];
 export function validSellRule(rule: Rule) {
-    if (rule.type === 'BELOW_MA') return maPeriods.includes(rule.subValue1 ?? '');
+    if (rule.type === 'BELOW_MA') return maPeriods.some(days => days === rule.subValue1);
     return rule.type === 'STOP_LOSS' ? validStopLoss(rule) : Number(rule.subValue1) > 0;
 }
 
@@ -218,7 +219,10 @@ export function priceChange(price: number, base: number) {
 }
 
 function sellThreshold(row: Position, rule: Rule, average: number) {
-    if (rule.type === 'BELOW_MA') return 0;
+    if (rule.type === 'BELOW_MA') {
+        const period = maPeriods.find(days => days === rule.subValue1);
+        return period ? row[`avg${period}P`] ?? 0 : 0;
+    }
     if (rule.type === 'STOP_LOSS') {
         const threshold = Number(rule.subValue2);
         // Vyvow compares integer quotes directly to the threshold without rounding to a sell tick.

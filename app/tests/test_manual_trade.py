@@ -30,7 +30,7 @@ async def test_manual_reads_and_writes_require_korean_domain(monkeypatch):
 async def test_manual_accounts_filter_credentials(monkeypatch):
     request = AsyncMock(return_value={"result": {
         "brokerageApis": [{"id": 3, "accountName": "Test", "appSecret": "hidden"}],
-        "tradeQuarterlyItems": [{"psId": 9, "brokerageApiId": 3, "sbses": [{"id": 1, "sectorName": "증권", "other": "hidden"}]}],
+        "tradeQuarterlyItems": [{"psId": 9, "brokerageApiId": 3, "sbses": [{"id": 1, "sectorName": "증권", "avg30P": 56212, "other": "hidden"}]}],
     }})
     monkeypatch.setattr(manual_trade, "request_stock", request)
     result = await manual_trade.accounts()
@@ -38,7 +38,7 @@ async def test_manual_accounts_filter_credentials(monkeypatch):
         "strategy": "MANUAL", "brokerageApiId": 0, "needBrokerage": True,
     })
     assert result == {"accounts": [{"id": 3, "accountName": "Test"}], "strategies": [
-        {"psId": 9, "brokerageApiId": 3, "positions": [{"id": 1, "sectorName": "증권"}]},
+        {"psId": 9, "brokerageApiId": 3, "positions": [{"id": 1, "sectorName": "증권", "avg30P": 56212}]},
     ]}
 
 

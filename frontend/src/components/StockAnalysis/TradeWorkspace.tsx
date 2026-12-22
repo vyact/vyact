@@ -135,7 +135,6 @@ function AccountCard({onCopy, updatingAssets, mode, account, strategy, open, req
 function SellPrice({row, rule}: {row: Position; rule: Rule}) {
     const {format, tr} = useTradeLabels();
     const {t} = useTranslation('main');
-    if (rule.type === 'BELOW_MA') return <span>{tr(rule.type)} <b>{t('stockAnalysis.trade.maDays', {n: rule.subValue1})}</b></span>;
     const {price, fromBuy, fromClose} = sellTarget(row, rule);
     if (rule.type === 'UP_RATE_OP_ON_BUY_DATE') {
         const reached = price !== null && row.sellTtVol > 0 && row.sellTtP / row.sellTtVol >= price;
@@ -148,12 +147,14 @@ function SellPrice({row, rule}: {row: Position; rule: Rule}) {
     }
     const percent = (rate: number) => (rate > 0 ? '+' : '') + format(rate) + '%';
     const gap = fromClose !== null && <>{tr('fromClose')} {percent(fromClose)}</>;
-    if (rule.type === 'STOP_LOSS') {
+    const movingAverage = rule.type === 'BELOW_MA';
+    if (movingAverage || rule.type === 'STOP_LOSS') {
         const rate = rule.subValue1 === 'RATE';
         return <div className="trade-target">
             <span>{tr(rule.type)}</span>
-            <b>{format(Number(rule.subValue2))}{rate && '%'}</b>
-            {rate && price !== null ? <small>
+            <b>{movingAverage ? t('stockAnalysis.trade.maDays', {n: rule.subValue1})
+                : <>{format(Number(rule.subValue2))}{rate && '%'}</>}</b>
+            {(movingAverage || rate) && price !== null ? <small>
                 <b data-direction="down">{format(price)}</b>{gap && <> · {gap}</>}
             </small> : gap && <small>{gap}</small>}
         </div>;
