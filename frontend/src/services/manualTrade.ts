@@ -6,7 +6,7 @@ export interface Brokerage {
     fixedDepositAmt: number; fixedWithdrawalAmt: number;
 }
 export interface Position {
-    byProgram?: string; stocksType?: string; ranking?: number; usingTtP?: number; buyProvisionalTtP?: number; sellProvisionalTtVol?: number;
+    byProgram?: string; stocksType?: string; sectorName?: string | null; ranking?: number; usingTtP?: number; buyProvisionalTtP?: number; sellProvisionalTtVol?: number;
     id: number; stocksId: number; stocksNo: string; stocksName: string; stocksNameEn?: string;
     status: string; assignedTtP: number; buyTtP: number; sellTtP: number; buyTtVol: number; sellTtVol: number;
     lastP: number; op: number; detailStrategy: string;

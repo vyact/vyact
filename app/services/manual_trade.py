@@ -104,7 +104,7 @@ async def accounts(strategy_type: Literal["MANUAL", "BACK_TEST"] = "MANUAL", *,
                                 "daqOp daqEndOp spiOpPbr spiCpPbr daqOpPbr daqCpPbr")
         for strategy in result.get("tradeQuarterlyItems") or []:
             positions = [fields(row, "id stocksId stocksName stocksNameEn stocksNo status buyDate sellDate "
-                                     "byProgram stocksType ranking usingTtP buyProvisionalTtP sellProvisionalTtVol "
+                                     "byProgram stocksType sectorName ranking usingTtP buyProvisionalTtP sellProvisionalTtVol "
                                      "assignedTtP buyTtP sellTtP buyTtVol sellTtVol lastP op detailStrategy "
                                      "startBuyDate endBuyDate startSellDate endSellDate sellLevel")
                          for row in strategy.get("sbses") or []]

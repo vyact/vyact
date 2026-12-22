@@ -30,7 +30,7 @@ async def test_manual_reads_and_writes_require_korean_domain(monkeypatch):
 async def test_manual_accounts_filter_credentials(monkeypatch):
     request = AsyncMock(return_value={"result": {
         "brokerageApis": [{"id": 3, "accountName": "Test", "appSecret": "hidden"}],
-        "tradeQuarterlyItems": [{"psId": 9, "brokerageApiId": 3, "sbses": [{"id": 1, "other": "hidden"}]}],
+        "tradeQuarterlyItems": [{"psId": 9, "brokerageApiId": 3, "sbses": [{"id": 1, "sectorName": "증권", "other": "hidden"}]}],
     }})
     monkeypatch.setattr(manual_trade, "request_stock", request)
     result = await manual_trade.accounts()
@@ -38,7 +38,7 @@ async def test_manual_accounts_filter_credentials(monkeypatch):
         "strategy": "MANUAL", "brokerageApiId": 0, "needBrokerage": True,
     })
     assert result == {"accounts": [{"id": 3, "accountName": "Test"}], "strategies": [
-        {"psId": 9, "brokerageApiId": 3, "positions": [{"id": 1}]},
+        {"psId": 9, "brokerageApiId": 3, "positions": [{"id": 1, "sectorName": "증권"}]},
     ]}
 
 
@@ -157,7 +157,7 @@ async def test_quarterly_portfolio_and_stop(monkeypatch):
     request = AsyncMock(return_value={"code": 200, "result": {
         "brokerageApis": [{"id": 2, "appSecret": "hidden"}],
         "tradeQuarterlyItems": [{"psId": 3, "brokerageApiId": 2, "quarter": 4, "status": "RUNNING",
-                                 "sbses": [{"byProgram": "Y"}]}],
+                                 "sbses": [{"byProgram": "Y", "sectorName": "통신"}]}],
     }})
     monkeypatch.setattr(manual_trade, "request_stock", request)
     await manual_trade.accounts("BACK_TEST")
@@ -168,7 +168,7 @@ async def test_quarterly_portfolio_and_stop(monkeypatch):
     }
     assert portfolio["accounts"] == [{"id": 2}]
     assert portfolio["strategies"][0]["quarter"] == 4
-    assert portfolio["strategies"][0]["positions"] == [{"byProgram": "Y"}]
+    assert portfolio["strategies"][0]["positions"] == [{"byProgram": "Y", "sectorName": "통신"}]
     await manual_trade.stop_session(3, quarterly=True)
     assert request.await_args_list[-2].args[1]["strategy"] == "BACK_TEST"
     assert request.await_args.args[1] == {"psId": 3, "status": "STOP"}
