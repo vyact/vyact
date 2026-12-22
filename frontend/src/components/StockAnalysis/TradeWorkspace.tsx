@@ -132,6 +132,16 @@ function AccountCard({onCopy, updatingAssets, mode, account, strategy, open, req
     </article>;
 }
 
+const sellDisplayOrder = ['STOP_LOSS', 'BELOW_MA', 'SELL_PRICE', 'UP_RATE_ON_BUY_PRICE'];
+
+function compareSellRules(a: Rule, b: Rule) {
+    return sellDisplayOrder.indexOf(a.type) - sellDisplayOrder.indexOf(b.type);
+}
+
+function rateDirection(rate: number | null) {
+    return rate ? rate > 0 ? 'up' : 'down' : undefined;
+}
+
 function SellPrice({row, rule}: {row: Position; rule: Rule}) {
     const {format, tr} = useTradeLabels();
     const {t} = useTranslation('main');
@@ -146,7 +156,7 @@ function SellPrice({row, rule}: {row: Position; rule: Rule}) {
         </>;
     }
     const percent = (rate: number) => (rate > 0 ? '+' : '') + format(rate) + '%';
-    const gap = fromClose !== null && <>{tr('fromClose')} {percent(fromClose)}</>;
+    const gap = fromClose !== null && <>{tr('fromClose')} <span data-direction={rateDirection(fromClose)}>{percent(fromClose)}</span></>;
     const movingAverage = rule.type === 'BELOW_MA';
     if (movingAverage || rule.type === 'STOP_LOSS') {
         const rate = rule.subValue1 === 'RATE';
@@ -163,7 +173,7 @@ function SellPrice({row, rule}: {row: Position; rule: Rule}) {
     return <div className="trade-target">
         <TradeHelp field={target ? 'targetPrice' : 'limitPrice'}
             label={target ? tr('targetPrice') + ' (' + percent(Number(rule.subValue1)) + ')' : undefined}/>
-        <b data-direction={fromBuy ? fromBuy > 0 ? 'up' : 'down' : undefined}>
+        <b data-direction={rateDirection(fromBuy)}>
             {format(price)}{fromBuy !== null && ' (' + percent(fromBuy) + ')'}
         </b>
         {gap && <small>{gap}</small>}
@@ -400,7 +410,7 @@ function TradeDetails({reload, mode, schedules, favorites, selection, request, s
                                     const rate = manual ? null : priceChange(price, base);
                                     return <span key={key}>
                                         {manual ? tr(key) : <TradeHelp field={key === 'buyOp' ? 'quarterOpen' : 'quarterClose'} label={tr(key)}/>}
-                                        <b data-direction={rate ? rate > 0 ? 'up' : 'down' : undefined}>
+                                        <b data-direction={rateDirection(rate)}>
                                             {price ? format(price) : '–'} {rate !== null && '(' + format(rate) + '%)'}
                                         </b>
                                     </span>;
@@ -430,7 +440,7 @@ function TradeDetails({reload, mode, schedules, favorites, selection, request, s
                                 {manual && <button className="modal-action-cancel" disabled={!initial} onClick={() => edit(true)}>{tr('copy')}</button>}
                             </div>
                             {!!initial?.sellConditions.length && <footer className="trade-sell-conditions" aria-label={tr('sellCondition')}>
-                                {initial.sellConditions.map(rule => <div className="trade-sell-condition" key={rule.type}>
+                                {[...initial.sellConditions].sort(compareSellRules).map(rule => <div className="trade-sell-condition" key={rule.type}>
                                     <SellPrice row={row} rule={rule}/>
                                 </div>)}
                             </footer>}
