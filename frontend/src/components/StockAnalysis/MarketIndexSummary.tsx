@@ -22,6 +22,8 @@ export default function MarketIndexSummary({market, indices, koreaSummary, onOpe
             const index = indices.find(item => (item.indexSymbol ?? item.symbol) === symbol);
             const displaySymbol = index?.symbol ?? symbol;
             const displayKey = INDEX_FUTURE_LABELS[displaySymbol] ?? key;
+            const cashRate = index?.indexChangePercent;
+            const cashPercent = cashRate == null ? null : `${signed.format(cashRate)}%`;
             const direction = !index?.change ? 'flat' : index.change > 0 ? 'up' : 'down';
             const closes = index?.closes?.slice(-INDEX_CHART_DAYS);
             const chartPeriod = closes && closes.length >= 2
@@ -50,9 +52,12 @@ export default function MarketIndexSummary({market, indices, koreaSummary, onOpe
                 </span>
                 </button>
                 {INDEX_FUTURE_LABELS[displaySymbol] && <button type="button" className="stock-market-index-cash"
-                    aria-label={t('stockAnalysis.openIndexChart', {name: t(`stockAnalysis.${key}`)})}
+                    aria-label={[t('stockAnalysis.openIndexChart', {name: t(`stockAnalysis.${key}`)}), cashPercent].filter(Boolean).join(' ')}
                     onClick={() => onOpen({symbol, name: t(`stockAnalysis.${key}`)})}>
                     {t(`stockAnalysis.${CASH_INDEX_CHART_LABELS[symbol]}`)}
+                    {cashRate != null && <strong data-direction={cashRate > 0 ? 'up' : cashRate < 0 ? 'down' : 'flat'}>
+                        {cashPercent}
+                    </strong>}
                     <ArrowUpRight size={10} aria-hidden="true"/>
                 </button>}
             </div>;

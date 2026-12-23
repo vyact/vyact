@@ -103,7 +103,7 @@ def _load_indices(cache_window: int, market: str) -> list[dict]:
         if mapping and calendar and not active_session(calendar, now) and not is_session_break(calendar, now):
             session = active_session(FUTURES_CALENDAR, now)
             if session:
-                futures = list(executor.map(_safe_fetch_index, mapping.values()))
+                futures = list(executor.map(_safe_fetch_index, (mapping[symbol] for symbol in symbols)))
                 # Never replace the cash close with a previous futures session,
                 # a failed request, or a stale holiday quote. Allow delayed data.
                 if all(quote["price"] is not None
@@ -111,8 +111,9 @@ def _load_indices(cache_window: int, market: str) -> list[dict]:
                        and now - quote["quoteTime"] <= MAX_FUTURES_QUOTE_AGE_SECONDS
                        for quote in futures):
                     opening = next_regular_open(now, calendar)
-                    return [{**quote, "indexSymbol": index.removeprefix("^"), "nextRegularOpen": opening}
-                            for index, quote in zip(symbols, futures)]
+                    return [{**quote, "indexSymbol": index.removeprefix("^"), "nextRegularOpen": opening,
+                             "indexChangePercent": cash.get("changePercent")}
+                            for index, cash, quote in zip(symbols, indices, futures)]
         return indices
 
 

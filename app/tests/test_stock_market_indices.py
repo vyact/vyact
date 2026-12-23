@@ -122,6 +122,7 @@ class FuturesSelectionTests(unittest.TestCase):
         def quote(symbol):
             future = symbol in market_indices.US_INDEX_FUTURES.values()
             return {'symbol': symbol, 'price': None if future and missing else 100,
+                    'changePercent': 1 if future else -0.45,
                     'quoteTime': now - (futures_age if future else 60), 'closes': [99, 100]}
 
         with patch.object(market_indices, 'time', return_value=now), \
@@ -138,6 +139,7 @@ class FuturesSelectionTests(unittest.TestCase):
     def test_open_futures_switches_symbols_and_keeps_card_slots(self):
         quotes = self.load(False, True)
         self.assertEqual([q['symbol'] for q in quotes], ['ES=F', 'NQ=F', 'RTY=F'])
+        self.assertEqual([q['indexChangePercent'] for q in quotes], [-0.45] * 3)
         self.assertEqual([q['indexSymbol'] for q in quotes], ['GSPC', 'IXIC', 'RUT'])
 
     def test_stale_or_failed_futures_keeps_cash_close(self):

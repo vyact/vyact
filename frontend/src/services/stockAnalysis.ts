@@ -21,7 +21,7 @@ export interface KoreaSummary {
     flows: Record<'foreign' | 'individual' | 'institution', number> | null;
     reports: {year: number; quarter: number; count: number}[];
 }
-export interface MarketIndex {koreaSummary?: KoreaSummary; nextRefreshAt?: number; stale?: boolean;symbol: string; indexSymbol?: string; quoteTime?: number; nextRegularOpen?: number; price: number | null; change: number | null; changePercent: number | null; date: string | null; closes: number[]}
+export interface MarketIndex {koreaSummary?: KoreaSummary; nextRefreshAt?: number; stale?: boolean;symbol: string; indexSymbol?: string; indexChangePercent?: number | null; quoteTime?: number; nextRegularOpen?: number; price: number | null; change: number | null; changePercent: number | null; date: string | null; closes: number[]}
 export interface MarketSectorMap {layoutVersion?: string; date: string; quoteDate: string; sectors: MarketSector[]; session?: 'regular' | 'premarket' | null; quoteTime?: string | null}
 
 export type StockInvestorGroup = 'ind' | 'for' | 'ins' | 'pen' | 'itc' | 'pef' | 'fin' | 'sur' | 'bng' | 'etc' | 'cor' | 'eor';

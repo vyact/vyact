@@ -200,10 +200,14 @@ button.stock-market-index:focus-visible {outline: 2px solid var(--accent); outli
     grid-template-columns: subgrid; grid-template-rows: subgrid;
     align-self: stretch;
 }
-.stock-market-index-card:has(> .stock-market-index-cash) .stock-market-index-values {grid-area: 1 / 1 / -1 / 2;}
+.stock-market-index-card:has(> .stock-market-index-cash) .stock-market-index-values {display: contents;}
+.stock-market-index-card:has(> .stock-market-index-cash) .stock-market-index-name {grid-area: 1 / 1;}
+.stock-market-index-card:has(> .stock-market-index-cash) .stock-market-index-quote {
+    grid-area: 2 / 1 / 3 / -1; padding-inline-end: calc(var(--stock-market-index-chart-width) + 10px);
+}
 .stock-market-index-card:has(> .stock-market-index-cash) .stock-market-index-chart {grid-area: 2 / 2; justify-self: end;}
 .stock-market-index-cash {
-    grid-area: 1 / 2; justify-self: end; z-index: 1; min-width: 0; max-width: min(132px, 40cqw);
+    grid-area: 1 / 2; justify-self: end; z-index: 1; min-width: 0; max-width: min(176px, 54cqw);
     display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px;
     border: 1px solid color-mix(in srgb, var(--info) 35%, var(--border)); border-radius: 5px;
     background: color-mix(in srgb, var(--info) 10%, var(--bg-secondary)); color: var(--info);
@@ -215,6 +219,9 @@ button.stock-market-index:focus-visible {outline: 2px solid var(--accent); outli
     background: color-mix(in srgb, var(--info) 28%, var(--bg-secondary));
 }
 .stock-market-index-cash:focus-visible {outline: 2px solid var(--info); outline-offset: 2px;}
+.stock-market-index-cash strong {white-space: nowrap; color: var(--text);}
+.stock-market-index-cash strong[data-direction="up"] {color: var(--stock-market-up);}
+.stock-market-index-cash strong[data-direction="down"] {color: var(--stock-market-down);}
 .stock-market-index-cash svg {flex-shrink: 0;}
 
 .stock-sector-preview-session {display: inline-flex; align-items: center; align-self: flex-start; padding: 3px 7px; border: 1px solid color-mix(in srgb, var(--info) 25%, var(--border)); border-radius: 5px; background: color-mix(in srgb, var(--info) 8%, var(--surface2)); color: var(--info); font-size: 11px; font-weight: 500; line-height: 1.4;}
