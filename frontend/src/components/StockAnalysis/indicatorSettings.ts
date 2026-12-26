@@ -18,7 +18,7 @@ export const DEFAULT_INDICATOR_SETTINGS = {
 };
 export type IndicatorSettings = Record<Indicator, Record<string, number>>;
 export function isDisplayOption(kind: Indicator, key: string) {
-    return kind === 'ichimoku' && Object.hasOwn(ICHIMOKU_DISPLAY, key);
+    return kind === 'ichimoku' && Object.prototype.hasOwnProperty.call(ICHIMOKU_DISPLAY, key);
 }
 export function validIndicatorSettings(settings: IndicatorSettings): boolean {
     return Object.entries(DEFAULT_INDICATOR_SETTINGS).every(([kind, defaults]) => {
