@@ -524,41 +524,40 @@ const Sidebar: React.FC<SidebarProps> = ({
             }
             provider = `custom:${connection.id}`;
         }
-        if (provider === 'vyact') {
-            const data = await api.getProviders();
-            if (!data.providers.vyact?.has_key) { setIsVyactModalOpen(true); return; }
-            if (provider !== currentProvider) {
-                onModelLoadingChange?.(true, data.providers.vyact.model || '');
-            }
-        }
-        if (provider === currentProvider) return;
         const prev = currentProvider;
-        const isSwitchingToVyact = provider === 'vyact';
+        if (provider === prev && provider !== 'vyact') return;
+        const isCustom = provider.startsWith('custom:');
+        const connection = isCustom ? customProviders.find(item => `custom:${item.id}` === provider) : undefined;
+        const loadingName = isCustom
+            ? connection?.model || connection?.name || t('customProvider.groupLabel')
+            : providerLabel(provider);
+        onModelLoadingChange?.(true, loadingName);
         try {
-            if (provider.startsWith('custom:')) {
-                onBeforeModelContextChange?.();
-                await api.selectProvider(provider);
-                setCurrentProvider(provider);
-                await loadCurrentProvider();
-                await onProviderChange();
-            } else {
-                const data = await api.getProviders();
-                if (data.providers[provider]?.has_key) {
-                    onBeforeModelContextChange?.();
-                    await api.selectProvider(provider);
-                    setCurrentProvider(provider);
-                    await loadCurrentProvider();
-                    await onProviderChange();
-                } else {
-                    setIsProviderSettingsOpen(true);
-                    (window as any).__pendingProvider = provider;
+            if (!isCustom) {
+                const {providers} = await api.getProviders();
+                const target = providers[provider];
+                if (!target?.has_key) {
+                    if (provider === 'vyact') {
+                        setIsVyactModalOpen(true);
+                    } else {
+                        (window as any).__pendingProvider = provider;
+                        setIsProviderSettingsOpen(true);
+                    }
+                    return;
                 }
+                if (provider === prev) return;
+                if (target.model) onModelLoadingChange?.(true, target.model);
             }
+            onBeforeModelContextChange?.();
+            await api.selectProvider(provider);
+            setCurrentProvider(provider);
+            await loadCurrentProvider();
+            await onProviderChange();
         } catch {
             setCurrentProvider(prev);
             if (provider === 'vyact') setIsVyactModalOpen(true);
         } finally {
-            if (isSwitchingToVyact) onModelLoadingChange?.(false);
+            onModelLoadingChange?.(false);
         }
     };
 
