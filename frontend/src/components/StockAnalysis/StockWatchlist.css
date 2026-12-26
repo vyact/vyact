@@ -10,6 +10,7 @@
 .stock-watchlist-switch button[aria-pressed="true"] {
     background: var(--surface2); color: var(--text); border-color: var(--border); font-weight: 600;
 }
+.stock-watchlist-switch:is(.trend-menu, .stock-list-tabs) > button[aria-pressed="true"] {color: var(--accent);}
 .stock-watchlist-label {min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;}
 .stock-watchlist-switch .stock-watchlist-count {
     flex-shrink: 0;

@@ -1,3 +1,4 @@
+import {MarketOverviewIcon, InvestorTrendsIcon, StockRankingIcon, QuarterlyTradeIcon, ManualTradeIcon, StockAccountsIcon} from './stockMenuIcons';
 import {StockDetailContext, type StockDetail} from './StockDetailContext';
 import MonthlyTrend from './MonthlyTrend';
 import StockAccounts from './StockAccounts';
@@ -31,7 +32,7 @@ import type {ChartSnapshot} from './chartSnapshot';
 import {useCallback, useContext, useEffect, useId, useMemo, useRef, useState} from 'react';
 import {localizeStockName} from '../../utils/stockDisplayName';
 import TradeWorkspace from './TradeWorkspace';
-import {ListOrdered, ChartCandlestick, CalendarRange, Landmark, WalletCards, ChartNoAxesCombined, ArrowLeft, ChartLine, RefreshCw, Search, Settings, Star, Plus, Pencil, Trash2, LayoutGrid, Folders, ChevronDown, Maximize2, Minimize2} from 'lucide-react';
+import {ArrowLeft, ChartLine, RefreshCw, Search, Settings, Star, Plus, Pencil, Trash2, LayoutGrid, Folders, ChevronDown, Maximize2, Minimize2} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import {stockSnapshotCache} from '../../services/stockSnapshotCache';
 import {stockAnalysis, STOCK_ANALYSIS_SHORTCUT_KEY, STOCK_MARKETS, type MarketSector, type StockMarket, type StockSymbol} from '../../services/stockAnalysis';
@@ -343,12 +344,12 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
         </section>
         {canViewVyvow && <div className="stock-watchlist-switch trend-menu" role="group" aria-label={tr('KR')}>
             {([
-                ['overview', 'trends.overview', ChartCandlestick],
-                ['trends', 'trends.title', ChartNoAxesCombined],
-                ['rank', 'ranking.title', ListOrdered],
-                ['quarterly', 'trade.quarterly', CalendarRange],
-                ['manual', 'trade.title', WalletCards],
-                ['accounts', 'trade.accounts', Landmark],
+                ['overview', 'trends.overview', MarketOverviewIcon],
+                ['trends', 'trends.title', InvestorTrendsIcon],
+                ['rank', 'ranking.title', StockRankingIcon],
+                ['quarterly', 'trade.quarterly', QuarterlyTradeIcon],
+                ['manual', 'trade.title', ManualTradeIcon],
+                ['accounts', 'trade.accounts', StockAccountsIcon],
             ] as const).map(([view, label, Icon]) => <button key={view} type="button" aria-pressed={stockView === view}
                 title={tr(label)} aria-label={tr(label)} onClick={() => {
                     setStockView(view);

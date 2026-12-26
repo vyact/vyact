@@ -1,9 +1,10 @@
+import {InvestorTrendsIcon, StockRankingIcon} from './stockMenuIcons';
 import TradeMultiSelect from './TradeMultiSelect';
 import {useEffect, useRef, useState} from 'react';
 import {measureElement, useVirtualizer} from '@tanstack/react-virtual';
 import {useTranslation} from 'react-i18next';
 import {Tooltip} from '../common/Tooltip/Tooltip';
-import {ListOrdered, ChartNoAxesColumn, ChartNoAxesCombined} from 'lucide-react';
+import {ChartNoAxesColumn} from 'lucide-react';
 import CustomSelect from '../CustomSelect/CustomSelect';
 import ToggleSwitch from '../common/ToggleSwitch/ToggleSwitch';
 import {useOpenStockDetail} from './StockDetailContext';
@@ -206,7 +207,7 @@ export default function InvestorTrends({ranking, result, onResult, watchlist}: {
         </div>;
     return <section className={`stock-history investor-trends${ranking ? ' ranking' : ''}`} data-market="KR">
         <header className="stock-history-heading">
-            <h2>{ranking ? <ListOrdered size={18}/> : <ChartNoAxesCombined size={18}/>}{title}</h2>
+            <h2>{ranking ? <StockRankingIcon size={18}/> : <InvestorTrendsIcon size={18}/>}{title}</h2>
         </header>
         {error !== 'settings' && <div className="stock-history-summary trend-filters">
             {select('market', t('stockAnalysis.market'), TREND_MARKETS, key => key === 'ALL' ? t('stockAnalysis.allStocks') : key)}

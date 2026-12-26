@@ -1,5 +1,6 @@
+import {StockAccountsIcon} from './stockMenuIcons';
 import {useEffect, useState} from 'react';
-import {ExternalLink, Landmark} from 'lucide-react';
+import {ExternalLink} from 'lucide-react';
 import AccountEditor from './AccountEditor';
 import {type Account, type AccountView, brokerSites} from './brokerages';
 import AccountHistory from './AccountHistory';
@@ -93,7 +94,7 @@ export default function StockAccounts({visible}: {visible: boolean}) {
             event.preventDefault();
             load({...query, searchVal: search.trim()});
         }}>
-            <h2><Landmark size={18}/>{tr('accounts')}</h2>
+            <h2><StockAccountsIcon size={18}/>{tr('accounts')}</h2>
             <div className="trade-form"><input type="search" aria-label={tr('accountSearch')} placeholder={tr('accountSearch')}
                 maxLength={200} value={search} onChange={event => setSearch(event.target.value)}/></div>
             <button className="modal-action-cancel" disabled={busy}>{t('stockAnalysis.trends.search')}</button>

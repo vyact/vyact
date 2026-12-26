@@ -20,7 +20,6 @@
 .stock-group-dialog footer {justify-content: flex-end;}
 
 .stock-list-tabs > button {position: relative; min-height: 36px;}
-.stock-list-tabs > button[aria-pressed="true"] {color: var(--accent);}
 .stock-watchlist-tab-icon {position: relative; display: inline-flex; align-items: center; justify-content: center; width: 17px; height: 17px; flex-shrink: 0;}
 .stock-list-tabs .stock-watchlist-count {position: absolute; top: -7px; inset-inline-start: 15px; display: inline-flex; align-items: center; justify-content: center; min-width: 14px; padding: 0 3px; box-sizing: border-box; font-size: 9px; line-height: 14px; white-space: nowrap;}
 

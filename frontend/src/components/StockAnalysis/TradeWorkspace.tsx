@@ -1,3 +1,4 @@
+import {QuarterlyTradeIcon, ManualTradeIcon} from './stockMenuIcons';
 import type {StockSymbol} from '../../services/stockAnalysis';
 import {toast} from '../common/ToastNotifications/ToastNotifications';
 import {TradeApiError} from '../../services/vyvowStock';
@@ -17,7 +18,7 @@ import StockExternalLinks from './StockExternalLinks';
 import ManualTransactions from './ManualTransactions';
 import TradeCounts from './TradeCounts';
 import {useTradeLabels} from './useTradeLabels';
-import {ArrowRight, CalendarRange, ChevronRight, RefreshCw, WalletCards} from 'lucide-react';
+import {ArrowRight, CalendarRange, ChevronRight, RefreshCw} from 'lucide-react';
 import ConfirmModal from '../common/ConfirmModal/ConfirmModal';
 import CustomSelect from '../CustomSelect/CustomSelect';
 import ToggleSwitch from '../common/ToggleSwitch/ToggleSwitch';
@@ -626,7 +627,7 @@ export default function TradeWorkspace({mode, visible, favorites, onStocks}: {on
     const stopLabel = tr(quarterly ? 'stopStrategy' : 'stopSession');
     return <section className="manual-trade trade-stack stock-market-colors" data-market="KR">
         <header className="stock-history-heading">
-            <h2>{selected || registration ? <TradeBackButton disabled={saving} onBack={returnToAccounts}/> : quarterly ? <CalendarRange size={18}/> : <WalletCards size={18}/>}
+            <h2>{selected || registration ? <TradeBackButton disabled={saving} onBack={returnToAccounts}/> : quarterly ? <QuarterlyTradeIcon size={18}/> : <ManualTradeIcon size={18}/>}
                 {registration ? tr('registerStrategy') : selected?.view === 'memo' ? tr('memo_btn') : selected?.view === 'transactions' ? tr('s_tx') : title}
             </h2>
             {quarterly && !selected && !registration && portfolio && <>
