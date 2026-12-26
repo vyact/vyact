@@ -1,3 +1,4 @@
+import {updateAnswer} from './updateAnswer';
 import DocumentAttachmentCard from '../DocumentPreviewPanel/DocumentAttachmentCard';
 import {formatLocalizedNumber} from '../../utils/localizedNumber';
 import {useAutoReadMessage} from '../../services/tts/autoReadState';
@@ -66,14 +67,16 @@ function stripHiddenMetadata(text: string): string {
 
 const StreamingTextGroup: React.FC<{
     value: string;
-    isStreaming: boolean;
     onClick?: (e: React.MouseEvent) => void;
-    renderFn: (text: string) => string;
-}> = ({value, onClick, renderFn}) => (
-    // Markdown 문맥은 문단 경계를 넘어 이어진다. 문단별 렌더링은 순서 목록과
-    // 제목 구조를 끊으므로 스트리밍 중에도 안전 구간 전체를 함께 렌더한다.
-    <div className="msg-markdown" dangerouslySetInnerHTML={{__html: renderFn(value)}} onClick={onClick}/>
-);
+}> = ({value, onClick}) => {
+    const root = useRef<HTMLDivElement>(null);
+    // 목록과 제목의 Markdown 문맥을 유지하면서 선택된 노드는 재사용한다.
+    const html = linkify(renderMarkdown(value));
+    React.useLayoutEffect(() => {
+        if (root.current) updateAnswer(root.current, html);
+    }, [html]);
+    return <div ref={root} className="msg-markdown" onClick={onClick}/>;
+};
 
 const Message: React.FC<MessageProps> = ({
                                              messageId, role, content, timestamp, sources, model, attachments, userFooterAction, disableActionTooltips = false,
@@ -600,9 +603,7 @@ const Message: React.FC<MessageProps> = ({
                                     <StreamingTextGroup
                                         key={idx}
                                         value={group.value ?? ''}
-                                        isStreaming={isStreaming && idx === renderGroups.length - 1}
                                         onClick={imgClick}
-                                        renderFn={(t) => linkify(renderMarkdown(t))}
                                     />
                                 );
                             } else {
