@@ -2,6 +2,7 @@ import {useMemo} from 'react';
 import {useTranslation} from 'react-i18next';
 import type {MarketSector, StockMarket, StockQuote, StockSymbol} from '../../services/stockAnalysis';
 import {isMarketIndexSymbol, stockSymbolCode} from '../../utils/stockSymbols';
+import OverflowTooltipText from '../common/OverflowTooltipText/OverflowTooltipText';
 import StockExchangeBadge from './StockExchangeBadge';
 import useMarketIndexQuotes from './useMarketIndexQuotes';
 import useStockGroupQuotes from './useStockGroupQuotes';
@@ -23,10 +24,24 @@ export function useSidebarQuotes(symbols: string[], market: StockMarket, seconds
     return result;
 }
 
-export default function StockSidebarQuote({stock, market, quote, nameFirst = false}: {
-    stock: StockSymbol; market: StockMarket; quote?: Quote; nameFirst?: boolean;
+export function StockSidebarIdentity({stock, market}: {stock: StockSymbol; market: StockMarket}) {
+    const {t} = useTranslation('main');
+    return <span className="stock-sidebar-identity">
+        <strong className="stock-symbol-code">{stock.symbol}
+            {market === 'KR' && stock.exchange && <StockExchangeBadge exchange={stock.exchange}/>}
+        </strong>
+        <span className="stock-sidebar-name">
+            <OverflowTooltipText as="span" text={stock.name} focusable={false} interactive={false}/>
+            {stock.preferred &&
+                <small className="stock-symbol-preferred">{t('stockAnalysis.preferredShare')}</small>}
+        </span>
+    </span>;
+}
+
+export default function StockSidebarQuote({stock, market, quote}: {
+    stock: StockSymbol; market: StockMarket; quote?: Quote;
 }) {
-    const {i18n, t} = useTranslation('main');
+    const {i18n} = useTranslation('main');
     const locale = i18n.resolvedLanguage;
     const isKoreanStock = market === 'KR' && !isMarketIndexSymbol(stock.symbol);
     const priceFormat = useMemo(() => new Intl.NumberFormat(locale, {
@@ -37,13 +52,8 @@ export default function StockSidebarQuote({stock, market, quote, nameFirst = fal
     }), [locale]);
     const price = quote?.regularPrice ?? quote?.price;
     const change = quote?.regularPrice != null ? quote.regularChange : quote?.change;
-    const code = <span className="stock-sidebar-code">{stock.symbol}
-        {isKoreanStock && stock.exchange && <StockExchangeBadge exchange={stock.exchange}/>}
-    </span>;
-    const name = <span title={stock.name}>{stock.name}{stock.preferred &&
-        <small className="stock-symbol-preferred">{t('stockAnalysis.preferredShare')}</small>}</span>;
     return <span className="stock-sidebar-quote" data-market={market}>
-        <span className="stock-sidebar-identity">{nameFirst ? name : code}{nameFirst ? code : name}</span>
+        <StockSidebarIdentity stock={stock} market={market}/>
         <span className="stock-sidebar-values">
             <span>{price == null ? '—' : priceFormat.format(price)}</span>
             <span data-direction={!change ? 'flat' : change > 0 ? 'up' : 'down'}>

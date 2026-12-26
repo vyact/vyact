@@ -36,9 +36,7 @@
 
 .stock-group-members {list-style: none; display: grid; gap: 2px; margin: 4px 0 8px 8px; padding: 0;}
 .stock-group-members > li {display: flex; align-items: center; gap: 0; min-width: 0;}
-.stock-group-member-open {display: grid; gap: 3px; flex: 1; min-width: 0; text-align: start; padding: 8px 0 8px 6px; border: 0; border-radius: 6px; background: transparent; color: var(--text); cursor: pointer;}
-.stock-group-member-open strong {overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-weight: 550;}
-.stock-group-member-open > small {font-size: 11px; color: var(--text-muted);}
+.stock-group-member-open {display: grid; gap: 3px; flex: 1; min-width: 0; text-align: start; padding: 8px 0; border: 0; border-radius: 6px; background: transparent; color: var(--text); cursor: pointer;}
 .stock-group-member-open:hover, .stock-group-member-open[aria-pressed="true"] {background: var(--surface2);}
 .stock-group-member-remove {display: grid; place-items: center; flex: 0 0 22px; width: 22px; height: 26px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--text-muted); cursor: pointer;}
 .stock-group-members > li > .stock-watchlist-star {flex: 0 0 24px; width: 24px; height: 26px;}

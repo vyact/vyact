@@ -18,8 +18,7 @@ import GlobalMarketIndicators from './GlobalMarketIndicators';
 import GlobalMarketRiskBadge from './GlobalMarketRiskBadge';
 import useGlobalMarketIndicators from './useGlobalMarketIndicators';
 import PinnedIndexBar from './PinnedIndexBar';
-import StockSidebarQuote, {useSidebarQuotes} from './StockSidebarQuote';
-import StockExchangeBadge from './StockExchangeBadge';
+import StockSidebarQuote, {StockSidebarIdentity, useSidebarQuotes} from './StockSidebarQuote';
 import StockExternalLinks from './StockExternalLinks';
 import {withMarketIndices} from './stockDirectory';
 import useStockAnalysisShortcut from './useStockAnalysisShortcut';
@@ -420,8 +419,8 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                             return <li key={symbol} data-selected={activeSymbol === symbol} {...dragProps({groupId: group.id, symbol})}>
                                 <button type="button" className="stock-group-member-open" aria-pressed={activeSymbol === symbol} onClick={() => openSymbol(stock)}>
                                     {expandedGroup?.id === group.id
-                                        ? <StockSidebarQuote stock={stock} market={market} nameFirst quote={sidebarQuotes.get(stockSymbolCode(symbol))}/>
-                                        : <><strong>{stock.name}</strong><small>{symbol}</small></>}
+                                        ? <StockSidebarQuote stock={stock} market={market} quote={sidebarQuotes.get(stockSymbolCode(symbol))}/>
+                                        : <StockSidebarIdentity stock={stock} market={market}/>}
                                 </button>
                                 <button type="button" className="stock-group-member-remove" aria-label={tr('groups.removeStock', {name: stock.name})}
                                     onClick={() => stockGroups.removeStock(group.id, symbol)}><Trash2 size={13} aria-hidden="true"/></button>
@@ -471,11 +470,8 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                             event.currentTarget.focus({preventScroll: true});
                             openSymbol(item);
                         }}>
-                        {watchlistOnly ? <StockSidebarQuote stock={item} market={market} quote={sidebarQuotes.get(stockSymbolCode(item.symbol))}/> : <>
-                        <strong className="stock-symbol-code">{item.symbol}
-                            {market === 'KR' && item.exchange && <StockExchangeBadge exchange={item.exchange}/>}
-                        </strong><span>{item.name}{item.preferred && <small className="stock-symbol-preferred">{tr('preferredShare')}</small>}</span>
-                        </>}
+                        {watchlistOnly ? <StockSidebarQuote stock={item} market={market} quote={sidebarQuotes.get(stockSymbolCode(item.symbol))}/> :
+                            <StockSidebarIdentity stock={item} market={market}/>}
                     </button>
                     <StockWatchlistButton watchlist={watchlist} market={market} symbol={item.symbol} name={item.name}/>
                 </li>)}

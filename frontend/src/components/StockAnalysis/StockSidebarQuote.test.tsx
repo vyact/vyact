@@ -1,17 +1,19 @@
 import {renderToStaticMarkup} from 'react-dom/server';
 import {expect, it, vi} from 'vitest';
-import StockSidebarQuote from './StockSidebarQuote';
+import StockSidebarQuote, {StockSidebarIdentity} from './StockSidebarQuote';
 
 vi.mock('react-i18next', () => ({useTranslation: () => ({t: (key: string) => key, i18n: {resolvedLanguage: 'ko'}})}));
 
 it.each(['KOSPI', 'KOSDAQ'] as const)('shows the %s badge, price and signed percentage in both lists', exchange => {
-    for (const nameFirst of [true, false]) {
-        const html = renderToStaticMarkup(<StockSidebarQuote market="KR" nameFirst={nameFirst}
-            stock={{symbol: '123456', name: '테스트', exchange}} quote={{price: 15000, change: -2.5}}/>);
-        expect(html).toContain(`data-exchange="${exchange.toLowerCase()}"`);
-        expect(html).toContain('15,000');
-        expect(html).toContain('data-direction="down">-2.50%');
+    const stock = {symbol: '123456', name: '테스트', exchange};
+    const identity = renderToStaticMarkup(<StockSidebarIdentity market="KR" stock={stock}/>);
+    const html = renderToStaticMarkup(<StockSidebarQuote market="KR" stock={stock} quote={{price: 15000, change: -2.5}}/>);
+    for (const row of [identity, html]) {
+        expect(row).toMatch(/123456.*data-exchange=.*테스트/);
+        expect(row).toContain(`data-exchange="${exchange.toLowerCase()}"`);
     }
+    expect(html).toContain('15,000');
+    expect(html).toContain('data-direction="down">-2.50%');
 });
 
 it('keeps the regular close and its change together during premarket', () => {

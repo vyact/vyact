@@ -341,9 +341,12 @@
     font-size: 12px; font-variant-numeric: tabular-nums; line-height: 18px;
 }
 .stock-analysis-sidebar .stock-sidebar-quote > span {display: grid; min-width: 0; gap: 2px; line-height: 18px;}
-.stock-sidebar-quote .stock-sidebar-identity > span {overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted);}
-.stock-sidebar-quote .stock-sidebar-identity > span:first-child, .stock-sidebar-quote .stock-sidebar-values > span:first-child {color: var(--text); font-weight: 600;}
-.stock-analysis-sidebar .stock-sidebar-code {display: flex; align-items: center; gap: 5px;}
+.stock-analysis-sidebar .stock-sidebar-identity {display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; gap: 2px; line-height: 18px; font-variant-numeric: tabular-nums;}
+.stock-sidebar-identity .stock-symbol-code {font-size: 13px; font-weight: 650; color: var(--text); line-height: 18px;}
+.stock-analysis-sidebar .stock-sidebar-name {display: flex; align-items: center; min-width: 0;}
+.stock-analysis-sidebar .stock-sidebar-name > span {min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); font-size: 12px; line-height: 18px;}
+.stock-sidebar-name .stock-symbol-preferred {flex-shrink: 0;}
+.stock-sidebar-quote .stock-sidebar-values > span:first-child {color: var(--text); font-weight: 600;}
 .stock-sidebar-quote .stock-sidebar-values {text-align: end; color: var(--text-muted); font-weight: 550;}
 .stock-sidebar-quote .stock-sidebar-values > span {white-space: nowrap;}
 @container (max-width: 150px) {
