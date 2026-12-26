@@ -55,7 +55,11 @@
 
 /* Continuous report with a single scrolling stock list in each quarter. */
 .backtest .bt-summary, .backtest .bt-quarter {border-radius: 0; padding: 0; gap: 0;}
-.backtest .bt-quarter {margin-top: -8px;}
+.backtest .bt-quarter {
+    margin-top: -8px;
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 540px;
+}
 .bt-summary > .trade-line {padding: 5px 10px; font-size: 12px;}
 .bt-summary .custom-select-wrap {max-width: 154px;}
 .bt-stats {padding: 8px 14px; gap: 10px; line-height: 1.4; font-weight: 550;}

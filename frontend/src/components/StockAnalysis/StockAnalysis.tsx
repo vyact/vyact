@@ -310,18 +310,23 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
 
     useStockMarketShortcuts(changeMarket);
 
-    const openSymbol = (item: StockDetail, tab: StockDetailTab = 'chart') => {
-        if (item.symbol === activeSymbol && item.snapshot === active?.snapshot) return;
+    const showDetail = useCallback((item: StockDetail, tab: StockDetailTab = 'chart') => {
         const name = localizeStockName(item.name, i18n.resolvedLanguage ?? i18n.language);
         setDetailTab(tab);
-        setActive({...item, name: item.preferred ? `${name} · ${tr('preferredShare')}` : name});
+        setActive({...item, name: item.preferred ? `${name} · ${t('stockAnalysis.preferredShare')}` : name});
         setRefreshVersion(0);
+    }, [i18n, t]);
+
+    const openSymbol = (item: StockDetail, tab?: StockDetailTab) => {
+        if (item.symbol === activeSymbol && item.snapshot === active?.snapshot) return;
+        showDetail(item, tab);
     };
 
-    const openDetail = (item: StockDetail, tab?: StockDetailTab) => {
+    // Keep the context stable when the detail panel opens or closes.
+    const openDetail = useCallback((item: StockDetail, tab?: StockDetailTab) => {
         const listed = symbols.find(stock => stock.symbol === item.symbol);
-        openSymbol({...item, ...listed}, tab);
-    };
+        showDetail({...item, ...listed}, tab);
+    }, [symbols, showDetail]);
 
     const sidebarToggle = <>
         {!sidebarCollapsed && <PanelResizer className="stock-analysis-sidebar-resizer" onWidthChange={previewSidebarWidth}

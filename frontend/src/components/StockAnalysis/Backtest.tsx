@@ -1,4 +1,4 @@
-import {useEffect, useRef, useState} from 'react';
+import {memo, useEffect, useRef, useState} from 'react';
 import {ClockAlert, CircleAlert} from 'lucide-react';
 import BacktestConditionDialog from './BacktestConditionDialog';
 import {conditionLabel, fetchConditions, loadCondition, type SavedCondition, defaultBacktest, runBacktest, type BacktestQuery, type BacktestQuarter} from '../../services/backtest';
@@ -158,7 +158,7 @@ function BacktestForm({pending, submit}: {pending: boolean; submit: (query: Back
     </form></>;
 }
 
-export default function Backtest() {
+function Backtest() {
     const {t} = useTradeLabels();
     const title = t('stockAnalysis.backtest.backTest');
     const request = useRef<AbortController | null>(null);
@@ -202,3 +202,5 @@ export default function Backtest() {
         </div>
     </section>;
 }
+
+export default memo(Backtest);
