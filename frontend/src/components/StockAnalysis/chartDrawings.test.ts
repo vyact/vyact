@@ -160,3 +160,52 @@ it('starts at the candle close of 179100 even when pointing at 166940', () => {
     const primitive = candles.attachPrimitive.mock.calls[0][0];
     expect(primitive.autoscaleInfo?.(0 as Logical, 1 as Logical)).toEqual({priceRange: {minValue: 179100, maxValue: 287266}});
 });
+
+it('previews Fibonacci levels in click order and removes them on Escape or undo', () => {
+    const {attach, candles, listeners, keyboard, chart} = setup();
+    const drawing = attach();
+    drawing.setRows([{day: '2026-11-02', close: 100}, {day: '2026-11-03', close: 200}]);
+    drawing.setMode('fibonacci');
+    Object.assign(candles, {priceToCoordinate: (price: number) => price / 2, priceFormatter: () => ({format: (value: number) => value.toFixed(2)})});
+    const renderer = candles.attachPrimitive.mock.calls[0][0].paneViews!()[0].renderer()!;
+    const paint = () => {
+        const context = {save: vi.fn(), restore: vi.fn(), setLineDash: vi.fn(), beginPath: vi.fn(),
+            moveTo: vi.fn(), lineTo: vi.fn(), stroke: vi.fn(), fillRect: vi.fn(), fillText: vi.fn(), measureText: () => ({width: 50})};
+        const frame = {context, mediaSize: {width: 300, height: 500}};
+        renderer.draw({useMediaCoordinateSpace: (callback: (frame: unknown) => void) => callback(frame)} as unknown as Parameters<typeof renderer.draw>[0]);
+        return context.fillText.mock.calls.map(call => call[0]);
+    };
+    const click = (clientX: number, clientY: number) => {
+        for (const name of ['pointerdown', 'click']) listeners.get(name)!({clientX, clientY});
+    };
+    click(60, 10);
+    listeners.get('mousemove')!({clientX: 20, clientY: 90});
+    expect(paint()).toContain('0.236 (711.20)');
+    keyboard.get('keydown')!({key: 'Escape'});
+    expect(paint()).toEqual([]);
+    click(20, 90);
+    click(60, 10);
+    expect(paint()).toContain('0.236 (288.80)');
+    drawing.undo();
+    expect(paint()).toEqual([]);
+
+    drawing.setRows([
+        {day: '2026-11-02', low: 50, open: 100, close: 150, high: 200},
+        {day: '2026-11-03', low: 700, open: 750, close: 800, high: 850},
+    ]);
+    const snap = (clientX: number, code: string, price: number, day: string) => {
+        listeners.get('mousemove')!({clientX, clientY: 40});
+        keyboard.get('keydown')!({code});
+        expect(chart.setCrosshairPosition).toHaveBeenLastCalledWith(price, day, candles);
+        click(clientX, 40);
+        keyboard.get('keyup')!({code});
+        expect(chart.setCrosshairPosition).toHaveBeenLastCalledWith(400, day, candles);
+    };
+    snap(20, 'KeyL', 50, '2026-11-02');
+    snap(60, 'KeyH', 850, '2026-11-03');
+    expect(paint()).toEqual(expect.arrayContaining(['1 (50.00)', '0 (850.00)', '0.5 (450.00)']));
+    drawing.undo();
+    snap(60, 'KeyC', 800, '2026-11-03');
+    snap(20, 'KeyO', 100, '2026-11-02');
+    expect(paint()).toEqual(expect.arrayContaining(['1 (800.00)', '0 (100.00)']));
+});

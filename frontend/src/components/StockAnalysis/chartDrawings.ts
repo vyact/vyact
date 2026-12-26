@@ -1,9 +1,10 @@
 import {type ISeriesPrimitive, type IPrimitivePaneView, type IChartApi, type ISeriesApi, type IPriceLine, type MouseEventParams} from 'lightweight-charts';
+import {drawFibonacci} from './chartFibonacci';
 import {chartDay, type ChartToolRow} from './chartRuler';
 
-export type DrawingMode = 'horizontal' | 'trend' | 'swing' | null;
+export type DrawingMode = 'horizontal' | 'trend' | 'swing' | 'fibonacci' | null;
 type DrawingPoint = {day: string; value: number};
-type Drawing = {kind: 'horizontal'; value: number} | {kind: 'trend' | 'swing'; start: DrawingPoint; end: DrawingPoint};
+type Drawing = {kind: 'horizontal'; value: number} | {kind: 'trend' | 'swing' | 'fibonacci'; start: DrawingPoint; end: DrawingPoint};
 const MAX_DRAWINGS = 100;
 
 export function attachChartDrawings<T extends 'Candlestick' | 'Line'>(chart: IChartApi, series: ISeriesApi<T>, initialRows: ChartToolRow[], onDrawingChange?: (active: boolean) => void, locale?: string) {
@@ -20,6 +21,7 @@ export function attachChartDrawings<T extends 'Candlestick' | 'Line'>(chart: ICh
     type Segment = {time: string; value: number}[];
     const trends: Segment[] = [];
     const swings: Segment[] = [];
+    const retracements: Segment[] = [];
     const labelFont = '11px system-ui';
     const labelInset = 6;
     const labelOffset = 11;
@@ -97,8 +99,20 @@ export function attachChartDrawings<T extends 'Candlestick' | 'Line'>(chart: ICh
                         if (x >= 0) label('A', a.value, b.value, yA);
                         label('B', target, a.value, yC);
                     };
+                    const drawRetracement = ([a, b]: Segment) => {
+                        if (!a || !b) return;
+                        const scale = chart.timeScale();
+                        const x1 = scale.timeToCoordinate(a.time), x2 = scale.timeToCoordinate(b.time);
+                        if (x1 == null || x2 == null) return;
+                        const style = getComputedStyle(element);
+                        drawFibonacci(context, mediaSize, {x: x1, value: a.value}, {x: x2, value: b.value},
+                            price => series.priceToCoordinate(price), price => series.priceFormatter().format(price),
+                            style.getPropertyValue('--text').trim() || style.color, style.getPropertyValue('--surface').trim() || '#222');
+                    };
                     swings.forEach(drawSwing);
+                    retracements.forEach(drawRetracement);
                     if (mode === 'swing') drawSwing(preview);
+                    else if (mode === 'fibonacci') drawRetracement(preview);
                     else drawTrend(preview);
                     context.restore();
                 });
@@ -129,16 +143,21 @@ export function attachChartDrawings<T extends 'Candlestick' | 'Line'>(chart: ICh
             return time ? [{time, value: last.value}, {time, value: first.value}] : [];
         }
         const from = mappedDay(first.day), to = mappedDay(last.day);
-        if (!from || !to || from === to) return [];
+        if (!from || !to) return [];
+        // Retracement direction follows click order, even when drawn right to left.
+        if (kind === 'fibonacci') return [{time: from, value: first.value}, {time: to, value: last.value}];
+        if (from === to) return [];
         return [{time: from, value: first.value}, {time: to, value: last.value}].sort((a, b) => a.time.localeCompare(b.time));
     };
     const render = () => {
         trends.length = 0;
         swings.length = 0;
+        retracements.length = 0;
         levels.splice(0).forEach(line => series.removePriceLine(line));
         drawings.forEach(drawing => {
             if (drawing.kind === 'horizontal') levels.push(series.createPriceLine({price: drawing.value, color, lineWidth: 2, lineStyle: 0, axisLabelVisible: true, title: ''}));
             else if (drawing.kind === 'swing') swings.push(points(drawing.start, drawing.end, drawing.kind));
+            else if (drawing.kind === 'fibonacci') retracements.push(points(drawing.start, drawing.end, drawing.kind));
             else trends.push(points(drawing.start, drawing.end, drawing.kind));
         });
         redraw?.();
@@ -154,7 +173,7 @@ export function attachChartDrawings<T extends 'Candlestick' | 'Line'>(chart: ICh
     };
     const validEnd = (first: DrawingPoint, last: DrawingPoint) => mode === 'swing'
         ? first.value > 0 && last.value > 0 && first.value !== last.value && swingTarget(last.value, first.value) > 0
-        : first.day !== last.day;
+        : mode === 'fibonacci' ? first.value !== last.value : first.day !== last.day;
     let pointer: {x: number; y: number} | undefined;
     const down = (event: PointerEvent) => {pointer = {x: event.clientX, y: event.clientY};};
     const click = (event: MouseEvent) => {

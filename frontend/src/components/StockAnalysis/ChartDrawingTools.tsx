@@ -1,10 +1,10 @@
-import {ArrowUpDown, Eraser, Minus, Ruler, Trash2, TrendingUp} from 'lucide-react';
+import {ArrowUpDown, ChartNoAxesGantt, Eraser, Minus, Ruler, Trash2, TrendingUp} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import {Tooltip} from '../common/Tooltip/Tooltip';
 import ChartToolShortcuts from './ChartToolShortcuts';
 import type {DrawingMode} from './chartDrawings';
 
-const drawingIcons = {horizontal: Minus, trend: TrendingUp, swing: ArrowUpDown};
+const drawingIcons = {horizontal: Minus, trend: TrendingUp, swing: ArrowUpDown, fibonacci: ChartNoAxesGantt};
 
 interface Props {
     measuring: boolean;
@@ -34,7 +34,7 @@ export default function ChartDrawingTools({measuring, drawingMode, rise, fall, d
         {(Object.keys(drawingIcons) as (keyof typeof drawingIcons)[]).map(mode => {
             if (mode === 'swing' && !showPriceDifference) return null;
             const Icon = drawingIcons[mode];
-            return <Tooltip key={mode} multiline hoverOnly content={<ChartToolShortcuts title={t(`stockAnalysis.chartTools.${mode}`)} rise={rise} fall={fall} hasOhlc={hasOhlc} hint={mode === 'swing' ? t('stockAnalysis.chartTools.swingHint') : undefined} mode={mode}/>}>
+            return <Tooltip key={mode} multiline hoverOnly content={<ChartToolShortcuts title={t(`stockAnalysis.chartTools.${mode}`)} rise={rise} fall={fall} hasOhlc={hasOhlc} hint={mode === 'swing' || mode === 'fibonacci' ? t(`stockAnalysis.chartTools.${mode}Hint`) : undefined} mode={mode}/>}>
                 <button type="button" className="modal-action-cancel stock-chart-tool stock-chart-tool-drawing" disabled={disabled} aria-pressed={drawingMode === mode}
                     aria-label={t(`stockAnalysis.chartTools.${mode}`)} onClick={() => toggleDrawing(mode)}>
                     <Icon size={17} aria-hidden="true"/>

@@ -123,6 +123,10 @@ export function attachChartRuler<T extends 'Candlestick' | 'Line'>(
         element.appendChild(label);
         measurements.push({line, markers: [dot(first), dot(last)], end: last, label});
         positionLabels();
+        resetStart();
+    };
+    const resetStart = () => {
+        pointerStart = undefined;
         start = undefined;
         onDrawingChange?.(false);
         preview.setData([]);
@@ -131,6 +135,10 @@ export function attachChartRuler<T extends 'Candlestick' | 'Line'>(
     const keyDown = (event: KeyboardEvent) => {
         if (!enabled || event.metaKey || event.ctrlKey || event.altKey || event.isComposing ||
             (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable="true"], .app-modal-overlay'))) return;
+        if (event.key === 'Escape' && start) {
+            resetStart();
+            return;
+        }
         if (event.code === 'KeyH' || event.code === 'KeyL' || event.code === 'KeyO') {
             key = event.code;
             updatePreview();
@@ -159,10 +167,7 @@ export function attachChartRuler<T extends 'Candlestick' | 'Line'>(
             enabled = value;
             if (!value) {
                 key = undefined;
-                start = undefined;
-                onDrawingChange?.(false);
-                preview.setData([]);
-                updateMarkers();
+                resetStart();
             }
         },
         undo() {
@@ -174,14 +179,11 @@ export function attachChartRuler<T extends 'Candlestick' | 'Line'>(
             updateMarkers();
         },
         clear() {
-            start = undefined;
-            onDrawingChange?.(false);
-            preview.setData([]);
             for (const {line, label} of measurements.splice(0)) {
                 chart.removeSeries(line);
                 label.remove();
             }
-            updateMarkers();
+            resetStart();
         },
         dispose() {
             onDrawingChange?.(false);
