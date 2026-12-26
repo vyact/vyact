@@ -28,3 +28,20 @@ describe('Google workspace account isolation', () => {
         expect(fetch.mock.calls[6][1].method).toBe('DELETE');
     });
 });
+
+it('refreshes after deletion even while the notification folder is loading', async () => {
+    let finishRefresh!: (response: Response) => void;
+    const refreshed = new Promise<Response>(resolve => { finishRefresh = resolve; });
+    const fetch = vi.fn()
+        .mockResolvedValueOnce(Response.json({messages: [{id: 'deleted'}]}))
+        .mockReturnValueOnce(refreshed);
+    vi.stubGlobal('fetch', fetch);
+    const api = createWorkspaceApi('google-workspace', 'notification');
+    const before = api.getGoogleMailWorkspace('INBOX');
+    const after = api.getGoogleMailWorkspace('INBOX', true);
+    await before;
+    const concurrent = api.getGoogleMailWorkspace('INBOX');
+    finishRefresh(Response.json({messages: []}));
+    expect(await Promise.all([after, concurrent])).toEqual([{messages: []}, {messages: []}]);
+    expect(fetch).toHaveBeenCalledTimes(2);
+});

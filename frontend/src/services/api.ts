@@ -1032,17 +1032,21 @@ export const createWorkspaceApi = (workspace = 'google-workspace', accountId = '
         await assertOk(response);
         return response.json();
     },
-    async getGoogleMailWorkspace(label = 'INBOX'): Promise<GoogleMailWorkspaceResponse> {
+    async getGoogleMailWorkspace(label = 'INBOX', forceRefresh = false): Promise<GoogleMailWorkspaceResponse> {
         const params = new URLSearchParams({label});
         const requestKey = `${workspace}:${accountId}:${params.toString()}`;
         const pendingRequest = pendingGoogleMailWorkspaceRequests.get(requestKey);
-        if (pendingRequest) return pendingRequest;
+        if (pendingRequest && !forceRefresh) return pendingRequest;
         const request = fetch(`${API_BASE}/${workspace}/mail/workspace?${params}`, undefined, 'list')
             .then(async response => {
                 await assertOk(response);
                 return response.json() as Promise<GoogleMailWorkspaceResponse>;
             })
-            .finally(() => pendingGoogleMailWorkspaceRequests.delete(requestKey));
+            .finally(() => {
+                if (pendingGoogleMailWorkspaceRequests.get(requestKey) === request) {
+                    pendingGoogleMailWorkspaceRequests.delete(requestKey);
+                }
+            });
         pendingGoogleMailWorkspaceRequests.set(requestKey, request);
         return request;
     },

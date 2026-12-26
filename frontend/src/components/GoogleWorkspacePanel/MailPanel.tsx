@@ -897,7 +897,7 @@ function MailPanel({accountId, selectedMessageId, onAttachFilesToChat, navigatio
         }
     };
 
-    const loadMails = async (pageToken = '') => {
+    const loadMails = async (pageToken = '', deletedIds?: Set<string>) => {
         const requestId = ++mailListRequestIdRef.current;
         const isNextPage = Boolean(pageToken);
         setMailLoadError('');
@@ -914,12 +914,14 @@ function MailPanel({accountId, selectedMessageId, onAttachFilesToChat, navigatio
         try {
             const fetchMails = () => isNextPage || mailQuery
                 ? api.getGoogleMailMessages(label, pageToken, mailQuery)
-                : api.getGoogleMailWorkspace(label);
+                : api.getGoogleMailWorkspace(label, Boolean(deletedIds));
             const result = await fetchMails();
             if (requestId !== mailListRequestIdRef.current) return;
             if (labelsRequestId === mailLabelsRequestIdRef.current && !hasPendingMailReads()) setLabels(result.labels || []);
             // A list started before a read completed can still contain unread metadata.
-            const nextMails = (result.messages || []).map((mail: MailItem) => {
+            const messages = result.messages || [];
+            const visible = deletedIds ? messages.filter((mail: MailItem) => !deletedIds.has(mail.id)) : messages;
+            const nextMails = visible.map((mail: MailItem) => {
                 const readUpdate = mailReadUpdatesRef.current.get(mail.id);
                 return readUpdate && (pendingReadIds.has(mail.id) || readUpdate.revision > readRevision)
                     ? {...mail, isUnread: false} : mail;
@@ -1426,6 +1428,13 @@ function MailPanel({accountId, selectedMessageId, onAttachFilesToChat, navigatio
             setIsApplyingLabel(false);
         }
     };
+    const refreshAfterDelete = (ids: string[]) => {
+        // Notification detail can open before the initial folder request finishes.
+        const deletedIds = new Set(ids);
+        setMails(current => current.filter(mail => !deletedIds.has(mail.id)));
+        setSelectedMailIds(current => new Set([...current].filter(id => !deletedIds.has(id))));
+        return loadMails('', deletedIds);
+    };
     const trashSelectedThread = async () => {
         if (!selected || trashingMailsRef.current) return;
         const threadMessageIds = selected.threadMessages?.map(message => message.id) || [];
@@ -1435,12 +1444,7 @@ function MailPanel({accountId, selectedMessageId, onAttachFilesToChat, navigatio
         try {
             await deleteGoogleMailMessages(messageIds);
             setSelected(null);
-            setSelectedMailIds(current => {
-                const next = new Set(current);
-                messageIds.forEach(messageId => next.delete(messageId));
-                return next;
-            });
-            await loadMails();
+            await refreshAfterDelete(messageIds);
         } catch (error) {
             showMailDeleteError(error);
         } finally {
@@ -1474,10 +1478,10 @@ function MailPanel({accountId, selectedMessageId, onAttachFilesToChat, navigatio
                     next.delete(messageId);
                     return next;
                 });
-                await Promise.allSettled([openMail(remainingMessageId, false), loadMails()]);
+                await Promise.allSettled([openMail(remainingMessageId, false), refreshAfterDelete([messageId])]);
             } else {
                 setSelected(null);
-                await loadMails();
+                await refreshAfterDelete([messageId]);
             }
         } catch (error) {
             showMailDeleteError(error);
