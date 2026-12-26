@@ -3,7 +3,7 @@ from fastapi import APIRouter, Path, Query
 from pydantic import BaseModel, SecretStr
 
 from routers import stock_accounts
-from services import investor_trends, manual_trade, vyvow_stock
+from services import backtest, investor_trends, manual_trade, vyvow_stock
 from services.vyvow_credentials import read_token, save_token
 from services.vyvow_ledger import LedgerEntry, LedgerQuery, request_api, save_entry, search_ledger
 
@@ -45,6 +45,11 @@ async def delete_household_entry(entry_id: int = Path(gt=0)):
 @router.post("/investor-trends")
 async def investor_flows(query: investor_trends.TrendQuery):
     return await investor_trends.search(query)
+
+
+@router.post("/stock/backtest")
+async def stock_backtest(query: backtest.BacktestQuery, defaults: bool = False):
+    return await backtest.simulate(query, defaults)
 
 
 @router.post("/stock/rank")

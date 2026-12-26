@@ -5,14 +5,16 @@ import {stockRequest} from './vyvowStock';
 export const RETURN_CAP = 90;
 type Quotes = Record<string, {stocksId: number; adjCp: number; adjHp: number}[]>;
 
+export function fetchQuarterlyQuotes(stockIds: number[], startDate: string | undefined, endDate: string | undefined, signal: AbortSignal) {
+    return stockRequest<Quotes>('stock/quarterly/timeseries', 'POST', signal, {stockIds, startDate, endDate});
+}
+
 export async function fetchQuarterlyReturns(strategy: Strategy, account: Brokerage, signal: AbortSignal) {
     const stockIds = [...new Set(strategy.positions.map(row => row.stocksId))];
     if (!stockIds.length) return [];
     const query = transactionQuery(strategy.positions, defaultTransactionFilters);
     const [quotes, orders] = await Promise.all([
-        stockRequest<Quotes>('stock/quarterly/timeseries', 'POST', signal, {
-            stockIds, startDate: strategy.buyDate, endDate: strategy.sellDate,
-        }),
+        fetchQuarterlyQuotes(stockIds, strategy.buyDate, strategy.sellDate, signal),
         fetchOrders(size => stockRequest<Transaction[]>('stock/manual/transactions', 'POST', signal, {...query, size})),
     ]);
     return quarterlyReturns(strategy, account, quotes, orders);

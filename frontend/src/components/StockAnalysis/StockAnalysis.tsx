@@ -1,4 +1,5 @@
-import {MarketOverviewIcon, InvestorTrendsIcon, StockRankingIcon, QuarterlyTradeIcon, ManualTradeIcon, StockAccountsIcon} from './stockMenuIcons';
+import Backtest from './Backtest';
+import {BacktestIcon, MarketOverviewIcon, InvestorTrendsIcon, StockRankingIcon, QuarterlyTradeIcon, ManualTradeIcon, StockAccountsIcon} from './stockMenuIcons';
 import {StockDetailContext, type StockDetail} from './StockDetailContext';
 import MonthlyTrend from './MonthlyTrend';
 import StockAccounts from './StockAccounts';
@@ -199,7 +200,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     const [active, setActive] = useState<StockDetail | null>(null);
     const hasVyvowToken = useVyvowTokenStatus();
     const canViewVyvow = market === 'KR' && hasVyvowToken;
-    const [stockView, setStockView] = useState<'overview' | 'rank' | 'trends' | 'quarterly' | 'manual' | 'accounts'>('overview');
+    const [stockView, setStockView] = useState<'overview' | 'rank' | 'backtest' | 'trends' | 'quarterly' | 'manual' | 'accounts'>('overview');
     const [analysisIds, setAnalysisIds] = useState<string[]>([]);
     const [tradeStocks, setTradeStocks] = useState<StockSymbol[]>([]);
     const [trendResult, setTrendResult] = useState<TrendResult | null>(null);
@@ -219,7 +220,8 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     const analysisTitle = ranking ? 'ranking.title' : 'trends.title';
     const tradeOpen = canViewVyvow && (stockView === 'manual' || stockView === 'quarterly');
     const accountsOpen = canViewVyvow && stockView === 'accounts';
-    const overview = !accountsOpen && !active && !trendsOpen && !tradeOpen;
+    const backtestOpen = canViewVyvow && stockView === 'backtest';
+    const overview = !backtestOpen && !accountsOpen && !active && !trendsOpen && !tradeOpen;
 
     const [directoryState, setDirectoryState] = useState<'loading' | 'ready' | 'error'>(() => symbols.length ? 'ready' : 'loading');
     const [directoryVersion, setDirectoryVersion] = useState(0);
@@ -345,8 +347,9 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
         {canViewVyvow && <div className="stock-watchlist-switch trend-menu" role="group" aria-label={tr('KR')}>
             {([
                 ['overview', 'trends.overview', MarketOverviewIcon],
-                ['trends', 'trends.title', InvestorTrendsIcon],
                 ['rank', 'ranking.title', StockRankingIcon],
+                ['backtest', 'backtest.backTest', BacktestIcon],
+                ['trends', 'trends.title', InvestorTrendsIcon],
                 ['quarterly', 'trade.quarterly', QuarterlyTradeIcon],
                 ['manual', 'trade.title', ManualTradeIcon],
                 ['accounts', 'trade.accounts', StockAccountsIcon],
@@ -486,6 +489,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
             <GlobalMarketIndicators market={market} hidden={!overview} onOpen={openSymbol} quotes={globalQuotes} failed={globalQuotesFailed}/>
             {accountsOpen && <div hidden={!!active} className="trend-workspace"><StockAccounts visible={!active}/></div>}
             <StockDetailContext.Provider value={openDetail}>
+            {backtestOpen && <div hidden={!!active} className="trend-workspace"><Backtest/></div>}
             {tradeOpen && <div hidden={!!active} className="trend-workspace"><TradeWorkspace onStocks={setTradeStocks} key={stockView} mode={stockView} favorites={watchlist.entries} visible={!active}/></div>}
             {trendsOpen && <div hidden={!!active} className="trend-workspace">
                 <InvestorTrends key={stockView} ranking={ranking} watchlist={watchlist} result={trendResult} onResult={setTrendResult}/>
@@ -496,7 +500,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                     <button type="button" className="modal-action-cancel" onClick={() => setEditingGroup(marketGroups.length === 1 ? marketGroups[0] : 'new')}>{tr(marketGroups.length === 1 ? 'groups.edit' : 'groups.create')}</button></div>
                 : <StockSectorMap key={`${market}:${i18n.resolvedLanguage}:${listView === 'groups' ? 'groups' : 'market'}`} market={market} onOpen={openSymbol} directory={symbols} onCaptureChange={registerMapCapture} onAttachMarketSummary={attachMarketSummary} onSectorsChange={listView === 'groups' ? updateGroupSectors : updateMarketSectors} stockGroups={listView === 'groups' ? marketGroups : undefined} selectedGroupId={mapGroupId} onSelectedGroupChange={setMapGroupId}/>)}
             {active && <div className="stock-analysis-heading">
-                <div className="stock-analysis-chart-title"><button type="button" className="stock-analysis-back" aria-label={tr(accountsOpen ? 'trade.accounts' : trendsOpen ? analysisTitle : tradeOpen ? stockView === 'quarterly' ? 'trade.quarterly' : 'trade.title' : 'sectorMap')} aria-keyshortcuts="Meta+ArrowLeft Control+ArrowLeft" onClick={returnToOverview}><ArrowLeft size={16} aria-hidden="true"/></button>
+                <div className="stock-analysis-chart-title"><button type="button" className="stock-analysis-back" aria-label={tr(backtestOpen ? 'backtest.backTest' : accountsOpen ? 'trade.accounts' : trendsOpen ? analysisTitle : tradeOpen ? stockView === 'quarterly' ? 'trade.quarterly' : 'trade.title' : 'sectorMap')} aria-keyshortcuts="Meta+ArrowLeft Control+ArrowLeft" onClick={returnToOverview}><ArrowLeft size={16} aria-hidden="true"/></button>
                     <p className="stock-symbol-label">{active.symbol}</p><h1>{active.name}</h1>
                     {!globalIndicator && <StockWatchlistButton watchlist={watchlist} market={market} symbol={active.symbol} name={active.name}/>}
                     <GlobalMarketRiskBadge quote={globalQuotes.find(quote => quote.symbol === active.symbol)}/>

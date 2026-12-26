@@ -34,7 +34,7 @@ async def require_token() -> str:
     return token
 
 
-async def request_stock(path: str, data: dict, method: str = "POST") -> dict:
+async def request_stock(path: str, data: dict, method: str = "POST", *, timeout: float = 30) -> dict:
     token = await require_token()
     settings = await load_api_settings("KR")
     try:
@@ -42,7 +42,7 @@ async def request_stock(path: str, data: dict, method: str = "POST") -> dict:
     except ValueError:
         raise HTTPException(409) from None
     try:
-        async with httpx.AsyncClient(timeout=30, follow_redirects=False, trust_env=False) as client:
+        async with httpx.AsyncClient(timeout=timeout, follow_redirects=False, trust_env=False) as client:
             kwargs = {"json": data} if method in ("POST", "PUT") else {"params": data}
             response = await client.request(method, destination.origin + path,
                                             headers={"X-Api-Key": token}, **kwargs)

@@ -2,7 +2,7 @@ import {useEffect, useMemo, useState} from 'react';
 import {ChartNoAxesCombined} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import type {Brokerage, Strategy} from '../../services/manualTrade';
-import {fetchQuarterlyReturns, quarterlyReturns, RETURN_CAP} from '../../services/quarterlyReturns';
+import {fetchQuarterlyReturns, RETURN_CAP} from '../../services/quarterlyReturns';
 import ModalOverlay from '../common/ModalOverlay/ModalOverlay';
 import ModalCloseButton from '../common/ModalOverlay/ModalCloseButton';
 import StockLoadingIndicator from './StockLoadingIndicator';
@@ -10,7 +10,9 @@ import {useTradeLabels} from './useTradeLabels';
 import './QuarterlyReturns.css';
 
 type Props = {strategy: Strategy; account: Brokerage};
-type Days = ReturnType<typeof quarterlyReturns>;
+type Days = {date: string; rate: number | null; stocks: ({
+    row: {id: number; stocksName: string; stocksNameEn?: string}; buy: number; price: number; locked: boolean; rate: number;
+} | null)[]}[];
 
 function DirectionCounts({up, down}: {up: number; down: number}) {
     return <><b data-direction="up">↑ {up}</b><b data-direction="down">↓ {down}</b></>;
@@ -31,23 +33,30 @@ export default function QuarterlyReturns({strategy, account, enabled, up, down}:
 }
 
 function ReturnsDialog({strategy, account, close}: Props & {close: () => void}) {
+    const load = useMemo(() => (signal: AbortSignal) => fetchQuarterlyReturns(strategy, account, signal), [strategy, account]);
+    return <ReturnsChartDialog load={load} cap={RETURN_CAP} close={close}/>;
+}
+
+export function ReturnsChartDialog({load, cap, close}: {
+    load: (signal: AbortSignal) => Promise<Days>; cap: number; close: () => void;
+}) {
     const {t, tr} = useTradeLabels();
     const [days, setDays] = useState<Days>();
     const [failed, setFailed] = useState(false);
     useEffect(() => {
         const controller = new AbortController();
-        fetchQuarterlyReturns(strategy, account, controller.signal)
+        load(controller.signal)
             .then(data => {if (!controller.signal.aborted) setDays(data);})
             .catch(() => {if (!controller.signal.aborted) setFailed(true);});
         return () => controller.abort();
-    }, [strategy, account]);
+    }, [load]);
     const title = tr('dailyReturns');
     return <ModalOverlay onClose={close} closeOnBackdrop captureEscape aria-label={title}>
         <div className="trade-prices quarterly-returns stock-market-colors" data-market="KR">
             <header><strong>{title}</strong><ModalCloseButton onClick={close}/></header>
             {failed ? <p role="alert">{t('stockAnalysis.connection.failed')}</p>
                 : !days ? <StockLoadingIndicator title={title}/>
-                : days.some(day => day.rate !== null) ? <ReturnsChart days={days}/>
+                : days.some(day => day.rate !== null) ? <ReturnsChart days={days} cap={cap}/>
                 : <p>{t('stockAnalysis.noPrices')}</p>}
         </div>
     </ModalOverlay>;
@@ -83,7 +92,7 @@ function plot(days: Days) {
         })};
 }
 
-function ReturnsChart({days}: {days: Days}) {
+function ReturnsChart({days, cap}: {days: Days; cap: number}) {
     const {tr, t, name, format} = useTradeLabels();
     const {i18n} = useTranslation();
     const [selected, setSelected] = useState<number>();
@@ -110,7 +119,7 @@ function ReturnsChart({days}: {days: Days}) {
             <div>{tr('holdingDays')}<b>{format(days.length)}</b></div>
         </div>
         <div className="returns-legend"><strong>{tr('averageReturn')}</strong><strong>{tr('individualReturns')}</strong>
-            <span><b className="returns-max">{tr('returnMax')}</b> {t('stockAnalysis.trade.returnCap', {cap: RETURN_CAP})}</span></div>
+            <span><b className="returns-max">{tr('returnMax')}</b> {t('stockAnalysis.trade.returnCap', {cap})}</span></div>
         <div className="returns-body">
             <div className="returns-plot" role="slider" tabIndex={0} aria-label={tr('dailyReturns')}
                 aria-valuemin={1} aria-valuemax={days.length} aria-valuenow={(selected ?? last) + 1}

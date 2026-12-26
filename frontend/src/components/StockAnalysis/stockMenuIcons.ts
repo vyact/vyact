@@ -1,6 +1,7 @@
 export {
     Store as MarketOverviewIcon,
     ArrowRightLeft as InvestorTrendsIcon,
+    FlaskConical as BacktestIcon,
     ListOrdered as StockRankingIcon,
     CalendarClock as QuarterlyTradeIcon,
     MousePointerClick as ManualTradeIcon,

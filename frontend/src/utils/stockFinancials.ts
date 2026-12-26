@@ -17,6 +17,10 @@ export function financialChange(periods: FinancialPeriod[], current: FinancialPe
     const previous = periods.find(item => quarterIndex(item.period) === quarterIndex(current.period) - distance);
     const value = current.values[metric];
     const baseline = previous?.values[metric];
+    return financialChangeRate(value, baseline);
+}
+
+export function financialChangeRate(value?: number | null, baseline?: number | null): number | null {
     if (value == null || baseline == null || baseline === 0) return null;
     const change = (value - baseline) / Math.abs(baseline) * 100;
     return Number.isFinite(change) ? change : null;

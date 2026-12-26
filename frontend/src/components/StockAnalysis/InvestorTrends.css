@@ -1,4 +1,6 @@
-.stock-watchlist-switch.trend-menu {grid-template-columns: repeat(3, minmax(0, 1fr));}
+.stock-watchlist-switch.trend-menu {grid-template-columns: repeat(12, minmax(0, 1fr));}
+.trend-menu > button {grid-column: span 3;}
+.trend-menu > button:nth-child(-n+3) {grid-column: span 4;}
 .trend-menu button {height: auto; min-height: 32px; overflow-wrap: anywhere;}
 .trend-workspace {flex: 1 1 0px; min-height: 0; min-width: 0; container-type: size;}
 .investor-trends {height: 100%; gap: 12px; grid-template-rows: auto auto minmax(180px, 1fr); align-content: start;}

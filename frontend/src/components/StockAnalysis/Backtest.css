@@ -1,0 +1,10 @@
+.backtest .bt-grid {display: grid; grid-template-columns: repeat(auto-fit, minmax(min(155px, 100%), 1fr)); gap: 12px; align-items: end;}
+.backtest .bt-grid .custom-select-wrap {width: 100%; min-width: 0;}
+.backtest .stock-loading {position: static; background: none;}
+.backtest .trade-card {min-width: 0;}
+.backtest .trade-line .custom-select-wrap {max-width: 180px;}
+.backtest .stock-history-table-scroll {max-height: 440px;}
+.backtest .stock-history-table :is(th, td) {min-width: 70px; padding: 8px 10px;}
+.backtest .stock-history-table tbody th div {color: var(--trade-label); font-size: 11px;}
+.bt-deciles {display: flex; gap: 6px; overflow-x: auto;}
+.bt-deciles > div {display: grid; gap: 4px; flex: 1; text-align: center; background: var(--surface2); border-radius: 8px; padding: 8px; white-space: nowrap; font-size: 12px;}

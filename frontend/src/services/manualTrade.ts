@@ -109,7 +109,7 @@ export function valuation(row: Position, account: Brokerage) {
 
 export function tradeProfit(cost: number, value: number, account: Brokerage) {
     const rate = account.feeRate ?? DEFAULT_COMMISSION;
-    const fee = cost ? Math.floor(cost * rate / 100) + Math.floor(value * rate / 100) + Math.floor(value * SELL_TAX / 100) : 0;
+    const fee = cost ? tradeCosts(cost, value, rate) : 0;
     return {fee, profit: cost ? value - fee - cost : 0};
 }
 
@@ -211,7 +211,10 @@ export function copyTradeDates(today = new Date()) {
     return {buyDate: localTradeDay(buy), sellDate: localTradeDay(sell)};
 }
 
-// Vyvow rounds percentage-based sell targets down to the tick at the target price.
+export function tradeCosts(cost: number, value: number, rate = DEFAULT_COMMISSION) {
+    return Math.floor(cost * rate / 100) + Math.floor(value * rate / 100) + Math.floor(value * SELL_TAX / 100);
+}
+
 const sellTicks = [[2000, 1], [5000, 5], [20000, 10], [50000, 50], [200000, 100], [500000, 500]] as const;
 
 export function averageBuyPrice(row: Position) {
@@ -239,8 +242,12 @@ function sellThreshold(row: Position, rule: Rule, average: number) {
 }
 
 export function floorToTick(raw: number) {
+    return roundTradePrice(raw, false);
+}
+
+export function roundTradePrice(raw: number, buy: boolean) {
     const tick = sellTicks.find(([limit]) => raw < limit)?.[1] ?? 1000;
-    return Math.floor(raw / tick) * tick;
+    return (buy ? Math.ceil : Math.floor)(raw / tick) * tick;
 }
 
 export function sellTarget(row: Position, rule: Rule) {
