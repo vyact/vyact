@@ -2,25 +2,28 @@ import unittest
 from datetime import datetime, timezone
 from unittest.mock import patch
 
-from services.stock_analysis import market_indices
+import pandas as pd
+
+from services.stock_analysis import market_indices, prices
 
 
 class MarketIndexTests(unittest.TestCase):
     @patch.object(market_indices, 'YfData')
-    def test_index_changes_use_previous_close_and_chart_keeps_daily_history(self, data):
-        timestamp = int(datetime(2026, 11, 6, 21, tzinfo=timezone.utc).timestamp())
-        data.return_value.get_raw_json.return_value = {'chart': {'result': [{
-            'meta': {'regularMarketPrice': 110, 'chartPreviousClose': 80, 'previousClose': 100, 'regularMarketTime': timestamp},
-            'timestamp': [timestamp - 172800, timestamp - 86400, timestamp],
-            'indicators': {'quote': [{'close': [95, 108, 110]}]},
-        }]}}
+    @patch('services.stock_analysis.daily_history.yf.Ticker')
+    def test_cash_index_matches_chart_across_holiday(self, ticker, data):
+        ticker.return_value.history.return_value = pd.DataFrame(
+            {key: [110, 100, 105] for key in ('Open', 'High', 'Low', 'Close', 'Volume')},
+            index=pd.to_datetime(['2026-12-23', '2026-12-24', '2026-12-28']))
+        chart = prices.fetch_prices('^GSPC')
         quote = market_indices._fetch_index('^GSPC')
-        self.assertEqual(quote['date'], '2026-11-06')
-        self.assertEqual(quote['change'], 10)
-        self.assertAlmostEqual(quote['changePercent'], 10)
-        self.assertEqual(quote['closes'], [95, 108, 110])
-        self.assertEqual(data.return_value.get_raw_json.call_args.kwargs['params'],
-                         {'range': '6mo', 'interval': '1d', 'includePrePost': 'false'})
+        self.assertEqual(quote['date'], '2026-12-28')
+        self.assertEqual(quote['price'], chart[-1]['close'])
+        self.assertEqual(quote['change'], 5)
+        self.assertAlmostEqual(quote['changePercent'], 5)
+        self.assertEqual(quote['closes'], [row['close'] for row in chart])
+        ticker.return_value.history.assert_called_with(
+            period='6mo', interval='1d', auto_adjust=False, actions=False, raise_errors=True, timeout=15)
+        data.assert_not_called()
 
     @patch.object(market_indices, 'yf')
     @patch.object(market_indices, 'YfData')
@@ -68,27 +71,26 @@ class MarketIndexTests(unittest.TestCase):
         self.assertAlmostEqual(quote['changePercent'], (7029.5 / 7053.0 - 1) * 100)
         self.assertEqual(quote['closes'], [7264.25, 7029.5])
 
-    @patch.object(market_indices, 'YfData')
-    def test_opening_quote_keeps_sixty_daily_points(self, data):
-        timestamp = int(datetime(2026, 11, 6, 14, 31, tzinfo=timezone.utc).timestamp())
-        data.return_value.get_raw_json.return_value = {'chart': {'result': [{
-            'meta': {'regularMarketPrice': 130, 'chartPreviousClose': 80, 'regularMarketTime': timestamp},
-            'timestamp': [timestamp - (64 - index) * 86400 for index in range(65)],
-            'indicators': {'quote': [{'close': list(range(100, 165))}]},
-        }]}}
-        quote = market_indices._fetch_index('^GSPC')
-        self.assertEqual(quote['closes'], list(range(105, 165)))
-        self.assertEqual(quote['change'], -33)
+    @patch.object(market_indices, 'fetch_daily_history')
+    def test_cash_quote_keeps_sixty_daily_points(self, history):
+        history.return_value = [{'day': day.date().isoformat(), 'close': value}
+                                for day, value in zip(pd.bdate_range('2026-01-01', periods=65), range(100, 165))]
+        for symbol in market_indices.INDEX_SYMBOLS:
+            with self.subTest(symbol=symbol):
+                quote = market_indices._fetch_index(symbol)
+                history.assert_called_with(symbol, period='6mo')
+                self.assertEqual(quote['closes'], list(range(105, 165)))
+                self.assertEqual(quote['change'], 1)
 
-    @patch.object(market_indices, 'YfData')
-    def test_missing_history_does_not_discard_russell_quote(self, data):
-        data.return_value.get_raw_json.return_value = {'chart': {'result': [{
-            'meta': {'regularMarketPrice': 2800, 'previousClose': 2750, 'regularMarketTime': 1794236380},
-        }]}}
-        quote = market_indices._fetch_index('^RUT')
+    @patch.object(market_indices, 'fetch_daily_history')
+    def test_single_bar_has_no_change_and_empty_history_retries(self, history):
+        history.side_effect = [[], [{'day': '2026-12-24', 'close': 2800}]]
+        with self.assertLogs(market_indices.logger, level='WARNING'):
+            quote = market_indices._safe_fetch_index('^RUT')
         self.assertEqual(quote['price'], 2800)
-        self.assertEqual(quote['change'], 50)
-        self.assertEqual(quote['closes'], [])
+        self.assertIsNone(quote['change'])
+        self.assertIsNone(quote['changePercent'])
+        self.assertEqual(quote['closes'], [2800])
 
     @patch.object(market_indices, '_fetch_index')
     def test_transient_russell_failure_retries(self, fetch):

@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 import yfinance as yf
 from yfinance.data import YfData
 
+from services.stock_analysis.daily_history import fetch_daily_history
 from services.stock_analysis.market_sessions import CASH_CALENDAR, FUTURES_CALENDAR, active_session, next_regular_open, JAPAN_CASH_CALENDAR, is_session_break
 
 MARKET_INDEX_SYMBOLS = {"US": ("^GSPC", "^IXIC", "^RUT"), "KR": ("^KS11", "^KQ11"), "JP": ("^N225",), "TW": ("^TWII",), "HK": ("^HSI",),
@@ -44,10 +45,21 @@ def _positive(value) -> bool:
 
 
 def _fetch_index(symbol: str) -> dict:
-    is_market_index = symbol in INDEX_SYMBOLS or symbol in INDEX_FUTURE_SYMBOLS
-    chart_days = INDEX_CHART_TRADING_DAYS if is_market_index else GLOBAL_CHART_TRADING_DAYS
+    if symbol in INDEX_SYMBOLS:
+        rows = fetch_daily_history(symbol, period="6mo")
+        if not rows:
+            raise ValueError(f"Missing index history: {symbol}")
+        closes = [row["close"] for row in rows[-INDEX_CHART_TRADING_DAYS:]]
+        price = closes[-1]
+        previous = closes[-2] if len(closes) > 1 else None
+        return {"symbol": symbol, "price": price, "date": rows[-1]["day"], "closes": closes,
+                "change": price - previous if previous is not None else None,
+                "changePercent": (price / previous - 1) * 100 if previous is not None else None}
+
+    is_future = symbol in INDEX_FUTURE_SYMBOLS
+    chart_days = INDEX_CHART_TRADING_DAYS if is_future else GLOBAL_CHART_TRADING_DAYS
     result = YfData().get_raw_json(f"{CHART_URL}{symbol}", params={
-        "range": "6mo" if is_market_index else "3mo", "interval": "1d", "includePrePost": "false",
+        "range": "6mo" if is_future else "3mo", "interval": "1d", "includePrePost": "false",
     }, timeout=12)["chart"]["result"][0]
     meta = result["meta"]
     price = meta.get("regularMarketPrice")
