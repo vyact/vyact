@@ -1,6 +1,6 @@
 import {describe, expect, it, vi, afterEach} from 'vitest';
 import {stockAnalysis, type ChartPage} from '../../services/stockAnalysis';
-import {chartPageSize, mergeLatest} from './useChartPages';
+import {chartPageSize, loadChartSeries, mergeLatest} from './useChartPages';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -9,6 +9,15 @@ function page(days: string[], hasMore: boolean, close = 100): ChartPage {
 }
 
 describe('chart pages', () => {
+    it('uses complete daily history for dated trades even on weekly charts', async () => {
+        const rows = page(['2019-01-02', '2026-12-24'], false).items;
+        const fetch = vi.fn(async () => Response.json(rows));
+        vi.stubGlobal('fetch', fetch);
+        const signal = new AbortController().signal;
+        expect(await loadChartSeries('005930', signal, 'week', true)).toEqual({items: rows, paged: false, hasMore: false});
+        expect(fetch).toHaveBeenCalledWith('/api/stock-analysis/prices/005930', {signal, cache: 'no-store'});
+    });
+
     it('requests five years of daily bars with the first page and keeps weekly queries compact', async () => {
         const fetch = vi.fn(async () => Response.json(page([], false)));
         vi.stubGlobal('fetch', fetch);

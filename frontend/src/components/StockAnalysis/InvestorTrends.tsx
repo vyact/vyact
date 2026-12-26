@@ -6,7 +6,7 @@ import {Tooltip} from '../common/Tooltip/Tooltip';
 import {ListOrdered, ChartNoAxesColumn, ChartNoAxesCombined} from 'lucide-react';
 import CustomSelect from '../CustomSelect/CustomSelect';
 import ToggleSwitch from '../common/ToggleSwitch/ToggleSwitch';
-import {TradePriceDialog} from './TradePriceViews';
+import {useOpenStockDetail} from './StockDetailContext';
 import {DEFAULT_TREND_QUERY, RANK_OPTIONS, type RankQuery, type SectorOption, DEFAULT_VOLUME_PERIOD, VOLUME_PERIODS, volumeRatio, maBounds, MA_PERIODS, validMaRange, loadTrendFilters, saveTrendFilters, TREND_MARKETS, TREND_ORDERS, TREND_GROUPS, investorTrends, TREND_CAPS, TREND_INVESTORS, TREND_PERIODS,
     type TrendRow, type TrendQuery, type TrendResult} from '../../services/investorTrends';
 import {formatHistoryQuantity} from './historyNumberFormat';
@@ -93,7 +93,7 @@ function TrendTable({result, onOpen, watchlist}: {watchlist: WatchlistActions; r
                         <div className="trend-instrument">
                             <span className="trend-rank">{index + 1}</span>
                             <div className="trend-name">
-                                <button type="button" className="trend-stock" aria-haspopup="dialog">{name}</button>
+                                <button type="button" className="trend-stock">{name}</button>
                                 <StockExternalLinks market="KR" symbol={item.stocksNo}/>
                             </div>
                             <div className="trend-code">
@@ -153,7 +153,7 @@ export default function InvestorTrends({ranking, result, onResult, watchlist}: {
     const history = (key: string) => t(`stockAnalysis.history.${key}`);
     const rankLabel = (key: string) => t('stockAnalysis.ranking.' + key);
     const title = ranking ? rankLabel('title') : tr('title');
-    const [selected, setSelected] = useState<TrendRow>();
+    const open = useOpenStockDetail();
     const [sectors, setSectors] = useState<SectorOption[]>([]);
     const [filters, setFilters] = useState<TrendQuery & {rank?: string; sectors?: string[]}>(() => ranking ? rankDefaults : loadTrendFilters());
     const byRate = filters.rank === 'UP_RATE' || filters.rank === 'DOWN_RATE';
@@ -271,10 +271,10 @@ export default function InvestorTrends({ranking, result, onResult, watchlist}: {
         {pending ? <StockLoadingIndicator title={title} iconOnly/> : error ? <div className="stock-history-empty">
             <p role="alert">{t(`stockAnalysis.connection.${error}`)}</p><button className="modal-action-cancel" onClick={refresh}>{t('stockAnalysis.retry')}</button>
         </div> : result && <>
-            {result.trendItems.length ? <TrendTable watchlist={watchlist} result={result} onOpen={setSelected}/> : <p>{t('stockAnalysis.radarNoResults')}</p>}
+            {result.trendItems.length ? <TrendTable watchlist={watchlist} result={result} onOpen={item => open({
+                symbol: item.stocksNo, name: i18n.resolvedLanguage === 'ko' ? item.name : item.nameEn || item.name,
+                exchange: item.type === 'KOSPI' || item.type === 'KOSDAQ' ? item.type : undefined,
+            })}/> : <p>{t('stockAnalysis.radarNoResults')}</p>}
         </>}
-        {selected && <TradePriceDialog tabbed view="buyChart" close={() => setSelected(undefined)}
-            row={{stocksNo: selected.stocksNo, stocksName: selected.name,
-                stocksNameEn: selected.nameEn ?? undefined, stocksType: selected.type}}/>}
     </section>;
 }

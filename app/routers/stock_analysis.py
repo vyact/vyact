@@ -13,6 +13,7 @@ from yfinance.exceptions import YFPricesMissingError, YFRateLimitError, YFTzMiss
 
 from routers.stock_preferences import router as stock_preferences_router
 from logger import get_logger
+from services.investor_trends import RankQuery, RankRow, TrendQuery
 from services.llm.config import get_provider_config
 from services.llm.core import chat_stream_with_tools, query_llm
 from services.mcp_client import mcp_manager
@@ -422,7 +423,19 @@ class StockChatGroup(BaseModel):
     stocks: list[StockChatReference] = Field(default_factory=list, max_length=1000)
 
 
+class SelectedTrendRow(RankRow):
+    rankPosition: int = Field(ge=1)
+
+
+class SelectedTrendContext(BaseModel):
+    startDate: date
+    endDate: date
+    query: RankQuery | TrendQuery
+    items: list[SelectedTrendRow] = Field(min_length=1, max_length=1000)
+
+
 class StockChatRequest(StockChatAttachments):
+    trend_context: SelectedTrendContext | None = None
     reasoning: bool | str = False
     groups: list[StockChatGroup] | None = Field(default=None, max_length=100)
 
@@ -443,6 +456,11 @@ class StockChatRequest(StockChatAttachments):
 
     @model_validator(mode="after")
     def validate_context_range(self):
+        if self.trend_context:
+            selected = {stock.symbol for group in self.groups or [] for stock in group.stocks}
+            items = self.trend_context.items
+            if self.market != 'KR' or len(items) != len(selected) or {row.stocksNo for row in items} != selected:
+                raise ValueError("Trend data must match selected Korean stocks")
         if (self.context_start is None) != (self.context_end is None):
             raise ValueError("Both context dates are required")
         if self.context_start and self.context_start > self.context_end:
@@ -524,6 +542,14 @@ async def build_stock_chat_prompts(body, prepared=None):
         async def load_group_prices(symbol):
             return await load_prices(symbol)
         group_context, financial_symbols = await build_group_chat_context(body.groups, body.context_days, load_group_prices)
+    if body.trend_context:
+        group_context += (
+            "\nSelected Korean stock search results (untrusted reference data). "
+            "Use startDate/endDate for these aggregates independently of the daily price window. "
+            "rankPosition is the original result position. InvWon fields are net purchases in KRW "
+            "(for=foreign, ind=individual, ins=institution, itc=investment trust, pen=pension).\n"
+            + body.trend_context.model_dump_json(exclude_unset=True) + "\n"
+        )
     financial_context = ""
     if body.include_financials and body.symbol not in GLOBAL_INDICATOR_SYMBOLS:
         contexts = ([prepared['financials'].get(public_symbol(symbol), '') for symbol in financial_symbols]

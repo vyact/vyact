@@ -2130,7 +2130,6 @@
       "buyDays": "買い日数",
       "sellDays": "売り日数",
       "sample": "上位{{count}}銘柄の株価分析",
-      "attach": "需給データをすべて添付",
       "MEGA_CAP": "10兆₩以上",
       "LARGE_CAP": "1兆～10兆₩",
       "MID_CAP": "2000億～1兆₩",

@@ -1,9 +1,9 @@
 import {afterEach, expect, it, vi} from 'vitest';
-import {volumeRatio, maBounds, validMaRange, loadTrendFilters, saveTrendFilters, DEFAULT_TREND_QUERY, investorTrends, trendFile} from './investorTrends';
+import {volumeRatio, maBounds, validMaRange, loadTrendFilters, saveTrendFilters, DEFAULT_TREND_QUERY, investorTrends, selectedTrendContext} from './investorTrends';
 
 afterEach(() => vi.unstubAllGlobals());
 
-it('keeps connection settings out of searches and AI attachments', async () => {
+it('keeps connection settings out of searches and selected AI context', async () => {
     const response = {startDate: '2026-12-01', endDate: '2026-12-03', trendItems: [{stocksNo: '000001', penInvWon: -100}]};
     const fetchMock = vi.fn().mockResolvedValue(Response.json(response));
     vi.stubGlobal('fetch', fetchMock);
@@ -13,8 +13,11 @@ it('keeps connection settings out of searches and AI attachments', async () => {
     expect(fetchMock).toHaveBeenCalledWith('/api/vyvow/investor-trends', expect.objectContaining({
         method: 'POST', signal, body: JSON.stringify(query), headers: {'Content-Type': 'application/json'},
     }));
-    const file = trendFile(result, 'Flows');
-    expect(JSON.parse(await file.text())).toEqual({...response, query, currency: 'KRW'});
+    const rows = [{...result.trendItems[0], stocksNo: '000002'}, ...result.trendItems];
+    const context = selectedTrendContext({...result, trendItems: rows}, ['000001']);
+    expect(context).toEqual({startDate: response.startDate, endDate: response.endDate, query,
+        items: [{...response.trendItems[0], rankPosition: 2}]});
+    expect(selectedTrendContext(result, [])).toBeUndefined();
 });
 
 it('does not display upstream error bodies', async () => {

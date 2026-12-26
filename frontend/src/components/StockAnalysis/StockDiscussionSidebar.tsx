@@ -1,3 +1,4 @@
+import type {selectedTrendContext} from '../../services/investorTrends';
 import vyactLogo from '../../assets/vyact-icon.png';
 import {GLOBAL_INDICATOR_SYMBOLS, GLOBAL_INDICATOR_KEYS, supportsStockFinancials} from '../../utils/stockSymbols';
 import {getReasoningRequestValue} from '../../utils/reasoning';
@@ -52,7 +53,7 @@ function readPreferences(): {days: number; toolIds: string[] | undefined; includ
     } catch {return {days: DEFAULT_CONTEXT_DAYS, toolIds: undefined, includeFinancials: false, periodMode: 'recent', lastRange: null};}
 }
 
-export default function StockDiscussionSidebar({stock, onRequestDates, priceRows = [], groups, scopeType = 'group', groupPicker, groupSampling, resultFile, market, directory, captureChart, onReveal, isVisible = true}: {isVisible?: boolean; captureChart?: RefObject<(() => ChartSnapshot) | null>; stock: StockSymbol; onRequestDates?: () => void; priceRows?: Pick<DailyPrice, 'day'>[]; scopeType?: 'group' | 'sector'; groups?: StockGroup[]; groupPicker?: ReactNode; groupSampling?: ReactNode; resultFile?: () => File; onReveal?: () => void; market: StockMarket; directory: StockSymbol[]}) {
+export default function StockDiscussionSidebar({stock, onRequestDates, priceRows = [], groups, scopeType = 'group', groupPicker, groupSampling, trendContext, market, directory, captureChart, onReveal, isVisible = true}: {isVisible?: boolean; captureChart?: RefObject<(() => ChartSnapshot) | null>; stock: StockSymbol; onRequestDates?: () => void; priceRows?: Pick<DailyPrice, 'day'>[]; scopeType?: 'group' | 'sector' | 'selection'; groups?: StockGroup[]; groupPicker?: ReactNode; groupSampling?: ReactNode; trendContext?: ReturnType<typeof selectedTrendContext>; onReveal?: () => void; market: StockMarket; directory: StockSymbol[]}) {
     const {t, i18n} = useTranslation('main');
     const tr = (key: string) => t(`stockAnalysis.discussion.${key}`);
     const [preferences, setPreferences] = useState(readPreferences);
@@ -87,7 +88,7 @@ export default function StockDiscussionSidebar({stock, onRequestDates, priceRows
             const snapshot = captureChart.current();
             const blob = await chartSnapshotPng(snapshot.canvas);
             const data = new FormData();
-            data.append('file', blob, `${stock.symbol}-chart.png`);
+            data.append('file', blob, `${snapshot.context.symbol}-chart.png`);
             const response = await fetch('/api/images/upload', {method: 'POST', body: data});
             await assertOk(response);
             const uploaded = await response.json();
@@ -202,6 +203,7 @@ export default function StockDiscussionSidebar({stock, onRequestDates, priceRows
             const response = await fetch('/api/stock-analysis/chat', {
                 method: 'POST', signal: request.signal, headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({attachments, stream: true, conversation_id: conversationId, symbol: stock.symbol, name: stock.name, market,
+                    trend_context: trendContext,
                     groups: groups?.map(group => ({name: group.name, total_stocks: group.totalStocks, selection_limit: group.selectionLimit, stocks: group.symbols.map(symbol => ({symbol, name: directory.find(item => item.symbol === symbol)?.name ?? symbol}))})),
                     reference_stocks: referenceStocks.map(item => ({symbol: item.symbol, name: item.name})),
                     reasoning: getReasoningRequestValue(), context_days: contextRange ? MAX_CONTEXT_DAYS : preferences.days, context_start: contextRange?.start, context_end: contextRange?.end, include_financials: supportsFinancials && preferences.includeFinancials, selected_mcp_ids: selectedServers.map(server => server.id),
@@ -329,7 +331,7 @@ export default function StockDiscussionSidebar({stock, onRequestDates, priceRows
                     {!messages.length && !busy && <div className="stock-discussion-empty">
                         <img className="stock-discussion-empty-logo" src={vyactLogo} alt=""/>
                         <h2>{tr('welcome')}</h2>
-                        <p>{emptyGroupScope ? t('stockAnalysis.groups.emptyHint') : tr(groups ? `${scopeType}Hint` : 'hint')}</p>
+                        <p>{emptyGroupScope ? t(scopeType === 'selection' ? 'stockAnalysis.groups.selectStocks' : 'stockAnalysis.groups.emptyHint') : tr(groups && scopeType !== 'selection' ? `${scopeType}Hint` : 'hint')}</p>
                         <button type="button" className="stock-discussion-empty-shortcuts" onClick={() => {
                             window.dispatchEvent(new KeyboardEvent('keydown', {key: '/', code: 'Slash', ctrlKey: true, cancelable: true}));
                         }}>
@@ -356,10 +358,6 @@ export default function StockDiscussionSidebar({stock, onRequestDates, priceRows
                         <button type="button" className="stock-saved-questions-button" aria-label={t('stockAnalysis.savedQuestions.title')} data-tooltip-disabled="" disabled={busy} onClick={() => {setSavedQuestionDraft(null); setSavedQuestionsOpen(true);}}>
                             <MessageSquareText size={16} aria-hidden="true"/></button>
                     </div>
-                    {resultFile && <button type="button" className="modal-action-cancel trend-attach" disabled={busy}
-                        onClick={() => draftAttachments.addFiles([resultFile()])}>
-                        <Paperclip size={14}/>{t('stockAnalysis.trends.attach')}
-                    </button>}
                     {chartError && <p role="alert" className="stock-discussion-error">{tr('chartAttachError')}</p>}
                     <input type="file" hidden accept={DOCUMENT_FILE_ACCEPT} multiple ref={draftAttachments.fileInputRef}
                         disabled={busy} onChange={draftAttachments.handleFileSelect}/>
@@ -371,7 +369,7 @@ export default function StockDiscussionSidebar({stock, onRequestDates, priceRows
                         <ImageAttachmentPreview src={`/api/images/${encodeURIComponent(chartAttachment.filename!)}`}
                             alt={chartAttachment.original_name ?? stock.symbol} disabled={busy}
                             onOpen={() => setPreviewIndex(draftAttachments.images.length)} onRemove={() => {setChartAttachment(null); setPreviewIndex(null);}}/></div>}
-                    </>} id={`${id}-input`} aria-label={tr(groups ? `${scopeType}Placeholder` : 'placeholder')} placeholder={tr(groups ? `${scopeType}Placeholder` : 'placeholder')}
+                    </>} id={`${id}-input`} aria-label={tr(groups && scopeType !== 'selection' ? `${scopeType}Placeholder` : 'placeholder')} placeholder={tr(groups && scopeType !== 'selection' ? `${scopeType}Placeholder` : 'placeholder')}
                         value={question} onChange={setQuestion} maxLength={4000} disabled={busy} rows={1} textareaRef={textarea}
                         selectedServers={selectedServers} onSelectedServersChange={setSelectedServers}
                         scopeHelp={tr('toolScopeHelp')}

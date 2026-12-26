@@ -1,16 +1,17 @@
 import {useTranslation} from 'react-i18next';
 import ModalTabs, {type ModalTabItem} from '../common/ModalTabs/ModalTabs';
 
-export type StockDetailTab = 'chart' | 'history' | 'financials' | 'news';
+export type StockDetailTab = 'chart' | 'history' | 'financials' | 'news' | 'monthlyTrend';
 
-export default function StockDetailTabs({active, onChange, supportsFinancials = true}: {
-    active: StockDetailTab; onChange: (tab: StockDetailTab) => void; supportsFinancials?: boolean;
+export default function StockDetailTabs({active, onChange, monthly = false, supportsFinancials = true}: {
+    active: StockDetailTab; onChange: (tab: StockDetailTab) => void; monthly?: boolean; supportsFinancials?: boolean;
 }) {
     const {t} = useTranslation('main');
     const tabs: ModalTabItem<StockDetailTab>[] = [
         {key: 'chart', label: t('stockAnalysis.history.chart')},
         {key: 'history', label: t('stockAnalysis.history.tab')},
     ];
+    if (monthly) tabs.push({key: 'monthlyTrend', label: t('stockAnalysis.trade.monthlyTrend')});
     if (supportsFinancials) tabs.push({key: 'financials', label: t('stockAnalysis.financials.tab')});
     tabs.push({key: 'news', label: t('stockAnalysis.news.tab')});
     return <div className="stock-analysis-detail-tabs">

@@ -1,3 +1,4 @@
+import type {StockSymbol} from '../../services/stockAnalysis';
 import {toast} from '../common/ToastNotifications/ToastNotifications';
 import {TradeApiError} from '../../services/vyvowStock';
 import {useTranslation} from 'react-i18next';
@@ -461,7 +462,7 @@ function TradeDetails({reload, mode, schedules, favorites, selection, request, s
     </>;
 }
 
-export default function TradeWorkspace({mode, visible, favorites}: {mode: TradeMode; favorites: string[]; visible: boolean}) {
+export default function TradeWorkspace({mode, visible, favorites, onStocks}: {onStocks: (stocks: StockSymbol[]) => void; mode: TradeMode; favorites: string[]; visible: boolean}) {
     const {t, tr} = useTradeLabels();
     const quarterly = mode === 'quarterly';
     const title = tr(quarterly ? 'quarterly' : 'title');
@@ -612,6 +613,14 @@ export default function TradeWorkspace({mode, visible, favorites}: {mode: TradeM
             setSaving(false);
         }
     };
+    const {i18n} = useTranslation();
+    useEffect(() => {
+        const strategies = selected ? [selected.strategy] : portfolio
+            ? tradeCards(portfolio, mode, accountId).map(card => card.strategy) : [];
+        onStocks(strategies.flatMap(strategy => (strategy?.positions ?? []).map(row => ({
+            symbol: row.stocksNo, name: i18n.resolvedLanguage === 'ko' ? row.stocksName : row.stocksNameEn || row.stocksName,
+        }))));
+    }, [selected, portfolio, mode, accountId, i18n.resolvedLanguage, onStocks]);
     const cards = portfolio ? tradeCards(portfolio, mode, accountId) : [];
     const firstFinished = quarterly ? cards.findIndex(card => card.strategy?.status === 'FINISH') : -1;
     const stopLabel = tr(quarterly ? 'stopStrategy' : 'stopSession');

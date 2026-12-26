@@ -1,0 +1,12 @@
+import {createContext, useContext} from 'react';
+import type {StockSymbol} from '../../services/stockAnalysis';
+import type {StockDetailTab} from './StockDetailTabs';
+
+export type StockDetail = StockSymbol & {buyDay?: string; sellDay?: string; trade?: boolean};
+export const StockDetailContext = createContext<((stock: StockDetail, tab?: StockDetailTab) => void) | null>(null);
+
+export function useOpenStockDetail() {
+    const open = useContext(StockDetailContext);
+    if (!open) throw new Error('StockDetailContext is required');
+    return open;
+}

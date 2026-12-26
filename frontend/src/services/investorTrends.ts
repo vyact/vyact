@@ -79,8 +79,10 @@ export const investorTrends = {
     }),
 };
 
-export function trendFile(result: TrendResult, title: string): File {
+export function selectedTrendContext(result: TrendResult, symbols: string[]) {
     const {startDate, endDate, query, trendItems} = result;
-    const text = JSON.stringify({startDate, endDate, currency: 'KRW', query, trendItems});
-    return new File([text], `${title} ${startDate} - ${endDate}.txt`, {type: 'text/plain'});
+    const selected = new Set(symbols);
+    const items = trendItems.flatMap((row, index) =>
+        selected.has(row.stocksNo) ? [{...row, rankPosition: index + 1}] : []);
+    return items.length ? {startDate, endDate, query, items} : undefined;
 }

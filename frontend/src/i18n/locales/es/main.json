@@ -2132,7 +2132,6 @@
       "buyDays": "Días de compra",
       "sellDays": "Días de venta",
       "sample": "Precios de los primeros {{count}} valores",
-      "attach": "Adjuntar todos los flujos",
       "MEGA_CAP": "≥ 10 billones ₩",
       "LARGE_CAP": "1–10 billones ₩",
       "MID_CAP": "200–1000 mil M ₩",

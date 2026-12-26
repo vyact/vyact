@@ -2133,7 +2133,6 @@
       "buyDays": "Jours d’achat",
       "sellDays": "Jours de vente",
       "sample": "Cours des {{count}} premiers titres",
-      "attach": "Joindre tous les flux",
       "MEGA_CAP": "≥ 10 000 Md ₩",
       "LARGE_CAP": "1 000–10 000 Md ₩",
       "MID_CAP": "200–1 000 Md ₩",

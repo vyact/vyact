@@ -227,3 +227,27 @@ def test_stock_chat_rejects_excessive_documents():
     with pytest.raises(ValidationError):
         StockChatRequest(symbol='NVDA', name='NVIDIA', market='US', question='Analyze',
                          attachments=[{'type': 'file', 'original_name': 'notes.txt', 'content': 'Notes'}] * 11)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('query', [{'rank': 'UP_RATE', 'sectors': [2]}, {'investor': 'PEN', 'order': 'DESC'}])
+async def test_selected_search_results_are_in_prompt_without_attachment(query):
+    row = dict(stocksNo='005930', name='Samsung', type='KOSPI', rankPosition=7,
+               beforeCp=90, lastCp=100, marketCap=123456, forInvWon=-12, indInvWon=10,
+               insInvWon=2, penInvWon=333)
+    data = dict(symbol='MARKET-KR', name='Stocks', market='KR', question='Compare',
+                groups=[{'name': 'Stocks', 'stocks': [{'symbol': '005930', 'name': 'Samsung'}]}],
+                trend_context=dict(startDate='2026-12-24', endDate='2026-12-24', query=query, items=[row]))
+    body = StockChatRequest(**data)
+    with patch('routers.stock_analysis.mcp_manager.enable_request_scope', new=AsyncMock(return_value=None)), \
+            patch('routers.stock_analysis.daily_prices', new=AsyncMock(return_value=[{'day': '2026-12-23', 'close': 90}])), \
+            patch('routers.stock_analysis.query_llm', new=AsyncMock(return_value='OK')) as model:
+        await stock_chat(body)
+    prompt = model.call_args.args[0]
+    assert '2026-12-23' in prompt and '2026-12-24' in prompt
+    assert '"rankPosition":7' in prompt and '"penInvWon":333' in prompt
+    assert all(f'"{key}"' in prompt for key in query)
+    assert not body.attachments
+    row['stocksNo'] = '000660'
+    with pytest.raises(ValueError, match='must match'):
+        StockChatRequest(**data)

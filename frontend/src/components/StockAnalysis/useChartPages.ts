@@ -20,8 +20,15 @@ export function mergeLatest(current: ChartPage, page: ChartPage, interval: Chart
     return older.length ? {items: [...older, ...page.items], paged: true, hasMore: current.hasMore} : page;
 }
 
+// Dated trades can predate the first chart page. Keep all daily bars for marker placement.
+export async function loadChartSeries(symbol: string, signal: AbortSignal, interval: ChartInterval,
+    fullHistory: boolean, limit?: number): Promise<ChartPage> {
+    if (fullHistory) return {items: await stockAnalysis.prices(symbol, signal), paged: false, hasMore: false};
+    return stockAnalysis.chart(symbol, signal, API_INTERVALS[interval], undefined, limit);
+}
+
 export default function useChartPages(symbol: string | undefined, visible: boolean, seconds: number, refreshVersion: number,
-    historyVisible: boolean) {
+    historyVisible: boolean, fullHistory = false) {
     const [activeSymbol, setActiveSymbol] = useState(symbol);
     const [current, setData] = useState<ChartState>();
     const [interval, changeInterval] = useState<ChartInterval>('day');
@@ -45,7 +52,7 @@ export default function useChartPages(symbol: string | undefined, visible: boole
     const queryInterval = paged === false ? 'day' : interval;
     const loading = !!symbol && (completed?.interval !== queryInterval || completed.version !== refreshVersion);
     useMarketRefresh(symbol, seconds, visible && !loading && !!current, async (code, signal) => {
-        const page = await stockAnalysis.chart(code, signal, API_INTERVALS[queryInterval]);
+        const page = await loadChartSeries(code, signal, queryInterval, fullHistory);
         if (signal.aborted || !page.items.length) return;
         setData(previous => previous?.symbol === code && previous.interval === queryInterval
             ? {...previous, ...mergeLatest(previous, page, queryInterval)} : previous);
@@ -54,7 +61,7 @@ export default function useChartPages(symbol: string | undefined, visible: boole
     useEffect(() => {
         if (!symbol) return;
         const controller = new AbortController();
-        void stockAnalysis.chart(symbol, controller.signal, API_INTERVALS[queryInterval], undefined, chartPageSize(queryInterval, readChartPeriod())).then(page => {
+        void loadChartSeries(symbol, controller.signal, queryInterval, fullHistory, chartPageSize(queryInterval, readChartPeriod())).then(page => {
             if (controller.signal.aborted) return;
             if (!page.items.length) {
                 setPriceError(true);
@@ -76,7 +83,7 @@ export default function useChartPages(symbol: string | undefined, visible: boole
             olderRequest.current?.abort();
             olderRequest.current = null;
         };
-    }, [symbol, queryInterval, refreshVersion]);
+    }, [symbol, queryInterval, refreshVersion, fullHistory]);
 
     const loadOlder = useCallback(() => {
         if (!current?.hasMore || current.interval !== interval || olderRequest.current || loading || !visible) return;

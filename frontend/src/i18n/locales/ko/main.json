@@ -2140,7 +2140,6 @@
       "buyDays": "매수일",
       "sellDays": "매도일",
       "sample": "시세 분석 상위 {{count}}종목",
-      "attach": "전체 수급 결과 첨부",
       "MEGA_CAP": "10조 이상",
       "LARGE_CAP": "1조~10조",
       "MID_CAP": "2천억~1조",
