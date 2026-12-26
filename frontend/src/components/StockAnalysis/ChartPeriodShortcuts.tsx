@@ -17,9 +17,9 @@ export default function ChartPeriodShortcuts({chart, bars, loadOlder, sellDay, r
         if (!chart || bars.length < 2) return;
         const lastSelection = previous.current;
         const prepended = lastSelection?.chart === chart && lastSelection.first > bars[0].day;
-        if (selected && lastSelection?.chart === chart && lastSelection.selected === selected &&
+        if (lastSelection?.chart === chart && lastSelection.selected === selected &&
             lastSelection.resetVersion === resetVersion && lastSelection.first >= bars[0].day &&
-            !(prepended && lastSelection.needsOlder)) return;
+            !(prepended && (!selected || lastSelection.needsOlder))) return;
         const {range, needsOlder} = chartPeriodRange(bars, selected, sellDay);
         previous.current = {chart, selected, resetVersion, first: bars[0].day, needsOlder};
         const applyRange = () => chart.timeScale().setVisibleLogicalRange(range);

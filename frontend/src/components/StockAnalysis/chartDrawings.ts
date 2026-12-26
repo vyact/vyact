@@ -3,8 +3,8 @@ import {drawFibonacci} from './chartFibonacci';
 import {chartDay, type ChartToolRow} from './chartRuler';
 
 export type DrawingMode = 'horizontal' | 'trend' | 'swing' | 'fibonacci' | null;
-type DrawingPoint = {day: string; value: number};
-type Drawing = {kind: 'horizontal'; value: number} | {kind: 'trend' | 'swing' | 'fibonacci'; start: DrawingPoint; end: DrawingPoint};
+export type DrawingPoint = {day: string; value: number};
+export type Drawing = {kind: 'horizontal'; value: number} | {kind: 'trend' | 'swing' | 'fibonacci'; start: DrawingPoint; end: DrawingPoint};
 const MAX_DRAWINGS = 100;
 
 export function attachChartDrawings<T extends 'Candlestick' | 'Line'>(chart: IChartApi, series: ISeriesApi<T>, initialRows: ChartToolRow[], onDrawingChange?: (active: boolean) => void, locale?: string) {
@@ -247,6 +247,12 @@ export function attachChartDrawings<T extends 'Candlestick' | 'Line'>(chart: ICh
             rows = value;
             if (start && !rows.some(row => row.day === start?.day)) cancel();
             else if (start) updatePreview();
+            render();
+        },
+        snapshot: () => drawings.slice(),
+        restore(value: Drawing[]) {
+            cancel();
+            drawings = value.slice(-MAX_DRAWINGS);
             render();
         },
         undo() {cancel(); drawings.pop(); render();},

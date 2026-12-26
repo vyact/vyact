@@ -3,8 +3,7 @@ import {useTranslation} from 'react-i18next';
 import {Check, Copy, Download, RotateCcw, StepForward} from 'lucide-react';
 import type {IChartApi} from 'lightweight-charts';
 import {chartSnapshotPng, type ChartSnapshot} from './chartSnapshot';
-import {latestRange, panChart} from './chartNavigation';
-import {readChartPeriod} from './chartPeriodPreference';
+import {latestPosition, panChart} from './chartNavigation';
 import {Tooltip} from '../common/Tooltip/Tooltip';
 
 const LATEST_SCROLL_DURATION_MS = 180;
@@ -40,18 +39,15 @@ export default function ChartActions({chart, symbol, captureChart, onReset, bars
         if (!chart) return;
         cancelScroll();
         const scale = chart.timeScale();
-        const start = scale.getVisibleLogicalRange();
-        const target = latestRange(scale, bars, readChartPeriod());
-        if (!target || !start || !lastDay) return;
+        if (!lastDay) return;
+        const start = scale.scrollPosition();
+        const target = latestPosition(scale, lastDay);
+        if (target == null || target === start) return;
         const started = performance.now();
         const animate = (now: number) => {
             const progress = Math.min(1, (now - started) / LATEST_SCROLL_DURATION_MS);
             const remaining = (1 - progress) ** 3;
-            const offset = (scale.timeToIndex(lastDay) ?? target.to) - target.to;
-            scale.setVisibleLogicalRange({
-                from: target.from + offset + (start.from - target.from) * remaining,
-                to: target.to + offset + (start.to - target.to) * remaining,
-            });
+            scale.scrollToPosition(target + (start - target) * remaining, false);
             scrollFrame.current = progress < 1 ? requestAnimationFrame(animate) : null;
         };
         scrollFrame.current = requestAnimationFrame(animate);

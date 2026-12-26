@@ -2354,6 +2354,13 @@
       "failed": "Thao tác thất bại. Hãy thử lưu ảnh."
     },
     "chartTools": {
+      "hideDrawings": "Ẩn hình vẽ",
+      "showDrawings": "Hiện hình vẽ",
+      "saveDrawings": "Lưu hình vẽ",
+      "savedDrawings": "Hình vẽ đã lưu",
+      "deleteDrawings": "Xóa hình vẽ đã lưu?",
+      "drawingEmpty": "Hãy vẽ một đường hoặc hoàn tất phép đo trước khi lưu.",
+      "drawingError": "Không thể xử lý hình vẽ. Vui lòng thử lại.",
       "pointerClick": "Nhấp — vị trí con trỏ",
       "period": "Khoảng thời gian",
       "years": "{{count}} năm",

@@ -2354,6 +2354,13 @@
       "failed": "图片操作失败，请尝试保存。"
     },
     "chartTools": {
+      "hideDrawings": "隐藏绘图",
+      "showDrawings": "显示绘图",
+      "saveDrawings": "保存绘图",
+      "savedDrawings": "已保存的绘图",
+      "deleteDrawings": "删除已保存的绘图？",
+      "drawingEmpty": "请先绘图或完成测量。",
+      "drawingError": "无法处理绘图，请重试。",
       "pointerClick": "点击 — 指针位置",
       "period": "显示范围",
       "years": "{{count}}年",

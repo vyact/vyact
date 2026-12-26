@@ -6,6 +6,8 @@ import {patternOverlay} from './patternOverlay';
 import {chartLocalization} from './chartLocalization';
 import {chartPeriodRange} from './chartPeriodRange';
 import useChartPreferences from './useChartPreferences';
+import ChartDrawingLibrary from './ChartDrawingLibrary';
+import {chartMarkStore, type ChartMarks} from './chartDrawingSet';
 import ChartDrawingTools from './ChartDrawingTools';
 import {addChartSnapshotHeading, drawChartIndicatorLegends, type ChartSnapshotContext, type ChartSnapshot} from './chartSnapshot';
 import {attachBandFill} from './chartBandFill';
@@ -85,6 +87,9 @@ export default function StockPriceChart({fitBacktest, targetDay, targetPrice, bu
     const {t, i18n} = useTranslation('main');
     const container = useRef<HTMLDivElement>(null);
     const drawings = useRef<ReturnType<typeof attachChartDrawings> | null>(null);
+    const markStore = useRef<ReturnType<typeof chartMarkStore> | null>(null);
+    const marksByInterval = useRef<Partial<Record<ChartInterval, ChartMarks>>>({});
+    const [marksHidden, setMarksHidden] = useState(false);
     const [drawingMode, setDrawingMode] = useState<DrawingMode>(null);
     const [drawingInProgress, setDrawingInProgress] = useState(false);
     const [measurementInProgress, setMeasurementInProgress] = useState(false);
@@ -352,6 +357,11 @@ export default function StockPriceChart({fitBacktest, targetDay, targetPrice, bu
         ruler.current = measurement;
         const drawing = attachChartDrawings(instance, series, bars, setDrawingInProgress, locale);
         drawings.current = drawing;
+        const store = chartMarkStore(drawing, measurement);
+        markStore.current = store;
+        const previousMarks = marksByInterval.current[interval];
+        if (previousMarks && !returnMode) store.restore(previousMarks);
+        store.setHidden(marksHidden);
         updateChartData.current = rows => {
             const position = crosshairPosition.current;
             restoringCrosshair = true;
@@ -438,6 +448,8 @@ export default function StockPriceChart({fitBacktest, targetDay, targetPrice, bu
             instance.unsubscribeCrosshairMove(onCrosshairMove);
             node.removeEventListener('dblclick', resetPaneHeights, true);
             themeObserver.disconnect();
+            if (!returnMode) marksByInterval.current[interval] = store.snapshot();
+            markStore.current = null;
             measurement.dispose();
             drawing.dispose();
             drawings.current = null;
@@ -560,11 +572,20 @@ export default function StockPriceChart({fitBacktest, targetDay, targetPrice, bu
                 aria-pressed={interval === value} onClick={() => {setHoveredDay(undefined); onIntervalChange(value);}}>
                 {t(`stockAnalysis.interval.${value}`)}
             </button>)}
-            <ChartDrawingTools showPriceDifference measuring={measuring} drawingMode={drawingMode} rise={rise} fall={fall} disabled={returnMode}
+            <ChartDrawingTools showPriceDifference measuring={measuring} drawingMode={drawingMode} rise={rise} fall={fall} disabled={returnMode || marksHidden}
                 toggleMeasuring={() => {setDrawingMode(null); setMeasuring(value => !value);}}
                 toggleDrawing={mode => {setMeasuring(false); setDrawingMode(current => current === mode ? null : mode);}}
                 onUndo={() => {if (measuring) ruler.current?.undo(); else drawings.current?.undo();}}
                 onClear={() => {ruler.current?.clear(); drawings.current?.clear();}}/>
+            <ChartDrawingLibrary symbol={symbol} interval={interval} chart={chartInstance} store={markStore}
+                bars={bars} loadOlder={loadOlder}
+                changeInterval={onIntervalChange} disabled={returnMode} hidden={marksHidden}
+                toggleHidden={() => {
+                    setMeasuring(false);
+                    setDrawingMode(null);
+                    markStore.current?.setHidden(!marksHidden);
+                    setMarksHidden(!marksHidden);
+                }}/>
             <CustomSelect showGroupLabels portalWidthBoundaryRef={container} dropdownClassName="stock-indicator-dropdown" className="stock-indicator-select" value="" selectedValues={indicators}
                 placeholder={t('stockAnalysis.indicatorSelect', {count: indicators.length})}
                 ariaLabel={t('stockAnalysis.indicatorSelect', {count: indicators.length})}

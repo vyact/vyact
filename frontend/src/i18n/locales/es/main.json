@@ -2356,6 +2356,13 @@
       "failed": "Error al procesar la imagen. Intenta guardarla."
     },
     "chartTools": {
+      "hideDrawings": "Ocultar dibujos",
+      "showDrawings": "Mostrar dibujos",
+      "saveDrawings": "Guardar dibujos",
+      "savedDrawings": "Dibujos guardados",
+      "deleteDrawings": "¿Eliminar los dibujos guardados?",
+      "drawingEmpty": "Dibuja una línea o termina una medición antes de guardar.",
+      "drawingError": "No se pudieron procesar los dibujos. Inténtalo de nuevo.",
       "pointerClick": "Clic — posición del puntero",
       "period": "Periodo",
       "years": "{{count}} años",

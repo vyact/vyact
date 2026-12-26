@@ -1,8 +1,10 @@
+import type {DrawingPoint} from './chartDrawings';
 import {createSeriesMarkers, LineSeries, type IChartApi, type ISeriesApi, type MouseEventParams, type SeriesMarker, type Time} from 'lightweight-charts';
 export type ChartToolRow = {day: string; close: number; high?: number; low?: number; open?: number};
 
 type Point = {day: string; value: number; index: number};
-type Measurement = {line: ISeriesApi<'Line'>; markers: SeriesMarker<Time>[]; end: Point; label: HTMLSpanElement};
+export type RulerSegment = {start: DrawingPoint; end: DrawingPoint};
+type Measurement = {start: Point; line: ISeriesApi<'Line'>; markers: SeriesMarker<Time>[]; end: Point; label: HTMLSpanElement};
 
 export function chartDay(time: Time | undefined): string | undefined {
     if (typeof time === 'string') return time;
@@ -66,6 +68,25 @@ export function attachChartRuler<T extends 'Candlestick' | 'Line'>(
     const setLine = (line: ISeriesApi<'Line'>, first: Point, last: Point) => {
         line.setData([{time: first.day, value: first.value}, {time: last.day, value: last.value}]);
     };
+    const addMeasurement = (first: Point, last: Point) => {
+        const line = createLine();
+        setLine(line, first, last);
+        const change = calculateChange(first.value, last.value);
+        const text = formatResult(change, last.index - first.index, last.value - first.value);
+        const label = document.createElement('span');
+        label.className = 'stock-chart-ruler-label';
+        label.textContent = text;
+        label.style.color = change < 0 ? colors.fall : colors.rise;
+        label.hidden = true;
+        element.appendChild(label);
+        measurements.push({start: first, line, markers: [dot(first), dot(last)], end: last, label});
+    };
+    const clearMeasurements = () => {
+        for (const {line, label} of measurements.splice(0)) {
+            chart.removeSeries(line);
+            label.remove();
+        }
+    };
     let hoveredTime: Time | undefined;
     const updatePreview = () => {
         if (!enabled || updatingPreview) return;
@@ -111,17 +132,7 @@ export function attachChartRuler<T extends 'Candlestick' | 'Line'>(
         }
         if (start.index === end.index) return;
         const [first, last] = start.index < end.index ? [start, end] : [end, start];
-        const line = createLine();
-        setLine(line, first, last);
-        const change = calculateChange(first.value, last.value);
-        const text = formatResult(change, last.index - first.index, last.value - first.value);
-        const label = document.createElement('span');
-        label.className = 'stock-chart-ruler-label';
-        label.textContent = text;
-        label.style.color = change < 0 ? colors.fall : colors.rise;
-        label.hidden = true;
-        element.appendChild(label);
-        measurements.push({line, markers: [dot(first), dot(last)], end: last, label});
+        addMeasurement(first, last);
         positionLabels();
         resetStart();
     };
@@ -170,6 +181,22 @@ export function attachChartRuler<T extends 'Candlestick' | 'Line'>(
                 resetStart();
             }
         },
+        snapshot(): RulerSegment[] {
+            return measurements.map(({start, end}) => ({
+                start: {day: start.day, value: start.value}, end: {day: end.day, value: end.value},
+            }));
+        },
+        restore(segments: RulerSegment[]) {
+            clearMeasurements();
+            for (const {start, end} of segments) {
+                const first = byDay.get(start.day), last = byDay.get(end.day);
+                if (first && last && first.index < last.index) {
+                    addMeasurement({...start, index: first.index}, {...end, index: last.index});
+                }
+            }
+            resetStart();
+            positionLabels();
+        },
         undo() {
             const previous = measurements.pop();
             if (previous) {
@@ -179,10 +206,7 @@ export function attachChartRuler<T extends 'Candlestick' | 'Line'>(
             updateMarkers();
         },
         clear() {
-            for (const {line, label} of measurements.splice(0)) {
-                chart.removeSeries(line);
-                label.remove();
-            }
+            clearMeasurements();
             resetStart();
         },
         dispose() {

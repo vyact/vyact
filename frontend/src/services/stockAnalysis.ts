@@ -1,3 +1,4 @@
+import type {DrawingSet, DrawingSummary} from '../components/StockAnalysis/chartDrawingSet';
 import {isGlobalIndicator, normalizeStockSectorMap, normalizeStockSymbol, stockSymbolCode} from '../utils/stockSymbols';
 import {assertOk} from '../utils/apiError';
 import {localizeStockName} from '../utils/stockDisplayName';
@@ -62,7 +63,15 @@ async function request<T>(path: string, signal?: AbortSignal, options?: RequestI
     return response.json();
 }
 
+const drawingsPath = (symbol: string) => `drawings/${encodeURIComponent(stockSymbolCode(symbol))}`;
+
 export const stockAnalysis = {
+    listDrawings: (symbol: string, signal: AbortSignal) => request<DrawingSummary[]>(drawingsPath(symbol), signal, {cache: 'no-store'}),
+    getDrawings: (symbol: string, id: string, signal: AbortSignal) => request<DrawingSet>(`${drawingsPath(symbol)}/${id}`, signal, {cache: 'no-store'}),
+    saveDrawings: (symbol: string, data: DrawingSet) => request<{id: string}>(drawingsPath(symbol), undefined, {
+        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data),
+    }),
+    deleteDrawings: (symbol: string, id: string) => request<{deleted: boolean}>(`${drawingsPath(symbol)}/${id}`, undefined, {method: 'DELETE'}),
     globalIndicators: (signal: AbortSignal) => request<MarketIndex[]>('global-indicators', signal),
     pinnedIndices: (signal: AbortSignal) => request<{items: PinnedMarketIndex[] | null}>('pinned-indices', signal, {cache: 'no-store'}),
     savePinnedIndices: (items: PinnedMarketIndex[]) => request<{ok: boolean}>('pinned-indices', undefined, {

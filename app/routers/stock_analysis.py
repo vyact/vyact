@@ -11,6 +11,7 @@ from elasticsearch import NotFoundError
 from pydantic import BaseModel, StringConstraints, Field, model_validator
 from yfinance.exceptions import YFPricesMissingError, YFRateLimitError, YFTzMissingError
 
+from routers.chart_drawings import router as chart_drawings_router
 from routers.stock_preferences import router as stock_preferences_router
 from logger import get_logger
 from services.investor_trends import RankQuery, RankRow, TrendQuery
@@ -41,6 +42,7 @@ from services.stock_analysis.symbols import is_market_index, memo_symbol_aliases
 
 router = APIRouter(prefix="/stock-analysis")
 router.include_router(stock_preferences_router)
+router.include_router(chart_drawings_router)
 logger = get_logger(__name__)
 Symbol = Annotated[str, Path(pattern=STOCK_SYMBOL_PATTERN)]
 

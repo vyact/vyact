@@ -1,5 +1,5 @@
 import {expect, it, vi} from 'vitest';
-import {latestRange, panChart} from './chartNavigation';
+import {latestPosition, panChart} from './chartNavigation';
 
 const bars = ['2023-12-01', '2024-12-01', '2025-12-01', '2026-12-01'].map(day => ({day}));
 function mockScale(to: number) {
@@ -12,11 +12,10 @@ function mockScale(to: number) {
     } as unknown as Parameters<typeof panChart>[0];
 }
 
-it('restores selected dates ending at the last candle even with projected dates', () => {
-    const scale = mockScale(3);
-    expect(latestRange(scale, bars, 12)).toEqual({from: 4, to: 5});
-    expect(latestRange(scale, bars, 24)).toEqual({from: 3, to: 5});
-    expect(latestRange(scale, bars, 0)).toEqual({from: 2, to: 5});
+it('only pans to the last candle at any zoom and ignores projected dates', () => {
+    for (const to of [2, 3.5, 5, 12]) {
+        expect(latestPosition(mockScale(to), bars[3].day)).toBe(-26);
+    }
 });
 
 const wheel = {deltaX: 30, deltaY: 3, deltaMode: 0, ctrlKey: false};

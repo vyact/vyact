@@ -2357,6 +2357,13 @@
       "failed": "Échec de l’opération. Essayez d’enregistrer l’image."
     },
     "chartTools": {
+      "hideDrawings": "Masquer les dessins",
+      "showDrawings": "Afficher les dessins",
+      "saveDrawings": "Enregistrer les dessins",
+      "savedDrawings": "Dessins enregistrés",
+      "deleteDrawings": "Supprimer les dessins enregistrés ?",
+      "drawingEmpty": "Tracez une ligne ou terminez une mesure avant de sauvegarder.",
+      "drawingError": "Impossible de traiter les dessins. Veuillez réessayer.",
       "pointerClick": "Clic — position du pointeur",
       "period": "Période",
       "years": "{{count}} ans",

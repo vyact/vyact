@@ -41,9 +41,9 @@ export default function ChartDrawingTools({measuring, drawingMode, rise, fall, d
                 </button>
             </Tooltip>;
         })}
-        <button type="button" className="modal-action-cancel stock-chart-tool stock-chart-tool-undo" aria-label={t('stockAnalysis.chartTools.undo')}
+        <button type="button" disabled={disabled} className="modal-action-cancel stock-chart-tool stock-chart-tool-undo" aria-label={t('stockAnalysis.chartTools.undo')}
                 title={t('stockAnalysis.chartTools.undo')} onClick={onUndo}><Eraser size={17}/></button>
-        <button type="button" className="modal-action-cancel stock-chart-tool stock-chart-tool-clear" aria-label={t('stockAnalysis.chartTools.clear')}
+        <button type="button" disabled={disabled} className="modal-action-cancel stock-chart-tool stock-chart-tool-clear" aria-label={t('stockAnalysis.chartTools.clear')}
                 title={t('stockAnalysis.chartTools.clear')} onClick={onClear}><Trash2 size={17}/></button>
     </>;
 }

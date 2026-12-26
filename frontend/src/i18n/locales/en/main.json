@@ -2356,6 +2356,13 @@
       "failed": "Image operation failed. Try saving the image."
     },
     "chartTools": {
+      "hideDrawings": "Hide drawings",
+      "showDrawings": "Show drawings",
+      "saveDrawings": "Save drawings",
+      "savedDrawings": "Saved drawings",
+      "deleteDrawings": "Delete saved drawings?",
+      "drawingEmpty": "Draw a line or finish a measurement before saving.",
+      "drawingError": "Could not process the drawings. Please try again.",
       "pointerClick": "Click — pointer position",
       "period": "Range",
       "years": "{{count}}Y",

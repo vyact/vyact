@@ -159,7 +159,9 @@
 }
 .stock-price-chart-toolbar .stock-chart-tool-undo {--chart-tool-color: var(--warn);}
 .stock-price-chart-toolbar .stock-chart-tool-clear {--chart-tool-color: var(--action-delete);}
-.stock-price-chart-toolbar .stock-chart-tool:hover {background: color-mix(in srgb, var(--chart-tool-color) 20%, var(--surface));}
+.stock-price-chart-toolbar .stock-chart-tool:disabled {opacity: .35; cursor: not-allowed;}
+.stock-drawing-dropdown {min-width: min(280px, 90vw);}
+.stock-price-chart-toolbar .stock-chart-tool:hover:not(:disabled) {background: color-mix(in srgb, var(--chart-tool-color) 20%, var(--surface));}
 .stock-price-chart-toolbar .stock-chart-tool[aria-pressed="true"] {
     color: var(--on-accent); border-color: var(--chart-tool-color);
     background: color-mix(in srgb, var(--chart-tool-color) 65%, var(--surface));

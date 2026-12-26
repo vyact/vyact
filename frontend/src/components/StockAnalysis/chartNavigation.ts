@@ -1,16 +1,12 @@
 import type {ITimeScaleApi, Time} from 'lightweight-charts';
-import type {ChartPeriod} from './chartPeriodPreference';
-import {chartPeriodRange} from './chartPeriodRange';
 
 type Scale = Pick<ITimeScaleApi<Time>, 'timeToIndex' | 'getVisibleLogicalRange' | 'scrollPosition' | 'scrollToPosition' | 'options'>;
 
-export function latestRange(scale: Pick<Scale, 'timeToIndex'>, bars: readonly {day: string}[], period: ChartPeriod) {
-    if (bars.length < 2) return null;
-    const {range} = chartPeriodRange(bars, period);
-    // Comparison dates and projected spans can extend the chart beyond the traded dates.
-    const from = scale.timeToIndex(bars[range.from].day);
-    const to = scale.timeToIndex(bars[range.to].day);
-    return from == null || to == null ? null : {from, to};
+// Only pan: preserve bar spacing and exclude projected dates after the last traded candle.
+export function latestPosition(scale: Scale, lastDay: string) {
+    const range = scale.getVisibleLogicalRange();
+    const last = scale.timeToIndex(lastDay);
+    return !range || last == null ? null : scale.scrollPosition() + (last - range.to);
 }
 
 export function panChart(scale: Scale, lastDay: string, event: Pick<WheelEvent, 'deltaX' | 'deltaY' | 'deltaMode' | 'ctrlKey'>) {

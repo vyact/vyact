@@ -2354,6 +2354,13 @@
       "failed": "画像の処理に失敗しました。保存をお試しください。"
     },
     "chartTools": {
+      "hideDrawings": "描画を隠す",
+      "showDrawings": "描画を表示",
+      "saveDrawings": "描画を保存",
+      "savedDrawings": "保存した描画",
+      "deleteDrawings": "保存した描画を削除しますか？",
+      "drawingEmpty": "保存する前に線を描くか測定を完了してください。",
+      "drawingError": "描画を処理できません。もう一度お試しください。",
       "pointerClick": "クリック — ポインター位置",
       "period": "表示期間",
       "years": "{{count}}年",
