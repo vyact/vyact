@@ -36,6 +36,10 @@ def test_drawing_round_trip():
         es.get.return_value = {"_source": saved["document"]}
         assert client.get(f"{path}/{key}").json() == draft
         assert es.get.await_args.kwargs["id"] == saved["id"]
+        changed = {**draft, "name": "Revised", "measurements": []}
+        assert client.put(f"{path}/{key}", json=changed).json() == {"id": key}
+        es.update.assert_awaited_once_with(index=chart_drawings.INDEX, id=saved["id"], doc={"data": changed}, refresh="wait_for")
+        es.index.assert_awaited_once()
         assert client.delete(f"{path}/{key}").json() == {"deleted": True}
         assert es.delete.await_args.kwargs["id"] == saved["id"]
 

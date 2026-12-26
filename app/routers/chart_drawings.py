@@ -98,6 +98,17 @@ async def save_drawings(symbol: Symbol, draft: DrawingSet):
     return {"id": key}
 
 
+@router.put("/{symbol}/{key}")
+async def overwrite_drawings(symbol: Symbol, key: UUID, draft: DrawingSet):
+    # Update only an existing document. A stale selection must not recreate a deleted set.
+    try:
+        await get_es().update(index=INDEX, id=f"{public_symbol(symbol)}:{key}",
+                              doc={"data": draft.model_dump(mode="json")}, refresh="wait_for")
+    except NotFoundError:
+        raise HTTPException(404, "Drawing set not found") from None
+    return {"id": str(key)}
+
+
 @router.get("/{symbol}/{key}")
 async def get_drawings(symbol: Symbol, key: UUID):
     try:

@@ -68,8 +68,8 @@ const drawingsPath = (symbol: string) => `drawings/${encodeURIComponent(stockSym
 export const stockAnalysis = {
     listDrawings: (symbol: string, signal: AbortSignal) => request<DrawingSummary[]>(drawingsPath(symbol), signal, {cache: 'no-store'}),
     getDrawings: (symbol: string, id: string, signal: AbortSignal) => request<DrawingSet>(`${drawingsPath(symbol)}/${id}`, signal, {cache: 'no-store'}),
-    saveDrawings: (symbol: string, data: DrawingSet) => request<{id: string}>(drawingsPath(symbol), undefined, {
-        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data),
+    saveDrawings: (symbol: string, data: DrawingSet, id?: string) => request<{id: string}>(id ? `${drawingsPath(symbol)}/${id}` : drawingsPath(symbol), undefined, {
+        method: id ? 'PUT' : 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data),
     }),
     deleteDrawings: (symbol: string, id: string) => request<{deleted: boolean}>(`${drawingsPath(symbol)}/${id}`, undefined, {method: 'DELETE'}),
     globalIndicators: (signal: AbortSignal) => request<MarketIndex[]>('global-indicators', signal),

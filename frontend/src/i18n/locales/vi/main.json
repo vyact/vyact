@@ -2356,6 +2356,8 @@
     "chartTools": {
       "hideDrawings": "Ẩn hình vẽ",
       "showDrawings": "Hiện hình vẽ",
+      "saveNew": "Lưu bản mới",
+      "overwrite": "Ghi đè",
       "saveDrawings": "Lưu hình vẽ",
       "savedDrawings": "Hình vẽ đã lưu",
       "deleteDrawings": "Xóa hình vẽ đã lưu?",

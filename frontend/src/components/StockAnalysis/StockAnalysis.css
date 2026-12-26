@@ -160,7 +160,12 @@
 .stock-price-chart-toolbar .stock-chart-tool-undo {--chart-tool-color: var(--warn);}
 .stock-price-chart-toolbar .stock-chart-tool-clear {--chart-tool-color: var(--action-delete);}
 .stock-price-chart-toolbar .stock-chart-tool:disabled {opacity: .35; cursor: not-allowed;}
-.stock-drawing-dropdown {min-width: min(280px, 90vw);}
+.stock-drawing-dropdown {min-width: min(220px, 90vw);}
+.stock-drawing-dropdown input[type="checkbox"] {flex-shrink: 0; margin: 0 8px 0 0; accent-color: var(--accent); pointer-events: none;}
+.stock-drawing-confirm .confirm-modal-details {max-height: 40dvh; overflow-y: auto; overflow-wrap: anywhere;}
+.stock-drawing-actions {display: flex; justify-content: flex-end; gap: 6px; padding: 5px 8px; border-top: 1px solid var(--border);}
+.stock-drawing-actions .modal-action-cancel {display: inline-flex; align-items: center; gap: 4px; min-height: 26px; padding: 3px 8px; font-size: 12px;}
+.stock-drawing-actions .stock-drawing-delete {color: var(--action-delete);}
 .stock-price-chart-toolbar .stock-chart-tool:hover:not(:disabled) {background: color-mix(in srgb, var(--chart-tool-color) 20%, var(--surface));}
 .stock-price-chart-toolbar .stock-chart-tool[aria-pressed="true"] {
     color: var(--on-accent); border-color: var(--chart-tool-color);

@@ -2358,6 +2358,8 @@
     "chartTools": {
       "hideDrawings": "Hide drawings",
       "showDrawings": "Show drawings",
+      "saveNew": "Save as new",
+      "overwrite": "Overwrite",
       "saveDrawings": "Save drawings",
       "savedDrawings": "Saved drawings",
       "deleteDrawings": "Delete saved drawings?",

@@ -2358,6 +2358,8 @@
     "chartTools": {
       "hideDrawings": "Ocultar dibujos",
       "showDrawings": "Mostrar dibujos",
+      "saveNew": "Guardar como nuevo",
+      "overwrite": "Sobrescribir",
       "saveDrawings": "Guardar dibujos",
       "savedDrawings": "Dibujos guardados",
       "deleteDrawings": "¿Eliminar los dibujos guardados?",

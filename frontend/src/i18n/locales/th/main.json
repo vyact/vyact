@@ -2356,6 +2356,8 @@
     "chartTools": {
       "hideDrawings": "ซ่อนภาพวาด",
       "showDrawings": "แสดงภาพวาด",
+      "saveNew": "บันทึกใหม่",
+      "overwrite": "เขียนทับ",
       "saveDrawings": "บันทึกภาพวาด",
       "savedDrawings": "ภาพวาดที่บันทึกไว้",
       "deleteDrawings": "ลบภาพวาดที่บันทึกไว้หรือไม่",

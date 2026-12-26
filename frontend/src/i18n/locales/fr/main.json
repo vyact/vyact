@@ -2359,6 +2359,8 @@
     "chartTools": {
       "hideDrawings": "Masquer les dessins",
       "showDrawings": "Afficher les dessins",
+      "saveNew": "Créer une copie",
+      "overwrite": "Remplacer",
       "saveDrawings": "Enregistrer les dessins",
       "savedDrawings": "Dessins enregistrés",
       "deleteDrawings": "Supprimer les dessins enregistrés ?",

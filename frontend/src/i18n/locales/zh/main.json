@@ -2356,6 +2356,8 @@
     "chartTools": {
       "hideDrawings": "隐藏绘图",
       "showDrawings": "显示绘图",
+      "saveNew": "另存为新绘图",
+      "overwrite": "覆盖",
       "saveDrawings": "保存绘图",
       "savedDrawings": "已保存的绘图",
       "deleteDrawings": "删除已保存的绘图？",

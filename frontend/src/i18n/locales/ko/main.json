@@ -2366,6 +2366,8 @@
     "chartTools": {
       "hideDrawings": "그리기 숨기기",
       "showDrawings": "그리기 보이기",
+      "saveNew": "새로 저장",
+      "overwrite": "덮어쓰기",
       "saveDrawings": "그리기 저장",
       "savedDrawings": "저장한 그리기",
       "deleteDrawings": "저장한 그리기를 삭제할까요?",
