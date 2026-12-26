@@ -1,5 +1,6 @@
+import {rankedDecile, decileStats} from './backtestDeciles';
 import {expect, it} from 'vitest';
-import {conditionLabel, openingChange, allocate, loadCondition, calculateBacktest, defaultBacktest, type BacktestQuarter, type Candidate} from './backtest';
+import {fetchBacktestReturns, backtestDays, conditionLabel, openingChange, allocate, loadCondition, calculateBacktest, defaultBacktest, type BacktestQuarter, type Candidate} from './backtest';
 
 const stock = {stocksId: 1, buyOp: 1000, sellOp: 1100, sellCp: 1050, maxHp: 1900, minLp: 800} as Candidate;
 const row = {originBuyDate: '2020-01-01', originSellDate: '2020-04-01', closedQuarter: 'Y', finalItems: [stock]} as BacktestQuarter;
@@ -52,4 +53,52 @@ it('matches the Vyvow missing opening quote fallback for both legs', () => {
     const missing = {...row, finalItems: [{...stock, buyOp: null, maxHp: 0}]};
     const result = calculateBacktest([missing], defaultBacktest);
     expect(result.quarters[0].positions[0]).toMatchObject({buy: 2, sell: 0, cost: 30000000});
+});
+
+it('keeps both cap rankings and recalculates weighted and equal returns for the selected range', () => {
+    const base = {stocksNo: '000001', stocksName: 'one', type: 'KOSPI', startCp: 100, startOp: 100,
+        startOriginCp: 200, endOriginCp: 50, startTotalShares: 1, endTotalShares: 1};
+    const group = {decileRank: 1, riseCount: 1, fallCount: 1, flatCount: 0, changeRate: 0, equalWeightRate: 0,
+        decileStocks: [{...base, stocksId: 1, endCp: 110, endOp: 111},
+            {...base, stocksId: 2, startOriginCp: 100, endOriginCp: 150, endCp: 90, endOp: 89}]};
+    const ranked = rankedDecile(group, false, false);
+    expect(ranked.map(r => [r.startRank, r.endRank])).toEqual([[1,2],[2,1]]);
+    expect(decileStats(ranked)).toEqual({up: 1, down: 1, flat: 0, weighted: 3.33, equal: 0});
+    expect(decileStats(ranked.slice(1)).weighted).toBe(-10);
+    expect(rankedDecile(group, true, true)[0].endPrice).toBe(110);
+});
+
+it('locks a daily adjusted high at the actual exit even when quarter maxHp did not trigger', () => {
+    const [quarter] = calculateBacktest([{...row, finalItems: [{...stock, sellOp: 640}]}], defaultBacktest).quarters;
+    const days = backtestDays(quarter, defaultBacktest, {
+        [row.originBuyDate]: [{stocksId: 1, adjHp: 3000, adjCp: 2900}],
+        '2020-01-02': [],
+        [row.originSellDate]: [{stocksId: 1, adjHp: 650, adjCp: 610}],
+    });
+    expect(quarter.positions[0].hit).toBe(false);
+    for (const day of days) {
+        expect(day.stocks[0]).toMatchObject({locked: true, price: 635});
+        expect(day.rate).toBe(Number((quarter.gain / quarter.cost * 100).toFixed(2)));
+    }
+});
+
+it('uses the executed buy price for the daily threshold and sell slippage', () => {
+    const [quarter] = calculateBacktest([row], defaultBacktest).quarters;
+    const days = backtestDays(quarter, defaultBacktest, {
+        [row.originBuyDate]: [{stocksId: 1, adjHp: 1909, adjCp: 1100}],
+        [row.originSellDate]: [{stocksId: 1, adjHp: 1200, adjCp: 1050}],
+    });
+    expect(days[0].stocks[0]).toMatchObject({locked: false, price: 1094});
+    expect(days[1].stocks[0]).toMatchObject({locked: false, price: 1095});
+});
+
+it('uses the quarter snapshot without requesting newer adjusted prices', async () => {
+    const timeseriesMap = {
+        [row.originBuyDate]: [{stocksId: 1, adjHp: 1050, adjCp: 1020}],
+        [row.originSellDate]: [{stocksId: 1, adjHp: 1200, adjCp: 1050}],
+    };
+    const [quarter] = calculateBacktest([{...row, timeseriesMap}], query).quarters;
+    const days = await fetchBacktestReturns(quarter, query, new AbortController().signal);
+    expect(days[0].stocks[0]).toMatchObject({price: 1020, locked: false});
+    expect(days[1].stocks[0]).toMatchObject({price: 1100, locked: false});
 });

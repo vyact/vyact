@@ -42,6 +42,8 @@ import MovingAverageLegend from './MovingAverageLegend';
 import ChartActions from './ChartActions';
 
 interface Props {
+    targetDay?: string;
+    targetPrice?: number;
     buyDay?: string;
     sellDay?: string;
     captureChart: RefObject<(() => ChartSnapshot) | null>;
@@ -78,7 +80,7 @@ const INDICATOR_STORAGE_KEY = 'vyact:stock-analysis:indicators';
 
 
 
-export default function StockPriceChart({buyDay, sellDay, symbol, name, rows, exchange, history, requestHistory, interval, onIntervalChange, loadOlder, market, colorMarket = market, label, directory, directoryMarket, comparisonTarget, refreshSeconds, manualRefreshVersion, autoRefreshEnabled, captureChart}: Props) {
+export default function StockPriceChart({targetDay, targetPrice, buyDay, sellDay, symbol, name, rows, exchange, history, requestHistory, interval, onIntervalChange, loadOlder, market, colorMarket = market, label, directory, directoryMarket, comparisonTarget, refreshSeconds, manualRefreshVersion, autoRefreshEnabled, captureChart}: Props) {
     const {t, i18n} = useTranslation('main');
     const container = useRef<HTMLDivElement>(null);
     const drawings = useRef<ReturnType<typeof attachChartDrawings> | null>(null);
@@ -147,6 +149,10 @@ export default function StockPriceChart({buyDay, sellDay, symbol, name, rows, ex
     const comparisonSnapshot = useRef<ChartSnapshotContext['comparisons']>([]);
     const snapshotSettings = useRef({symbol, name, interval, averageLines, indicators, indicatorSettings, returnMode});
     snapshotSettings.current = {symbol, name, interval, averageLines, indicators, indicatorSettings, returnMode};
+    const hitDay = targetDay ?? (targetPrice && buyDay && sellDay
+        ? (interval === 'day' ? rows : history)?.find(bar => bar.day >= buyDay && bar.day <= sellDay && bar.high >= targetPrice)?.day
+        : undefined);
+    const targetMarker = useRef<HTMLDivElement>(null);
     const sellMarker = useRef<HTMLDivElement>(null);
     const buyMarker = useRef<HTMLDivElement>(null);
     const latestBars = useRef(bars);
@@ -357,6 +363,8 @@ export default function StockPriceChart({buyDay, sellDay, symbol, name, rows, ex
         };
         const scale = instance.timeScale();
         const tradeIndex = (day?: string) => day ? bars.findIndex(bar => periodKey(bar.day, interval) === periodKey(day, interval)) : -1;
+        const targetIndex = tradeIndex(hitDay);
+        const target = targetMarker.current;
         const buyIndex = tradeIndex(buyDay);
         const sellIndex = tradeIndex(sellDay);
         const buy = buyMarker.current;
@@ -368,6 +376,7 @@ export default function StockPriceChart({buyDay, sellDay, symbol, name, rows, ex
             if (x !== null) marker.style.left = (x + instance.priceScale('left').width()) + 'px';
         };
         const positionMarkers = () => {
+            placeMarker(target, targetIndex);
             placeMarker(buy, buyIndex);
             placeMarker(sell, sellIndex);
             if (buy && sell && !buy.hidden && !sell.hidden) {
@@ -376,7 +385,7 @@ export default function StockPriceChart({buyDay, sellDay, symbol, name, rows, ex
                 sell.classList.toggle('stacked', !!buyLabel && !!sellLabel && buyLabel.right > sellLabel.left && sellLabel.right > buyLabel.left);
             } else sell?.classList.remove('stacked');
         };
-        if (buy || sell) {
+        if (buy || sell || target) {
             scale.subscribeVisibleLogicalRangeChange(positionMarkers);
             scale.subscribeSizeChange(positionMarkers);
         }
@@ -427,7 +436,7 @@ export default function StockPriceChart({buyDay, sellDay, symbol, name, rows, ex
             drawings.current = null;
             savedRange.current = instance.timeScale().getVisibleLogicalRange();
             savedRangeInterval.current = interval;
-            if (buy || sell) {
+            if (buy || sell || target) {
                 scale.unsubscribeVisibleLogicalRangeChange(positionMarkers);
                 scale.unsubscribeSizeChange(positionMarkers);
             }
@@ -439,7 +448,7 @@ export default function StockPriceChart({buyDay, sellDay, symbol, name, rows, ex
             priceSeries.current = null;
             averages.current = [];
         };
-    }, [buyDay, sellDay, interval, market, precision, locale, t, rise, fall, indicators, indicatorSettings, captureChart, activityField, hasActivity, symbol, returnMode]);
+    }, [buyDay, sellDay, hitDay, interval, market, precision, locale, t, rise, fall, indicators, indicatorSettings, captureChart, activityField, hasActivity, symbol, returnMode]);
 
     const analysis = useMemo(() => !returnMode && patterns.length ? analyzePatterns(bars, patterns) : null,
         [bars, patterns, returnMode]);
@@ -615,6 +624,7 @@ export default function StockPriceChart({buyDay, sellDay, symbol, name, rows, ex
                     ({crosshairLabel.change})
                 </small>}
             </div>}
+            {hitDay && <div hidden ref={targetMarker} className="stock-trade-marker stock-target-marker"><span>{t('stockAnalysis.backtest.hpSellDate')}</span></div>}
             {buyDay && <div hidden ref={buyMarker} className="stock-trade-marker"><span>{t('stockAnalysis.trade.buyDay')}</span></div>}
             {sellDay && <div hidden ref={sellMarker} className="stock-trade-marker stock-sell-marker"><span>{t('stockAnalysis.trade.sellDay')}</span></div>}
             {zone && hoverPoint && <ChartQuoteTooltip point={hoverPoint}>

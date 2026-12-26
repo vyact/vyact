@@ -37,8 +37,8 @@ function ReturnsDialog({strategy, account, close}: Props & {close: () => void}) 
     return <ReturnsChartDialog load={load} cap={RETURN_CAP} close={close}/>;
 }
 
-export function ReturnsChartDialog({load, cap, close}: {
-    load: (signal: AbortSignal) => Promise<Days>; cap: number; close: () => void;
+export function ReturnsChartDialog({load, cap, slippage, close}: {
+    load: (signal: AbortSignal) => Promise<Days>; cap: number; slippage?: number; close: () => void;
 }) {
     const {t, tr} = useTradeLabels();
     const [days, setDays] = useState<Days>();
@@ -56,7 +56,7 @@ export function ReturnsChartDialog({load, cap, close}: {
             <header><strong>{title}</strong><ModalCloseButton onClick={close}/></header>
             {failed ? <p role="alert">{t('stockAnalysis.connection.failed')}</p>
                 : !days ? <StockLoadingIndicator title={title}/>
-                : days.some(day => day.rate !== null) ? <ReturnsChart days={days} cap={cap}/>
+                : days.some(day => day.rate !== null) ? <ReturnsChart days={days} cap={cap} slippage={slippage}/>
                 : <p>{t('stockAnalysis.noPrices')}</p>}
         </div>
     </ModalOverlay>;
@@ -92,7 +92,7 @@ function plot(days: Days) {
         })};
 }
 
-function ReturnsChart({days, cap}: {days: Days; cap: number}) {
+function ReturnsChart({days, cap, slippage}: {days: Days; cap: number; slippage?: number}) {
     const {tr, t, name, format} = useTradeLabels();
     const {i18n} = useTranslation();
     const [selected, setSelected] = useState<number>();
@@ -119,7 +119,9 @@ function ReturnsChart({days, cap}: {days: Days; cap: number}) {
             <div>{tr('holdingDays')}<b>{format(days.length)}</b></div>
         </div>
         <div className="returns-legend"><strong>{tr('averageReturn')}</strong><strong>{tr('individualReturns')}</strong>
-            <span><b className="returns-max">{tr('returnMax')}</b> {t('stockAnalysis.trade.returnCap', {cap})}</span></div>
+            <span><b className="returns-max">{tr('returnMax')}</b> {slippage === undefined
+                ? t('stockAnalysis.trade.returnCap', {cap})
+                : t('stockAnalysis.backtest.returnCap', {cap, slippage})}</span></div>
         <div className="returns-body">
             <div className="returns-plot" role="slider" tabIndex={0} aria-label={tr('dailyReturns')}
                 aria-valuemin={1} aria-valuemax={days.length} aria-valuenow={(selected ?? last) + 1}

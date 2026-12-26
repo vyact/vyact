@@ -1,4 +1,4 @@
-import {fetchQuarterlyQuotes} from './quarterlyReturns';
+import {fetchQuarterlyQuotes, type QuarterlyQuotes} from './quarterlyReturns';
 import {floorToTick, priceChange, roundTradePrice, tradeCosts} from './manualTrade';
 import {stockRequest} from './vyvowStock';
 
@@ -20,17 +20,26 @@ type Index = {op: number; hp: number; lp: number; cp: number; pbr: number};
 export type BacktestQuarter = {
     year: number; quarter: number; originBuyDate: string; originSellDate: string; closedQuarter: string;
     reportDeadline: string; step1ItemCnt: number; passedFilterMap: Record<string, number>;
-    adjusted?: Record<number, {preAdjustmentDate: string; adjustmentRatio: number}>;
+    adjusted?: Record<number, {preAdjustmentDate: string; adjustmentRatio: number; memo?: string}>;
     finalItems: Candidate[];
-    agg?: {buyKospi: Index; sellKospi: Index; buyKosdaq: Index; sellKosdaq: Index};
+    timeseriesMap?: QuarterlyQuotes;
+    topMarketCapItems?: Candidate[];
+    agg?: {buyKospi: Index; sellKospi: Index; buyKosdaq: Index; sellKosdaq: Index;
+        curSumSaleP?: number; prevSumSaleP?: number; curSumOpProfit?: number; prevSumOpProfit?: number;
+        forInvTtP?: number; indInvTtP?: number; insInvTtP?: number; penInvTtP?: number};
     decileRangeResults?: {decileRank: number; selectedCount?: number; decileStocks?: {
         stocksId: number; stocksNo: string; stocksName: string; type: string; sectorName?: string; startCp: number; endCp: number; startOp: number; endOp: number;
+        startOriginCp?: number; startOriginOp?: number; endOriginCp?: number; endOriginOp?: number;
+        startTotalShares?: number; endTotalShares?: number; revenue?: number; operatingProfit?: number;
+        qoqRevenue?: number; qoqOperatingProfit?: number;
     }[]; changeRate: number; equalWeightRate: number;
         riseCount: number; flatCount: number; fallCount: number}[];
 };
 
-export async function runBacktest(query: BacktestQuery, defaults: boolean, signal: AbortSignal) {
-    const rows = await stockRequest<BacktestQuarter[]>('stock/backtest?defaults=' + defaults, 'POST', signal, query);
+export async function runBacktest(query: BacktestQuery, defaults: boolean, signal: AbortSignal, refresh?: string) {
+    const params = new URLSearchParams({defaults: String(defaults)});
+    if (refresh) params.set('refresh', refresh);
+    const rows = await stockRequest<BacktestQuarter[]>('stock/backtest?' + params, 'POST', signal, query);
     if (!Array.isArray(rows) || rows.some(row => !Array.isArray(row.finalItems) || !row.year || !row.quarter)) {
         throw new Error('Invalid backtest response');
     }
@@ -83,7 +92,8 @@ export function benchmark(row: BacktestQuarter, timing: string, buy: Index, sell
 function position(row: BacktestQuarter, item: Candidate, q: BacktestQuery, budget: number) {
     const [entry, exit] = prices(item, q.tradeTimingPoint);
     const adjustment = row.adjusted?.[item.stocksId];
-    const ratio = adjustment && adjustment.preAdjustmentDate >= row.originBuyDate ? adjustment.adjustmentRatio : 1;
+    const applied = adjustment && adjustment.preAdjustmentDate >= row.originBuyDate ? adjustment : undefined;
+    const ratio = applied?.adjustmentRatio ?? 1;
     const raw = entry * ratio;
     const base = roundTradePrice(raw, true);
     const mark = item.buyOp != null && markAtClose(row, q.tradeTimingPoint);
@@ -93,12 +103,15 @@ function position(row: BacktestQuarter, item: Candidate, q: BacktestQuery, budge
     const high = priceChange(item.maxHp, base);
     const low = priceChange(item.minLp, base);
     const hit = high != null && high > q.maxProfitRate;
-    const sell = floorToTick(hit ? base * (1 + q.maxProfitRate / 100) : Math.max(0, (mark ? item.sellCp : exit) - slip));
+    const scheduled = floorToTick(Math.max(0, (mark ? item.sellCp : exit) - slip));
+    const sell = hit ? floorToTick(base * (1 + q.maxProfitRate / 100)) : scheduled;
     const quantity = buy > 0 && Number.isFinite(sell) ? Math.floor(budget / buy) : 0;
     const cost = quantity ? quantity * buy : 0;
     const proceeds = quantity ? quantity * sell : 0;
     const fee = tradeCosts(cost, proceeds);
-    return {item, base, buy, sell, quantity, cost, proceeds, fee, gain: proceeds - cost - fee, high, low, hit};
+    const scheduledValue = scheduled * quantity;
+    const scheduledRate = priceChange(scheduledValue - tradeCosts(cost, scheduledValue), cost);
+    return {item, adjustment: applied && {...applied, entry}, base, buy, sell, quantity, scheduledRate, cost, proceeds, fee, gain: proceeds - cost - fee, high, low, hit};
 }
 
 export function calculateBacktest(rows: BacktestQuarter[], q: BacktestQuery) {
@@ -120,30 +133,37 @@ export function calculateBacktest(rows: BacktestQuarter[], q: BacktestQuery) {
 
 export async function fetchBacktestReturns(data: ReturnType<typeof calculateBacktest>['quarters'][number],
     query: BacktestQuery, signal: AbortSignal) {
-    const {row, positions, cost} = data;
-    const quotes = await fetchQuarterlyQuotes(positions.map(p => p.item.stocksId), row.originBuyDate, row.originSellDate, signal);
+    const {row, positions} = data;
+    const quotes = row.timeseriesMap ?? await fetchQuarterlyQuotes(positions.map(p => p.item.stocksId), row.originBuyDate, row.originSellDate, signal);
+    return backtestDays(data, query, quotes);
+}
+
+export function backtestDays({row, positions}: ReturnType<typeof calculateBacktest>['quarters'][number],
+    query: BacktestQuery, quotes: QuarterlyQuotes) {
     const locked = new Set<number>();
     return Object.keys(quotes).sort().map(date => {
         const prices = new Map(quotes[date].map(q => [q.stocksId, q]));
         let total = 0;
-        let complete = true;
+        let cost = 0;
         const stocks = positions.map(p => {
             if (!p.cost) return null;
             const id = p.item.stocksId;
             const quote = prices.get(id);
-            if (p.hit && quote && (priceChange(quote.adjHp, p.base) ?? 0) > query.maxProfitRate) locked.add(id);
-            const price = locked.has(id) || date === row.originSellDate ? p.sell : quote?.adjCp;
-            if (price == null) {
-                complete = false;
-                return null;
-            }
+            // Vyvow checks daily adjusted highs against the executed entry, independently of quarter maxHp.
+            const target = floorToTick(p.buy * (1 + query.maxProfitRate / 100));
+            if (quote && quote.adjHp > target) locked.add(id);
+            if (!quote && !locked.has(id)) return null;
+            const price = locked.has(id) ? (p.sell > 0 ? p.sell : target)
+                : date === row.originSellDate ? p.sell
+                : floorToTick(quote!.adjCp - p.buy * (query.slippage / 100));
+            cost += p.cost;
             const value = p.quantity * price;
             const profit = value - p.cost - tradeCosts(p.cost, value);
             total += profit;
             return {row: {id, stocksName: p.item.stocksName, stocksNameEn: p.item.stocksNameEn},
                 buy: p.buy, price, locked: locked.has(id), rate: profit / p.cost * 100};
         });
-        return {date, stocks, rate: complete && cost ? total / cost * 100 : null};
+        return {date, stocks, rate: cost ? Number((total / cost * 100).toFixed(2)) : null};
     });
 }
 

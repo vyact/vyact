@@ -58,8 +58,9 @@ async def backtest_conditions():
 
 
 @router.post("/stock/backtest")
-async def stock_backtest(query: backtest.BacktestQuery, defaults: bool = False):
-    return await backtest.simulate(query, defaults)
+async def stock_backtest(query: backtest.BacktestQuery, defaults: bool = False,
+                         refresh: str | None = Query(None, pattern=r"^(all|[0-9]{4}Q[1-4])$")):
+    return await backtest.simulate(query, defaults, refresh)
 
 
 @router.post("/stock/rank")

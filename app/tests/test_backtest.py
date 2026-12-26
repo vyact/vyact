@@ -47,3 +47,13 @@ async def test_save_or_update_condition(monkeypatch, existing):
         params["bcId"] = existing
     assert await backtest.save_condition(backtest.ConditionRequest(**params)) == [row]
     request.assert_awaited_once_with("/api/s/backtest/saveCondition", params)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("defaults,scope", [(False, "2019Q3"), (True, "2019Q3"), (False, "all"), (True, "all")])
+async def test_refresh_archive(monkeypatch, defaults, scope):
+    request = AsyncMock(return_value={"result": [{"finalItems": []}]})
+    monkeypatch.setattr(backtest, "request_stock", request)
+    assert await backtest.simulate(backtest.BacktestQuery(**QUERY), defaults, scope) == [{"finalItems": []}]
+    request.assert_awaited_once_with("/api/s/backtest/refreshArchive",
+                                     dict(QUERY, defaults=defaults, refreshArchive=scope), timeout=90)

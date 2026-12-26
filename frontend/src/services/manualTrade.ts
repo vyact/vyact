@@ -99,7 +99,7 @@ export function conditionsFor(row: Position): Conditions | null {
 }
 
 export const DEFAULT_COMMISSION = 0.015;
-const SELL_TAX = 0.20;
+export const SELL_TAX = 0.20;
 export function valuation(row: Position, account: Brokerage) {
     const cost = row.buyTtP;
     const price = row.lastP ?? Math.floor(cost / row.buyTtVol);

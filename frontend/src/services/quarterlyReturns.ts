@@ -3,10 +3,10 @@ import {fetchOrders, positionHistory, type QuarterlyOrder} from './quarterlyFill
 import {stockRequest} from './vyvowStock';
 
 export const RETURN_CAP = 90;
-type Quotes = Record<string, {stocksId: number; adjCp: number; adjHp: number}[]>;
+export type QuarterlyQuotes = Record<string, {stocksId: number; adjCp: number; adjHp: number}[]>;
 
 export function fetchQuarterlyQuotes(stockIds: number[], startDate: string | undefined, endDate: string | undefined, signal: AbortSignal) {
-    return stockRequest<Quotes>('stock/quarterly/timeseries', 'POST', signal, {stockIds, startDate, endDate});
+    return stockRequest<QuarterlyQuotes>('stock/quarterly/timeseries', 'POST', signal, {stockIds, startDate, endDate});
 }
 
 export async function fetchQuarterlyReturns(strategy: Strategy, account: Brokerage, signal: AbortSignal) {
@@ -20,7 +20,7 @@ export async function fetchQuarterlyReturns(strategy: Strategy, account: Brokera
     return quarterlyReturns(strategy, account, quotes, orders);
 }
 
-export function quarterlyReturns(strategy: Strategy, account: Brokerage, quotes: Quotes,
+export function quarterlyReturns(strategy: Strategy, account: Brokerage, quotes: QuarterlyQuotes,
     orders: QuarterlyOrder[], today?: string) {
     const history = positionHistory(orders, today);
     const positions = strategy.positions.filter(row => row.buyTtP > 0 && row.buyTtVol > 0)

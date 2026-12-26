@@ -1,4 +1,4 @@
-"""Read-only Vyvow backtest requests."""
+"""Vyvow backtest requests."""
 from datetime import date
 from typing import Literal
 
@@ -26,7 +26,7 @@ class BacktestQuery(BaseModel):
     sameInvestAmt: bool
     turnoverLimitRate: int = Field(ge=0, le=100)
     maxProfitRate: float = Field(gt=0, allow_inf_nan=False)
-    slippage: float = Field(ge=0, lt=100)
+    slippage: float = Field(ge=-1.5, lt=100)
 
     @model_validator(mode="after")
     def check_days(self):
@@ -35,9 +35,13 @@ class BacktestQuery(BaseModel):
         return self
 
 
-async def simulate(query: BacktestQuery, defaults: bool):
+async def simulate(query: BacktestQuery, defaults: bool, refresh: str | None = None):
     action = "simulateAll" if defaults else "simulate"
-    payload = await request_stock("/api/s/backtest/" + action, query.model_dump(), timeout=90)
+    params = query.model_dump()
+    if refresh:
+        action = "refreshArchive"
+        params.update(refreshArchive=refresh, defaults=defaults)
+    payload = await request_stock("/api/s/backtest/" + action, params, timeout=90)
     rows = payload.get("result")
     if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
         raise HTTPException(502)
