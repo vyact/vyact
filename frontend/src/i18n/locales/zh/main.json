@@ -2372,7 +2372,7 @@
       "horizontal": "水平线",
       "swing": "波段目标价",
       "fibonacci": "斐波那契回撤",
-      "fibonacciHint": "依次点击起点和终点。",
+      "fibonacciHint": "上涨后回调：低点 → 高点\n下跌后反弹：高点 → 低点",
       "cancelStart": "取消起点",
       "swingHint": "从收盘价开始，上下移动鼠标并点击基准价。",
       "trend": "趋势线",

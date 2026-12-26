@@ -2375,7 +2375,7 @@
       "horizontal": "Ligne horizontale",
       "swing": "Objectif de swing",
       "fibonacci": "Retracement de Fibonacci",
-      "fibonacciHint": "Cliquez sur le départ, puis sur la fin.",
+      "fibonacciHint": "Repli après hausse : bas → haut\nRebond après baisse : haut → bas",
       "cancelStart": "Annuler le point de départ",
       "swingHint": "Partez du cours de clôture, puis cliquez plus haut ou plus bas pour fixer le prix de référence.",
       "trend": "Ligne de tendance",

@@ -134,7 +134,7 @@
 .stock-memo-tooltip {display: grid; gap: 3px; line-height: 1.4;}
 .stock-memo-tooltip strong {color: var(--stock-memo-accent); font-weight: 750;}
 .stock-memo-error {display: flex; align-items: center; gap: 8px; font-size: .8rem;}
-.stock-chart-ruler-shortcuts small {color: var(--text-muted);}
+.stock-chart-ruler-shortcuts small {color: var(--text-muted); white-space: pre-line;}
 .stock-chart-ruler-shortcuts .stock-chart-ruler-open {color: #e4aa26;}
 .stock-chart-ruler-label {
     position: absolute; z-index: 2; pointer-events: none; transform: translate(-50%, calc(-100% - 6px));
@@ -161,6 +161,7 @@
 .stock-price-chart-toolbar .stock-chart-tool-clear {--chart-tool-color: var(--action-delete);}
 .stock-price-chart-toolbar .stock-chart-tool:disabled {opacity: .35; cursor: not-allowed;}
 .stock-drawing-dropdown {min-width: min(220px, 90vw);}
+.stock-drawing-dropdown .custom-select-empty {padding: 8px 12px; line-height: 18px;}
 .stock-drawing-dropdown input[type="checkbox"] {flex-shrink: 0; margin: 0 8px 0 0; accent-color: var(--accent); pointer-events: none;}
 .stock-drawing-confirm .confirm-modal-details {max-height: 40dvh; overflow-y: auto; overflow-wrap: anywhere;}
 .stock-drawing-actions {display: flex; justify-content: flex-end; gap: 6px; padding: 5px 8px; border-top: 1px solid var(--border);}
