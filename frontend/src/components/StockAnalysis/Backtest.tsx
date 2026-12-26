@@ -1,8 +1,12 @@
 import {useEffect, useRef, useState} from 'react';
-import {defaultBacktest, runBacktest, type BacktestQuery, type BacktestQuarter} from '../../services/backtest';
+import BacktestConditionDialog from './BacktestConditionDialog';
+import {conditionLabel, fetchConditions, loadCondition, type SavedCondition, defaultBacktest, runBacktest, type BacktestQuery, type BacktestQuarter} from '../../services/backtest';
 import {TREND_MARKETS} from '../../services/investorTrends';
 import CustomSelect from '../CustomSelect/CustomSelect';
 import ToggleSwitch from '../common/ToggleSwitch/ToggleSwitch';
+import AmountInput from '../CalcStudio/AmountInput';
+import {TradeAmountButtons} from './TradeFormFields';
+import {TradeHelp} from './TradeStockDetails';
 import TradeMultiSelect from './TradeMultiSelect';
 import {BacktestIcon} from './stockMenuIcons';
 import StockLoadingIndicator from './StockLoadingIndicator';
@@ -18,25 +22,80 @@ function BacktestForm({pending, submit}: {pending: boolean; submit: (query: Back
     const {t} = useTradeLabels();
     const tr = (key: string) => t('stockAnalysis.backtest.' + key);
     const [q, set] = useState(defaultBacktest);
+    const [conditions, setConditions] = useState<SavedCondition[]>();
+    const [selected, setSelected] = useState('');
+    const [editor, setEditor] = useState<'new' | 'edit'>();
+    const current = conditions?.find(c => String(c.id) === selected);
+    const [failed, setFailed] = useState(false);
+    const [revision, reload] = useState(0);
+    useEffect(() => {
+        const controller = new AbortController();
+        fetchConditions(controller.signal).then(rows => {
+            if (!controller.signal.aborted) setConditions(rows);
+        }).catch(() => {if (!controller.signal.aborted) setFailed(true);});
+        return () => controller.abort();
+    }, [revision]);
+    const choose = (id: string) => {
+        if (id === selected || !id) {
+            setSelected('');
+            return;
+        }
+        const row = conditions?.find(c => String(c.id) === id);
+        if (!row) return;
+        try {
+            set(loadCondition(row, q.slippage));
+            setSelected(id);
+            setFailed(false);
+        } catch { setFailed(true); }
+    };
     const update = (patch: Partial<BacktestQuery>) => set(prev => ({...prev, ...patch}));
+    const caption = (key: keyof BacktestQuery, label: string) =>
+        ['startYear', 'startQuarter', 'pickQuarter', 'market', 'mcValue'].includes(key)
+            ? label : <TradeHelp label={label} help={tr('help.' + key)}/>;
     const select = (key: keyof BacktestQuery, values: string[], label = tr(key), render: (v: string) => string = String) =>
-        <div className="trend-filter"><span>{label}</span>
+        <div className="trend-filter"><span>{caption(key, label)}</span>
             <CustomSelect portal ariaLabel={label} value={String(q[key])}
                 options={values.map(value => ({value, label: render(value)}))}
                 onChange={value => update({[key]: typeof q[key] === 'number' ? Number(value) : value})}/>
         </div>;
     const number = (key: keyof BacktestQuery, min: number, max: number, label = tr(key), step = 1) =>
-        <label>{label}<input type="number" required min={min} max={max} step={step}
+        <div className="trend-filter"><span>{caption(key, label)}</span><input aria-label={label} type="number" required min={min} max={max} step={step}
             value={Number.isFinite(q[key]) ? String(q[key]) : ''}
-            onChange={e => update({[key]: e.target.valueAsNumber})}/></label>;
+            onChange={e => update({[key]: e.target.valueAsNumber})}/></div>;
+    const amount = (key: 'minTradingValue' | 'investAmt' | 'maxAmtPerStock', label = tr(key)) => {
+        const max = key === 'minTradingValue' ? 2147483647 : Number.MAX_SAFE_INTEGER;
+        const min = key === 'minTradingValue' ? 0 : 10000000;
+        const change = (value: number) => update({[key]: value});
+        return <div className="trend-filter bt-amount">
+            <span>{caption(key, label)}</span>
+            <div className="bt-amount-controls">
+                <AmountInput aria-label={label} required={min > 0} value={q[key] ? String(q[key]) : ''}
+                    placeholder="0" onChange={text => {
+                        if (/^\d*$/.test(text) && Number(text) <= max) change(Number(text));
+                    }}/>
+                <TradeAmountButtons budget={q[key]} disabled={false} steps={[100_000_000, 10_000_000]}
+                    max={max} onChange={change}/>
+            </div>
+            {q[key] < min && <small role="alert">≥ {min.toLocaleString()} KRW</small>}
+        </div>;
+    };
+    const disabled = pending || !q.filter1.length || q.investAmt < 10000000 || q.maxAmtPerStock < 10000000;
     const quarter = (v: string) => v + 'Q';
     const options = filters.map(value => ({value, label: ['OPR','GPR','OGR'].includes(value) ? tr(value) : value, shortLabel: value}));
-    return <form className="trade-form trade-card" onSubmit={event => {
+    return <>
+    {editor && <BacktestConditionDialog query={q} rows={conditions ?? []} current={editor === 'edit' ? current : undefined}
+        close={() => setEditor(undefined)} saved={(rows, id) => {
+            setConditions(rows);
+            setSelected(id);
+            setEditor(undefined);
+        }}/>}
+    <form className="trade-form trade-card" onSubmit={event => {
         event.preventDefault();
+        if (disabled) return;
         const button = (event.nativeEvent as SubmitEvent).submitter;
         submit(q, button?.getAttribute('value') === 'defaults');
     }}>
-        <div className="bt-grid">
+        <div className="bt-grid bt-period">
             {select('startYear', years)}
             {select('startQuarter', periods, tr('startQuarter'), quarter)}
             {select('pickQuarter', periods, tr('pickQuarter'), quarter)}
@@ -46,29 +105,51 @@ function BacktestForm({pending, submit}: {pending: boolean; submit: (query: Back
             {select('tradeTimingPoint', ['OP','CP','HP','LP','AVG','WORST','BEST'], tr('buySellPoint'), tr)}
             {number('adjustedBuyDays', 0, 15, tr('buyDays'))}
             {number('adjustedSellDays', -15, [45,45,90,15][q.pickQuarter - 1], tr('sellDays'))}
-            <div className="trend-filter"><span>{tr('filter1')}</span>
+        </div>
+        <div className="bt-grid bt-limits">
+            <div className="trend-filter"><span>{caption('filter1', tr('filter1'))}</span>
                 <TradeMultiSelect label={tr('filter1')} placeholder={tr('filter1')} options={options} ids={q.filter1}
                     onChange={filter1 => update({filter1})}/>
             </div>
             {number('finalInvestedStockCount', 1, 100, tr('totalStockCnt'))}
-            {number('minTradingValue', 0, 2147483647)}
-            {number('investAmt', 10000000, Number.MAX_SAFE_INTEGER)}
-            {number('maxAmtPerStock', 10000000, Number.MAX_SAFE_INTEGER, tr('maxBuyPerStock'))}
             {number('slippage', 0, 99.99, tr('slippage') + ' (%)', 0.01)}
             {number('maxProfitRate', 0.01, 100000, tr('maxProfitRate') + ' (%)', 0.01)}
             {number('turnoverLimitRate', 0, 100, tr('turnoverLimitRate') + ' (%)')}
+            <div className="trend-filter bt-conditions">
+                <span>{tr('loadCondition')}</span>
+                <CustomSelect portal searchable clearable onClear={() => choose('')} ariaLabel={tr('loadCondition')} value={selected}
+                    disabled={!conditions?.length} placeholder={conditions?.length === 0 ? tr('noConditions') : tr('chooseCondition')}
+                    options={(conditions ?? []).map(c => ({value: String(c.id),
+                        label: conditionLabel(c, tr('useStrategyDefault'))}))}
+                    onChange={choose}/>
+            </div>
+        </div>
+        {failed && <div className="trade-line" role="alert">{tr('loadCondition')} · {t('stockAnalysis.connection.failed')}
+            <button type="button" className="modal-action-cancel" onClick={() => {setFailed(false); reload(n => n + 1);}}>{t('stockAnalysis.retry')}</button>
+        </div>}
+        <div className="bt-grid bt-funds">
+            {amount('minTradingValue')}
+            {amount('investAmt')}
+            {amount('maxAmtPerStock', tr('maxBuyPerStock'))}
         </div>
         <div className="trend-controls">
-            <span>{tr(q.sameInvestAmt ? 'simpleInterest' : 'compoundInterest')}
+            <span>{caption('sameInvestAmt', tr(q.sameInvestAmt ? 'simpleInterest' : 'compoundInterest'))}
                 <ToggleSwitch label={tr('sameInvestAmt')} checked={q.sameInvestAmt} onChange={sameInvestAmt => update({sameInvestAmt})}/>
             </span>
-            <button type="button" className="modal-action-cancel" onClick={() => set(defaultBacktest)}>{t('stockAnalysis.ranking.reset')}</button>
-            <button className="modal-action-submit" disabled={pending || !q.filter1.length}>{tr('run')}</button>
-            <button className="modal-action-cancel" value="defaults" disabled={pending || !q.filter1.length}>
-                {tr('useStrategyDefault')} · {tr('execCondition')}
-            </button>
+            <button type="button" className="modal-action-cancel" disabled={disabled || !conditions}
+                onClick={e => {if (e.currentTarget.form?.reportValidity()) setEditor('new');}}>{t('common:save')}</button>
+            {current && <button type="button" className="modal-action-cancel" disabled={disabled}
+                onClick={e => {if (e.currentTarget.form?.reportValidity()) setEditor('edit');}}>{tr('edit')}</button>}
+            <button type="button" className="modal-action-cancel" onClick={() => {set(defaultBacktest); setSelected('');}}>{t('stockAnalysis.ranking.reset')}</button>
+            <button className="modal-action-submit" disabled={disabled}>{tr('run')}</button>
+            <div className="trade-line">
+                <TradeHelp iconOnly label={tr('execCondition')} help={tr('help.execCondition')}/>
+                <button className="modal-action-cancel" value="defaults" disabled={disabled}>
+                    {tr('useStrategyDefault')} · {tr('execCondition')}
+                </button>
+            </div>
         </div>
-    </form>;
+    </form></>;
 }
 
 export default function Backtest() {

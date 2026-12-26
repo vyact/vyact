@@ -73,13 +73,14 @@ export function TradeAmount({budget, label, disabled = false, help, onChange, st
     </>;
 }
 
-export function TradeAmountButtons({budget, disabled, onChange, steps = BUDGET_STEPS}: {
+export function TradeAmountButtons({budget, disabled, onChange, steps = BUDGET_STEPS, max = Number.MAX_SAFE_INTEGER}: {
+    max?: number;
     budget: number; disabled: boolean; onChange: (amount: number) => void; steps?: number[];
 }) {
     const {tr} = useTradeLabels();
     return <div className="trade-line trade-amounts">
         {steps.map(amount => <button type="button" key={amount} className="modal-action-cancel"
-            disabled={disabled || !Number.isSafeInteger(budget + amount)}
+            disabled={disabled || budget + amount > max || !Number.isSafeInteger(budget + amount)}
             onClick={() => onChange(budget + amount)}>+{tr('step' + amount)}</button>)}
         <button type="button" className="modal-action-cancel trade-reset" disabled={disabled || !budget}
             onClick={() => onChange(0)}>{tr('budgetReset')}</button>

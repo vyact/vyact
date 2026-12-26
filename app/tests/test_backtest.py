@@ -25,3 +25,25 @@ async def test_backtest_requests(monkeypatch, defaults, action):
 def test_invalid_backtest(patch):
     with pytest.raises(ValidationError):
         backtest.BacktestQuery(**(QUERY | patch))
+
+
+@pytest.mark.asyncio
+async def test_saved_conditions_only_returns_editor_fields(monkeypatch):
+    row = dict(id=7, name="3Q", quarter=3, useStrategy="Y", memo="private", filters=["ROE"], conditions="{}")
+    request = AsyncMock(return_value={"result": [{**row, "memberId": 9, "memo": "private"}]})
+    monkeypatch.setattr(backtest, "request_stock", request)
+    assert await backtest.saved_conditions() == [row]
+    request.assert_awaited_once_with("/api/s/backtest/searchConditions", {}, "GET")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("existing", [None, 7])
+async def test_save_or_update_condition(monkeypatch, existing):
+    row = dict(id=7, name="3분기", quarter=3, useStrategy="Y", memo="test", conditions="{}")
+    request = AsyncMock(return_value={"result": [row]})
+    monkeypatch.setattr(backtest, "request_stock", request)
+    params = dict(**QUERY, bcName="3분기", bcMemo="test", useStrategy="Y")
+    if existing:
+        params["bcId"] = existing
+    assert await backtest.save_condition(backtest.ConditionRequest(**params)) == [row]
+    request.assert_awaited_once_with("/api/s/backtest/saveCondition", params)

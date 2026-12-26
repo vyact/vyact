@@ -5,18 +5,18 @@ import {Tooltip} from '../common/Tooltip/Tooltip';
 import StockExchangeBadge from './StockExchangeBadge';
 import {useTradeLabels} from './useTradeLabels';
 
-export function TradeHelp({field, label, iconOnly, help}: {field: 'available' | 'value' | 'total' | 'broker' | 'quarterOpen' | 'quarterClose' | 'maxProfitRate' | 'maxSell' | 'minTradingValue' | 'turnoverLimit' | 'additionalAmount' | 'openBuy' | 'openSell' | 'used' | 'reservedBuy' | 'reservedSell' | 'txId' | 'buyOp' | 'cp' | 'allocationPair' | 'targetPrice' | 'limitPrice' | 'sellLevel'; label?: string; iconOnly?: boolean; help?: string}) {
+export function TradeHelp({field, label, iconOnly, help}: {field: 'available' | 'value' | 'total' | 'broker' | 'quarterOpen' | 'quarterClose' | 'maxProfitRate' | 'maxSell' | 'minTradingValue' | 'turnoverLimit' | 'additionalAmount' | 'openBuy' | 'openSell' | 'used' | 'reservedBuy' | 'reservedSell' | 'txId' | 'buyOp' | 'cp' | 'allocationPair' | 'targetPrice' | 'limitPrice' | 'sellLevel'; label?: string; iconOnly?: boolean; help?: string} | {field?: never; label: string; help: string; iconOnly?: boolean}) {
     const {tr} = useTradeLabels();
     const sell = field === 'sellLevel';
     const description = sell ? levels.map(level => tr(level) + ' ' + tr(level + 'Help')).join(' ') : help ?? tr(field + 'Help');
     return <span className="tx-help">
         <Tooltip multiline size="medium" content={<span className="trade-tip">
-            <strong>{label ?? tr(field)}</strong>
+            <strong>{label ?? tr(field ?? '')}</strong>
             {sell ? levels.map(level => <span key={level}><b>{tr(level)}</b>{tr(level + 'Help')}</span>) : description}
         </span>}>
-            <button type="button" aria-label={label ?? tr(field)} aria-description={description}><CircleHelp size={14}/></button>
+            <button type="button" aria-label={label ?? tr(field ?? '')} aria-description={description}><CircleHelp size={14}/></button>
         </Tooltip>
-        {!iconOnly && (label ?? tr(field))}
+        {!iconOnly && (label ?? tr(field ?? ''))}
     </span>;
 }
 

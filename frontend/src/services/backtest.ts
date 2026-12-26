@@ -11,7 +11,7 @@ export const defaultBacktest = {
 export type BacktestQuery = typeof defaultBacktest;
 export type Candidate = {
     stocksId: number; stocksNo: string; stocksName: string; stocksNameEn?: string; type: string;
-    buyOp: number; buyCp: number; buyHp: number; buyLp: number;
+    dayBeforeBuyCp?: number; buyOp: number | null; buyCp: number; buyHp: number; buyLp: number;
     sellOp: number; sellCp: number; sellHp: number; sellLp: number;
     maxHp: number; minLp: number; lowLiquidityValue: number; ranking: number; marketCap: number;
     salesP: number; opProfit: number; netIncome: number; qoqSalesP: number; qoqOpProfit: number; qoqNetIncome: number;
@@ -23,7 +23,9 @@ export type BacktestQuarter = {
     adjusted?: Record<number, {preAdjustmentDate: string; adjustmentRatio: number}>;
     finalItems: Candidate[];
     agg?: {buyKospi: Index; sellKospi: Index; buyKosdaq: Index; sellKosdaq: Index};
-    decileRangeResults?: {decileRank: number; selectedCount: number; changeRate: number; equalWeightRate: number;
+    decileRangeResults?: {decileRank: number; selectedCount?: number; decileStocks?: {
+        stocksId: number; stocksNo: string; stocksName: string; type: string; sectorName?: string; startCp: number; endCp: number; startOp: number; endOp: number;
+    }[]; changeRate: number; equalWeightRate: number;
         riseCount: number; flatCount: number; fallCount: number}[];
 };
 
@@ -55,6 +57,8 @@ export function allocate(principal: number, caps: number[]) {
 type Quotes = Pick<Candidate, 'buyOp' | 'buyCp' | 'buyHp' | 'buyLp' | 'sellOp' | 'sellCp' | 'sellHp' | 'sellLp'>;
 
 function prices(item: Quotes, timing: string) {
+    // Vyvow's makeCpForStock returns 1 for both legs when the opening quote is missing.
+    if (item.buyOp == null) return [1, 1];
     switch (timing) {
         case 'OP': return [item.buyOp, item.sellOp];
         case 'HP': return [item.buyHp, item.sellHp];
@@ -82,7 +86,7 @@ function position(row: BacktestQuarter, item: Candidate, q: BacktestQuery, budge
     const ratio = adjustment && adjustment.preAdjustmentDate >= row.originBuyDate ? adjustment.adjustmentRatio : 1;
     const raw = entry * ratio;
     const base = roundTradePrice(raw, true);
-    const mark = markAtClose(row, q.tradeTimingPoint);
+    const mark = item.buyOp != null && markAtClose(row, q.tradeTimingPoint);
     // Vyvow uses the entry price as the slippage basis on both legs.
     const slip = raw * (q.slippage / 100);
     const buy = roundTradePrice(raw + slip, true);
@@ -141,4 +145,45 @@ export async function fetchBacktestReturns(data: ReturnType<typeof calculateBack
         });
         return {date, stocks, rate: complete && cost ? total / cost * 100 : null};
     });
+}
+
+export type SavedCondition = {
+    id: number; name: string; quarter: number; useStrategy: string;
+    memo?: string | null; filters?: string[] | null; conditions: string;
+};
+
+export function fetchConditions(signal: AbortSignal) {
+    return stockRequest<SavedCondition[]>('stock/backtest/conditions', 'GET', signal);
+}
+
+export function loadCondition(row: SavedCondition, slippage: number): BacktestQuery {
+    const saved = JSON.parse(row.conditions);
+    if (!saved || typeof saved !== 'object' || Array.isArray(saved)) throw new Error('Invalid condition');
+    const values = {...defaultBacktest, pickQuarter: row.quarter, slippage};
+    for (const key of Object.keys(values) as (keyof BacktestQuery)[]) {
+        const value = key === 'filter1' && row.filters?.length ? row.filters : saved[key];
+        if (value == null) continue;
+        if (key === 'filter1' ? !Array.isArray(value) || !value.every(v => typeof v === 'string')
+            : typeof value !== typeof values[key]) throw new Error('Invalid condition field');
+        Object.assign(values, {[key]: value});
+    }
+    return values;
+}
+
+export function conditionLabel(row: SavedCondition, strategy: string) {
+    return row.useStrategy === 'Y' ? '[' + row.quarter + 'Q ' + strategy + '] - ' + row.name : row.name;
+}
+
+export function saveCondition(query: BacktestQuery, fields: {bcId?: number; bcName: string; bcMemo: string; useStrategy: 'Y' | 'N'}, signal: AbortSignal) {
+    return stockRequest<SavedCondition[]>('stock/backtest/conditions', 'POST', signal, {...query, ...fields});
+}
+
+export function openingChange(items: Candidate[]) {
+    const valid = items.filter((item): item is Candidate & {buyOp: number; dayBeforeBuyCp: number} =>
+        item.dayBeforeBuyCp != null && item.buyOp != null);
+    if (!valid.length) return null;
+    const rates = valid.map(item => item.dayBeforeBuyCp ? (item.buyOp - item.dayBeforeBuyCp) / item.dayBeforeBuyCp * 100 : 0);
+    const mean = rates.reduce((sum, n) => sum + n, 0) / rates.length;
+    const deviation = Math.sqrt(rates.reduce((sum, n) => sum + (n - mean) ** 2, 0) / rates.length);
+    return {rate: priceChange(valid.reduce((n, s) => n + s.buyOp, 0), valid.reduce((n, s) => n + (s.dayBeforeBuyCp ?? 0), 0)), deviation};
 }

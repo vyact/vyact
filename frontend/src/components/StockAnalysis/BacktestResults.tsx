@@ -4,6 +4,9 @@ import {financialChangeRate, formatFinancialAmount} from '../../utils/stockFinan
 import {useTranslation} from 'react-i18next';
 import {ChartNoAxesCombined} from 'lucide-react';
 import {ReturnsChartDialog} from './QuarterlyReturns';
+import BacktestSummary from './BacktestSummary';
+import BacktestDeciles from './BacktestDeciles';
+import StockExternalLinks from './StockExternalLinks';
 import TradeMultiSelect from './TradeMultiSelect';
 import StockExchangeBadge from './StockExchangeBadge';
 import {useOpenStockDetail} from './StockDetailContext';
@@ -13,6 +16,10 @@ type Quarter = ReturnType<typeof calculateBacktest>['quarters'][number];
 
 function Rate({value}: {value?: number | null}) {
     return value == null ? <>–</> : <b data-direction={value > 0 ? 'up' : value < 0 ? 'down' : undefined}>{Number(value.toFixed(2))}%</b>;
+}
+
+function Metric({label, children}: {label: string; children: React.ReactNode}) {
+    return <div className="bt-metric"><span>{label}</span><div>{children}</div></div>;
 }
 
 function QuarterCard({data, query}: {data: Quarter; query: BacktestQuery}) {
@@ -25,7 +32,7 @@ function QuarterCard({data, query}: {data: Quarter; query: BacktestQuery}) {
     const amount = (n: number) => n == null ? '–' : formatFinancialAmount(n, '', i18n.language, t('stockAnalysis.financials.hundredMillion'));
     const {positions, row, cost, fee, gain, principal} = data;
     const {agg} = row;
-    return <article className="trade-card trade-stack">
+    return <article className="trade-card trade-stack bt-quarter">
         <div className="trade-line">
             <strong>{row.year} · {row.quarter}Q</strong>
             <button type="button" className="trade-counts quarterly-trigger" aria-label={t('stockAnalysis.trade.dailyReturns')}
@@ -36,73 +43,97 @@ function QuarterCard({data, query}: {data: Quarter; query: BacktestQuery}) {
             <span>{tr('reportDeadline')} {row.reportDeadline}</span>
             <span>{tr('buyDate')} {row.originBuyDate} → {tr('sellDate')} {row.originSellDate} {row.closedQuarter === 'N' && tr('scheduled')}</span>
         </div>
-        <div className="trade-line trade-counts">
-            <span>{tr('marketCapFiltered')} {format(row.step1ItemCnt)}</span>
-            {Object.entries(row.passedFilterMap ?? {}).map(([key, n]) => <span key={key}>{key} {format(n)}</span>)}
-            <span>{tr('finalSelected')} {positions.length}</span>
-            {agg && (['Kospi','Kosdaq'] as const).map(key => {
-                const buy = agg[('buy' + key) as 'buyKospi' | 'buyKosdaq'];
-                const sell = agg[('sell' + key) as 'sellKospi' | 'sellKosdaq'];
-                return buy && sell && <span key={key}>{key.toUpperCase()} <Rate value={benchmark(row, query.tradeTimingPoint, buy, sell)}/> · PBR {buy.pbr} → {sell.pbr}</span>;
-            })}
-        </div>
-        <div className="stock-history-table-scroll">
-            <table className="stock-history-table">
-                <thead><tr>
-                    {['item','profitPrice','buyTick','sellTick','buyVol','buyPrice','sellPrice','maxFrate','minFrate','tax','order'].map(k => <th key={k}>{tr(k)}</th>)}
-                    <th>{t('stockAnalysis.ranking.MCAP')}</th>
-                    {['revenue','operatingIncome','netIncome'].map(k => <th key={k}>{t('stockAnalysis.financials.' + k)} (QoQ)</th>)}
-                </tr></thead>
-                <tbody>{positions.map(p => {
+        <div className="bt-quarter-body">
+            <aside className="bt-screen">
+                <Metric label={tr('marketCapFiltered')}>{format(row.step1ItemCnt)}</Metric>
+                {Object.values(row.passedFilterMap ?? {}).map((n, i) =>
+                    <Metric key={i} label={t('stockAnalysis.backtest.phase', {n: i + 1})}>{format(n)}</Metric>)}
+                <Metric label={tr('finalSelected')}>{positions.length}</Metric>
+                {agg && (['Kospi','Kosdaq'] as const).map(key => {
+                    const buy = key === 'Kospi' ? agg.buyKospi : agg.buyKosdaq;
+                    const sell = key === 'Kospi' ? agg.sellKospi : agg.sellKosdaq;
+                    return buy && sell && <button type="button" key={key} className="bt-index bt-index-link" onClick={() => open({
+                        symbol: key === 'Kospi' ? 'KS11' : 'KQ11', name: key.toUpperCase(), buyDay: row.originBuyDate, sellDay: row.originSellDate,
+                    })}>
+                        <Metric label={key.toUpperCase()}><Rate value={benchmark(row, query.tradeTimingPoint, buy, sell)}/></Metric>
+                        <Metric label="PBR">{buy.pbr} → {sell.pbr}</Metric>
+                    </button>;
+                })}
+            </aside>
+            <div className="bt-list" aria-label={tr('itemListCol')} role="region" tabIndex={0}>
+                <div className="bt-columns bt-head">{['item','buy','sell','return'].map(k => <b key={k}>{tr(k)}</b>)}</div>
+                {positions.map((p, index) => {
                     const item = p.item;
                     const exchange = item.type === 'KOSPI' || item.type === 'KOSDAQ' ? item.type : undefined;
-                    return <tr key={item.stocksId}>
-                        <th><button className="trend-stock" onClick={() => open({symbol: item.stocksNo, name: name(item), exchange,
-                            buyDay: row.originBuyDate, sellDay: row.originSellDate})}>{name(item)}</button>
-                            <div>{exchange && <StockExchangeBadge exchange={exchange}/>} {item.stocksNo}</div></th>
-                        <td>{profit(p.gain, p.cost)}{p.hit && ' ★'}</td>
-                        <td>{format(p.buy)}</td><td>{format(p.sell)}</td><td>{format(p.quantity)}</td>
-                        <td>{format(p.cost)}</td><td>{format(p.proceeds)}</td>
-                        <td><Rate value={p.high}/></td><td><Rate value={p.low}/></td>
-                        <td>{format(p.fee)}</td><td>{item.ranking}</td><td>{amount(item.marketCap)}</td>
-                        <td>{amount(item.salesP)} <Rate value={financialChangeRate(item.salesP, item.qoqSalesP)}/></td>
-                        <td>{amount(item.opProfit)} <Rate value={financialChangeRate(item.opProfit, item.qoqOpProfit)}/></td>
-                        <td>{amount(item.netIncome)} <Rate value={financialChangeRate(item.netIncome, item.qoqNetIncome)}/></td>
-                    </tr>;
-                })}</tbody>
-            </table>
+                    const financial = (key: string, value: number, previous: number) =>
+                        <Metric label={t('stockAnalysis.financials.' + key)}>
+                            {amount(value)} <Rate value={financialChangeRate(value, previous)}/>
+                        </Metric>;
+                    return <div className="bt-position" key={item.stocksId}>
+                        <div className="bt-columns">
+                            <div className="bt-name">
+                                <button className="trend-stock" onClick={() => open({symbol: item.stocksNo, name: name(item), exchange,
+                                    buyDay: row.originBuyDate, sellDay: row.originSellDate})}>
+                                    <small>{index + 1}.</small> {name(item)}
+                                </button>
+                                <div className="bt-code"><StockExternalLinks market="KR" symbol={item.stocksNo}/></div>
+                                <div>{exchange && <StockExchangeBadge exchange={exchange}/>} {item.stocksNo} · {tr('order')} {item.ranking}</div>
+                                <div>{t('stockAnalysis.ranking.MCAP')} {amount(item.marketCap)}</div>
+                            </div>
+                            <div>
+                                <Metric label={tr('buyTick')}>{format(p.buy)}</Metric>
+                                <Metric label={tr('buyPrice')}>{format(p.cost)}</Metric>
+                                <Metric label={tr('buyVol')}>{format(p.quantity)}</Metric>
+                            </div>
+                            <div>
+                                <Metric label={tr('sellTick')}>{format(p.sell)}</Metric>
+                                <Metric label={tr('sellPrice')}>{format(p.proceeds)}</Metric>
+                                <Metric label={tr('tax')}>{format(p.fee)}</Metric>
+                            </div>
+                            <div className="bt-outcome">
+                                <div>{p.hit && <span title={tr('maxProfitCnt')}>★ </span>}{profit(p.gain, p.cost)}</div>
+                                <Metric label={tr('maxFrate')}><Rate value={p.high}/></Metric>
+                                <Metric label={tr('minFrate')}><Rate value={p.low}/></Metric>
+                            </div>
+                        </div>
+                        <button type="button" className="bt-finance" onClick={() => open({symbol: item.stocksNo, name: name(item), exchange}, 'financials')}>
+                            <small>QoQ</small>
+                            {financial('revenue', item.salesP, item.qoqSalesP)}
+                            {financial('operatingIncome', item.opProfit, item.qoqOpProfit)}
+                            {financial('netIncome', item.netIncome, item.qoqNetIncome)}
+                        </button>
+                    </div>;
+                })}
+            </div>
+            <aside className="bt-balance">
+                <Metric label={tr('principal')}>{format(principal)}</Metric>
+                <Metric label={tr('investedAmount')}>{format(cost)}</Metric>
+                <Metric label={tr('uninvestedAmount')}>{format(principal - cost)}</Metric>
+                <Metric label={tr('profit')}>{profit(gain, cost)}</Metric>
+                <Metric label={tr('tax')}>{format(fee)}</Metric>
+                <Metric label={tr('finalBalance')}>{format(principal + gain)}</Metric>
+                <Metric label={tr('totalAsset')}>{format(data.assets)}</Metric>
+                <div className="bt-index">
+                    <Metric label={tr('upCnt')}><b data-direction="up">{positions.filter(p => p.gain > 0).length}</b></Metric>
+                    <Metric label={tr('downCnt')}><b data-direction="down">{positions.filter(p => p.gain < 0).length}</b></Metric>
+                    <Metric label={tr('maxProfitCnt')}>{positions.filter(p => p.hit).length}</Metric>
+                </div>
+            </aside>
         </div>
-        <div className="trade-line">
-            <span>{tr('principal')} {format(principal)}</span>
-            <span>{tr('investedAmount')} {format(cost)}</span>
-            <span>{tr('uninvestedAmount')} {format(principal - cost)}</span>
-            <span>{tr('tax')} {format(fee)}</span>
-            <b>{tr('finalBalance')} {format(principal + gain)}</b>
-            <b>{tr('totalAsset')} {format(data.assets)}</b>
-        </div>
-        {!!row.decileRangeResults?.length && <div className="bt-deciles">
-            {row.decileRangeResults.map(d => <div key={d.decileRank}>
-                <strong>D{d.decileRank} ({d.selectedCount})</strong>
-                <span><Rate value={d.changeRate}/> / <Rate value={d.equalWeightRate}/></span>
-                <small>▲ {d.riseCount} · − {d.flatCount} · ▼ {d.fallCount}</small>
-            </div>)}
-        </div>}
+        <BacktestDeciles row={row} useOpen={query.tradeTimingPoint === 'OP'}/>
     </article>;
 }
 
 export default function BacktestResults({rows, query, defaults}: {rows: BacktestQuarter[]; query: BacktestQuery; defaults: boolean}) {
-    const {t, format, profit} = useTradeLabels();
+    const {t} = useTradeLabels();
     const tr = (key: string) => t('stockAnalysis.backtest.' + key);
     const [years, setYears] = useState<string[]>([]);
     const [periods, setPeriods] = useState<string[]>([]);
-    const {quarters, assets, average, fees} = useMemo(() => calculateBacktest(rows.filter(r =>
+    const result = useMemo(() => calculateBacktest(rows.filter(r =>
         (!years.length || years.includes(String(r.year))) && (!periods.length || periods.includes(String(r.quarter)))), query),
     [years, periods, rows, query]);
-    const stocks = quarters.flatMap(q => q.positions);
-    const counts = (values: number[]) => <><b data-direction="up">▲ {values.filter(v => v > 0).length}</b>
-        <b data-direction="down">▼ {values.filter(v => v < 0).length}</b></>;
     return <>
-        <div className="trade-card trade-stack">
+        <div className="trade-card trade-stack bt-summary">
             <div className="trade-line">
                 <strong>{tr('cumulativeCol')}</strong>
                 {tr(defaults ? 'useStrategyDefault' : 'run')} · {tr(query.sameInvestAmt ? 'simpleInterest' : 'compoundInterest')}
@@ -111,18 +142,8 @@ export default function BacktestResults({rows, query, defaults}: {rows: Backtest
                 <TradeMultiSelect label={tr('quarterCol')} ids={periods} onChange={setPeriods}
                     options={['1','2','3','4'].map(value => ({value, label: value + 'Q'}))}/>
             </div>
-            <div className="trade-line">
-                <strong>{tr('totalAsset')} {format(assets)}</strong>
-                {profit(assets - query.investAmt, query.investAmt)}
-                <span>{tr('avgQuarterProfit')} <Rate value={average == null ? null : Number(average.toFixed(3))}/></span>
-                <span>{tr('tax')} {format(fees)}</span>
-            </div>
-            <div className="trade-line">
-                {tr('totalQuarter')} {quarters.length} {counts(quarters.map(q => q.gain))}
-                {tr('item')} {stocks.length} {counts(stocks.map(p => p.gain))}
-                ★ {tr('maxProfitCnt')} {stocks.filter(p => p.hit).length}
-            </div>
+            <BacktestSummary result={result} query={query} active={periods} select={setPeriods}/>
         </div>
-        {quarters.map(data => <QuarterCard query={query} key={data.row.year + '-' + data.row.quarter} data={data}/>)}
+        {result.quarters.map(data => <QuarterCard query={query} key={data.row.year + '-' + data.row.quarter} data={data}/>)}
     </>;
 }

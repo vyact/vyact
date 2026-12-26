@@ -42,3 +42,28 @@ async def simulate(query: BacktestQuery, defaults: bool):
     if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
         raise HTTPException(502)
     return [row for row in rows if row.get("finalItems") is not None]
+
+
+async def saved_conditions():
+    payload = await request_stock("/api/s/backtest/searchConditions", {}, "GET")
+    return condition_list(payload)
+
+
+class ConditionRequest(BacktestQuery):
+    bcId: int | None = Field(default=None, gt=0)
+    bcName: str = Field(min_length=1, pattern=r"\S")
+    bcMemo: str = ""
+    useStrategy: Literal["Y", "N"] = "N"
+
+
+async def save_condition(query: ConditionRequest):
+    payload = await request_stock("/api/s/backtest/saveCondition", query.model_dump(exclude_none=True))
+    return condition_list(payload)
+
+
+def condition_list(payload: dict):
+    rows = payload.get("result")
+    if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
+        raise HTTPException(502)
+    fields = ("id", "name", "quarter", "useStrategy", "filters", "conditions", "memo")
+    return [{key: row[key] for key in fields if key in row} for row in rows]

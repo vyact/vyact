@@ -1,10 +1,101 @@
-.backtest .bt-grid {display: grid; grid-template-columns: repeat(auto-fit, minmax(min(155px, 100%), 1fr)); gap: 12px; align-items: end;}
-.backtest .bt-grid .custom-select-wrap {width: 100%; min-width: 0;}
 .backtest .stock-loading {position: static; background: none;}
 .backtest .trade-card {min-width: 0;}
-.backtest .trade-line .custom-select-wrap {max-width: 180px;}
-.backtest .stock-history-table-scroll {max-height: 440px;}
-.backtest .stock-history-table :is(th, td) {min-width: 70px; padding: 8px 10px;}
-.backtest .stock-history-table tbody th div {color: var(--trade-label); font-size: 11px;}
-.bt-deciles {display: flex; gap: 6px; overflow-x: auto;}
-.bt-deciles > div {display: grid; gap: 4px; flex: 1; text-align: center; background: var(--surface2); border-radius: 8px; padding: 8px; white-space: nowrap; font-size: 12px;}
+.backtest .bt-grid {display: grid; gap: 10px; align-items: end;}
+.backtest .bt-grid .custom-select-wrap {width: 100%; min-width: 0;}
+.backtest .bt-grid .trend-filter > span {color: var(--trade-label); font-size: 12px;}
+.bt-period {grid-template-columns: 1fr .95fr .95fr 1.15fr 1fr .8fr 1.4fr .9fr .9fr;}
+.bt-limits {grid-template-columns: 1.6fr 1fr 1fr 1.2fr 1fr 2fr;}
+.bt-funds {grid-template-columns: repeat(3,minmax(0,1fr));}
+.bt-amount-controls {display: flex; gap: 6px; align-items: center; flex-wrap: wrap;}
+.bt-amount-controls input {flex: 1 1 112px;}
+.bt-amount-controls .trade-amounts {margin-inline-start: auto;}
+.backtest .trend-controls {border-top: 1px solid var(--border); padding-top: 10px; gap: 8px;}
+.backtest .trend-controls > span {margin-inline-end: auto;}
+.backtest .bt-summary .custom-select-wrap {max-width: 180px;}
+.bt-quarter > .trade-line {font-size: 12px; color: var(--trade-label);}
+.bt-quarter > .trade-line strong {color: var(--text);}
+.bt-quarter .quarterly-trigger {margin-inline-end: auto;}
+.bt-quarter-body {display: grid; grid-template-columns: minmax(135px, 14fr) minmax(0, 65fr) minmax(190px, 21fr); gap: 14px; align-items: start; font-size: 12px;}
+.bt-quarter-body aside {display: grid; gap: 8px; padding-top: 6px;}
+.bt-metric {display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 2px 5px;}
+.bt-metric > span, .bt-name > div {color: var(--trade-label);}
+.bt-metric > div {margin-inline-start: auto; font-weight: 550; text-align: end; overflow-wrap: anywhere;}
+.bt-index {border-top: 1px solid var(--border); padding-top: 9px; display: grid; gap: 6px;}
+.bt-list {container-type: inline-size; min-width: 0; max-height: clamp(320px, 48vh, 530px); overflow: auto; border: 1px solid var(--border); border-radius: 10px; background: var(--bg);}
+.bt-columns {display: grid; grid-template-columns: 1.12fr 1fr 1fr 1.18fr; gap: 14px; padding: 10px 12px;}
+.bt-columns > div {min-width: 0; display: grid; gap: 4px; align-content: start;}
+.bt-head {position: sticky; top: 0; z-index: 1; background: var(--surface2); text-align: center; color: var(--text); border-bottom: 1px solid var(--border);}
+.bt-position + .bt-position {border-top: 1px solid var(--border);}
+.bt-position:hover {background: color-mix(in srgb, var(--accent) 4%, var(--bg));}
+.bt-name .trend-stock {max-width: 100%; text-align: start; font-size: 13px; white-space: normal; overflow-wrap: anywhere;}
+.bt-name > div {font-size: 11px;}
+.bt-outcome {text-align: end;}
+.bt-outcome > div:first-child > span {color: var(--accent);}
+.bt-finance {display: grid; grid-template-columns: auto repeat(3, minmax(0,1fr)); gap: 12px; padding: 7px 12px; background: color-mix(in srgb,var(--text) 4%,transparent); font-size: 11px;}
+.bt-finance small {align-self: center;}
+.bt-deciles {display: grid; grid-template-columns: repeat(10,minmax(0,1fr)); gap: 5px; font-size: 11px;}
+.bt-deciles > button {display: grid; text-align: center; gap: 4px; border-radius: 7px; padding: 7px 3px; background: var(--surface2);}
+.bt-deciles > button[data-selected=true] {box-shadow: inset 0 0 0 1px var(--accent);}
+.bt-deciles > button strong, .bt-deciles > button small {font-size: 11px;}
+@container (max-width: 1100px) {
+    .bt-period {grid-template-columns: repeat(5,minmax(0,1fr));}
+    .bt-limits {grid-template-columns: repeat(4,minmax(0,1fr));}
+    .bt-limits > :is(:first-child,:last-child) {grid-column: span 2;}
+    .bt-deciles {grid-template-columns: repeat(5,minmax(0,1fr));}
+    .bt-quarter-body {grid-template-columns: minmax(0,1fr);}
+    .bt-quarter-body aside {display: flex; flex-wrap: wrap; gap: 6px 16px;}
+    .bt-index {display: flex; flex-wrap: wrap; gap: 8px; padding: 0; border: none;}
+}
+@container (max-width: 680px) {
+    .bt-period {grid-template-columns: repeat(3,minmax(0,1fr));}
+    .bt-limits {grid-template-columns: repeat(2,minmax(0,1fr));}
+    .bt-funds {grid-template-columns: minmax(0,1fr);}
+    .bt-deciles {grid-template-columns: repeat(2,minmax(0,1fr));}
+}
+@container (max-width: 570px) {
+    .bt-list .bt-head {display: none;}
+    .bt-position .bt-columns {grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px 14px;}
+    .bt-position .bt-outcome {grid-area: 1 / 2;}
+    .bt-position .bt-finance {grid-template-columns: minmax(0,1fr); gap: 3px;}
+}
+.bt-editor {--trade-label: var(--text-muted);}
+.bt-editor textarea {padding: 10px; resize: vertical; font: inherit; border-radius: 8px; border: 1px solid var(--border); color: var(--text); background: var(--bg);}
+.bt-editor [role=alert] {color: var(--accent); font-size: 12px;}
+.bt-summary > .trade-line > strong {margin-inline-end: auto;}
+.bt-stats {display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); border-top: 1px solid var(--border); padding-top: 12px; gap: 18px; font-size: 12px;}
+.bt-stats > div {display: grid; align-content: center; gap: 10px;}
+.bt-stats > div + div {padding-inline-start: 18px; border-inline-start: 1px solid var(--border);}
+.bt-stats .trade-line {gap: 6px 12px;}
+.bt-stats .trade-line strong {font-size: 15px;}
+.bt-breakdown {display: flex; align-items: baseline; gap: 4px 12px; flex-wrap: wrap;}
+.bt-breakdown span {font-size: 11px;}
+.bt-money, .bt-q, .bt-index-link, .bt-deciles > button, .bt-chart, .bt-bars, .bt-detail-row, button.bt-finance {
+    border: none; color: inherit; background: transparent; font: inherit; cursor: pointer; padding: 0; min-width: 0;
+}
+.bt-money {font-weight: 650; font-variant-numeric: tabular-nums;}
+.bt-money:hover {text-decoration: underline;}
+.bt-q {padding: 4px 6px; background: var(--surface2); border-radius: 6px;}
+.bt-q[aria-pressed=true], .bt-q:hover {box-shadow: inset 0 0 0 1px var(--accent);}
+.bt-index-link {text-align: start; width: 100%; padding-block: 8px; border-top: 1px solid var(--border);}
+.bt-position .bt-code:empty {display: none;}
+button.bt-finance {width: 100%; padding: 7px 12px; background: color-mix(in srgb,var(--text) 4%,transparent); font-size: 11px;}
+.bt-distribution {display: flex; gap: 6px; align-items: stretch;}
+.bt-chart {color: var(--trade-label); padding: 0 3px;}
+.bt-deciles {flex: 1; min-width: 0;}
+.bt-deciles > button {background: var(--surface2); padding: 7px 4px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums;}
+.bt-deciles > button:hover, button.bt-finance:hover, .bt-index-link:hover, .bt-detail button:is(.bt-bars,.bt-detail-row):hover, .bt-chart:hover {background: color-mix(in srgb,var(--accent) 12%,var(--surface));}
+.bt-deciles i, .bt-bars i {display: block; height: 3px; border-radius: 3px; background: currentColor;}
+.stock-memo-dialog.bt-detail {width: min(610px, 100%); gap: 6px; font-variant-numeric: tabular-nums;}
+.bt-detail [data-direction=up] {color: var(--stock-market-up);}
+.bt-detail [data-direction=down] {color: var(--stock-market-down);}
+.bt-detail-row, .bt-bars {display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; align-items: center; gap: 6px; text-align: end; border-bottom: 1px solid var(--border); padding: 9px 4px; font-size: 12px; cursor: default;}
+button.bt-detail-row, .bt-bars {cursor: pointer;}
+.bt-detail-row > :first-child, .bt-bars > :first-child {text-align: start;}
+.bt-bars {grid-template-columns: 30px 1fr 65px 65px;}
+.bt-bars i {height: 7px;}
+.bt-bars i + i {margin-top: 3px; opacity: .55;}
+@container (max-width: 1100px) {
+    .bt-stats {grid-template-columns: 1fr; gap: 12px;}
+    .bt-stats > div + div {padding: 12px 0 0; border: none; border-top: 1px solid var(--border);}
+    .bt-index-link {width: auto; padding: 0; border: none;}
+}

@@ -47,6 +47,16 @@ async def investor_flows(query: investor_trends.TrendQuery):
     return await investor_trends.search(query)
 
 
+@router.post("/stock/backtest/conditions")
+async def save_backtest_condition(query: backtest.ConditionRequest):
+    return await backtest.save_condition(query)
+
+
+@router.get("/stock/backtest/conditions")
+async def backtest_conditions():
+    return await backtest.saved_conditions()
+
+
 @router.post("/stock/backtest")
 async def stock_backtest(query: backtest.BacktestQuery, defaults: bool = False):
     return await backtest.simulate(query, defaults)
