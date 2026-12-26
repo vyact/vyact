@@ -1,8 +1,8 @@
 export {
     Store as MarketOverviewIcon,
-    ChartNoAxesCombined as InvestorTrendsIcon,
+    ArrowRightLeft as InvestorTrendsIcon,
     ListOrdered as StockRankingIcon,
-    CalendarRange as QuarterlyTradeIcon,
-    WalletCards as ManualTradeIcon,
+    CalendarClock as QuarterlyTradeIcon,
+    MousePointerClick as ManualTradeIcon,
     Landmark as StockAccountsIcon,
 } from 'lucide-react';
