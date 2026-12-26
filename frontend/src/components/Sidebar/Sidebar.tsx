@@ -14,6 +14,7 @@ import ModelSelector from '../ModelSelector';
 import type {ModelRole} from '../common/ModelRoleTabs/ModelRoleTabs';
 import {toast} from '../common/ToastNotifications/ToastNotifications';
 import {api} from '../../services/api';
+import {ApiError} from '../../utils/apiError';
 import type {CustomProviderSettings} from '../../services/api';
 import type {Conversation, Project} from '../../types';
 import CustomSelect from '../CustomSelect/CustomSelect';
@@ -553,9 +554,14 @@ const Sidebar: React.FC<SidebarProps> = ({
             setCurrentProvider(provider);
             await loadCurrentProvider();
             await onProviderChange();
-        } catch {
+        } catch (error) {
             setCurrentProvider(prev);
-            if (provider === 'vyact') setIsVyactModalOpen(true);
+            if (provider === 'vyact') {
+                if (error instanceof ApiError && error.detail === 'model_insufficient_memory') {
+                    toast.error(t('message.modelInsufficientMemoryTitle'), t('settings:general.runtimeModelInsufficientMemoryDescription'));
+                }
+                setIsVyactModalOpen(true);
+            }
         } finally {
             onModelLoadingChange?.(false);
         }

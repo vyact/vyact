@@ -50,3 +50,21 @@ class RuntimeProcessSafetyTests(unittest.TestCase):
         self.assertEqual(events, ['child', 'parent'])
         child.wait.assert_called_once_with(timeout=10)
         kill.assert_not_called()
+
+    def test_mac_stop_waits_for_model_worker_after_swap_exits(self):
+        parent, child = Mock(), Mock()
+        parent.children.return_value = [child]
+        with (patch.object(runtime, '_runtime_process', None),
+              patch.object(runtime, '_read_owned_pid', return_value=1234),
+              patch.object(runtime, '_is_llama_swap_process', return_value=True),
+              patch.object(runtime, '_process_has_exited', side_effect=[False, True]),
+              patch.object(runtime, 'VYACT_RUNTIME_PID_FILE', Mock()),
+              patch.object(runtime.platform, 'system', return_value='Darwin'),
+              patch.object(runtime.os, 'name', 'posix'),
+              patch.object(runtime.psutil, 'Process', return_value=parent),
+              patch.object(runtime.psutil, 'wait_procs', return_value=([child], [])) as wait):
+            runtime.stop_runtime()
+        parent.terminate.assert_called_once()
+        wait.assert_called_once()
+        self.assertEqual(wait.call_args.args[0], [child])
+        child.kill.assert_not_called()

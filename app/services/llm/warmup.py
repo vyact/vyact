@@ -1,6 +1,7 @@
 """Vyact local runtime chat prefix warm-up utilities."""
 from services.runtime_ports import get_runtime_url
 
+import asyncio
 import time
 
 import httpx
@@ -12,6 +13,7 @@ from services.user_profile import get_profile_text
 
 
 from .config import logger
+from .errors import is_insufficient_memory_error
 from .tools import build_tool_directive
 
 
@@ -24,6 +26,25 @@ def _warmup_user_message() -> dict[str, str]:
         "role": "user",
         "content": CHAT_WARMUP_USER_MESSAGE,
     }
+
+
+async def _post_chat_warmup(client: httpx.AsyncClient, payload: dict, runtime: str) -> None:
+    # oMLX recalculates its memory ceiling after the previous model releases Metal buffers.
+    url = f"{get_runtime_url()}/chat/completions"
+    delays = (2, 4) if runtime == "mlx" else ()
+    for attempt in range(len(delays) + 1):
+        response = await client.post(url, json=payload)
+        try:
+            response.raise_for_status()
+            return
+        except httpx.HTTPStatusError as error:
+            if (attempt == len(delays) or response.status_code != 507
+                    or not is_insufficient_memory_error(error)):
+                raise
+            delay = delays[attempt]
+            logger.warning("[llm_warmup] oMLX memory limit, retry %d/%d in %ds model=%s",
+                           attempt + 1, len(delays), delay, payload["model"])
+            await asyncio.sleep(delay)
 
 
 async def warm_vyact_chat_prefix(
@@ -62,8 +83,7 @@ async def warm_vyact_chat_prefix(
         if tools:
             payload["tools"] = tools
         async with httpx.AsyncClient(timeout=120.0) as client:
-            response = await client.post(f"{get_runtime_url()}/chat/completions", json=payload)
-            response.raise_for_status()
+            await _post_chat_warmup(client, payload, runtime)
         logger.info(
             "[llm_warmup] prefix_cache succeeded (model=%s, runtime=%s, language=%s, duration_ms=%d)",
             model, runtime, language or "default", round((time.perf_counter() - started_at) * 1000),

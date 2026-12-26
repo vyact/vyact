@@ -36,7 +36,9 @@ def runtime_load_error_code(error: Exception) -> str:
     from services.llm.errors import http_error_response_body, is_insufficient_memory_message
 
     detail = http_error_response_body(error) if isinstance(error, httpx.HTTPStatusError) else str(error)
-    return "model_insufficient_memory" if is_insufficient_memory_message(detail) else "model_warmup_failed"
+    if is_insufficient_memory_message(detail) or is_insufficient_memory_message(getattr(error, "diagnostic", "")):
+        return "model_insufficient_memory"
+    return "model_warmup_failed"
 
 
 def mark_runtime_load_failed(error: Exception, model_id: str) -> str:

@@ -459,7 +459,11 @@ def stop_runtime() -> None:
     if not _is_llama_swap_process(pid):
         VYACT_RUNTIME_PID_FILE.unlink(missing_ok=True)
         raise RuntimeError("Vyact runtime PID no longer refers to llama-swap")
+    children = []
     try:
+        if platform.system() == "Darwin" and os.name != "nt":
+            # Capture workers before llama-swap exits and they are reparented.
+            children = psutil.Process(pid).children(recursive=True)
         if os.name == "nt":
             # Windows terminate does not cascade to llama-server children.
             parent = psutil.Process(pid)
@@ -488,6 +492,10 @@ def stop_runtime() -> None:
                     pass
                 _runtime_process = None
             VYACT_RUNTIME_PID_FILE.unlink(missing_ok=True)
+            if children:
+                _, alive = psutil.wait_procs(children, timeout=max(0, deadline - time.monotonic()))
+                if alive:
+                    raise RuntimeError("The previous llama-server did not stop in time")
             return
         time.sleep(0.1)
     raise RuntimeError("The existing Vyact runtime did not stop in time")

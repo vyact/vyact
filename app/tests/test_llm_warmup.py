@@ -1,8 +1,10 @@
 from unittest.mock import AsyncMock, patch
 
+import httpx
 import pytest
 
 from services.llm.warmup import (
+    _post_chat_warmup,
     CHAT_WARMUP_MAX_TOKENS,
     CHAT_WARMUP_USER_MESSAGE,
     warm_vyact_chat_prefix,
@@ -41,3 +43,27 @@ async def test_prefix_warmup_only_sends_llama_cache_prompt(runtime, expects_cach
         assert payload["cache_prompt"] is True
     else:
         assert "cache_prompt" not in payload
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("runtime,status,detail,success,delays", [
+    ("mlx", 507, "does not fit under the dynamic memory ceiling", True, [2, 4]),
+    ("mlx", 507, "insufficient memory", False, [2, 4]),
+    ("mlx", 507, "disk full", False, []),
+    ("mlx", 500, "insufficient memory", False, []),
+    ("gguf", 507, "insufficient memory", False, []),
+])
+async def test_memory_retry_is_limited_to_mlx_warmup(runtime, status, detail, success, delays):
+    request = httpx.Request("POST", "http://localhost/v1/chat/completions")
+    failure = httpx.Response(status, request=request, json={"error": {"message": detail}})
+    client = AsyncMock()
+    client.post.side_effect = [failure, failure, httpx.Response(200, request=request) if success else failure]
+    with patch("services.llm.warmup.asyncio.sleep", new_callable=AsyncMock) as sleep:
+        if success:
+            await _post_chat_warmup(client, {"model": "test"}, runtime)
+        else:
+            with pytest.raises(httpx.HTTPStatusError) as exc:
+                await _post_chat_warmup(client, {"model": "test"}, runtime)
+            assert exc.value.response is failure
+    assert [call.args[0] for call in sleep.await_args_list] == delays
+    assert client.post.await_count == len(delays) + 1

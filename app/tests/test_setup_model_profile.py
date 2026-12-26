@@ -1,5 +1,6 @@
 from unittest.mock import AsyncMock, Mock
 
+import httpx
 import pytest
 from fastapi import HTTPException
 
@@ -73,6 +74,8 @@ async def test_selecting_vyact_starts_model_before_persisting_provider(monkeypat
     monkeypatch.setattr(setup, "check_runtime_versions", check)
     monkeypatch.setattr(setup, "install_runtime_packages", install)
     save_config = AsyncMock()
+    warm = AsyncMock()
+    monkeypatch.setattr(setup, "warm_loaded_vyact_model", warm)
     start_runtime = Mock(return_value="owner/model")
     monkeypatch.setattr(setup, "load_config_async", AsyncMock(return_value=config))
     monkeypatch.setattr(setup, "save_config_async", save_config)
@@ -107,11 +110,35 @@ async def test_selecting_vyact_starts_model_before_persisting_provider(monkeypat
     else:
         install.assert_not_awaited()
     start_runtime.assert_called_once()
+    warm.assert_awaited_once_with("owner/model", runtime="mlx")
     assert start_runtime.call_args.args[0]["context_size"] == 4096
     assert apply_settings.call_args.args[0]["top_k"] == 17
     assert config["type"] == "vyact"
     assert config["model"] == "owner/model"
     save_config.assert_awaited_once_with(config)
+
+
+@pytest.mark.asyncio
+async def test_provider_keeps_cloud_model_if_mlx_warmup_runs_out_of_memory(monkeypatch):
+    profile = setup.recommended_model_profile("mlx/owner/model", "mlx", "owner/model", 36000)
+    config = {"type": "gemini", "vyact_config": profile.copy()}
+    save, stop = AsyncMock(), Mock()
+    response = httpx.Response(507, request=httpx.Request("POST", "http://localhost/v1/chat/completions"),
+                              json={"detail": "Model does not fit under the dynamic memory ceiling (5.52GB)"})
+    with pytest.raises(httpx.HTTPStatusError) as exc:
+        response.raise_for_status()
+    monkeypatch.setattr(setup, "load_config_async", AsyncMock(return_value=config))
+    monkeypatch.setattr(setup, "save_config_async", save)
+    monkeypatch.setattr(setup, "_get_or_create_model_profile", AsyncMock(return_value=profile))
+    monkeypatch.setattr(vyact_runtime, "start_configured_runtime", Mock(return_value="model"))
+    monkeypatch.setattr(setup, "warm_loaded_vyact_model", AsyncMock(side_effect=exc.value))
+    monkeypatch.setattr(setup, "stop_all_vyact_runtimes", stop)
+    with pytest.raises(HTTPException) as error:
+        await setup.select_provider(setup.ProviderSelectRequest(provider="vyact", runtime_choice="skip"))
+    assert error.value.detail == "model_insufficient_memory"
+    assert config["type"] == "gemini"
+    stop.assert_called_once()
+    save.assert_not_awaited()
 
 
 @pytest.mark.asyncio

@@ -35,7 +35,6 @@ from config import INSTALL_DIR, LOGS_DIR, SETUP_DONE, VENV_DIR, get_log_file
 from routers.deps import APP_DIR, load_config_async, load_ui_language_async, save_config_async, sse, write_log
 from logger import DebugLogSettings, ToolLogSettings, get_logger
 from services.installer import is_docker_available, Installer
-from services.llm.errors import is_insufficient_memory_message
 from services.es_native import is_native_supported
 from services.model_settings_cache import read_model_settings_metadata
 from services.hardware_info import get_settings_hardware_info, get_local_hardware_info, validate_gpu_split_percentages
@@ -1523,8 +1522,7 @@ async def activate_vyact_model(req: VyactModelActivateRequest):
             await save_config_async(config)
         except Exception as error:
             logger.exception("[vyact] model activation failed model=%s runtime=%s", req.model_path, req.runtime)
-            diagnostic = getattr(error, "diagnostic", "")
-            is_insufficient_memory = is_insufficient_memory_message(error) or is_insufficient_memory_message(diagnostic)
+            is_insufficient_memory = runtime_load_error_code(error) == "model_insufficient_memory"
             message = "model_insufficient_memory" if is_insufficient_memory else f"Vyact 모델 로드 실패: {error}"
             recovery = "unknown"
             apply_runtime_settings(previous_settings)
@@ -1902,6 +1900,14 @@ async def select_provider(req: ProviderSelectRequest):
                 vyact_config,
                 config.get("debug_logging", False), runtime_status,
             )
+            if vyact_config.get("runtime") == "mlx":
+                # /v1/models only confirms discovery. The first chat request loads the weights.
+                try:
+                    await warm_loaded_vyact_model(model, runtime="mlx")
+                except Exception as error:
+                    logger.exception("[providers] MLX warmup failed model=%s", model)
+                    await asyncio.to_thread(stop_all_vyact_runtimes)
+                    raise HTTPException(503, runtime_load_error_code(error)) from error
             await persist_loaded_model_profile(profile, vyact_config, runtime_status)
         except (OSError, RuntimeError, ValueError) as error:
             logger.exception("[providers] Vyact activation failed model=%s runtime=%s status=%s", vyact_config.get("model_path"), vyact_config.get("runtime"), runtime_status)
