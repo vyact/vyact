@@ -358,12 +358,12 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
         {canViewVyvow && <div className="stock-watchlist-switch trend-menu" role="group" aria-label={tr('KR')}>
             {([
                 ['overview', 'trends.overview', MarketOverviewIcon],
-                ['rank', 'ranking.title', StockRankingIcon],
                 ['backtest', 'backtest.backTest', BacktestIcon],
+                ['accounts', 'trade.accounts', StockAccountsIcon],
+                ['rank', 'ranking.title', StockRankingIcon],
                 ['trends', 'trends.title', InvestorTrendsIcon],
                 ['quarterly', 'trade.quarterly', QuarterlyTradeIcon],
                 ['manual', 'trade.title', ManualTradeIcon],
-                ['accounts', 'trade.accounts', StockAccountsIcon],
             ] as const).map(([view, label, Icon]) => <button key={view} type="button" aria-pressed={stockView === view}
                 title={tr(label)} aria-label={tr(label)} onClick={() => {
                     setStockView(view);

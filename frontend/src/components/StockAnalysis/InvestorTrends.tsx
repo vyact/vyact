@@ -4,7 +4,7 @@ import {useEffect, useRef, useState} from 'react';
 import {measureElement, useVirtualizer} from '@tanstack/react-virtual';
 import {useTranslation} from 'react-i18next';
 import {Tooltip} from '../common/Tooltip/Tooltip';
-import {ChartNoAxesColumn} from 'lucide-react';
+import {CalendarDays, ChartNoAxesColumn} from 'lucide-react';
 import CustomSelect from '../CustomSelect/CustomSelect';
 import ToggleSwitch from '../common/ToggleSwitch/ToggleSwitch';
 import {useOpenStockDetail} from './StockDetailContext';
@@ -259,9 +259,10 @@ export default function InvestorTrends({ranking, result, onResult, watchlist}: {
                 {!ranking && <span>{tr('improved')}<ToggleSwitch label={tr('improved')} checked={filters.onlyImproved}
                     onChange={onlyImproved => setFilters({...filters, onlyImproved})}/></span>}
                 {result && !pending && !error && <div className="trend-date-range">
+                    <CalendarDays size={14} aria-hidden="true"/>
                     <time dateTime={result.startDate}>{dateFormat.format(new Date(result.startDate))}</time>
                     {result.startDate !== result.endDate && <>
-                        {' ~ '}
+                        <span>–</span>
                         <time dateTime={result.endDate}>{dateFormat.format(new Date(result.endDate))}</time>
                     </>}
                 </div>}

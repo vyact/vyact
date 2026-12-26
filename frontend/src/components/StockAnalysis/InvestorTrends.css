@@ -21,7 +21,12 @@
 }
 .trend-controls {grid-column: 1 / -1; flex-wrap: wrap; gap: 12px;}
 .trend-controls > span {margin-inline-end: auto;}
-.trend-date-range {font-size: 12px; text-align: end; color: var(--text-muted); font-variant-numeric: tabular-nums;}
+.trend-date-range {
+    display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 5px;
+    font-size: 12px; font-weight: 500; color: var(--text); font-variant-numeric: tabular-nums;
+}
+.trend-date-range svg {color: var(--accent);}
+.trend-date-range span {color: var(--text-muted);}
 .trend-date-range time {white-space: nowrap;}
 /* Keep columns stable when virtual rows replace each other. */
 .investor-trends .stock-history-table {table-layout: fixed; min-width: 1190px;}
@@ -124,6 +129,16 @@
 }
 
 .investor-trends.ranking .trend-controls {grid-column: 1 / -1; justify-content: flex-end;}
+@container (min-width: 761px) {
+    .investor-trends.ranking .trend-filters {
+        grid-template-columns: minmax(0, .8fr) minmax(0, 1fr) repeat(2, minmax(0, 1.2fr)) auto;
+    }
+    .investor-trends.ranking .trend-controls {
+        grid-column: 5; display: grid; grid-template-columns: auto auto; gap: 6px 10px;
+    }
+    .ranking .trend-date-range {grid-column: 1 / -1;}
+    .ranking .trend-controls button {height: 33px; padding-block: 0;}
+}
 .investor-trends.ranking .stock-history-table {min-width: 1000px;}
 .investor-trends.ranking thead th:first-child {width: 26%;}
 .investor-trends.ranking thead th:nth-child(2) {width: 15%;}
