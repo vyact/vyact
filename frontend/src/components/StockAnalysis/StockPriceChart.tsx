@@ -287,7 +287,7 @@ export default function StockPriceChart({fitBacktest, targetDay, targetPrice, bu
                         indicatorSeries.push(histogram);
                     }
                     else {
-                        const line = instance.addSeries(LineSeries, {...options, lineWidth: 1, ...(kind === 'bollinger' && definition === lines[0] ? {lineStyle: 2} : {}), ...(kind === 'sar' ? {lineVisible: false, pointMarkersVisible: true, pointMarkersRadius: 2} : {})}, pane);
+                        const line = instance.addSeries(LineSeries, {...options, lineVisible: !definition.hidden, lineWidth: 1, ...(kind === 'bollinger' && definition === lines[0] ? {lineStyle: 2} : {}), ...(kind === 'sar' ? {lineVisible: false, pointMarkersVisible: true, pointMarkersRadius: 2} : {})}, pane);
                         line.setData(data);
                         indicatorSeries.push(line);
                         const settings = indicatorSettings[kind];
@@ -296,7 +296,7 @@ export default function StockPriceChart({fitBacktest, targetDay, targetPrice, bu
                         if (definition === lines[0]) levels.forEach(price => line.createPriceLine({price, color: '#88888880', lineWidth: 1, lineStyle: 2, axisLabelVisible: false}));
                     }
                 });
-                if (kind === 'bollinger' || kind === 'ichimoku') {
+                if (kind === 'bollinger' || (kind === 'ichimoku' && indicatorSettings.ichimoku.cloud && !returnMode)) {
                     const upper = lines[kind === 'bollinger' ? 1 : 2].values;
                     const lower = lines[kind === 'bollinger' ? 2 : 3].values;
                     const points = times.map((time, index) => ({time, upper: upper[index] ?? null, lower: lower[index] ?? null}));

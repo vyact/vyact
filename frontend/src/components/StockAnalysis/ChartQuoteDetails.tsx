@@ -34,11 +34,11 @@ export default function ChartQuoteDetails({quote, previous, lines, quoteIndex, m
         </div>)}
         {showActivity && quote.volume != null && quote.tradingValue == null && <div><dt>{t('stockAnalysis.volume')}</dt><dd>
             {activityNumber.format(quote.volume)}
-            {detailed && <ChartQuoteChange rate={quoteChange(quote.volume, previous?.volume)}/>}
+            <ChartQuoteChange rate={quoteChange(quote.volume, previous?.volume)}/>
         </dd></div>}
         {showActivity && quote.tradingValue != null && <div><dt>{t('stockAnalysis.history.tradingValue')}</dt><dd>
             {activityNumber.format(quote.tradingValue)}
-            {detailed && <ChartQuoteChange rate={quoteChange(quote.tradingValue, previous?.tradingValue)}/>}
+            <ChartQuoteChange rate={quoteChange(quote.tradingValue, previous?.tradingValue)}/>
         </dd></div>}
         <MovingAverageValues lines={lines} index={quoteIndex} renderValue={value => <>
             {number.format(value)}

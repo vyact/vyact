@@ -1,4 +1,5 @@
-.stock-indicator-settings {display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; width: min(400px, 100%); max-height: calc(100dvh - 40px); padding: 18px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface2); color: var(--text); box-shadow: var(--shadow-md);}
+.app-modal-overlay.stock-indicator-settings-overlay {top: var(--app-titlebar-height, 40px);}
+.stock-indicator-settings {display: flex; flex-direction: column; gap: 12px; box-sizing: border-box; width: min(400px, 100%); max-height: min(85dvh, 100%); padding: 18px; border: 1px solid var(--border); border-radius: 14px; background: var(--surface2); color: var(--text); box-shadow: var(--shadow-md);}
 .stock-indicator-settings header {display: flex; justify-content: space-between; align-items: center;}
 .stock-indicator-settings h2 {margin: 0; font-size: 16px;}
 .stock-indicator-settings-body {min-height: 0; overflow-y: auto; display: grid; gap: 6px; overscroll-behavior: contain;}
@@ -21,7 +22,7 @@
 .stock-indicator-accordion .stock-indicator-restore {display: inline-flex; align-items: center; gap: 5px; margin-top: 14px; padding: 4px 0; border: 0; background: transparent; color: var(--text-muted); font-size: 11px;}
 .stock-indicator-accordion .stock-indicator-restore:hover {background: transparent; color: var(--accent);}
 .stock-indicator-settings label {display: grid; grid-template-columns: minmax(0, 1fr) 88px; align-items: center; gap: 12px; font-size: 12px; color: var(--text-muted);}
-.stock-indicator-settings input {box-sizing: border-box; width: 100%; min-width: 0; padding: 6px 9px; border: 1px solid var(--border); border-radius: 6px; background: color-mix(in srgb, var(--bg) 50%, var(--surface2)); color: var(--text); font: inherit; text-align: end; font-variant-numeric: tabular-nums;}
+.stock-indicator-settings input[type="number"] {box-sizing: border-box; width: 100%; min-width: 0; padding: 6px 9px; border: 1px solid var(--border); border-radius: 6px; background: color-mix(in srgb, var(--bg) 50%, var(--surface2)); color: var(--text); font: inherit; text-align: end; font-variant-numeric: tabular-nums;}
 .stock-indicator-settings input:hover {border-color: color-mix(in srgb, var(--accent) 40%, var(--border));}
 .stock-indicator-settings input:focus-visible {outline: 2px solid var(--accent); outline-offset: 1px;}
 .stock-indicator-settings p {grid-column: 1 / -1; margin: 0; font-size: 12px; line-height: 1.6; color: var(--text-muted);}
@@ -88,3 +89,8 @@
 .stock-pattern-dropdown .custom-select-item-label {white-space: normal;}
 .stock-indicator-help .stock-pattern-term {color: var(--term-dark);}
 [data-theme="light"] .stock-indicator-help .stock-pattern-term {color: var(--term-light);}
+
+.stock-ichimoku-display {display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0; font-size: .8rem;}
+.stock-ichimoku-display label {display: flex; align-items: center; gap: 6px; cursor: pointer;}
+.stock-ichimoku-display input {margin: 0; accent-color: var(--accent);}
+.stock-ichimoku-display button {grid-column: 1 / -1; justify-self: start;}

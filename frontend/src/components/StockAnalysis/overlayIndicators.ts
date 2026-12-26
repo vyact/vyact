@@ -20,10 +20,12 @@ export function calculateOverlay(kind: OverlayIndicator, rows: DailyPrice[], opt
         });
         const conversion = midpoint(options.conversion), base = midpoint(options.base), span = midpoint(options.span);
         const forward = (values: (number | null)[]) => Array<number | null>(options.displacement).fill(null).concat(values);
-        return [line('Tenkan', conversion, '#6cbce5'), line('Kijun', base, '#e99b52'),
-            line('Senkou A', forward(conversion.map((value, i) => value === null || base[i] === null ? null : (value + base[i]!) / 2)), '#45b58e'),
-            line('Senkou B', forward(span), '#d77992'),
-            line('Chikou', rows.map((_, i) => rows[i + options.displacement]?.close ?? null), '#b591df')];
+        const plot = (key: string, label: string, values: (number | null)[], color: string) =>
+            ({...line(label, values, color), hidden: options[key] === 0});
+        return [plot('conversionLine', 'Tenkan', conversion, '#6cbce5'), plot('baseLine', 'Kijun', base, '#e99b52'),
+            plot('spanA', 'Senkou A', forward(conversion.map((value, i) => value === null || base[i] === null ? null : (value + base[i]!) / 2)), '#45b58e'),
+            plot('spanB', 'Senkou B', forward(span), '#d77992'),
+            plot('lagging', 'Chikou', rows.map((_, i) => rows[i + options.displacement]?.close ?? null), '#b591df')];
     }
     const values: (number | null)[] = rows.map(() => null);
     if (rows.length < 2) return [line('SAR', values, '#ed8d9a')];

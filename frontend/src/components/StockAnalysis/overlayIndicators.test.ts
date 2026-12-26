@@ -24,6 +24,16 @@ describe('price overlays', () => {
         expect(upper.values[0]).toBeCloseTo(12.1);
         expect(lower.values[0]).toBeCloseTo(9.9);
     });
+    it('keeps projected cloud data when all five lines are hidden', () => {
+        const settings = structuredClone(DEFAULT_INDICATOR_SETTINGS);
+        Object.assign(settings.ichimoku, {conversionLine: 0, baseLine: 0, spanA: 0, spanB: 0, lagging: 0});
+        expect(validIndicatorSettings(settings)).toBe(true);
+        const lines = calculateIndicator('ichimoku', rows, settings);
+        expect(lines.every(line => line.hidden)).toBe(true);
+        for (const span of lines.slice(2, 4)) expect(span.values[rows.length]).toEqual(expect.any(Number));
+        settings.ichimoku.spanA = 1;
+        expect(calculateIndicator('ichimoku', rows, settings).filter(line => !line.hidden).map(line => line.label)).toEqual(['Senkou A']);
+    });
     it('displaces Ichimoku leading and lagging spans in opposite directions', () => {
         const [conversion, base, a, b, lagging] = calculateIndicator('ichimoku', rows);
         expect(conversion.values[8]).toBe(14.5);

@@ -86,7 +86,7 @@ export default function IndicatorLegends({interval, benchmark, rise, fall, bread
             </> : kind === 'rs' ? <span style={{color: lines[0].color}}>
                 {benchmark} · {period}
                 {' '}{rs == null ? '—' : number.format(rs) + '%'}
-            </span> : lines.map(line => <span key={line.label} style={{color: line.color}}>
+            </span> : lines.filter(line => !line.hidden).map(line => <span key={line.label} style={{color: line.color}}>
                 {line.label.startsWith('Signal') ? `${t('stockAnalysis.indicatorLines.signal')} (${settings[kind].signal})` : line.label === 'Histogram' ? t('stockAnalysis.indicatorHistogram') : INDICATOR_LINE_KEYS[line.label] ? t(`stockAnalysis.indicatorLines.${INDICATOR_LINE_KEYS[line.label]}`) : line.label}
                 {' '}{line.values[index] == null ? '—' : number.format(line.values[index]!)}
             </span>)}

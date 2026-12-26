@@ -6,7 +6,7 @@ import ModalOverlay from '../common/ModalOverlay/ModalOverlay';
 import ModalCloseButton from '../common/ModalOverlay/ModalCloseButton';
 import {INDICATORS} from './technicalIndicators';
 import {OVERLAY_INDICATORS, type OverlayIndicator} from './overlayIndicators';
-import {DEFAULT_INDICATOR_SETTINGS, MAX_INDICATOR_PERIOD, validIndicatorSettings, type IndicatorSettings} from './indicatorSettings';
+import {DEFAULT_INDICATOR_SETTINGS, ICHIMOKU_DISPLAY, isDisplayOption, MAX_INDICATOR_PERIOD, validIndicatorSettings, type IndicatorSettings} from './indicatorSettings';
 import './IndicatorSettings.css';
 
 export default function IndicatorSettingsDialog({settings, onSave, onClose}: {
@@ -16,7 +16,7 @@ export default function IndicatorSettingsDialog({settings, onSave, onClose}: {
     const [draft, setDraft] = useState(() => structuredClone(settings));
     const [expanded, setExpanded] = useState<string | null>(null);
     const valid = validIndicatorSettings(draft);
-    return <ModalOverlay onClose={onClose} closeOnBackdrop captureEscape aria-labelledby="indicator-settings-title">
+    return <ModalOverlay className="stock-indicator-settings-overlay" onClose={onClose} closeOnBackdrop captureEscape aria-labelledby="indicator-settings-title">
         <form className="stock-indicator-settings" onSubmit={event => {event.preventDefault(); if (valid) onSave(draft);}}>
             <header><h2 id="indicator-settings-title">{t('stockAnalysis.indicatorSettings')}</h2><ModalCloseButton onClick={onClose}/></header>
             <div className="stock-indicator-settings-body">
@@ -45,6 +45,7 @@ export default function IndicatorSettingsDialog({settings, onSave, onClose}: {
                     <div className="stock-indicator-panel-content">
                     <div className="stock-indicator-fields">
                     {Object.keys(DEFAULT_INDICATOR_SETTINGS[kind]).map(key => {
+                        if (isDisplayOption(kind, key)) return null;
                         const level = ['lower', 'upper', 'threshold'].includes(key);
                         const decimal = ['deviation', 'percent', 'step', 'maximum'].includes(key);
                         return <label key={key}><span>{t(`stockAnalysis.indicatorFields.${key}`)}</span>
@@ -55,6 +56,19 @@ export default function IndicatorSettingsDialog({settings, onSave, onClose}: {
                     })}
                     {kind === 'obv' && <p>{t('stockAnalysis.obvSettingsHint')}</p>}
                 </div>
+                    {kind === 'ichimoku' && <div className="stock-ichimoku-display">
+                        {Object.keys(ICHIMOKU_DISPLAY).map(key => <label key={key}>
+                            <input type="checkbox" checked={!!draft.ichimoku[key]} onChange={event => {
+                                const value = Number(event.currentTarget.checked);
+                                setDraft(previous => ({...previous, ichimoku: {...previous.ichimoku, [key]: value}}));
+                            }}/>
+                            {t(`stockAnalysis.indicatorLines.${key.replace(/Line$/, '')}`)}
+                        </label>)}
+                        <button type="button" className="modal-action-cancel" onClick={() => {
+                            const cloudOnly = Object.fromEntries(Object.keys(ICHIMOKU_DISPLAY).map(key => [key, Number(key === 'cloud')]));
+                            setDraft(previous => ({...previous, ichimoku: {...previous.ichimoku, ...cloudOnly}}));
+                        }}>{t('stockAnalysis.ichimokuCloudOnly')}</button>
+                    </div>}
                     {kind !== 'obv' && <button type="button" className="modal-action-cancel stock-indicator-restore" onClick={() =>
                         setDraft(previous => ({...previous, [kind]: structuredClone(DEFAULT_INDICATOR_SETTINGS[kind])}))}>
                         <RotateCcw size={12} aria-hidden="true"/>{t('stockAnalysis.indicatorRestore')}

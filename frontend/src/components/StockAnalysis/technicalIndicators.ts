@@ -6,7 +6,7 @@ import type {DailyPrice} from '../../services/stockAnalysis';
 export const INDICATORS = ['adl', 'macd', 'rs', 'rsi', 'adx', 'obv', 'fastStochastic', 'slowStochastic', ...OVERLAY_INDICATORS] as const;
 export type Indicator = typeof INDICATORS[number];
 type Value = number | null;
-export type IndicatorLine = {label: string; color: string; values: Value[]; histogram?: boolean};
+export type IndicatorLine = {label: string; color: string; values: Value[]; hidden?: boolean; histogram?: boolean};
 const COLORS = {main: '#69b5ff', signal: '#e99b52', up: '#39b589', down: '#e76680'};
 
 function smooth(values: Value[], period: number, alpha: number): Value[] {
