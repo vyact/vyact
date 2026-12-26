@@ -607,7 +607,7 @@ export default function StockPriceChart({fitBacktest, targetDay, targetPrice, bu
         </StockComparison>
         <div className="stock-chart-navigation">
             <ChartPeriodShortcuts sellDay={sellDay} loadOlder={loadOlder} chart={chartInstance} bars={bars} resetVersion={resetVersion}/>
-            <ChartActions chart={chartInstance} symbol={symbol} captureChart={captureChart} onReset={() => {
+            <ChartActions bars={bars} chart={chartInstance} symbol={symbol} captureChart={captureChart} onReset={() => {
                 chart.current?.priceScale('right').applyOptions({autoScale: true});
                 chart.current?.priceScale('left').applyOptions({autoScale: true});
                 chart.current?.panes().forEach((pane, index) => pane.setStretchFactor(index === 0 ? 4 : 1));

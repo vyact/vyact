@@ -3,12 +3,14 @@ import {useTranslation} from 'react-i18next';
 import {Check, Copy, Download, RotateCcw, StepForward} from 'lucide-react';
 import type {IChartApi} from 'lightweight-charts';
 import {chartSnapshotPng, type ChartSnapshot} from './chartSnapshot';
+import {latestRange, panChart} from './chartNavigation';
+import {readChartPeriod} from './chartPeriodPreference';
 import {Tooltip} from '../common/Tooltip/Tooltip';
 
 const LATEST_SCROLL_DURATION_MS = 180;
 const SUCCESS_FEEDBACK_MS = 1500;
 
-export default function ChartActions({chart, symbol, captureChart, onReset, latestOffset}: {chart: IChartApi | null; symbol: string; captureChart: RefObject<(() => ChartSnapshot) | null>; onReset: () => void; latestOffset?: (scale: ReturnType<IChartApi['timeScale']>) => number}) {
+export default function ChartActions({chart, symbol, captureChart, onReset, bars}: {chart: IChartApi | null; symbol: string; captureChart: RefObject<(() => ChartSnapshot) | null>; onReset: () => void; bars: readonly {day: string}[]}) {
     const {t} = useTranslation('main');
     const tr = (key: string) => t(`stockAnalysis.chartActions.${key}`);
     const scrollFrame = useRef<number | null>(null);
@@ -16,26 +18,40 @@ export default function ChartActions({chart, symbol, captureChart, onReset, late
         if (scrollFrame.current !== null) cancelAnimationFrame(scrollFrame.current);
         scrollFrame.current = null;
     };
+    const lastDay = bars[bars.length - 1]?.day;
     useEffect(() => {
+        const onWheel = (event: WheelEvent) => {
+            cancelScroll();
+            if (chart && lastDay && panChart(chart.timeScale(), lastDay, event)) {
+                event.preventDefault();
+                event.stopImmediatePropagation();
+            }
+        };
         const element = chart?.chartElement();
         element?.addEventListener('pointerdown', cancelScroll);
-        element?.addEventListener('wheel', cancelScroll, {passive: true});
+        element?.addEventListener('wheel', onWheel, {capture: true, passive: false});
         return () => {
             cancelScroll();
             element?.removeEventListener('pointerdown', cancelScroll);
-            element?.removeEventListener('wheel', cancelScroll);
+            element?.removeEventListener('wheel', onWheel, true);
         };
-    }, [chart]);
+    }, [chart, lastDay]);
     const goToLatest = () => {
         if (!chart) return;
         cancelScroll();
         const scale = chart.timeScale();
-        const from = scale.scrollPosition();
-        const target = latestOffset?.(scale) ?? 0;
+        const start = scale.getVisibleLogicalRange();
+        const target = latestRange(scale, bars, readChartPeriod());
+        if (!target || !start || !lastDay) return;
         const started = performance.now();
         const animate = (now: number) => {
             const progress = Math.min(1, (now - started) / LATEST_SCROLL_DURATION_MS);
-            scale.scrollToPosition(target + (from - target) * (1 - progress) ** 3, false);
+            const remaining = (1 - progress) ** 3;
+            const offset = (scale.timeToIndex(lastDay) ?? target.to) - target.to;
+            scale.setVisibleLogicalRange({
+                from: target.from + offset + (start.from - target.from) * remaining,
+                to: target.to + offset + (start.to - target.to) * remaining,
+            });
             scrollFrame.current = progress < 1 ? requestAnimationFrame(animate) : null;
         };
         scrollFrame.current = requestAnimationFrame(animate);
