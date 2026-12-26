@@ -46,6 +46,8 @@ async def request_stock(path: str, data: dict, method: str = "POST", *, timeout:
             kwargs = {"json": data} if method in ("POST", "PUT") else {"params": data}
             response = await client.request(method, destination.origin + path,
                                             headers={"X-Api-Key": token}, **kwargs)
+        if response.status_code in (408, 504) and path.startswith("/api/s/backtest/"):
+            raise HTTPException(504)
         if response.status_code in (401, 403):
             raise HTTPException(401)
         payload = response.json()
@@ -60,5 +62,7 @@ async def request_stock(path: str, data: dict, method: str = "POST", *, timeout:
                 raise TradeApiError(message.strip())
             raise HTTPException(502)
         return payload
+    except httpx.TimeoutException:
+        raise HTTPException(504 if path.startswith("/api/s/backtest/") else 502) from None
     except (httpx.HTTPError, ValueError, AttributeError):
         raise HTTPException(502) from None

@@ -42,6 +42,7 @@ import MovingAverageLegend from './MovingAverageLegend';
 import ChartActions from './ChartActions';
 
 interface Props {
+    fitBacktest?: boolean;
     targetDay?: string;
     targetPrice?: number;
     buyDay?: string;
@@ -80,7 +81,7 @@ const INDICATOR_STORAGE_KEY = 'vyact:stock-analysis:indicators';
 
 
 
-export default function StockPriceChart({targetDay, targetPrice, buyDay, sellDay, symbol, name, rows, exchange, history, requestHistory, interval, onIntervalChange, loadOlder, market, colorMarket = market, label, directory, directoryMarket, comparisonTarget, refreshSeconds, manualRefreshVersion, autoRefreshEnabled, captureChart}: Props) {
+export default function StockPriceChart({fitBacktest, targetDay, targetPrice, buyDay, sellDay, symbol, name, rows, exchange, history, requestHistory, interval, onIntervalChange, loadOlder, market, colorMarket = market, label, directory, directoryMarket, comparisonTarget, refreshSeconds, manualRefreshVersion, autoRefreshEnabled, captureChart}: Props) {
     const {t, i18n} = useTranslation('main');
     const container = useRef<HTMLDivElement>(null);
     const drawings = useRef<ReturnType<typeof attachChartDrawings> | null>(null);
@@ -384,6 +385,12 @@ export default function StockPriceChart({targetDay, targetPrice, buyDay, sellDay
                 const sellLabel = sell.firstElementChild?.getBoundingClientRect();
                 sell.classList.toggle('stacked', !!buyLabel && !!sellLabel && buyLabel.right > sellLabel.left && sellLabel.right > buyLabel.left);
             } else sell?.classList.remove('stacked');
+            if (target && !target.hidden) {
+                const hit = target.firstElementChild?.getBoundingClientRect();
+                const exit = sell?.firstElementChild?.getBoundingClientRect();
+                target.classList.toggle('lower', !!hit && !!exit && !!sell?.classList.contains('stacked')
+                    && hit.right > exit.left && exit.right > hit.left);
+            }
         };
         if (buy || sell || target) {
             scale.subscribeVisibleLogicalRangeChange(positionMarkers);
@@ -392,7 +399,7 @@ export default function StockPriceChart({targetDay, targetPrice, buyDay, sellDay
         if (sameInterval && savedRange.current) {
             instance.timeScale().setVisibleLogicalRange(savedRange.current);
             savedRange.current = null;
-        } else if ((interval === 'day' || sellDay) && bars.length > 1) {
+        } else if (!fitBacktest && (interval === 'day' || sellDay) && bars.length > 1) {
             scale.setVisibleLogicalRange(chartPeriodRange(bars, readChartPeriod(), sellDay).range);
         } else {
             instance.timeScale().fitContent();
@@ -448,7 +455,7 @@ export default function StockPriceChart({targetDay, targetPrice, buyDay, sellDay
             priceSeries.current = null;
             averages.current = [];
         };
-    }, [buyDay, sellDay, hitDay, interval, market, precision, locale, t, rise, fall, indicators, indicatorSettings, captureChart, activityField, hasActivity, symbol, returnMode]);
+    }, [fitBacktest, buyDay, sellDay, hitDay, interval, market, precision, locale, t, rise, fall, indicators, indicatorSettings, captureChart, activityField, hasActivity, symbol, returnMode]);
 
     const analysis = useMemo(() => !returnMode && patterns.length ? analyzePatterns(bars, patterns) : null,
         [bars, patterns, returnMode]);

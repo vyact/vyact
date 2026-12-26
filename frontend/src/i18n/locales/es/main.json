@@ -2126,6 +2126,8 @@
       "lowLiquidityValueDesc": "Importe medio negociado en el 20 % de las sesiones recientes con menor importe negociado. El porcentaje límite de compra se aplica a este valor.",
       "clearCache": "Borrar caché",
       "clearAllCache": "Borrar toda la caché",
+      "timeoutTitle": "Se agotó el tiempo de espera del backtest.",
+      "timeoutHint": "La primera ejecución o la actualización de la caché pueden tardar más. Vuelve a intentarlo en unos minutos.",
       "refreshConfirm": "¿Borrar la caché de esta configuración y volver a ejecutar?",
       "allItems": "Todas las acciones",
       "returnCap": "Precio fijo al alcanzar {{cap}} % · Deslizamiento {{slippage}} %",

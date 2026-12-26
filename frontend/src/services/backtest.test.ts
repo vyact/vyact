@@ -1,6 +1,6 @@
 import {rankedDecile, decileStats} from './backtestDeciles';
 import {expect, it} from 'vitest';
-import {fetchBacktestReturns, backtestDays, conditionLabel, openingChange, allocate, loadCondition, calculateBacktest, defaultBacktest, type BacktestQuarter, type Candidate} from './backtest';
+import {backtestPrices, fetchBacktestReturns, backtestDays, conditionLabel, openingChange, allocate, loadCondition, calculateBacktest, defaultBacktest, type BacktestQuarter, type Candidate} from './backtest';
 
 const stock = {stocksId: 1, buyOp: 1000, sellOp: 1100, sellCp: 1050, maxHp: 1900, minLp: 800} as Candidate;
 const row = {originBuyDate: '2020-01-01', originSellDate: '2020-04-01', closedQuarter: 'Y', finalItems: [stock]} as BacktestQuarter;
@@ -101,4 +101,15 @@ it('uses the quarter snapshot without requesting newer adjusted prices', async (
     const days = await fetchBacktestReturns(quarter, query, new AbortController().signal);
     expect(days[0].stocks[0]).toMatchObject({price: 1020, locked: false});
     expect(days[1].stocks[0]).toMatchObject({price: 1100, locked: false});
+});
+
+it('uses archived OHLC in chronological order without extending portfolio dates', () => {
+    const quote = {stocksId: 1, adjOp: 1000, adjHp: 1100, adjLp: 950, adjCp: 1050, ttVol: 20};
+    const saved = {...row, timeseriesMap: {'2020-01-01': [quote]}, chartPadding: {
+        '2020-09-02': [quote], '2019-07-31': [quote], '2019-12-30': [{...quote, stocksId: 2}],
+    }};
+    const prices = backtestPrices(saved, 1);
+    expect(prices?.map(p => p.day)).toEqual(['2019-07-31', '2020-01-01', '2020-09-02']);
+    expect(prices?.[1]).toMatchObject({open: 1000, high: 1100, low: 950, close: 1050, volume: 20});
+    expect(Object.keys(saved.timeseriesMap)).toEqual(['2020-01-01']);
 });

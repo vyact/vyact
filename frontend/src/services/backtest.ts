@@ -23,6 +23,8 @@ export type BacktestQuarter = {
     adjusted?: Record<number, {preAdjustmentDate: string; adjustmentRatio: number; memo?: string}>;
     finalItems: Candidate[];
     timeseriesMap?: QuarterlyQuotes;
+    chartPadding?: QuarterlyQuotes;
+    beforeReportDeadline?: string; afterSellDate?: string;
     topMarketCapItems?: Candidate[];
     agg?: {buyKospi: Index; sellKospi: Index; buyKosdaq: Index; sellKosdaq: Index;
         curSumSaleP?: number; prevSumSaleP?: number; curSumOpProfit?: number; prevSumOpProfit?: number;
@@ -136,6 +138,17 @@ export async function fetchBacktestReturns(data: ReturnType<typeof calculateBack
     const {row, positions} = data;
     const quotes = row.timeseriesMap ?? await fetchQuarterlyQuotes(positions.map(p => p.item.stocksId), row.originBuyDate, row.originSellDate, signal);
     return backtestDays(data, query, quotes);
+}
+
+export function backtestPrices(row: BacktestQuarter, id: number) {
+    if (!row.timeseriesMap) return undefined;
+    const quotes = {...row.chartPadding, ...row.timeseriesMap};
+    return Object.keys(quotes).sort().flatMap(day => {
+        const q = quotes[day].find(price => price.stocksId === id);
+        if (!q || q.adjOp == null || q.adjLp == null || q.adjHp == null || q.adjCp == null) return [];
+        return [{day, open: q.adjOp, high: q.adjHp, low: q.adjLp, close: q.adjCp,
+            volume: q.ttVol ?? null, tradingValue: q.ttValue ?? null}];
+    });
 }
 
 export function backtestDays({row, positions}: ReturnType<typeof calculateBacktest>['quarters'][number],

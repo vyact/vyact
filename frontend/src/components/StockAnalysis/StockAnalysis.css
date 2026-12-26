@@ -314,7 +314,8 @@
     position: absolute; inset-block: 0; border-left: 1px solid var(--marker-color); pointer-events: none; z-index: 2;
 }
 .stock-target-marker {--marker-color: #ff83a6;}
-.stock-target-marker span {margin-top: 48px;}
+.stock-trade-marker.stock-target-marker span {transform: translate(-50%, 110%);}
+.stock-trade-marker.stock-target-marker.lower span {transform: translate(-50%, 220%);}
 .stock-sell-marker {--marker-color: #83c5ff;}
 .stock-trade-marker.stacked span {transform: translate(-50%, 110%);}
 .stock-trade-marker span {

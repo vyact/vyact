@@ -2124,6 +2124,8 @@
       "lowLiquidityValueDesc": "近期交易日中成交额最低的20%交易日的平均成交额。该金额乘以买入限制比例即为买入上限。",
       "clearCache": "清除缓存",
       "clearAllCache": "清除全部缓存",
+      "timeoutTitle": "回测请求超时。",
+      "timeoutHint": "首次运行或刷新缓存可能需要较长时间。请稍后重试。",
       "refreshConfirm": "清除当前运行条件的缓存并重新查询？",
       "allItems": "全部股票",
       "returnCap": "达到 {{cap}}% 时锁定价格 · 滑点 {{slippage}}%",

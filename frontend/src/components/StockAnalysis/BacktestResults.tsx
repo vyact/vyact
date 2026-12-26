@@ -1,5 +1,5 @@
 import {useMemo, useState} from 'react';
-import {openingChange, benchmark, fetchBacktestReturns, calculateBacktest, type BacktestQuarter, type BacktestQuery} from '../../services/backtest';
+import {backtestPrices, openingChange, benchmark, fetchBacktestReturns, calculateBacktest, type BacktestQuarter, type BacktestQuery} from '../../services/backtest';
 import {direction, Rate, useBacktestValues} from './BacktestValues';
 import BacktestHelp from './BacktestHelp';
 import {priceChange} from '../../services/manualTrade';
@@ -142,6 +142,9 @@ function QuarterCard({data, query, ...cache}: RefreshProps & {data: Quarter; que
                                         tr('adjustmentRatio') + ' : ' + p.adjustment.adjustmentRatio,
                                     ].filter(Boolean).join('{br}')}/>}
                                     <button className="trend-stock" onClick={() => open({symbol: item.stocksNo, name: name(item), exchange,
+                                    chartWindow: row.beforeReportDeadline && row.afterSellDate
+                                        ? {start: row.beforeReportDeadline, end: row.afterSellDate} : undefined,
+                                    snapshot: backtestPrices(row, item.stocksId),
                                     targetPrice: p.hit ? p.sell : undefined,
                                     targetDay: p.hit && row.timeseriesMap ? Object.keys(row.timeseriesMap).sort().find(day =>
                                         day >= row.originBuyDate && day <= row.originSellDate &&
@@ -172,11 +175,11 @@ function QuarterCard({data, query, ...cache}: RefreshProps & {data: Quarter; que
                                 <Metric label={tr('minFrate')}><Rate value={p.low}/></Metric>
                             </div>
                         </div>
-                        <button type="button" className="bt-finance" onClick={() => open({symbol: item.stocksNo, name: name(item), exchange}, 'financials')}>
+                        <div className="bt-finance">
                             {figure('revenue', item.salesP, item.qoqSalesP)}
                             {figure('operatingIncome', item.opProfit, item.qoqOpProfit)}
                             {figure('netIncome', item.netIncome, item.qoqNetIncome)}
-                        </button>
+                        </div>
                     </div>;
                 })}
             </div>

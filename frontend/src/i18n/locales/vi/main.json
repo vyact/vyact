@@ -2124,6 +2124,8 @@
       "lowLiquidityValueDesc": "{title}Giá trị giao dịch trung bình (Thanh khoản thấp){title}{content}◦ Được tính dựa trên giá trị giao dịch trong N ngày gần nhất{br}◦ Sắp xếp giá trị giao dịch tăng dần và chọn nhóm 20% thấp nhất{br}◦ Giá trị trung bình của nhóm này được dùng làm tiêu chuẩn thanh khoản thấp{br}◦ Loại bỏ ảnh hưởng của các đột biến giao dịch tạm thời để đánh giá thanh khoản ổn định hơn{br}◦ Giới hạn số tiền mua trong một tỷ lệ nhất định (ví dụ: 5–10%) của giá trị này để giảm trượt giá{content}",
       "clearCache": "Xóa bộ nhớ đệm",
       "clearAllCache": "Xóa toàn bộ bộ nhớ đệm",
+      "timeoutTitle": "Yêu cầu kiểm thử đã hết thời gian chờ.",
+      "timeoutHint": "Lần chạy đầu tiên hoặc quá trình làm mới bộ nhớ đệm có thể mất nhiều thời gian. Vui lòng thử lại sau.",
       "refreshConfirm": "Xóa bộ nhớ đệm cho điều kiện đã chạy và tải lại?",
       "allItems": "Tất cả cổ phiếu",
       "returnCap": "Cố định giá khi đạt {{cap}}% · Trượt giá {{slippage}}%",

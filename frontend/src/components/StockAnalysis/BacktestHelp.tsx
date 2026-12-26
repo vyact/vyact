@@ -18,7 +18,7 @@ export function BacktestTipText({help}: {help: string}) {
 export default function BacktestHelp({label, help, iconOnly}: {label: string; help: string; iconOnly?: boolean}) {
     const description = help.replace(/\{(title|content|sub|br)\}/g, ' ').replace(/\s+/g, ' ').trim();
     return <span className="tx-help">
-        <Tooltip multiline size="medium" content={<BacktestTipText help={help}/>}>
+        <Tooltip interactive={false} hoverOnly multiline size="medium" content={<BacktestTipText help={help}/>}>
             <button type="button" aria-label={label} aria-description={description}><CircleHelp size={14}/></button>
         </Tooltip>
         {!iconOnly && label}

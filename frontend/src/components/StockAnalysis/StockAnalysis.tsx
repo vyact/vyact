@@ -282,9 +282,15 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
         return () => controller.abort();
     }, [market, directoryVersion, i18n.resolvedLanguage, i18n.language]);
 
-    const {rows, loading, priceError, interval, changeInterval, loadOlder, historyRows, historyError, requestContext} =
-        useChartPages(activeSymbol, chartVisible, chartRefreshSeconds, refreshVersion, detailTab === 'history' || detailTab === 'monthlyTrend',
+    const {rows: liveRows, loading, priceError, interval, changeInterval, loadOlder, historyRows: liveHistory, historyError, requestContext} =
+        useChartPages(active?.snapshot ? undefined : activeSymbol, chartVisible, chartRefreshSeconds, refreshVersion, detailTab === 'history' || detailTab === 'monthlyTrend',
             !!active?.buyDay || !!active?.sellDay);
+    const chartWindow = active?.chartWindow;
+    const source = active?.snapshot ?? liveRows;
+    const rows = useMemo(() => chartWindow
+        ? source?.filter(bar => bar.day >= chartWindow.start && bar.day <= chartWindow.end)
+        : source, [source, chartWindow]);
+    const historyRows = chartWindow ? rows : liveHistory;
     const historyLoading = loading || (!historyRows && !historyError);
 
     const changeMarket = (value: string) => {
@@ -305,7 +311,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     useStockMarketShortcuts(changeMarket);
 
     const openSymbol = (item: StockDetail, tab: StockDetailTab = 'chart') => {
-        if (item.symbol === activeSymbol) return;
+        if (item.symbol === activeSymbol && item.snapshot === active?.snapshot) return;
         const name = localizeStockName(item.name, i18n.resolvedLanguage ?? i18n.language);
         setDetailTab(tab);
         setActive({...item, name: item.preferred ? `${name} · ${tr('preferredShare')}` : name});
@@ -519,7 +525,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
             {loading && <StockLoadingIndicator title={active.name} overlay={!!rows?.length} iconOnly/>}
             {priceError && <p role="alert">{tr('historyError')}</p>}
             {rows?.length === 0 && !loading && !priceError && <p>{tr('noPrices')}</p>}
-            {active && !!rows?.length && <StockPriceChart targetDay={active.targetDay} targetPrice={active.targetPrice} buyDay={active.buyDay} sellDay={active.sellDay} exchange={active.exchange} history={historyRows} requestHistory={requestContext} interval={interval} onIntervalChange={changeInterval} loadOlder={loadOlder} captureChart={captureChart} key={active.symbol} symbol={active.symbol} name={active.name} rows={rows} market={instrumentMarket} colorMarket={market} directory={symbols} directoryMarket={market} comparisonTarget={comparisonTarget} autoRefreshEnabled={chartVisible && !loading} refreshSeconds={chartRefreshSeconds} manualRefreshVersion={refreshVersion} label={tr('dailyPrices')}/>}
+            {active && !!rows?.length && <StockPriceChart fitBacktest={!!chartWindow} targetDay={active.targetDay} targetPrice={active.targetPrice} buyDay={active.buyDay} sellDay={active.sellDay} exchange={active.exchange} history={historyRows} requestHistory={requestContext} interval={interval} onIntervalChange={changeInterval} loadOlder={loadOlder} captureChart={captureChart} key={active.symbol} symbol={active.symbol} name={active.name} rows={rows} market={instrumentMarket} colorMarket={market} directory={symbols} directoryMarket={market} comparisonTarget={comparisonTarget} autoRefreshEnabled={chartVisible && !loading} refreshSeconds={chartRefreshSeconds} manualRefreshVersion={refreshVersion} label={tr('dailyPrices')}/>}
             </div>
             <footer className="stock-chart-attribution stock-analysis-caption">
                 <span>{globalIndicator ? tr('globalIndicators.source') : tr('source')}</span>

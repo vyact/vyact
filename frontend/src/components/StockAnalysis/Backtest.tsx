@@ -1,4 +1,5 @@
 import {useEffect, useRef, useState} from 'react';
+import {ClockAlert, CircleAlert} from 'lucide-react';
 import BacktestConditionDialog from './BacktestConditionDialog';
 import {conditionLabel, fetchConditions, loadCondition, type SavedCondition, defaultBacktest, runBacktest, type BacktestQuery, type BacktestQuarter} from '../../services/backtest';
 import {SELL_TAX} from '../../services/manualTrade';
@@ -176,8 +177,10 @@ export default function Backtest() {
             const rows = await runBacktest(query, defaults, controller.signal, refresh);
             if (!controller.signal.aborted) setResult({query, rows, defaults});
         } catch (e) {
-            if (!controller.signal.aborted) setError(e instanceof Error && e.message === '401' ? 'auth'
-                : e instanceof Error && e.message === '409' ? 'settings' : 'failed');
+            if (controller.signal.aborted) return;
+            const status = e instanceof Error ? e.message : '';
+            setError(status === '408' || status === '504' ? 'timeout'
+                : status === '401' ? 'auth' : status === '409' ? 'settings' : 'failed');
         } finally {
             if (!controller.signal.aborted) setPending(false);
         }
@@ -187,7 +190,13 @@ export default function Backtest() {
         <div className="trade-scroll trade-stack">
             <BacktestForm pending={pending} submit={submit}/>
             {pending && <StockLoadingIndicator title={title} iconOnly/>}
-            {error && <p role="alert">{t('stockAnalysis.connection.' + error)}</p>}
+            {error && <div className="bt-error" role="alert">
+                {error === 'timeout' ? <ClockAlert size={24} aria-hidden/> : <CircleAlert size={24} aria-hidden/>}
+                {error === 'timeout' ? <>
+                    <strong>{t('stockAnalysis.backtest.timeoutTitle')}</strong>
+                    <span>{t('stockAnalysis.backtest.timeoutHint')}</span>
+                </> : <strong>{t('stockAnalysis.connection.' + error)}</strong>}
+            </div>}
             {result && (result.rows.length ? <BacktestResults {...result} pending={pending}
                 refresh={scope => submit(result.query, result.defaults, scope)}/> : <p>{t('stockAnalysis.backtest.noResult')}</p>)}
         </div>

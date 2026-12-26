@@ -18,7 +18,7 @@ async def test_backtest_requests(monkeypatch, defaults, action):
     request = AsyncMock(return_value={"result": [{"finalItems": None}, {"finalItems": []}]})
     monkeypatch.setattr(backtest, "request_stock", request)
     assert await backtest.simulate(backtest.BacktestQuery(**QUERY), defaults) == [{"finalItems": []}]
-    request.assert_awaited_once_with("/api/s/backtest/" + action, QUERY, timeout=90)
+    request.assert_awaited_once_with("/api/s/backtest/" + action, QUERY, timeout=1800)
 
 
 @pytest.mark.parametrize("patch", [{"pickQuarter": 4}, {"filter1": []}, {"finalInvestedStockCount": 101}])
@@ -56,4 +56,4 @@ async def test_refresh_archive(monkeypatch, defaults, scope):
     monkeypatch.setattr(backtest, "request_stock", request)
     assert await backtest.simulate(backtest.BacktestQuery(**QUERY), defaults, scope) == [{"finalItems": []}]
     request.assert_awaited_once_with("/api/s/backtest/refreshArchive",
-                                     dict(QUERY, defaults=defaults, refreshArchive=scope), timeout=90)
+                                     dict(QUERY, defaults=defaults, refreshArchive=scope), timeout=1800)

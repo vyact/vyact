@@ -7,18 +7,18 @@
 .bt-stats .trade-line strong {font-size: 15px;}
 .bt-breakdown {display: flex; align-items: baseline; gap: 4px 12px; flex-wrap: wrap;}
 .bt-breakdown span {font-size: 11px;}
-.bt-money, .bt-q, .bt-index-link, .bt-chart, button.bt-finance {
+.bt-money, .bt-q, .bt-index-link, .bt-chart {
     border: none; color: inherit; background: transparent; font: inherit; cursor: pointer; padding: 0; min-width: 0;
 }
 .bt-money {font-weight: 650; font-variant-numeric: tabular-nums;}
 .bt-money:hover {text-decoration: underline;}
 .bt-q {padding: 4px 6px; background: var(--surface2); border-radius: 6px;}
 .bt-q[aria-pressed=true], .bt-q:hover {box-shadow: inset 0 0 0 1px var(--accent);}
-button.bt-finance {width: 100%; padding: 7px 12px; background: color-mix(in srgb,var(--text) 4%,transparent); font-size: 11px;}
+.bt-finance {width: 100%; padding: 7px 12px; background: color-mix(in srgb,var(--text) 4%,transparent); font-size: 11px;}
 .bt-distribution {display: flex; gap: 6px; align-items: stretch;}
 .bt-chart {color: var(--trade-label); padding: 0 3px;}
 .bt-deciles {flex: 1; min-width: 0;}
-button.bt-finance:hover, .bt-index-link:hover, .bt-chart:hover {background: color-mix(in srgb,var(--accent) 12%,var(--surface));}
+.bt-index-link:hover, .bt-chart:hover {background: color-mix(in srgb,var(--accent) 12%,var(--surface));}
 .bt-deciles i {display: block; height: 3px; border-radius: 3px; background: currentColor;}
 .bt-detail [data-direction=up] {color: var(--stock-market-up);}
 .bt-detail [data-direction=down] {color: var(--stock-market-down);}
@@ -109,7 +109,7 @@ button.bt-finance:hover, .bt-index-link:hover, .bt-chart:hover {background: colo
 .bt-position .bt-columns > div:nth-child(2) .bt-metric:first-child, .bt-position .bt-columns > div:nth-child(2) .bt-metric:first-child span {color: var(--stock-market-up); font-weight: 700;}
 .bt-position .bt-columns > div:nth-child(3) .bt-metric:first-child, .bt-position .bt-columns > div:nth-child(3) .bt-metric:first-child span {color: var(--stock-market-down); font-weight: 700;}
 .bt-outcome {text-align: end;}
-button.bt-finance {display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 9px; padding: 4px 6px; border-top: 1px dotted var(--border); background: none;}
+.bt-finance {display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 9px; padding: 4px 6px; border-top: 1px dotted var(--border); background: none;}
 .bt-distribution {border-block: 1px solid var(--border); padding: 6px; gap: 5px;}
 .bt-decile {position: relative; display: grid; grid-template-rows: auto 1fr; padding: 4px 3px; background: var(--surface2); border-radius: 5px; min-width: 0; font-variant-numeric: tabular-nums;}
 .bt-decile-heading {display: flex; justify-content: center; align-items: center; flex-wrap: wrap; column-gap: 3px; font-size: 11px;}
@@ -207,3 +207,12 @@ button.bt-finance {display: grid; grid-template-columns: repeat(3,minmax(0,1fr))
 .bt-tip-title {color: #e46e01; font-weight: 600;}
 .bt-tip-content {padding-inline-start: 10px;}
 .bt-tip-sub {padding-inline-start: 30px; color: var(--text-muted, #aaa);}
+
+.backtest .bt-error {
+    display: grid; justify-items: center; gap: 7px; align-self: center;
+    width: min(100%, 480px); margin: 20px auto; padding: 20px 16px; box-sizing: border-box;
+    border-radius: 12px; background: color-mix(in srgb, var(--action-delete) 5%, var(--surface));
+    text-align: center; word-break: keep-all; overflow-wrap: anywhere; line-height: 1.55;
+}
+.bt-error strong {font-size: 14px; color: var(--text);}
+.bt-error span {font-size: 13px; color: var(--text-muted); text-wrap: balance;}

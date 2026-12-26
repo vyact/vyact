@@ -2126,6 +2126,8 @@
       "lowLiquidityValueDesc": "{title}Low Liquidity Average Trading Value{title}{content}◦ Calculated based on trading value over the past N days{br}◦ Trading values are sorted in ascending order and the bottom 20% segment is selected{br}◦ The average of this segment is used as the low liquidity benchmark{br}◦ Helps exclude temporary spikes in trading activity for more stable liquidity assessment{br}◦ Buy amount is limited to a certain percentage (e.g., 5–10%) of this value to minimize slippage{content}",
       "clearCache": "Clear cache",
       "clearAllCache": "Clear all caches",
+      "timeoutTitle": "The backtest request timed out.",
+      "timeoutHint": "The first run or a cache refresh can take longer. Please try again in a few minutes.",
       "refreshConfirm": "Clear cached results for the executed settings and run again?",
       "allItems": "All stocks",
       "returnCap": "Price locked at {{cap}}% · Slippage {{slippage}}%",

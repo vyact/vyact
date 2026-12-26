@@ -41,7 +41,7 @@ async def simulate(query: BacktestQuery, defaults: bool, refresh: str | None = N
     if refresh:
         action = "refreshArchive"
         params.update(refreshArchive=refresh, defaults=defaults)
-    payload = await request_stock("/api/s/backtest/" + action, params, timeout=90)
+    payload = await request_stock("/api/s/backtest/" + action, params, timeout=30 * 60)
     rows = payload.get("result")
     if not isinstance(rows, list) or any(not isinstance(row, dict) for row in rows):
         raise HTTPException(502)

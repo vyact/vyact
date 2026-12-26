@@ -122,3 +122,13 @@ async def test_rank_filters_and_sector_directory(monkeypatch):
     })
     assert result.rankItems[0].days == 4
     assert result.sectors[0].id == 5
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("status", [None, 408, 504, 502])
+async def test_backtest_timeout_response(credentials, monkeypatch, status):
+    request = AsyncMock(return_value=httpx.Response(status)) if status else AsyncMock(side_effect=httpx.ReadTimeout("timeout"))
+    monkeypatch.setattr(httpx.AsyncClient, "request", request)
+    with pytest.raises(HTTPException) as error:
+        await connection.request_stock("/api/s/backtest/refreshArchive", {})
+    assert error.value.status_code == (502 if status == 502 else 504)

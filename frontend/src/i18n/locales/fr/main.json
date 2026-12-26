@@ -2127,6 +2127,8 @@
       "lowLiquidityValueDesc": "Montant moyen échangé sur les 20 % de séances récentes les moins actives. Le taux limite d’achat s’applique à ce montant.",
       "clearCache": "Vider le cache",
       "clearAllCache": "Vider tout le cache",
+      "timeoutTitle": "Le délai d’attente du backtest a expiré.",
+      "timeoutHint": "La première exécution ou le renouvellement du cache peut prendre plus de temps. Réessayez dans quelques minutes.",
       "refreshConfirm": "Vider le cache de cette configuration et relancer le calcul ?",
       "allItems": "Toutes les actions",
       "returnCap": "Prix figé à {{cap}} % · Glissement {{slippage}} %",

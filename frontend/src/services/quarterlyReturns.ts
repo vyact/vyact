@@ -3,7 +3,7 @@ import {fetchOrders, positionHistory, type QuarterlyOrder} from './quarterlyFill
 import {stockRequest} from './vyvowStock';
 
 export const RETURN_CAP = 90;
-export type QuarterlyQuotes = Record<string, {stocksId: number; adjCp: number; adjHp: number}[]>;
+export type QuarterlyQuotes = Record<string, {stocksId: number; adjCp: number; adjHp: number; adjOp?: number; adjLp?: number; ttVol?: number; ttValue?: number}[]>;
 
 export function fetchQuarterlyQuotes(stockIds: number[], startDate: string | undefined, endDate: string | undefined, signal: AbortSignal) {
     return stockRequest<QuarterlyQuotes>('stock/quarterly/timeseries', 'POST', signal, {stockIds, startDate, endDate});
