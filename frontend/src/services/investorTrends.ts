@@ -50,6 +50,7 @@ export function saveTrendFilters(filters: TrendQuery) {
 
 type Investor = typeof TREND_INVESTORS[number];
 export type TrendRow = {
+    pubDate?: string | null; days?: number;
     ttVol?: number | null;
     stocksNo: string; name: string; nameEn?: string | null; type: string;
     sectorName?: string | null; sectorNameEn?: string | null;
@@ -61,9 +62,18 @@ export function volumeRatio(row: Partial<TrendRow>, period: number) {
     return row.ttVol != null && average != null && average > 0 ? row.ttVol * 100 / average : null;
 }
 
-export type TrendResult = {startDate: string; endDate: string; trendItems: TrendRow[]; query: TrendQuery};
+export const RANK_OPTIONS = ['MCAP', 'UP_RATE', 'DOWN_RATE', 'GO_PUB'] as const;
+export type RankQuery = Pick<TrendQuery, 'market' | 'marketCap' | 'groupDay'> & {rank: string; sectors: number[]};
+export type SectorOption = {id: number; name: string; nameEn?: string | null};
+export type TrendResult = {startDate: string; endDate: string; trendItems: TrendRow[]; query: TrendQuery | RankQuery};
 
 export const investorTrends = {
+    rankings: async (query: RankQuery, signal: AbortSignal) => {
+        const {rankItems, sectors, startDate, endDate} = await stockRequest<{
+            rankItems: TrendRow[]; sectors: SectorOption[]; startDate: string; endDate: string;
+        }>('stock/rank', 'POST', signal, query);
+        return {trendItems: rankItems, sectors, startDate, endDate, query};
+    },
     search: async (query: TrendQuery, signal: AbortSignal): Promise<TrendResult> => ({
         ...await stockRequest<Omit<TrendResult, 'query'>>('investor-trends', 'POST', signal, query), query,
     }),

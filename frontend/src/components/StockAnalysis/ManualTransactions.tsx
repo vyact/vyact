@@ -1,3 +1,4 @@
+import TradeMultiSelect from './TradeMultiSelect';
 import {useEffect, useState} from 'react';
 import {CopyIdentifier, StockDetails, TradeHelp} from './TradeStockDetails';
 import {RotateCcw} from 'lucide-react';
@@ -84,7 +85,6 @@ export default function ManualTransactions({account, strategy}: {account: Broker
         setDraft(filters);
         setQuery(previous => ({filters, version: previous.version + 1}));
     };
-    const selected = positions.filter(row => draft.ids.includes(String(row.id))).map(name);
     const byNumber = !!draft.txId.trim();
     return <div className="transaction-view">
         <div className="trade-line tx-summary">
@@ -130,11 +130,9 @@ export default function ManualTransactions({account, strategy}: {account: Broker
             </table>
         </div>
         <form className="tx-filters" onSubmit={e => {e.preventDefault(); execute(draft);}}>
-            <CustomSelect portal searchable ariaLabel={tr('item')} value={draft.ids[0] || ''} selectedValues={draft.ids}
-                placeholder={tr('item') + ' · ' + tr('ALL')} disabled={byNumber} closeOnSelect={false} clearable
-                onClear={() => setDraft({...draft, ids: []})} renderTriggerLabel={label => selected.join(', ') || label}
-                options={positions.map(row => ({value: String(row.id), label: name(row) + ' · ' + row.stocksNo}))}
-                onChange={id => setDraft({...draft, ids: draft.ids.includes(id) ? draft.ids.filter(v => v !== id) : [...draft.ids, id]})}/>
+            <TradeMultiSelect label={tr('item')} ids={draft.ids} disabled={byNumber}
+                options={positions.map(row => ({value: String(row.id), label: name(row) + ' · ' + row.stocksNo, shortLabel: name(row)}))}
+                onChange={ids => setDraft({...draft, ids})}/>
             <CustomSelect portal ariaLabel={tr('status')} value={draft.txStatus} disabled={byNumber}
                 options={transactionStatuses.map(value => ({value, label: tr(value)}))}
                 onChange={txStatus => setDraft({...draft, txStatus})}/>

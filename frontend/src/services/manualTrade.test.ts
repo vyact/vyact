@@ -1,5 +1,5 @@
 import {expect, it} from 'vitest';
-import {editSales, newQuarterlyStrategy, quarterlyConditions, quarterlyTotals, tradeCards, quarterlySummary, validSellRule, validStopLoss, sellPayload, priceChange, sellTarget, copyTradeDates, groupPositions, positionTotals, balance, conditionsFor, valuation, defaultTransactionFilters, positionCounts, transactionQuery, type Brokerage, type Position} from './manualTrade';
+import {chartSellDay, editSales, newQuarterlyStrategy, quarterlyConditions, quarterlyTotals, tradeCards, quarterlySummary, validSellRule, validStopLoss, sellPayload, priceChange, sellTarget, copyTradeDates, groupPositions, positionTotals, balance, conditionsFor, valuation, defaultTransactionFilters, positionCounts, transactionQuery, type Brokerage, type Position} from './manualTrade';
 
 const account = {feeRate: 0.015, ordAbleAmt: 5000, outAbleAmt: 4500, allowedAmt: 3000,
     balEvalAmt: 50000, fixedDepositAmt: 60000, fixedWithdrawalAmt: 15000} as Brokerage;
@@ -182,4 +182,11 @@ it('compares the selected moving average with the closing price', () => {
     expect(sellTarget(row, rule)).toMatchObject({price: 9276, fromClose: -7.24});
     expect(sellTarget(row, {...rule, subValue1: '20'}).fromClose).toBe(3);
     expect(sellTarget({...row, lastP: 0}, rule).fromClose).toBeNull();
+});
+
+it('marks the actual sale before scheduled dates and omits missing sales', () => {
+    expect(chartSellDay({endSellDate: '2026-12-21T14:05:00', sellDate: '2027-03-30'})).toBe('2026-12-21');
+    expect(chartSellDay({sellDate: '2026-12-22'}, '2026-12-23')).toBe('2026-12-22');
+    expect(chartSellDay({}, '2026-12-23')).toBe('2026-12-23');
+    expect(chartSellDay({}, '')).toBeUndefined();
 });

@@ -20,7 +20,7 @@ import {ArrowRight, CalendarRange, ChevronRight, RefreshCw, WalletCards} from 'l
 import ConfirmModal from '../common/ConfirmModal/ConfirmModal';
 import CustomSelect from '../CustomSelect/CustomSelect';
 import ToggleSwitch from '../common/ToggleSwitch/ToggleSwitch';
-import {priceChange, quarterlyConditions, editSales, type SaleEdits, newQuarterlyStrategy, tradeCards, quarterlySummary, localTradeDay, type TradeMode, purchaseMatches, type PurchaseSnapshot, allocationPurchase, averageBuyPrice, sellPayload, sellTarget, type Rule, balance, copyTradeDates, DEFAULT_COMMISSION, conditionsFor, emptyConditions, levels, manualTrade, valuation, groupPositions, positionTotals, type PositionOrder,
+import {chartSellDay, priceChange, quarterlyConditions, editSales, type SaleEdits, newQuarterlyStrategy, tradeCards, quarterlySummary, localTradeDay, type TradeMode, purchaseMatches, type PurchaseSnapshot, allocationPurchase, averageBuyPrice, sellPayload, sellTarget, type Rule, balance, copyTradeDates, DEFAULT_COMMISSION, conditionsFor, emptyConditions, levels, manualTrade, valuation, groupPositions, positionTotals, type PositionOrder,
     type Brokerage, type Conditions, type Instrument, type Portfolio, type Position, type Strategy,
 } from '../../services/manualTrade';
 import StockLoadingIndicator from './StockLoadingIndicator';
@@ -373,9 +373,8 @@ function TradeDetails({reload, mode, schedules, favorites, selection, request, s
                         };
                         const card = <article className="trade-card trade-position" data-edited={!!edits[row.id]} data-running={row.status === 'RUNNING'} data-finished={row.status === 'FINISH'}>
                             <header className="trade-line">
-                                <TradePriceViews row={row} buyDay={initial?.buyDate || row.buyDate}
-                                    sellDay={initial?.sellDate || row.sellDate || row.endSellDate?.slice(0, 10)}/>
-                                <strong>{name(row)}</strong>
+                                <TradePriceViews showName row={row} buyDay={initial?.buyDate || row.buyDate}
+                                    sellDay={chartSellDay(row, initial?.sellDate)}/>
                                 <StockExternalLinks market="KR" symbol={row.stocksNo}/>
                                 <StockDetails row={row}/>
                                 {profit(gain, row.buyTtP)}

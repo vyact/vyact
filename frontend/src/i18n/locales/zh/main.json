@@ -2110,6 +2110,7 @@
       "DONE_SELL_PARTLY": "卖出部分成交",
       "DONE_CANCEL": "已撤单"
     },
+    "ranking": {"title": "股票排名", "sector": "行业", "by": "排名依据", "MCAP": "市值", "UP_RATE": "涨幅", "DOWN_RATE": "跌幅", "GO_PUB": "新上市", "reset": "重置"},
     "trends": {
       "copyCode": "复制股票代码 {{code}}",
       "codeCopied": "已复制股票代码 {{code}}。",

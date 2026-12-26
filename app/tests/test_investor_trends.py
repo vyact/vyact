@@ -102,3 +102,23 @@ async def test_reject_redirect_auth_and_format_errors(monkeypatch, credentials, 
 def test_invalid_ma_range(period, low, high):
     with pytest.raises(ValueError):
         trends.TrendQuery(maPeriod=period, maMinPct=low, maMaxPct=high)
+
+
+@pytest.mark.asyncio
+async def test_rank_filters_and_sector_directory(monkeypatch):
+    row = dict(stocksNo="005930", name="Samsung", type="KOSPI", marketCap=123456,
+               lastCp=101, beforeCp=100, forInvWon=-20, indInvWon=0, insInvWon=20, penInvWon=None,
+               pubDate="2026-01-02", days=4)
+    request = AsyncMock(return_value={
+        "result": {"startDate": "2026-01-08", "endDate": "2026-01-08", "rankItems": [row]},
+        "sectors": [{"id": 5, "name": "반도체"}],
+    })
+    monkeypatch.setattr(trends, "request_stock", request)
+    query = trends.RankQuery(rank="GO_PUB", sectors=[5, 8], market="KOSPI")
+    result = await trends.rankings(query)
+    request.assert_awaited_once_with("/api/s/searchRank", {
+        "market": "KOSPI", "marketCap": "ALL", "groupDay": 1, "rank": "GO_PUB",
+        "sectors": [5, 8], "lastSector": "1970-01-01T00:00:00",
+    })
+    assert result.rankItems[0].days == 4
+    assert result.sectors[0].id == 5

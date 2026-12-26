@@ -38,7 +38,7 @@ export default function ManualTradeForm({favorites, initial, instruments, positi
         <div className="trade-line trade-fields">
             <div className="trade-instrument">
                 {stock && <TradePriceViews row={{stocksNo: stock.stocksNo, stocksName: stock.name, stocksNameEn: stock.nameEn}}
-                    buyDay={form.buyDate}/>}
+                    buyDay={form.buyDate} sellDay={form.sellDate || undefined}/>}
                 {editing ? <strong>{editing.name} · {editing.stocksNo}</strong> :
                     <CustomSelect portal searchable optionsPageSize={60} options={favoritesOnly ? favoriteOptions : options}
                         value={stock ? id : ''} onChange={setId} renderTriggerLabel={label => stock ? options.find(item => item.value === id)?.label ?? label : label}

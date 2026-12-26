@@ -2110,6 +2110,7 @@
       "DONE_SELL_PARTLY": "Bán một phần",
       "DONE_CANCEL": "Đã hủy"
     },
+    "ranking": {"title": "Xếp hạng cổ phiếu", "sector": "Ngành", "by": "Xếp theo", "MCAP": "Vốn hóa", "UP_RATE": "Tăng mạnh nhất", "DOWN_RATE": "Giảm mạnh nhất", "GO_PUB": "Mới niêm yết", "reset": "Đặt lại"},
     "trends": {
       "copyCode": "Sao chép mã cổ phiếu {{code}}",
       "codeCopied": "Đã sao chép mã cổ phiếu {{code}}.",

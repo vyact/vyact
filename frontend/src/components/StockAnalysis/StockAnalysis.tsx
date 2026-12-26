@@ -29,7 +29,7 @@ import type {ChartSnapshot} from './chartSnapshot';
 import {useCallback, useContext, useEffect, useId, useMemo, useRef, useState} from 'react';
 import {localizeStockName} from '../../utils/stockDisplayName';
 import TradeWorkspace from './TradeWorkspace';
-import {ChartCandlestick, CalendarRange, Landmark, WalletCards, ChartNoAxesCombined, ArrowLeft, ChartLine, RefreshCw, Search, Settings, Star, Plus, Pencil, Trash2, LayoutGrid, Folders, ChevronDown, Maximize2, Minimize2} from 'lucide-react';
+import {ListOrdered, ChartCandlestick, CalendarRange, Landmark, WalletCards, ChartNoAxesCombined, ArrowLeft, ChartLine, RefreshCw, Search, Settings, Star, Plus, Pencil, Trash2, LayoutGrid, Folders, ChevronDown, Maximize2, Minimize2} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import {stockSnapshotCache} from '../../services/stockSnapshotCache';
 import {stockAnalysis, STOCK_ANALYSIS_SHORTCUT_KEY, STOCK_MARKETS, type MarketSector, type StockMarket, type StockSymbol} from '../../services/stockAnalysis';
@@ -47,7 +47,7 @@ import useChartPages from './useChartPages';
 import StockHistory from './StockHistory';
 import StockFinancials from './StockFinancials';
 import StockNews from './StockNews';
-import ModalTabs from '../common/ModalTabs/ModalTabs';
+import StockDetailTabs, {type StockDetailTab} from './StockDetailTabs';
 import StockListShareDialog from './StockListShareDialog';
 import {mergeSharedStockLists, parseStockListShare, type StockListShare} from './stockListSharing';
 import StockDiscussionPanel from './StockDiscussionPanel';
@@ -121,7 +121,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
         registerSidebar({shortcutScope: 'stock-analysis', collapsed: sidebarCollapsed, toggle: toggleSidebar, onHoverEnter: onSidebarHoverEnter, onHoverLeave: onSidebarHoverLeave});
         return () => registerSidebar(null);
     }, [registerSidebar, sidebarCollapsed, toggleSidebar, onSidebarHoverEnter, onSidebarHoverLeave]);
-    const [detailTab, setDetailTab] = useState<'chart' | 'history' | 'financials' | 'news'>('chart');
+    const [detailTab, setDetailTab] = useState<StockDetailTab>('chart');
     const [apiSettingsOpen, setApiSettingsOpen] = useState(false);
     const [market, setMarket] = useState<StockMarket>(() => getInitialMarket(i18n.resolvedLanguage ?? i18n.language));
     useEffect(() => {saveMarketPreference(market);}, [market]);
@@ -196,7 +196,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     const [active, setActive] = useState<StockSymbol | null>(null);
     const hasVyvowToken = useVyvowTokenStatus();
     const canViewVyvow = market === 'KR' && hasVyvowToken;
-    const [stockView, setStockView] = useState<'overview' | 'trends' | 'quarterly' | 'manual' | 'accounts'>('overview');
+    const [stockView, setStockView] = useState<'overview' | 'rank' | 'trends' | 'quarterly' | 'manual' | 'accounts'>('overview');
     const [trendResult, setTrendResult] = useState<TrendResult | null>(null);
     const closeVyvow = useCallback(() => {
         setStockView('overview');
@@ -208,7 +208,9 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
             window.removeEventListener(VYVOW_TOKEN_CHANGED, closeVyvow);
         };
     }, [closeVyvow]);
-    const trendsOpen = canViewVyvow && stockView === 'trends';
+    const ranking = stockView === 'rank';
+    const trendsOpen = canViewVyvow && (ranking || stockView === 'trends');
+    const analysisTitle = ranking ? 'ranking.title' : 'trends.title';
     const tradeOpen = canViewVyvow && (stockView === 'manual' || stockView === 'quarterly');
     const accountsOpen = canViewVyvow && stockView === 'accounts';
     const overview = !accountsOpen && !active && !trendsOpen && !tradeOpen;
@@ -332,13 +334,14 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
             {([
                 ['overview', 'trends.overview', ChartCandlestick],
                 ['trends', 'trends.title', ChartNoAxesCombined],
+                ['rank', 'ranking.title', ListOrdered],
                 ['quarterly', 'trade.quarterly', CalendarRange],
                 ['manual', 'trade.title', WalletCards],
                 ['accounts', 'trade.accounts', Landmark],
             ] as const).map(([view, label, Icon]) => <button key={view} type="button" aria-pressed={stockView === view}
                 title={tr(label)} aria-label={tr(label)} onClick={() => {
                     setStockView(view);
-                    if (view !== 'trends') setTrendResult(null);
+                    if (view !== stockView) setTrendResult(null);
                     returnToOverview();
                 }}><Icon size={17} aria-hidden="true"/></button>)}
         </div>}
@@ -472,15 +475,14 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
             {accountsOpen && <div hidden={!!active} className="trend-workspace"><StockAccounts visible={!active}/></div>}
             {tradeOpen && <div hidden={!!active} className="trend-workspace"><TradeWorkspace key={stockView} mode={stockView} favorites={watchlist.entries} visible={!active}/></div>}
             {trendsOpen && <div hidden={!!active} className="trend-workspace">
-                <InvestorTrends watchlist={watchlist} result={trendResult} onResult={setTrendResult}
-                    onOpen={item => openSymbol(symbols.find(stock => stock.symbol === item.symbol) ?? item)}/>
+                <InvestorTrends key={stockView} ranking={ranking} watchlist={watchlist} result={trendResult} onResult={setTrendResult}/>
             </div>}
             {overview && (showEmptyGroups
                 ? <div className="stock-watchlist-empty"><strong>{tr('groups.empty')}</strong><p>{tr('groups.emptyHint')}</p>
                     <button type="button" className="modal-action-cancel" onClick={() => setEditingGroup(marketGroups.length === 1 ? marketGroups[0] : 'new')}>{tr(marketGroups.length === 1 ? 'groups.edit' : 'groups.create')}</button></div>
                 : <StockSectorMap key={`${market}:${i18n.resolvedLanguage}:${listView === 'groups' ? 'groups' : 'market'}`} market={market} onOpen={openSymbol} directory={symbols} onCaptureChange={registerMapCapture} onAttachMarketSummary={attachMarketSummary} onSectorsChange={listView === 'groups' ? updateGroupSectors : updateMarketSectors} stockGroups={listView === 'groups' ? marketGroups : undefined} selectedGroupId={mapGroupId} onSelectedGroupChange={setMapGroupId}/>)}
             {active && <div className="stock-analysis-heading">
-                <div className="stock-analysis-chart-title"><button type="button" className="stock-analysis-back" aria-label={tr(accountsOpen ? 'trade.accounts' : trendsOpen ? 'trends.title' : tradeOpen ? stockView === 'quarterly' ? 'trade.quarterly' : 'trade.title' : 'sectorMap')} aria-keyshortcuts="Meta+ArrowLeft Control+ArrowLeft" onClick={returnToOverview}><ArrowLeft size={16} aria-hidden="true"/></button>
+                <div className="stock-analysis-chart-title"><button type="button" className="stock-analysis-back" aria-label={tr(accountsOpen ? 'trade.accounts' : trendsOpen ? analysisTitle : tradeOpen ? stockView === 'quarterly' ? 'trade.quarterly' : 'trade.title' : 'sectorMap')} aria-keyshortcuts="Meta+ArrowLeft Control+ArrowLeft" onClick={returnToOverview}><ArrowLeft size={16} aria-hidden="true"/></button>
                     <p className="stock-symbol-label">{active.symbol}</p><h1>{active.name}</h1>
                     {!globalIndicator && <StockWatchlistButton watchlist={watchlist} market={market} symbol={active.symbol} name={active.name}/>}
                     <GlobalMarketRiskBadge quote={globalQuotes.find(quote => quote.symbol === active.symbol)}/>
@@ -493,9 +495,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                 }}><RefreshCw size={16} aria-hidden="true"/></button>}
                 </div>
             </div>}
-            {active && <div className="stock-analysis-detail-tabs"><ModalTabs
-                tabs={[{key: 'chart', label: tr('history.chart')}, {key: 'history', label: tr('history.tab')}, ...(supportsFinancials ? [{key: 'financials' as const, label: tr('financials.tab')}] : []), {key: 'news', label: tr('news.tab')}]}
-                activeKey={detailTab} onChange={setDetailTab}/></div>}
+            {active && <StockDetailTabs active={detailTab} onChange={setDetailTab} supportsFinancials={supportsFinancials}/>}
             {active && <div className="stock-analysis-detail-panel" hidden={detailTab !== 'chart'}>
             <div className="stock-analysis-chart-stage" aria-busy={loading}>
             {loading && <StockLoadingIndicator title={active.name} overlay={!!rows?.length} iconOnly/>}
@@ -557,10 +557,10 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                     stock={active} market={instrumentMarket} directory={symbols} priceRows={historyRows ?? []} onRequestDates={requestContext}
                     captureChart={detailTab === 'chart' ? captureChart : undefined}/>;
                 if (trendsOpen) {
-                    const name = tr('trends.title');
+                    const name = tr(analysisTitle);
                     const items = trendResult?.trendItems ?? [];
                     const sample = items.slice(0, DEFAULT_GROUP_SAMPLE_SIZE);
-                    return <StockDiscussionSidebar {...visibility} key="trends" market="KR" directory={symbols}
+                    return <StockDiscussionSidebar {...visibility} key={stockView} market="KR" directory={symbols}
                         stock={{symbol: 'MARKET-KR', name}}
                         groups={items.length ? [{id: 'trends', market: 'KR', name, symbols: sample.map(item => item.stocksNo),
                             totalStocks: items.length, selectionLimit: DEFAULT_GROUP_SAMPLE_SIZE}] : []}

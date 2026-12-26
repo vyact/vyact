@@ -2110,6 +2110,7 @@
       "DONE_SELL_PARTLY": "売却一部約定",
       "DONE_CANCEL": "取消済み"
     },
+    "ranking": {"title": "銘柄ランキング", "sector": "業種", "by": "順位基準", "MCAP": "時価総額", "UP_RATE": "上昇率", "DOWN_RATE": "下落率", "GO_PUB": "新規上場", "reset": "リセット"},
     "trends": {
       "copyCode": "銘柄コード {{code}} をコピー",
       "codeCopied": "銘柄コード {{code}} をコピーしました。",

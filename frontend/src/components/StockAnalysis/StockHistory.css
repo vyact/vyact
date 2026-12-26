@@ -83,3 +83,14 @@
 
 .stock-history:is([data-market="JP"], [data-market="TW"], [data-market="CN"]) [data-direction="up"] {color: #e64c52; fill: #e64c52;}
 .stock-history:is([data-market="JP"], [data-market="TW"], [data-market="CN"]) [data-direction="down"] {color: #30ad69; fill: #30ad69;}
+.stock-history-summary-title {display: flex; align-items: center; gap: 4px;}
+.stock-history-summary-title h2 {margin: 0; font-size: 14px; font-weight: 600;}
+.stock-summary-copy {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 22px; height: 24px; margin: -5px -4px; padding: 0; border: 0;
+    background: none; color: var(--muted); cursor: pointer;
+    transition: color .15s ease, transform .15s ease;
+}
+.stock-summary-copy:is(:hover, :focus-visible) {color: var(--accent);}
+.stock-summary-copy:active {transform: scale(.95);}
+.stock-summary-copy:focus-visible {outline: 2px solid var(--accent); outline-offset: 3px;}

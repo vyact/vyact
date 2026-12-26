@@ -2113,6 +2113,7 @@
       "DONE_SELL_PARTLY": "Vente partielle",
       "DONE_CANCEL": "Annulé"
     },
+    "ranking": {"title": "Classement des actions", "sector": "Secteur", "by": "Classer par", "MCAP": "Capitalisation", "UP_RATE": "Fortes hausses", "DOWN_RATE": "Fortes baisses", "GO_PUB": "Introductions récentes", "reset": "Réinitialiser"},
     "trends": {
       "copyCode": "Copier le code boursier {{code}}",
       "codeCopied": "Code boursier {{code}} copié.",

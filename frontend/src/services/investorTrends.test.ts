@@ -55,3 +55,14 @@ it('compares final-day volume with the selected prior average', () => {
     expect(volumeRatio(row, 60)).toBeNull();
     expect(volumeRatio({...row, ttVol: 0}, 20)).toBe(0);
 });
+
+it('uses the rank endpoint and keeps server ordering and sector choices', async () => {
+    const rankItems = [{stocksNo: '005930'}, {stocksNo: '000660'}];
+    const sectors = [{id: 4, name: '반도체'}];
+    const request = vi.fn().mockResolvedValue(Response.json({rankItems, sectors, startDate: '2026-12-01', endDate: '2026-12-03'}));
+    vi.stubGlobal('fetch', request);
+    const query = {market: 'KOSPI', marketCap: 'ALL', rank: 'UP_RATE', sectors: [4, 7], groupDay: 3};
+    const result = await investorTrends.rankings(query, new AbortController().signal);
+    expect(request).toHaveBeenCalledWith('/api/vyvow/stock/rank', expect.objectContaining({method: 'POST', body: JSON.stringify(query)}));
+    expect(result).toMatchObject({query, trendItems: rankItems, sectors});
+});

@@ -1,3 +1,4 @@
+import CopyIconButton from '../common/CopyIconButton/CopyIconButton';
 import {useMemo, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import type {DailyPrice, StockMarket} from '../../services/stockAnalysis';
@@ -41,11 +42,31 @@ export default function StockHistory({rows, market}: {rows: DailyPrice[]; market
     const date = (day: string) => new Intl.DateTimeFormat(i18n.resolvedLanguage, {timeZone: 'UTC'}).format(new Date(`${day}T00:00:00Z`));
     const previousByDay = new Map(sorted.map((row, index) => [row.day, sorted[index - 1]]));
     const summaryPeriods = INVESTOR_SUMMARY_PERIODS.filter(value => value <= period && value <= sorted.length);
+    const headers = ['aggregatePeriod', 'investor', 'netVolume', 'netAmount', 'periodAverage'].map(key => tr(key));
+    const summary = summaryPeriods.map(days => {
+        const periodRows = sorted.slice(-days);
+        return {
+            days, startDate: periodRows[0].day, endDate: periodRows[days - 1].day,
+            label: tr('summaryDays', {count: days}),
+            entries: summaryGroups.map(group => {
+                const stats = investorPeriodStats(periodRows, group);
+                return {group, investor: tr(`groups.${group}`), stats,
+                    volume: formatQuantity(stats.netVolume), amount: formatQuantity(stats.netAmount), average: format(stats.averagePrice)};
+            }),
+        };
+    });
+    const summaryText = JSON.stringify(summary.map(({days, startDate, endDate, entries}) => ({
+        days, startDate, endDate,
+        investors: entries.map(({group, investor, stats}) => ({group, investor, ...stats})),
+    })), null, 2);
     const direction = (value: number | null) => value === null || value === 0 ? undefined : value > 0 ? 'up' : 'down';
     return <section className={`stock-history${hasInvestors ? '' : ' stock-history-prices-only'}`} aria-label={tr('tab')} data-market={market}>
 
         {!!groups.length && <section className="stock-history-summary" aria-label={tr('statistics')}>
-            <div className="stock-history-controls"><h2>{tr('statistics')}</h2>
+            <div className="stock-history-controls"><div className="stock-history-summary-title">
+                    <h2>{tr('statistics')}</h2>
+                    {!!summaryGroups.length && !!summary.length && <CopyIconButton className="stock-summary-copy" text={summaryText}/>}
+                </div>
                 <div className="stock-history-summary-filters">
             <label className="stock-history-period-picker"><span>{tr('period')}</span><CustomSelect portal value={String(period)} options={HISTORY_PERIODS.map(value => ({value: String(value), label: tr('days', {count: value})}))}
                 ariaLabel={tr('period')} onChange={value => updatePreferences({...preferences, period: Number(value)})}/></label>
@@ -69,20 +90,16 @@ export default function StockHistory({rows, market}: {rows: DailyPrice[]; market
             {!summaryGroups.length && <p>{tr('noData')}</p>}
             <div className="stock-investor-summary-scroll" tabIndex={0} role="region" aria-label={tr('statistics')}>
                 <table className="stock-investor-summary-table">
-                    <thead><tr>{['aggregatePeriod', 'investor', 'netVolume', 'netAmount', 'periodAverage'].map(key => <th scope="col" key={key}>{tr(key)}</th>)}</tr></thead>
-                    {summaryPeriods.map((days, periodIndex) => {
-                        const periodRows = sorted.slice(-days);
-                        return <tbody key={days} data-alternate={periodIndex % 2 === 0}>{summaryGroups.map((group, index) => {
-                            const stats = investorPeriodStats(periodRows, group);
-                            return <tr key={group}>
-                                {index === 0 && <th scope="rowgroup" rowSpan={summaryGroups.length} className="stock-investor-summary-period">{tr('summaryDays', {count: days})}</th>}
-                                <th scope="row">{tr(`groups.${group}`)}</th>
-                                <td data-direction={direction(stats.netVolume)}>{formatQuantity(stats.netVolume)}</td>
-                                <td data-direction={direction(stats.netAmount)}>{formatQuantity(stats.netAmount)}</td>
-                                <td data-direction={direction(stats.averagePrice)}>{format(stats.averagePrice)}</td>
-                            </tr>;
-                        })}</tbody>;
-                    })}
+                    <thead><tr>{headers.map(label => <th scope="col" key={label}>{label}</th>)}</tr></thead>
+                    {summary.map(({days, label, entries}, periodIndex) => <tbody key={days} data-alternate={periodIndex % 2 === 0}>
+                        {entries.map(({group, investor, stats, volume, amount, average}, index) => <tr key={group}>
+                            {index === 0 && <th scope="rowgroup" rowSpan={entries.length} className="stock-investor-summary-period">{label}</th>}
+                            <th scope="row">{investor}</th>
+                            <td data-direction={direction(stats.netVolume)}>{volume}</td>
+                            <td data-direction={direction(stats.netAmount)}>{amount}</td>
+                            <td data-direction={direction(stats.averagePrice)}>{average}</td>
+                        </tr>)}
+                    </tbody>)}
                 </table>
             </div>
         </section>}

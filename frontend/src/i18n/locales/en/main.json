@@ -2112,6 +2112,7 @@
       "DONE_SELL_PARTLY": "Partially sold",
       "DONE_CANCEL": "Cancelled"
     },
+    "ranking": {"title": "Stock rankings", "sector": "Sector", "by": "Rank by", "MCAP": "Market cap", "UP_RATE": "Top gainers", "DOWN_RATE": "Top losers", "GO_PUB": "Recent listings", "reset": "Reset"},
     "trends": {
       "copyCode": "Copy stock code {{code}}",
       "codeCopied": "Copied stock code {{code}}.",

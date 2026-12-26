@@ -21,3 +21,6 @@
 .trade-months small[data-majority="-1"] {background: color-mix(in srgb, var(--stock-market-up) 18%, var(--surface));}
 .trade-months td[data-sign="1"] {color: var(--stock-market-up);}
 .trade-months td[data-sign="-1"] {color: var(--stock-market-down);}
+.trade-stock-name {border: 0; padding: 0; background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer;}
+.trade-stock-name:hover, .trade-stock-name:focus-visible {color: var(--accent); text-decoration: underline; text-underline-offset: 3px;}
+.trade-prices > .stock-analysis-detail-tabs {flex-shrink: 0; overflow-x: auto;}

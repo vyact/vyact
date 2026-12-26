@@ -2120,6 +2120,7 @@
       "DONE_SELL_PARTLY": "매도 일부 체결",
       "DONE_CANCEL": "취소 완료"
     },
+    "ranking": {"title": "종목순위", "sector": "업종", "by": "순위 기준", "MCAP": "시총", "UP_RATE": "상승률", "DOWN_RATE": "하락률", "GO_PUB": "신규상장", "reset": "초기화"},
     "trends": {
       "copyCode": "종목코드 {{code}} 복사",
       "codeCopied": "종목코드를 복사했습니다. ({{code}})",

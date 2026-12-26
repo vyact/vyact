@@ -47,6 +47,11 @@ async def investor_flows(query: investor_trends.TrendQuery):
     return await investor_trends.search(query)
 
 
+@router.post("/stock/rank")
+async def stock_rank(query: investor_trends.RankQuery):
+    return await investor_trends.rankings(query)
+
+
 @router.get("/stock/quarterly")
 async def quarterly_strategies(showFinished: bool = False, brokerageApiId: int = Query(0, ge=0)):
     return await manual_trade.accounts("BACK_TEST", show_finished=showFinished, brokerage_id=brokerageApiId)
