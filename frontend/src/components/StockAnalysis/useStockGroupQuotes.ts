@@ -1,9 +1,11 @@
 import {useEffect, useState} from 'react';
 import {stockAnalysis, type StockQuote} from '../../services/stockAnalysis';
+import {isMarketIndexSymbol} from '../../utils/stockSymbols';
 
+const EMPTY_QUOTES: StockQuote[] = [];
 const QUOTE_BATCH_SIZE = 100;
 export default function useStockGroupQuotes(symbols: string[], refreshSeconds: number) {
-    const key = [...new Set(symbols)].sort().join(',');
+    const key = [...new Set(symbols.filter(symbol => !isMarketIndexSymbol(symbol)))].sort().join(',');
     const [state, setState] = useState<{key: string; quotes: StockQuote[]; loading: boolean; failed: boolean}>({key: '', quotes: [], loading: false, failed: false});
     useEffect(() => {
         if (!key) return;
@@ -27,5 +29,5 @@ export default function useStockGroupQuotes(symbols: string[], refreshSeconds: n
         const interval = window.setInterval(() => {void refresh();}, refreshSeconds * 1000);
         return () => {controller.abort(); window.clearInterval(interval);};
     }, [key, refreshSeconds]);
-    return state.key === key ? state : {key, quotes: [], loading: !!key, failed: false};
+    return state.key === key ? state : {key, quotes: EMPTY_QUOTES, loading: !!key, failed: false};
 }
