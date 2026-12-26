@@ -1,71 +1,63 @@
 {
   "schema": 1,
   "llama.cpp": {
-    "version": "b12977",
-    "release": "v1.1.1",
-    "commit": "1579b02545274244eb159d204218d8dfab37baf0",
+    "version": "b13368",
+    "release": "v1.2.0",
+    "commit": "7b923e60af99239b876f33c192b736623ab573cf",
     "assets": {
       "Darwin-arm64": {
-        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12977/llama-b12977-bin-macos-arm64.tar.gz",
-        "sha256": "3eca6041c3a4e1a42c56136c34b88c55f5dc52028b8947f3e688548de1d7b1c9"
-      },
-      "Darwin-x86_64": {
-        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12977/llama-b12977-bin-macos-x64.tar.gz",
-        "sha256": "3c8fd1a9910907f13bb47481499222bad2ad47d23772347cb1c16663ace83a0f"
+        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13368/llama-b13368-bin-macos-arm64.tar.gz",
+        "sha256": "615d610946ca893197d29d6fe4fced29db4a65aafc06c6883617902cdf8b066c"
       },
       "Linux-x86_64": {
-        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12977/llama-b12977-bin-ubuntu-x64.tar.gz",
-        "sha256": "59087e9af2e630a53bc41949c297b69a34d8c2b5aa6b60e1aa1fe11804d0a76b"
+        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13368/llama-b13368-bin-ubuntu-x64.tar.gz",
+        "sha256": "20bc773e5520fd593df1cd7f51d9845f4b7e565296fbda940db739727358ba83"
       },
       "Linux-arm64": {
-        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12977/llama-b12977-bin-ubuntu-arm64.tar.gz",
-        "sha256": "529eec8ca95e3efda5bfe0adc5d9b14ea034dfeb43d6916028f75e74aa071b8d"
+        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13368/llama-b13368-bin-ubuntu-arm64.tar.gz",
+        "sha256": "d8d87879ea308f4f3e6bfcd2ed2b913e39da20d1da890958607be6aa51494580"
       },
       "Windows-x86_64": {
-        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12977/llama-b12977-bin-win-vulkan-x64.zip",
-        "sha256": "7eb25d19b6279242eadcd6bca45a1ffb2660b7de7fe074014ae6e2dc739c511f"
+        "url": "https://github.com/ggml-org/llama.cpp/releases/download/b13368/llama-b13368-bin-win-vulkan-x64.zip",
+        "sha256": "77549767d85ad0fa04d8c5823394baad7b24ee032e2f444b065c65d51e125a07"
       }
     }
   },
   "llama-swap": {
-    "version": "v281",
+    "version": "v286",
     "assets": {
       "Darwin-arm64": {
-        "url": "https://github.com/mostlygeek/llama-swap/releases/download/v281/llama-swap_281_darwin_arm64.tar.gz",
-        "sha256": "502f8a462638b2eb06532fae6a4aa2b71227b910855089374c149833805ebf40"
-      },
-      "Darwin-x86_64": {
-        "url": "https://github.com/mostlygeek/llama-swap/releases/download/v281/llama-swap_281_darwin_amd64.tar.gz",
-        "sha256": "6b5f0d56636339e749445db12209ecae95b7ce1f8ce3bb58f8b6f6d6de935433"
+        "url": "https://github.com/mostlygeek/llama-swap/releases/download/v286/llama-swap_286_darwin_arm64.tar.gz",
+        "sha256": "e6711fbe1731db39bba6758acbcdf06b67c81b1b1702bc81a73e62f9248063c5"
       },
       "Linux-x86_64": {
-        "url": "https://github.com/mostlygeek/llama-swap/releases/download/v281/llama-swap_281_linux_amd64.tar.gz",
-        "sha256": "cb514df41f6be8adc3197850af85ec1375655f32be7fc417385d5cb94932abb4"
+        "url": "https://github.com/mostlygeek/llama-swap/releases/download/v286/llama-swap_286_linux_amd64.tar.gz",
+        "sha256": "b92b461f4b2603f894e916acddfb6199b47a742407bcfde4354c130b0c237d1a"
       },
       "Linux-arm64": {
-        "url": "https://github.com/mostlygeek/llama-swap/releases/download/v281/llama-swap_281_linux_arm64.tar.gz",
-        "sha256": "24d792b976f7d3eb884d8ec203508ac2e1fb169970b02c26a55634e08f1675f0"
+        "url": "https://github.com/mostlygeek/llama-swap/releases/download/v286/llama-swap_286_linux_arm64.tar.gz",
+        "sha256": "01c02cf4bd919be1d279fea142028f36b0f845444739cbea3a54b52eb14a7b68"
       },
       "Windows-x86_64": {
-        "url": "https://github.com/mostlygeek/llama-swap/releases/download/v281/llama-swap_281_windows_amd64.zip",
-        "sha256": "5100b2fbebe486d2cec6bc0f13dde2bd7cce3190884bd0b4c0cdb58c4b9d8551"
+        "url": "https://github.com/mostlygeek/llama-swap/releases/download/v286/llama-swap_286_windows_amd64.zip",
+        "sha256": "4469a943c570b8de73fc86611ebcc631a93cf38f4d7da9bf5d51964e0f8c0b11"
       }
     }
   },
   "omlx": {
-    "version": "v0.8.5",
+    "version": "v0.8.9",
     "assets": {
       "311": {
-        "url": "https://github.com/jundot/omlx/releases/download/v0.8.5/omlx-0.8.5-cp311-cp311-macosx_15_0_universal2.whl",
-        "sha256": "31e217f4b90f3902066298c1f9e03b3f7213b31051259c25a3061a5ed0477698"
+        "url": "https://github.com/jundot/omlx/releases/download/v0.8.9/omlx-0.8.9-cp311-cp311-macosx_15_0_universal2.whl",
+        "sha256": "4b855373caa5efd82814601b076ce34a9ffa460e3a245409fa6f99dd3d643a0a"
       },
       "312": {
-        "url": "https://github.com/jundot/omlx/releases/download/v0.8.5/omlx-0.8.5-cp312-cp312-macosx_15_0_universal2.whl",
-        "sha256": "97b89298d279ee1cad8b501cea2da539cce828d95f7faace339030a921a907cf"
+        "url": "https://github.com/jundot/omlx/releases/download/v0.8.9/omlx-0.8.9-cp312-cp312-macosx_15_0_universal2.whl",
+        "sha256": "2483ead24e549df4f30262b856c5433b15f6e4a0330f8b024879a1f47aac410d"
       },
       "313": {
-        "url": "https://github.com/jundot/omlx/releases/download/v0.8.5/omlx-0.8.5-cp313-cp313-macosx_15_0_universal2.whl",
-        "sha256": "435da683ba7d7ddefff139042b8efa8a1595be99dd5788527833b7f2010c8859"
+        "url": "https://github.com/jundot/omlx/releases/download/v0.8.9/omlx-0.8.9-cp313-cp313-macosx_15_0_universal2.whl",
+        "sha256": "05ae5e871baccf68597f26ca07d45b98be6a8e2a45f284fd5b62aad8f7fc1a47"
       }
     }
   },
