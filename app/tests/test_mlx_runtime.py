@@ -90,6 +90,7 @@ class MlxRuntimeTests(unittest.TestCase):
                 command, environment, mode = _build_omlx_server_command(model, 32768)
             settings = json.loads((base / "omlx" / "model_settings.json").read_text(encoding="utf-8"))
             self.assertTrue(settings["models"]["target"]["dflash_enabled"])
+            self.assertNotIn("dflash_in_memory_cache", settings["models"]["target"])
             overlay = base / "omlx" / "dflash-drafts" / "target"
             self.assertEqual(settings["models"]["target"]["dflash_draft_model"], str(overlay))
             self.assertNotIn("dflash_draft_quant_enabled", settings["models"]["target"])

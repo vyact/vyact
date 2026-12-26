@@ -16,7 +16,6 @@ import StockSparkline from './StockSparkline';
 import useSectorSparklines, {usePrefetchSectorSparklines} from './useSectorSparklines';
 import {isMarketWeekend} from './marketRefresh';
 import StockRefreshInterval from './StockRefreshInterval';
-import {readMapRefreshSeconds, saveMapRefreshSeconds} from './chartRefreshPreference';
 import type {StockGroup} from './useStockGroups';
 import useStockGroupQuotes from './useStockGroupQuotes';
 import {buildGroupSectors} from './groupMapData';
@@ -101,7 +100,7 @@ export function SectorPreview({sector, focused, market, day, premarket = false, 
     </div>;
 }
 
-export default function StockSectorMap({market, onOpen, directory = [], stockGroups, selectedGroupId, onSelectedGroupChange, onSectorsChange, onCaptureChange, onAttachMarketSummary}: {onAttachMarketSummary?: MarketSummaryAttachmentAction | null; onCaptureChange?: (capture: (() => HTMLCanvasElement | null) | null) => void; onSectorsChange?: (sectors: MarketSector[]) => void;market: StockMarket; onOpen: (item: StockSymbol) => void; directory?: StockSymbol[]; stockGroups?: StockGroup[]; selectedGroupId?: string; onSelectedGroupChange: (id: string | undefined) => void}) {
+export default function StockSectorMap({refreshSeconds, onRefreshChange, market, onOpen, directory = [], stockGroups, selectedGroupId, onSelectedGroupChange, onSectorsChange, onCaptureChange, onAttachMarketSummary}: {refreshSeconds: number; onRefreshChange: (seconds: number) => void; onAttachMarketSummary?: MarketSummaryAttachmentAction | null; onCaptureChange?: (capture: (() => HTMLCanvasElement | null) | null) => void; onSectorsChange?: (sectors: MarketSector[]) => void;market: StockMarket; onOpen: (item: StockSymbol) => void; directory?: StockSymbol[]; stockGroups?: StockGroup[]; selectedGroupId?: string; onSelectedGroupChange: (id: string | undefined) => void}) {
     const {t, i18n} = useTranslation('main');
     const [snapshot, setSnapshot] = useState<MarketSectorMap | undefined>(() => stockSnapshotCache.readMap(market, i18n.resolvedLanguage));
     const [dailyLayout, setDailyLayout] = useState(snapshot);
@@ -112,7 +111,6 @@ export default function StockSectorMap({market, onOpen, directory = [], stockGro
     const premarketOpeningRefresh = useMarketOpeningRefresh(market === 'US' && nextRegularOpen
         ? nextRegularOpen - US_PREMARKET_LEAD_SECONDS : undefined, market);
     const openingRefreshVersion = regularOpeningRefresh + premarketOpeningRefresh;
-    const [refreshSeconds, setRefreshSeconds] = useState(readMapRefreshSeconds);
     const indices = useMarketIndexQuotes([market], refreshSeconds, openingRefreshVersion);
     const koreaSummary = market === 'KR' ? indices.find(index => index.symbol === 'KS11')?.koreaSummary : undefined;
     const [marketIndicesExpanded, setMarketIndicesExpanded] = useState(() => {
@@ -389,10 +387,7 @@ export default function StockSectorMap({market, onOpen, directory = [], stockGro
                 {quoteDateLabel && <span className="stock-sector-map-dates">{quoteDateLabel}</span>}
             </div>
             <div className="stock-sector-map-controls">
-                <StockRefreshInterval seconds={refreshSeconds} onChange={seconds => {
-                    setRefreshSeconds(seconds);
-                    saveMapRefreshSeconds(seconds);
-                }}/>
+                <StockRefreshInterval seconds={refreshSeconds} onChange={onRefreshChange}/>
                 {onAttachMarketSummary && <StockChatAttachmentButton
                     label={t('stockAnalysis.community.attachMarketSummary')}
                     disabled={onAttachMarketSummary.disabled} capturing={onAttachMarketSummary.capturing} onClick={() => onAttachMarketSummary.capture()}/>}

@@ -46,6 +46,10 @@
   },
   "omlx": {
     "version": "v0.8.9",
+    "pip": {
+      "url": "https://files.pythonhosted.org/packages/81/58/267b69da183283de67d6f1567dca30b7725f556a5a96451a096e426097e4/pip-26.3.1-py3-none-any.whl",
+      "sha256": "5a08f47025d7d2502ca1434017098ba9ad26ab253cbfde8065aa4accc0d22afb"
+    },
     "assets": {
       "311": {
         "url": "https://github.com/jundot/omlx/releases/download/v0.8.9/omlx-0.8.9-cp311-cp311-macosx_15_0_universal2.whl",

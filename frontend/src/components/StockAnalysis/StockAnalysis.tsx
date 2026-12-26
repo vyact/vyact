@@ -62,7 +62,7 @@ import useStockGroups, {type StockGroup} from './useStockGroups';
 import StockGroupDialog from './StockGroupDialog';
 import ConfirmModal from '../common/ConfirmModal/ConfirmModal';
 import StockRefreshInterval from './StockRefreshInterval';
-import {readChartRefreshSeconds, saveChartRefreshSeconds} from './chartRefreshPreference';
+import {readChartRefreshSeconds, readMapRefreshSeconds, saveChartRefreshSeconds, saveMapRefreshSeconds} from './chartRefreshPreference';
 import './StockGroups.css';
 import useStockWatchlist from './useStockWatchlist';
 import '../common/SettingsIconButton/SettingsIconButton.css';
@@ -231,6 +231,11 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
         setRefreshVersion(0);
     }, []);
     useStockBackShortcut(!!active, returnToOverview);
+    const [mapRefreshSeconds, setMapRefreshSeconds] = useState(readMapRefreshSeconds);
+    const changeMapRefreshSeconds = (seconds: number) => {
+        setMapRefreshSeconds(seconds);
+        saveMapRefreshSeconds(seconds);
+    };
     const [chartRefreshSeconds, setChartRefreshSeconds] = useState(readChartRefreshSeconds);
     const changeChartRefreshSeconds = (seconds: number) => {
         setChartRefreshSeconds(seconds);
@@ -255,7 +260,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     const visibleStocks = showStockResults ? filtered.slice(0, VISIBLE_SYMBOLS) : [];
     const expandedGroup = listView === 'groups' && selectedGroup && !collapsedGroups[selectedGroup.id] ? selectedGroup : undefined;
     const sidebarQuotes = useSidebarQuotes(watchlistOnly ? visibleStocks.map(item => item.symbol) : expandedGroup?.symbols ?? [],
-        market, chartRefreshSeconds, expandedGroup && overview ? groupSectors : undefined);
+        market, mapRefreshSeconds, expandedGroup && overview ? groupSectors : undefined);
     const {activeIndex, activeOption, moveSelection, selectSymbol, selectedResult, resetSelection} = useStockSearchNavigation(visibleStocks);
     const watchlistDragProps = useStockGroupDrag((source, target) => {
         if (!source.symbol || !target.symbol) return;
@@ -513,7 +518,8 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
             {overview && (showEmptyGroups
                 ? <div className="stock-watchlist-empty"><strong>{tr('groups.empty')}</strong><p>{tr('groups.emptyHint')}</p>
                     <button type="button" className="modal-action-cancel" onClick={() => setEditingGroup(marketGroups.length === 1 ? marketGroups[0] : 'new')}>{tr(marketGroups.length === 1 ? 'groups.edit' : 'groups.create')}</button></div>
-                : <StockSectorMap key={`${market}:${i18n.resolvedLanguage}:${listView === 'groups' ? 'groups' : 'market'}`} market={market} onOpen={openSymbol} directory={symbols} onCaptureChange={registerMapCapture} onAttachMarketSummary={attachMarketSummary} onSectorsChange={listView === 'groups' ? updateGroupSectors : updateMarketSectors} stockGroups={listView === 'groups' ? marketGroups : undefined} selectedGroupId={mapGroupId} onSelectedGroupChange={setMapGroupId}/>)}
+                : <StockSectorMap refreshSeconds={mapRefreshSeconds} onRefreshChange={changeMapRefreshSeconds}
+                    key={`${market}:${i18n.resolvedLanguage}:${listView === 'groups' ? 'groups' : 'market'}`} market={market} onOpen={openSymbol} directory={symbols} onCaptureChange={registerMapCapture} onAttachMarketSummary={attachMarketSummary} onSectorsChange={listView === 'groups' ? updateGroupSectors : updateMarketSectors} stockGroups={listView === 'groups' ? marketGroups : undefined} selectedGroupId={mapGroupId} onSelectedGroupChange={setMapGroupId}/>)}
             {active && <div className="stock-analysis-heading">
                 <div className="stock-analysis-chart-title"><button type="button" className="stock-analysis-back" aria-label={tr(backtestOpen ? 'backtest.backTest' : accountsOpen ? 'trade.accounts' : trendsOpen ? analysisTitle : tradeOpen ? stockView === 'quarterly' ? 'trade.quarterly' : 'trade.title' : 'sectorMap')} aria-keyshortcuts="Meta+ArrowLeft Control+ArrowLeft" onClick={returnToOverview}><ArrowLeft size={16} aria-hidden="true"/></button>
                     <p className="stock-symbol-label">{active.symbol}</p><h1>{active.name}</h1>

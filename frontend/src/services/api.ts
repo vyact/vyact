@@ -315,6 +315,19 @@ export interface VyactModelProfile {
     };
 }
 
+export type RuntimeStatus = {
+    status: 'migration_required' | 'migrating' | 'migration_failed' | 'not_required' | 'check_failed' | 'update_available' | 'updating' | 'loading_model' | 'update_failed' | 'load_failed' | 'ready';
+    operation?: 'migration';
+    packages: Array<{name: string; installed: string; available: string; direction?: 'upgrade' | 'downgrade' | 'change'}>;
+    error_code?: 'model_insufficient_memory' | 'model_warmup_failed';
+    model?: string;
+};
+
+export interface ProviderRuntimePrompt {
+    status: RuntimeStatus;
+    choose: (update: boolean) => Promise<void>;
+}
+
 interface ProvidersResponse {
     reasoning_capability?: import("../utils/reasoning").ReasoningCapability;
     providers: Record<string, ProviderSettings>;
@@ -653,13 +666,7 @@ export const createWorkspaceApi = (workspace = 'google-workspace', accountId = '
         }
     },
 
-    async getRuntimeStartupStatus(): Promise<{
-        status: 'migration_required' | 'migrating' | 'migration_failed' | 'not_required' | 'check_failed' | 'update_available' | 'updating' | 'loading_model' | 'update_failed' | 'load_failed' | 'ready';
-        operation?: 'migration';
-        packages: Array<{name: string; installed: string; available: string; direction?: 'upgrade' | 'downgrade' | 'change'}>;
-        error_code?: 'model_insufficient_memory' | 'model_warmup_failed';
-        model?: string;
-    }> {
+    async getRuntimeStartupStatus(): Promise<RuntimeStatus> {
         const response = await fetch(`${API_BASE}/vyact/runtime/startup-status`);
         await assertOk(response);
         return response.json();
@@ -1466,13 +1473,32 @@ export const createWorkspaceApi = (workspace = 'google-workspace', accountId = '
     },
 
     async selectProvider(provider: string, model?: string): Promise<ProvidersResponse> {
-        const res = await fetch(`${API_BASE}/provider/select`, {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({provider, model})
+        const select = async (runtime_choice?: 'update' | 'skip') => {
+            const res = await fetch(`${API_BASE}/provider/select`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({provider, model, runtime_choice})
+            });
+            await assertOk(res);
+            return res.json();
+        };
+        const result = await select();
+        if (!result.runtime_prompt) return result;
+        return new Promise<ProvidersResponse>((resolve, reject) => {
+            const detail: ProviderRuntimePrompt = {
+                status: result.runtime_prompt,
+                choose: async update => {
+                    try {
+                        resolve(await select(update ? 'update' : 'skip'));
+                    } catch (error) {
+                        // Keep installation failures retryable. Activation errors belong to the selector.
+                        if (update && error instanceof ApiError && error.status === 500) throw error;
+                        reject(error);
+                    }
+                },
+            };
+            window.dispatchEvent(new CustomEvent('vyact:provider-runtime-prompt', {detail}));
         });
-        await assertOk(res);
-        return res.json();
     },
 
     async getSystemPrompts(): Promise<SystemPromptsResponse> {

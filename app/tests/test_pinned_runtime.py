@@ -61,6 +61,31 @@ class PinnedRuntimeTests(unittest.TestCase):
                         self.assertEqual(runtime.installed_runtime()['llama.cpp']['version'], runtime.runtime_manifest()['llama.cpp']['version'])
                         self.assertEqual(runtime.managed_executable('llama-swap').name, 'llama-swap')
 
+    def test_omlx_bootstraps_verified_pip_in_private_environment(self):
+        async def run(command, *args, **kwargs):
+            if "venv" in command:
+                binary = Path(command[-1]) / "bin" / "omlx"
+                binary.parent.mkdir()
+                binary.touch()
+            return 0
+
+        with (tempfile.TemporaryDirectory() as directory,
+              patch.object(runtime, "RUNTIME_ROOT", Path(directory)),
+              patch.object(runtime, "platform_key", return_value="Darwin-arm64"),
+              patch.object(runtime.platform, "mac_ver", return_value=("15.0", (), "")),
+              patch.object(runtime, "_download", new_callable=AsyncMock) as download,
+              patch.object(runtime, "run_install_command", side_effect=run) as command):
+            asyncio.run(runtime.install_pinned_components(["omlx"]))
+            pip_asset = runtime.runtime_manifest()["omlx"]["pip"]
+            self.assertEqual(download.await_args_list[1].args[0], pip_asset)
+            create, bootstrap, install, verify = [call.args[0] for call in command.await_args_list]
+            self.assertEqual(bootstrap[0], str(Path(create[-1]) / "bin" / "python"))
+            self.assertEqual(bootstrap[0], install[0])
+            self.assertIn("--no-index", bootstrap)
+            self.assertEqual(Path(bootstrap[-1]).name, Path(pip_asset["url"]).name)
+            self.assertTrue(Path(install[-1]).name.startswith("omlx-"))
+            self.assertEqual(verify[-1], "--version")
+
     def test_download_rejects_wrong_checksum(self):
         class Response:
             status_code = 200
@@ -188,6 +213,19 @@ class CachedRuntimeTests(unittest.TestCase):
                     self.assertEqual(record['version'], version if accepted else 'b10900')
                     download.assert_not_called()
                     self.assertTrue(executable.exists())
+
+    def test_omlx_package_directory_does_not_hide_cached_executable(self):
+        with tempfile.TemporaryDirectory() as directory, patch.object(runtime, "RUNTIME_ROOT", Path(directory)):
+            folder = Path(directory) / "versions/omlx-v0.8.9-test"
+            (folder / "lib/site-packages/omlx").mkdir(parents=True)
+            (folder / "bin").mkdir()
+            (folder / "bin/omlx").touch()
+            process = AsyncMock(returncode=0)
+            process.communicate.return_value = (b"omlx 0.8.9", b"")
+            with patch.object(runtime.asyncio, "create_subprocess_exec", return_value=process), \
+                 patch.object(runtime.platform, "system", return_value="Darwin"):
+                cached = asyncio.run(runtime._cached_runtime("omlx", "v0.8.9"))
+            self.assertEqual(cached["executable"], "versions/omlx-v0.8.9-test/bin/omlx")
 
     def test_install_reuses_cached_version_without_download(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -60,6 +60,11 @@ export default function ChartDrawingLibrary({symbol, interval, chart, store, bar
     };
     const select = async (id: string) => {
         const {signal} = begin();
+        if (id === active?.id) {
+            store.current?.restore({drawings: [], measurements: []});
+            setSelected('');
+            return;
+        }
         setBusy(true);
         try {
             const data = await stockAnalysis.getDrawings(symbol, id, signal);

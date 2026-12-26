@@ -243,7 +243,7 @@ async def _cached_runtime(component: str, version: str) -> dict | None:
     for folder in sorted(root.glob(f"{component}-{version}-*")):
         if folder.is_symlink() or not folder.is_dir():
             continue
-        matches = list(folder.rglob(name))
+        matches = [path for path in folder.rglob(name) if path.is_file()]
         if len(matches) != 1:
             continue
         executable = matches[0]
@@ -335,8 +335,13 @@ async def install_pinned_components(components: list[str]) -> None:
                     stage = "install_or_extract"
                     if component == "omlx":
                         python = folder / "bin" / "python"
+                        # ensurepip 25.0.1 treats mlx-audio's v2a extra as a version.
+                        pip_asset = spec["pip"]
+                        pip_wheel = Path(temporary) / pip_asset["url"].rsplit("/", 1)[-1]
+                        await _download(pip_asset, pip_wheel)
                         commands = [
                             [sys.executable, "-m", "venv", str(folder)],
+                            [str(python), "-m", "pip", "install", "--no-index", str(pip_wheel)],
                             [str(python), "-m", "pip", "install", str(archive)],
                         ]
                         for command in commands:

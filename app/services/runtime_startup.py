@@ -78,19 +78,22 @@ async def warm_loaded_vyact_model(
 
 
 async def detect_native_runtime_updates(config: dict) -> dict:
-    """Offer initial managed migration before comparing release-pinned versions."""
     global _startup_state
+    _startup_state = await check_runtime_versions(config)
+    return get_startup_runtime_state()
+
+
+async def check_runtime_versions(config: dict) -> dict:
+    """Check the proposed configuration without changing startup or provider state."""
     if config.get("type") == "vyact" and config.get("vyact_config", {}).get("model_path"):
         await reuse_pinned_components(runtime_components(config))
     packages = migration_packages(config)
     if packages:
-        _startup_state = {"status": "migration_required", "operation": "migration", "packages": packages}
-        return get_startup_runtime_state()
+        return {"status": "migration_required", "operation": "migration", "packages": packages}
     if config.get("type") == "vyact" and config.get("vyact_config", {}).get("model_path"):
         components = runtime_components(config)
         packages = pinned_updates(components)
-    _startup_state = {"status": "update_available" if packages else "not_required", "packages": packages}
-    return get_startup_runtime_state()
+    return {"status": "update_available" if packages else "not_required", "packages": packages}
 
 
 async def persist_loaded_model_profile(profile: dict, vyact_config: dict, runtime_status: dict) -> dict:
@@ -192,12 +195,10 @@ async def apply_pinned_runtime_updates(config: dict) -> None:
     if not packages:
         raise RuntimeError("No pinned runtime update is available")
     try:
-        await install_pinned_components([package["name"] for package in packages])
+        await install_runtime_packages(packages)
     except Exception:
         _startup_state = {**_startup_state, "status": "update_failed"}
         raise
-    if "omlx" in components:
-        await asyncio.to_thread(refresh_external_mtp_capabilities, True)
 
 
 @protected("installation")
@@ -208,10 +209,14 @@ async def apply_runtime_migration(config: dict) -> None:
     if not packages:
         return
     try:
-        await install_pinned_components([package["name"] for package in packages])
+        await install_runtime_packages(packages)
     except Exception:
         _startup_state = {**_startup_state, "status": "migration_failed", "operation": "migration"}
         raise
+
+
+async def install_runtime_packages(packages: list[dict]) -> None:
+    await install_pinned_components([package["name"] for package in packages])
     if any(package["name"] == "omlx" for package in packages):
         await asyncio.to_thread(refresh_external_mtp_capabilities, True)
 

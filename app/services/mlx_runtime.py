@@ -786,7 +786,6 @@ def _build_omlx_server_command(
         model_settings.update({
             "dflash_enabled": True,
             "dflash_draft_model": str(serving_dflash2_path),
-            "dflash_in_memory_cache": True,
             "specprefill_enabled": False,
         })
     settings = {

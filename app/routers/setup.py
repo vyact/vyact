@@ -48,7 +48,7 @@ from services.tts_settings import normalize_tts_rate
 from services.mcp_config import ensure_mcp_config
 from services.runtime_settings import DEFAULT_RUNTIME_SETTINGS, apply_runtime_settings, get_runtime_settings
 from services.runtime_startup import (
-    apply_pinned_runtime_updates,
+    apply_pinned_runtime_updates, check_runtime_versions, install_runtime_packages,
     apply_startup_runtime_choice, get_startup_runtime_state, runtime_load_error_code,
     warm_loaded_vyact_model, persist_loaded_model_profile,
 )
@@ -260,6 +260,7 @@ class ProviderConfigRequest(BaseModel):
 
 
 class ProviderSelectRequest(BaseModel):
+    runtime_choice: Literal["update", "skip"] | None = None
     provider: str
     model: str | None = None
 
@@ -1877,6 +1878,16 @@ async def select_provider(req: ProviderSelectRequest):
         vyact_config = copy.deepcopy(config.get("vyact_config", {}))
         if not vyact_config.get("model_path"):
             raise HTTPException(400, "Vyact 모델이 없습니다. 먼저 모델을 다운로드하세요.")
+        if config.get("type") != "vyact" and req.runtime_choice != "skip":
+            pending = await check_runtime_versions({**config, "type": "vyact"})
+            if pending["packages"]:
+                if req.runtime_choice is None:
+                    return {"ok": False, "runtime_prompt": pending}
+                try:
+                    await install_runtime_packages(pending["packages"])
+                except Exception as error:
+                    logger.exception("[providers] Vyact runtime installation failed")
+                    raise HTTPException(500, "runtime_install_failed") from error
         profile = await _get_or_create_model_profile(
             vyact_config["model_path"], vyact_config.get("runtime", "gguf"),
             vyact_config.get("repository"), persist=True,

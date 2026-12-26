@@ -1,6 +1,6 @@
 import React, {lazy, Suspense, useEffect, useState} from 'react';
 import ToastContainer from './components/common/ToastNotifications/ToastNotifications';
-import {api} from './services/api';
+import {api, type ProviderRuntimePrompt, type RuntimeStatus} from './services/api';
 import {fetchTtsSettings} from './services/tts/ttsSettings';
 import {ttsService} from './services/tts/ttsService';
 import {refreshGoogleWorkspaceStatus} from './services/googleWorkspaceStatus';
@@ -25,10 +25,10 @@ const App: React.FC = () => {
     const [isInstallingDictionary, setIsInstallingDictionary] = useState(false);
     const [dictionaryProgress, setDictionaryProgress] = useState(0);
     const [showBrowserExtensionPrompt, setShowBrowserExtensionPrompt] = useState(false);
-    const [runtimeUpdate, setRuntimeUpdate] = useState<Awaited<ReturnType<typeof api.getRuntimeStartupStatus>> | null>(null);
+    const [runtimeUpdate, setRuntimeUpdate] = useState<(RuntimeStatus & {choose?: ProviderRuntimePrompt["choose"]}) | null>(null);
     const [runtimeUpdateAction, setRuntimeUpdateAction] = useState<'update' | 'skip' | null>(null);
     const [runtimeUpdateError, setRuntimeUpdateError] = useState('');
-    const [runtimeLoadFailure, setRuntimeLoadFailure] = useState<Awaited<ReturnType<typeof api.getRuntimeStartupStatus>> | null>(null);
+    const [runtimeLoadFailure, setRuntimeLoadFailure] = useState<RuntimeStatus | null>(null);
     const runtimePromptPrefix = runtimeUpdate?.operation === 'migration'
         ? 'runtimeMigration'
         : runtimeUpdate?.packages.some(pkg => pkg.direction === 'downgrade')
@@ -115,13 +115,24 @@ const App: React.FC = () => {
         }
     };
 
+    useEffect(() => {
+        const showPrompt = (event: Event) => {
+            const {status, choose} = (event as CustomEvent<ProviderRuntimePrompt>).detail;
+            setRuntimeUpdateError('');
+            setRuntimeUpdate({...status, choose});
+        };
+        window.addEventListener('vyact:provider-runtime-prompt', showPrompt);
+        return () => window.removeEventListener('vyact:provider-runtime-prompt', showPrompt);
+    }, []);
+
     const handleRuntimeUpdateChoice = async (choice: string) => {
         if (runtimeUpdateAction !== null) return;
         const shouldUpdate = choice === 'update';
         setRuntimeUpdateAction(shouldUpdate ? 'update' : 'skip');
         setRuntimeUpdateError('');
         try {
-            await api.chooseRuntimeStartupUpdate(shouldUpdate);
+            if (runtimeUpdate?.choose) await runtimeUpdate.choose(shouldUpdate);
+            else await api.chooseRuntimeStartupUpdate(shouldUpdate);
             setRuntimeUpdate(null);
         } catch (error) {
             const message = error instanceof Error ? error.message : '';

@@ -60,12 +60,18 @@ async def test_existing_model_profile_is_not_recommended_again(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_selecting_vyact_starts_model_before_persisting_provider(monkeypatch):
+@pytest.mark.parametrize("choice", [None, "skip", "update"])
+async def test_selecting_vyact_starts_model_before_persisting_provider(monkeypatch, choice):
     config = {
         "type": "gemini",
         "model": "gemini-3.1-flash-lite-preview",
         "vyact_config": {"model_path": "mlx/owner/model", "runtime": "mlx"},
     }
+    packages = [{"name": "omlx", "installed": "old", "available": "new"}] if choice else []
+    check = AsyncMock(return_value={"packages": packages})
+    install = AsyncMock()
+    monkeypatch.setattr(setup, "check_runtime_versions", check)
+    monkeypatch.setattr(setup, "install_runtime_packages", install)
     save_config = AsyncMock()
     start_runtime = Mock(return_value="owner/model")
     monkeypatch.setattr(setup, "load_config_async", AsyncMock(return_value=config))
@@ -77,8 +83,29 @@ async def test_selecting_vyact_starts_model_before_persisting_provider(monkeypat
     monkeypatch.setattr(setup, "apply_runtime_settings", apply_settings)
     monkeypatch.setattr(vyact_runtime, "start_configured_runtime", start_runtime)
 
-    await setup.select_provider(setup.ProviderSelectRequest(provider="vyact"))
-
+    request = setup.ProviderSelectRequest(provider="vyact")
+    if choice:
+        response = await setup.select_provider(request)
+        assert response["runtime_prompt"]["packages"] == packages
+        assert check.await_args.args[0]["type"] == "vyact"
+        assert config["type"] == "gemini"
+        save_config.assert_not_awaited()
+        install.assert_not_awaited()
+        start_runtime.assert_not_called()
+        request.runtime_choice = choice
+    if choice == "update":
+        install.side_effect = RuntimeError("install failed")
+        with pytest.raises(HTTPException, match="runtime_install_failed"):
+            await setup.select_provider(request)
+        start_runtime.assert_not_called()
+        save_config.assert_not_awaited()
+        assert config["type"] == "gemini"
+        install.reset_mock(side_effect=True)
+    await setup.select_provider(request)
+    if choice == "update":
+        install.assert_awaited_once_with(packages)
+    else:
+        install.assert_not_awaited()
     start_runtime.assert_called_once()
     assert start_runtime.call_args.args[0]["context_size"] == 4096
     assert apply_settings.call_args.args[0]["top_k"] == 17
@@ -94,6 +121,7 @@ async def test_failed_vyact_activation_keeps_previous_provider(monkeypatch):
         "model": "gemini-3.1-flash-lite-preview",
         "vyact_config": {"model_path": "mlx/owner/model", "runtime": "mlx"},
     }
+    monkeypatch.setattr(setup, "check_runtime_versions", AsyncMock(return_value={"packages": []}))
     save_config = AsyncMock()
     start_runtime = Mock(side_effect=RuntimeError("failed to load"))
     monkeypatch.setattr(setup, "load_config_async", AsyncMock(return_value=config))
