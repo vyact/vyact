@@ -2363,7 +2363,7 @@
       "horizontal": "Đường ngang",
       "swing": "Giá mục tiêu theo biên độ",
       "fibonacci": "Fibonacci thoái lui",
-      "fibonacciHint": "Nhấp vào điểm đầu (1), sau đó điểm cuối (0).",
+      "fibonacciHint": "Nhấp vào điểm đầu, sau đó điểm cuối.",
       "cancelStart": "Hủy điểm đầu",
       "swingHint": "Bắt đầu từ giá đóng cửa, sau đó di chuột lên hoặc xuống và nhấp để chọn giá tham chiếu.",
       "trend": "Đường xu hướng",

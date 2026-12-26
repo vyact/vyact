@@ -2373,7 +2373,7 @@
       "horizontal": "수평선",
       "swing": "스윙 목표가",
       "fibonacci": "피보나치 되돌림",
-      "fibonacciHint": "시작점(1)과 끝점(0)을 차례로 찍으세요.",
+      "fibonacciHint": "시작점과 끝점을 차례로 찍으세요.",
       "cancelStart": "시작점 취소",
       "swingHint": "종가에서 시작해 마우스를 위아래로 움직여 기준가를 찍으세요.",
       "trend": "추세선",
