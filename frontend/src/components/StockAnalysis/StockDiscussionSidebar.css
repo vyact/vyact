@@ -78,11 +78,11 @@
 }
 
 
-.stock-discussion-financials-option {display: flex; align-items: center; gap: 6px; margin-inline-start: 0; color: var(--muted); font-size: 11px; white-space: nowrap;}
+.stock-discussion-option {display: flex; align-items: center; gap: 6px; margin-inline-start: 0; color: var(--muted); font-size: 11px; white-space: nowrap;}
 .stock-discussion-financials-label {display: inline-flex; align-items: center; gap: 6px;}
-.stock-discussion-financials-option .settings-switch {width: 30px; height: 18px;}
-.stock-discussion-financials-option .settings-switch-slider::before {width: 12px; height: 12px;}
-.stock-discussion-financials-option .settings-switch input:checked + .settings-switch-slider::before {transform: translateX(12px);}
+.stock-discussion-option .settings-switch {width: 30px; height: 18px;}
+.stock-discussion-option .settings-switch-slider::before {width: 12px; height: 12px;}
+.stock-discussion-option .settings-switch input:checked + .settings-switch-slider::before {transform: translateX(12px);}
 
 .stock-discussion-context-settings {display: flex; align-items: center; justify-content: flex-start; flex-wrap: nowrap; gap: 8px; padding: 0 4px 10px;}
 .stock-discussion-context-settings > * {flex-shrink: 0;}
@@ -117,6 +117,8 @@
 .stock-discussion-header-action:hover:not(:disabled) {color: var(--accent); border-color: var(--border); background: var(--surface2);}
 .stock-discussion-header-action:disabled {opacity: .4; cursor: default;}
 .stock-discussion-header-action:focus-visible {outline: 2px solid var(--accent); outline-offset: 2px;}
+.stock-discussion-option.stock-discussion-basic {padding: 4px 16px 8px; white-space: normal; color: var(--text-muted);}
+.stock-discussion-basic .settings-switch {flex-shrink: 0;}
 .stock-discussion-references {padding: 8px 16px 16px;}
 
 .stock-discussion-financials-label, .stock-discussion-period > span {color: var(--muted); font-size: 11px; font-weight: 500; line-height: 1.5;}

@@ -451,13 +451,21 @@ class StockChatRequest(StockChatAttachments):
     selected_mcp_ids: list[str] = Field(default_factory=list, max_length=100)
     symbol: str = Field(pattern=STOCK_SYMBOL_PATTERN)
     name: str = Field(max_length=200)
-    market: Market
+    market: Market | None = None
+    basic_only: bool = False
     language: str = Field(default="en", max_length=30)
     question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
     messages: list[StockChatMessage] = Field(default_factory=list, max_length=20)
 
     @model_validator(mode="after")
     def validate_context_range(self):
+        if self.basic_only:
+            allowed = {"basic_only", "stream", "conversation_id", "symbol", "name", "question"}
+            if not self.stream or self.model_fields_set - allowed:
+                raise ValueError("Basic stock chat requires streaming without extra context")
+            return self
+        if self.market is None:
+            raise ValueError("Stock context requires a market")
         if self.trend_context:
             selected = {stock.symbol for group in self.groups or [] for stock in group.stocks}
             items = self.trend_context.items
@@ -590,6 +598,11 @@ async def build_stock_chat_prompts(body, prepared=None):
 
 
 async def stream_prepared_stock_answer(body):
+    if body.basic_only:
+        prompt = json.dumps({"name": body.name, "symbol": body.symbol, "question": body.question}, ensure_ascii=False)
+        async for event in stream_stock_answer(body, prompt, "Answer the stock question in the user's language."):
+            yield event
+        return
     instruments = ({public_symbol(stock.symbol): stock.name for group in body.groups for stock in group.stocks}
                    if body.groups is not None else {public_symbol(stock.symbol): stock.name for stock in
                                                    [StockChatReference(symbol=body.symbol, name=body.name), *body.reference_stocks]})

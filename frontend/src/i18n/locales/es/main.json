@@ -2625,6 +2625,7 @@
       "newConversation": "Nueva conversación",
       "historyEmpty": "No hay conversaciones guardadas.",
       "historyError": "No se pudo cargar el historial.",
+      "basicOnly": "Enviar solo nombre, símbolo y pregunta actual",
       "includeFinancials": "Finanzas",
       "collapse": "Contraer análisis de IA",
       "expand": "Expandir análisis de IA",

@@ -2622,6 +2622,7 @@
       "newConversation": "Cuộc trò chuyện mới",
       "historyEmpty": "Chưa có cuộc trò chuyện đã lưu.",
       "historyError": "Không thể tải lịch sử trò chuyện.",
+      "basicOnly": "Chỉ gửi tên, mã cổ phiếu và câu hỏi hiện tại",
       "includeFinancials": "Tài chính",
       "collapse": "Thu gọn phân tích AI",
       "expand": "Mở phân tích AI",

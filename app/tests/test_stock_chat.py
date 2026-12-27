@@ -251,3 +251,26 @@ async def test_selected_search_results_are_in_prompt_without_attachment(query):
     row['stocksNo'] = '000660'
     with pytest.raises(ValueError, match='must match'):
         StockChatRequest(**data)
+
+
+@pytest.mark.asyncio
+async def test_basic_stock_chat_sends_only_current_question_and_identity():
+    fields = dict(symbol='000070', name='삼양홀딩스', question='어떤 회사인가요?')
+    body = StockChatRequest(**fields, stream=True, basic_only=True)
+
+    async def events(*args, **kwargs):
+        yield {'type': 'token', 'text': 'Analysis'}
+
+    with patch('routers.stock_analysis.prepare_stock_chat') as prepare, \
+            patch('routers.stock_analysis.mcp_manager.enable_request_scope', new=AsyncMock(return_value=None)), \
+            patch('routers.stock_analysis.get_provider_config', new=AsyncMock(return_value={'model': 'test'})), \
+            patch('routers.stock_analysis.chat_stream_with_tools', side_effect=events) as model:
+        response = await stock_chat(body)
+        result = [event async for event in response.body_iterator]
+    prepare.assert_not_called()
+    assert json.loads(model.call_args.args[0]) == fields
+    assert model.call_args.args[3:5] == ([], [])
+    assert not model.call_args.kwargs['use_tools']
+    assert 'done' in result[-1]
+    with pytest.raises(ValidationError):
+        StockChatRequest(**fields, stream=True, basic_only=True, selected_mcp_ids=['tool'])

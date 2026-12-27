@@ -131,10 +131,10 @@
 .investor-trends.ranking .trend-controls {grid-column: 1 / -1; justify-content: flex-end;}
 @container (min-width: 761px) {
     .investor-trends.ranking .trend-filters {
-        grid-template-columns: minmax(0, .8fr) minmax(0, 1fr) repeat(2, minmax(0, 1.2fr)) auto;
+        grid-template-columns: minmax(0, .8fr) minmax(0, 1fr) repeat(2, minmax(0, 1.2fr)) minmax(76px, .7fr) auto;
     }
     .investor-trends.ranking .trend-controls {
-        grid-column: 5; display: grid; grid-template-columns: auto auto; gap: 6px 10px;
+        grid-column: -2; display: grid; grid-template-columns: auto auto; gap: 6px 10px;
     }
     .ranking .trend-date-range {grid-column: 1 / -1;}
     .ranking .trend-controls button {height: 33px; padding-block: 0;}
