@@ -47,6 +47,7 @@
       "platform.js",
       "python-runtime.js",
       "elasticsearch-startup.js",
+      "ai4all-login.js",
       "preload.js",
       "loading.html",
       "error.html",

@@ -1336,7 +1336,7 @@
     "memo": "笔记",
     "email_thread": "邮件"
   },
-  "ai4all": {"kt": "KT EeumCube", "skt": "SKT A. all", "name": "全民 AI", "kakao": "Kakao"},
+  "ai4all": {"login": "登录", "loginHint": "登录后返回此页面并点击完成。", "done": "完成", "loginError": "无法获取会话。", "kt": "KT EeumCube", "skt": "SKT A. all", "name": "全民 AI", "kakao": "Kakao"},
   "providerSettings":{"title":"{{provider}} 设置","description":"此提供商使用的模型和响应设置。请输入模型支持范围内的值。","required":"请输入 API Key 和 Model。","save":"保存","saveFailed":"保存失败","deleteFailed":"删除失败","model":"Model"},
   "customProvider": {
     "groupLabel": "自定义 API",

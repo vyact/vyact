@@ -35,6 +35,7 @@ interface Window {
         setLoginItem?: (enabled: boolean) => Promise<boolean>;
         selectFolder?: (title?: string, defaultPath?: string) => Promise<string | null>;
         selectFolders?: (title?: string) => Promise<string[]>;
+        ai4allLogin?: (labels: {model: string; hint: string; done: string}) => Promise<string | null>;
         browserOpen?: (url?: string) => Promise<BrowserViewState>;
         browserClose?: () => Promise<BrowserViewState>;
         browserNavigate?: (url: string) => Promise<BrowserViewState>;

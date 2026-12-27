@@ -1572,6 +1572,13 @@ ipcMain.handle("open-external", async (_event, rawUrl) => {
     await shell.openExternal(url);
     return true;
 });
+ipcMain.handle("ai4all-login", (event, labels) => {
+    if (event.sender !== mainWindow?.webContents || event.senderFrame !== event.sender.mainFrame ||
+        new URL(event.senderFrame.url).origin !== new URL(getRendererUrl()).origin) {
+        throw new Error("Invalid login caller");
+    }
+    return require("./ai4all-login")(mainWindow, labels);
+});
 ipcMain.handle("browser-open", (_event, url) => openFloatingBrowser(url));
 ipcMain.handle("browser-close", () => closeFloatingBrowser());
 ipcMain.handle("browser-navigate", async (_event, url) => {

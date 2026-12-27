@@ -1336,7 +1336,7 @@
     "memo": "Ghi chú",
     "email_thread": "Email"
   },
-  "ai4all": {"kt": "KT EeumCube", "skt": "SKT A. all", "name": "AI cho mọi người", "kakao": "Kakao"},
+  "ai4all": {"login": "Đăng nhập", "loginHint": "Sau khi đăng nhập, quay lại đây và chọn Xong.", "done": "Xong", "loginError": "Không thể tải phiên đăng nhập.", "kt": "KT EeumCube", "skt": "SKT A. all", "name": "AI cho mọi người", "kakao": "Kakao"},
   "providerSettings":{"title":"Cài đặt {{provider}}","description":"Mô hình và thiết lập phản hồi cho nhà cung cấp này. Hãy giữ các giá trị trong giới hạn mà mô hình hỗ trợ.","required":"Nhập cả API Key và Model.","save":"Lưu","saveFailed":"Lưu thất bại","deleteFailed":"Xóa thất bại","model":"Model"},
   "customProvider": {
     "groupLabel": "API riêng",

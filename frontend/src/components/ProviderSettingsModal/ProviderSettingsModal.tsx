@@ -96,6 +96,26 @@ const ProviderSettingsModal: React.FC<ProviderSettingsModalProps> = ({
         }
     };
 
+    const [loggingIn, setLoggingIn] = useState(false);
+    const login = async () => {
+        setLoggingIn(true);
+        try {
+            const value = await window.ragAPI?.ai4allLogin?.({
+                model, hint: t('main:ai4all.loginHint'), done: t('main:ai4all.done'),
+            });
+            if (!value) return;
+            setHeaders(current => {
+                const cookie = current.find(row => row.name.trim().toLowerCase() === 'cookie');
+                if (cookie) return current.map(row => row === cookie ? {...row, value, isValueVisible: false} : row);
+                return [...current, {id: crypto.randomUUID(), name: 'Cookie', value, hasExistingValue: false, isValueVisible: false}];
+            });
+        } catch {
+            toast.error(t('main:ai4all.loginError'));
+        } finally {
+            setLoggingIn(false);
+        }
+    };
+
     const handleSave = async () => {
         if (!isAi4All && ((!hasExisting && !apiKey.trim()) || !model.trim())) {
             toast.warning(t('main:providerSettings.required'));
@@ -136,14 +156,18 @@ const ProviderSettingsModal: React.FC<ProviderSettingsModalProps> = ({
                     {isAi4All && !initialAi4AllModel && <CustomSelect
                         options={AI4ALL_MODELS.map(id => ({value: id, label: t(ai4AllLabel(id), {ns: 'main'})}))}
                         value={model}
-                        disabled={saving || !model}
+                        disabled={saving || loggingIn || !model}
                         onChange={id => {
                             setAi4AllHeaders({...ai4AllHeaders, [model]: headers});
                             setModel(id);
                             setHeaders(ai4AllHeaders[id]);
                         }}
                     />}
-                    {isAi4All ? <ProviderHeaders key={model} headers={headers} setHeaders={setHeaders}/> : <>
+                    {isAi4All ? <ProviderHeaders key={model} headers={headers} setHeaders={setHeaders}
+                        action={(model === 'KT' || model === 'SKT') && window.ragAPI?.ai4allLogin &&
+                            <button type="button" disabled={saving || loggingIn} onClick={login}>
+                                {t('main:ai4all.login')}
+                            </button>}/> : <>
                     <p className="provider-settings-description">{t('main:providerSettings.description')}</p>
                     <label className="provider-settings-stack">
                         <strong>{t('apiKeyField.label')}</strong>
@@ -191,7 +215,7 @@ const ProviderSettingsModal: React.FC<ProviderSettingsModalProps> = ({
                     </label>
                     </>}
                 </div>
-                <footer><button className="provider-settings-cancel" type="button" onClick={onClose}>{t('main:modelSettings.cancel')}</button><button className="primary" type="button" disabled={saving} onClick={() => void handleSave()}>{saving ? t('main:modelSettings.applying') : t('main:providerSettings.save')}</button></footer>
+                <footer><button className="provider-settings-cancel" type="button" onClick={onClose}>{t('main:modelSettings.cancel')}</button><button className="primary" type="button" disabled={saving || loggingIn} onClick={() => void handleSave()}>{saving ? t('main:modelSettings.applying') : t('main:providerSettings.save')}</button></footer>
             </div>
         </ModalOverlay>
     );

@@ -93,6 +93,7 @@
     },
     "files": [
       "main.js",
+      "ai4all-login.js",
       "youtube-playback-quality.js",
       "platform.js",
       "python-runtime.js",

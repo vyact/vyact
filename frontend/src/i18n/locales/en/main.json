@@ -1336,7 +1336,7 @@
     "memo": "Memo",
     "email_thread": "Email"
   },
-  "ai4all": {"kt": "KT EeumCube", "skt": "SKT A. all", "name": "AI for All", "kakao": "Kakao"},
+  "ai4all": {"login": "Sign in", "loginHint": "After signing in, return here and select Done.", "done": "Done", "loginError": "Could not load the session.", "kt": "KT EeumCube", "skt": "SKT A. all", "name": "AI for All", "kakao": "Kakao"},
   "providerSettings":{"title":"{{provider}} settings","description":"Model and response settings for this provider. Keep values within the limits supported by the model.","required":"Enter both an API Key and Model.","save":"Save","saveFailed":"Save failed","deleteFailed":"Delete failed","model":"Model"},
   "customProvider": {
     "groupLabel": "Custom API",

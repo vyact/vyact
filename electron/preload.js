@@ -30,6 +30,7 @@ contextBridge.exposeInMainWorld("ragAPI", {
     setLoginItem: (enable) => ipcRenderer.invoke("set-login-item", enable),
     selectFolder: (title, defaultPath) => ipcRenderer.invoke("select-folder", title, defaultPath),
     selectFolders: (title) => ipcRenderer.invoke("select-folders", title),
+    ai4allLogin: labels => ipcRenderer.invoke("ai4all-login", labels),
     browserOpen: (url) => ipcRenderer.invoke("browser-open", url),
     browserClose: () => ipcRenderer.invoke("browser-close"),
     browserNavigate: (url) => ipcRenderer.invoke("browser-navigate", url),

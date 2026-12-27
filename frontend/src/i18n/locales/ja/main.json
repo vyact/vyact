@@ -1336,7 +1336,7 @@
     "memo": "メモ",
     "email_thread": "メール"
   },
-  "ai4all": {"kt": "KT EeumCube", "skt": "SKT A. all", "name": "みんなのAI", "kakao": "Kakao"},
+  "ai4all": {"login": "ログイン", "loginHint": "ログイン後、この画面に戻り完了を押してください。", "done": "完了", "loginError": "セッションを取得できませんでした。", "kt": "KT EeumCube", "skt": "SKT A. all", "name": "みんなのAI", "kakao": "Kakao"},
   "providerSettings":{"title":"{{provider}} 設定","description":"このプロバイダーで使用するモデルと応答設定です。モデルが対応する範囲内の値を指定してください。","required":"API KeyとModelを入力してください。","save":"保存","saveFailed":"保存に失敗しました","deleteFailed":"削除に失敗しました","model":"Model"},
   "customProvider": {
     "groupLabel": "マイAPI",

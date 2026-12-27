@@ -1346,7 +1346,7 @@
     "memo": "메모",
     "email_thread": "메일"
   },
-  "ai4all": {"kt": "KT 이음큐브", "skt": "SKT 에이닷올", "name": "모두의 AI", "kakao": "카카오"},
+  "ai4all": {"login": "로그인", "loginHint": "로그인 후 이 화면으로 돌아와 완료를 누르세요.", "done": "완료", "loginError": "로그인 정보를 가져오지 못했습니다.", "kt": "KT 이음큐브", "skt": "SKT 에이닷올", "name": "모두의 AI", "kakao": "카카오"},
   "providerSettings":{"title":"{{provider}} 설정","description":"이 공급자에서 사용할 모델과 응답 설정입니다. 모델이 지원하는 범위 안에서 입력하세요.","required":"API Key와 Model을 모두 입력하세요","save":"저장","saveFailed":"저장 실패","deleteFailed":"삭제 실패","model":"Model"},
   "customProvider": {
     "groupLabel": "사용자 API",

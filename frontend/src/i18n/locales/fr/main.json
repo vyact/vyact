@@ -1337,7 +1337,7 @@
     "memo": "Note",
     "email_thread": "E-mail"
   },
-  "ai4all": {"kt": "KT EeumCube", "skt": "SKT A. all", "name": "IA pour tous", "kakao": "Kakao"},
+  "ai4all": {"login": "Connexion", "loginHint": "Après la connexion, revenez ici et cliquez sur Terminé.", "done": "Terminé", "loginError": "Session indisponible.", "kt": "KT EeumCube", "skt": "SKT A. all", "name": "IA pour tous", "kakao": "Kakao"},
   "providerSettings":{"title":"Paramètres {{provider}}","description":"Modèle et paramètres de réponse pour ce fournisseur. Respectez les limites prises en charge par le modèle.","required":"Saisissez l’API Key et le Model.","save":"Enregistrer","saveFailed":"Échec de l’enregistrement","deleteFailed":"Échec de la suppression","model":"Model"},
   "customProvider": {
     "groupLabel": "Mon API",

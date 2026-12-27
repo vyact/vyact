@@ -1336,7 +1336,7 @@
     "memo": "Nota",
     "email_thread": "Correo"
   },
-  "ai4all": {"kt": "KT EeumCube", "skt": "SKT A. all", "name": "IA para todos", "kakao": "Kakao"},
+  "ai4all": {"login": "Acceder", "loginHint": "Tras iniciar sesión, vuelve aquí y pulsa Listo.", "done": "Listo", "loginError": "No se pudo obtener la sesión.", "kt": "KT EeumCube", "skt": "SKT A. all", "name": "IA para todos", "kakao": "Kakao"},
   "providerSettings":{"title":"Configuración de {{provider}}","description":"Modelo y ajustes de respuesta para este proveedor. Mantén los valores dentro de los límites admitidos por el modelo.","required":"Introduce la API Key y el Model.","save":"Guardar","saveFailed":"Error al guardar","deleteFailed":"Error al eliminar","model":"Model"},
   "customProvider": {
     "groupLabel": "Mi API",

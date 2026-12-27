@@ -106,3 +106,5 @@
 .provider-settings-modal.with-headers { width: min(760px, calc(100vw - 32px)); }
 .with-headers .provider-settings-body { grid-auto-rows: max-content; grid-template-columns: minmax(0, 1fr); }
 .with-headers .provider-header-list { overflow: visible; }
+.provider-headers-heading > div:first-child { margin-right: auto; }
+.provider-headers-heading button { flex-shrink: 0; }

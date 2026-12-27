@@ -1336,7 +1336,7 @@
     "memo": "บันทึก",
     "email_thread": "อีเมล"
   },
-  "ai4all": {"kt": "KT EeumCube", "skt": "SKT A. all", "name": "AI สำหรับทุกคน", "kakao": "Kakao"},
+  "ai4all": {"login": "เข้าสู่ระบบ", "loginHint": "หลังเข้าสู่ระบบ ให้กลับมาที่นี่แล้วกดเสร็จสิ้น", "done": "เสร็จสิ้น", "loginError": "โหลดเซสชันไม่ได้", "kt": "KT EeumCube", "skt": "SKT A. all", "name": "AI สำหรับทุกคน", "kakao": "Kakao"},
   "providerSettings":{"title":"การตั้งค่า {{provider}}","description":"โมเดลและการตั้งค่าคำตอบสำหรับผู้ให้บริการนี้ โปรดใช้ค่าภายในขีดจำกัดที่โมเดลรองรับ","required":"กรอกทั้ง API Key และ Model","save":"บันทึก","saveFailed":"บันทึกล้มเหลว","deleteFailed":"ลบไม่สำเร็จ","model":"Model"},
   "customProvider": {
     "groupLabel": "API ของฉัน",
