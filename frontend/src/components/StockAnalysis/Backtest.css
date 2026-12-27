@@ -220,3 +220,45 @@
 }
 .bt-error strong {font-size: 14px; color: var(--text);}
 .bt-error span {font-size: 13px; color: var(--text-muted); text-wrap: balance;}
+
+.stock-memo-dialog.bt-editor {width: min(660px, 100%); gap: 14px;}
+.bt-condition-summary, .bt-editor .bt-condition-row {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: center;
+    gap: 16px 12px;
+    margin: 0;
+    font-size: 13px;
+    color: var(--text);
+    flex-shrink: 0;
+}
+.bt-condition-summary {
+    grid-template-columns: repeat(2, minmax(0, 1.15fr) minmax(0, 1fr));
+    gap: 12px 10px;
+    padding: 15px 16px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--bg) 65%, var(--surface2));
+}
+.bt-condition-summary dt {
+    color: color-mix(in srgb, var(--text) 70%, var(--bg));
+    font-size: 12px;
+    font-weight: 400;
+    word-break: keep-all;
+}
+.bt-condition-summary dd {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+.bt-condition-summary .bt-wide, .bt-condition-row > :last-child {grid-column: 2 / -1; min-width: 0;}
+.bt-condition-row > :last-child {justify-self: start;}
+.bt-condition-row > :is(input, textarea) {width: 100%; box-sizing: border-box;}
+.bt-editor .bt-condition-row textarea {min-height: 100px;}
+.bt-filter-tags {display: flex; flex-wrap: wrap; gap: 6px;}
+.bt-filter-tags span {font-size: 12px; padding: 3px 8px; border-radius: 5px; color: var(--accent); background: color-mix(in srgb, var(--accent) 13%, transparent);}
+.bt-editor footer button {flex: 1;}
+@media (max-width: 600px) {
+    .bt-condition-summary, .bt-editor .bt-condition-row {grid-template-columns: 40% minmax(0, 1fr); row-gap: 10px;}
+}

@@ -1,3 +1,4 @@
+import BacktestConditionDialog from './BacktestConditionDialog';
 import {BacktestTipText} from './BacktestHelp';
 import ko from '../../i18n/locales/ko/main.json';
 import {renderToStaticMarkup} from 'react-dom/server';
@@ -99,4 +100,19 @@ it('preserves the Vyvow liquidity title, five bullets and nested help without ex
     expect(tip).toContain('5~10%');
     expect(tip).not.toMatch(/\{(title|content|br)\}/);
     expect(renderToStaticMarkup(<BacktestTipText help={bt.help.adjustedBuyDays}/>)).toContain('bt-tip-sub');
+});
+
+it('shows the active conditions before the name in both save and edit dialogs', () => {
+    const query = {...defaultBacktest, pickQuarter: 3, adjustedSellDays: 89};
+    const row = {id: 1, name: 'Q3 test', quarter: 3, useStrategy: 'N', conditions: '{}'};
+    for (const current of [undefined, row]) {
+        const html = renderToStaticMarkup(<BacktestConditionDialog query={query} rows={[row]} current={current}
+            close={vi.fn()} saved={vi.fn()}/>);
+        expect(html).toContain('pickQuarter</dt><dd>3</dd>');
+        expect(html).toContain('sellDays</dt><dd>89</dd>');
+        expect(html).toContain('<span>ROE</span>');
+        expect(html).toContain('>1억</dd>');
+        expect(html.indexOf('useStrategy')).toBeLessThan(html.indexOf('conditionName'));
+        expect(html.includes('Q3 test')).toBe(Boolean(current));
+    }
 });
