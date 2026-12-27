@@ -2384,6 +2384,7 @@
       "horizontal": "수평선",
       "swing": "스윙 목표가",
       "fibonacci": "피보나치 되돌림",
+      "fibonacciBase": "기준가 (최근 종가)",
       "fibonacciHint": "상승 후 눌림은 저점 → 고점\n하락 후 반등은 고점 → 저점",
       "cancelStart": "시작점 취소",
       "swingHint": "종가에서 시작해 마우스를 위아래로 움직여 기준가를 찍으세요.",

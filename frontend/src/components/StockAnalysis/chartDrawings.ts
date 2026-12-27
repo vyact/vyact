@@ -1,5 +1,5 @@
 import {type ISeriesPrimitive, type IPrimitivePaneView, type IChartApi, type ISeriesApi, type IPriceLine, type MouseEventParams} from 'lightweight-charts';
-import {drawFibonacci} from './chartFibonacci';
+import {drawFibonacci, type FibonacciSegment} from './chartFibonacci';
 import {chartDay, type ChartToolRow} from './chartRuler';
 
 export type DrawingMode = 'horizontal' | 'trend' | 'swing' | 'fibonacci' | null;
@@ -7,7 +7,7 @@ export type DrawingPoint = {day: string; value: number};
 export type Drawing = {kind: 'horizontal'; value: number} | {kind: 'trend' | 'swing' | 'fibonacci'; start: DrawingPoint; end: DrawingPoint};
 const MAX_DRAWINGS = 100;
 
-export function attachChartDrawings<T extends 'Candlestick' | 'Line'>(chart: IChartApi, series: ISeriesApi<T>, initialRows: ChartToolRow[], onDrawingChange?: (active: boolean) => void, locale?: string) {
+export function attachChartDrawings<T extends 'Candlestick' | 'Line'>(chart: IChartApi, series: ISeriesApi<T>, initialRows: ChartToolRow[], onDrawingChange?: (active: boolean) => void, locale?: string, fibonacci?: {rise: string; fall: string; baseLabel: string}) {
     let drawings: Drawing[] = [];
     let rows = initialRows;
     let mode: DrawingMode = null;
@@ -28,10 +28,14 @@ export function attachChartDrawings<T extends 'Candlestick' | 'Line'>(chart: ICh
     const percent = new Intl.NumberFormat(locale, {
         style: 'percent', signDisplay: 'always', maximumFractionDigits: 2,
     });
+    const fibonacciPercent = new Intl.NumberFormat(locale, {
+        style: 'percent', signDisplay: 'exceptZero', minimumFractionDigits: 2, maximumFractionDigits: 2,
+    });
     let preview: Segment = [];
     let redraw: (() => void) | undefined;
     const swingTarget = (a: number, b: number) => a + (a - b);
     const view: IPrimitivePaneView = {
+        zOrder: () => retracements.length || mode === 'fibonacci' ? 'top' : 'normal',
         renderer: () => ({
             draw(target) {
                 target.useMediaCoordinateSpace(({context, mediaSize}) => {
@@ -99,21 +103,31 @@ export function attachChartDrawings<T extends 'Candlestick' | 'Line'>(chart: ICh
                         if (x >= 0) label('A', a.value, b.value, yA);
                         label('B', target, a.value, yC);
                     };
-                    const drawRetracement = ([a, b]: Segment) => {
+                    swings.forEach(drawSwing);
+                    if (mode === 'swing') drawSwing(preview);
+                    else if (mode !== 'fibonacci') drawTrend(preview);
+                    const segments: FibonacciSegment[] = [];
+                    const collect = ([a, b]: Segment) => {
                         if (!a || !b) return;
                         const scale = chart.timeScale();
                         const x1 = scale.timeToCoordinate(a.time), x2 = scale.timeToCoordinate(b.time);
-                        if (x1 == null || x2 == null) return;
-                        const style = getComputedStyle(element);
-                        drawFibonacci(context, mediaSize, {x: x1, value: a.value}, {x: x2, value: b.value},
-                            price => series.priceToCoordinate(price), price => series.priceFormatter().format(price),
-                            style.getPropertyValue('--text').trim() || style.color, style.getPropertyValue('--surface').trim() || '#222');
+                        const latest = rows[rows.length - 1]?.day;
+                        if (x1 != null && x2 != null) segments.push([
+                            {x: x1, value: a.value, latest: a.time === latest},
+                            {x: x2, value: b.value, latest: b.time === latest},
+                        ]);
                     };
-                    swings.forEach(drawSwing);
-                    retracements.forEach(drawRetracement);
-                    if (mode === 'swing') drawSwing(preview);
-                    else if (mode === 'fibonacci') drawRetracement(preview);
-                    else drawTrend(preview);
+                    retracements.forEach(collect);
+                    if (mode === 'fibonacci') collect(preview);
+                    if (segments.length) {
+                        const style = getComputedStyle(element);
+                        const lastClose = rows[rows.length - 1]?.close;
+                        drawFibonacci(context, mediaSize, segments,
+                            price => series.priceToCoordinate(price), price => series.priceFormatter().format(price),
+                            style.getPropertyValue('--text').trim() || style.color, style.getPropertyValue('--surface').trim() || '#222',
+                            fibonacci && Number.isFinite(lastClose) && lastClose > 0
+                                ? {...fibonacci, lastClose, percent: fibonacciPercent} : undefined);
+                    }
                     context.restore();
                 });
             },

@@ -356,7 +356,8 @@ export default function StockPriceChart({backtest, fitBacktest, targetDay, targe
             return t('stockAnalysis.measureResult', {change: `${direction} ${value}`, periods: number.format(periods)});
         }, {rise, fall}, setMeasurementInProgress);
         ruler.current = measurement;
-        const drawing = attachChartDrawings(instance, series, bars, setDrawingInProgress, locale);
+        const drawing = attachChartDrawings(instance, series, bars, setDrawingInProgress, locale,
+            {rise, fall, baseLabel: t('stockAnalysis.chartTools.fibonacciBase')});
         drawings.current = drawing;
         const store = chartMarkStore(drawing, measurement);
         markStore.current = store;

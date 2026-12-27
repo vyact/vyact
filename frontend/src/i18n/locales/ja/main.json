@@ -2374,6 +2374,7 @@
       "horizontal": "水平線",
       "swing": "スイング目標値",
       "fibonacci": "フィボナッチ・リトレースメント",
+      "fibonacciBase": "基準値（直近終値）",
       "fibonacciHint": "上昇後の押し目は安値 → 高値\n下落後の戻りは高値 → 安値",
       "cancelStart": "始点を取り消す",
       "swingHint": "終値から上下に移動して基準価格をクリックします。",

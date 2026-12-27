@@ -19,7 +19,7 @@ function setup() {
         setCrosshairPosition: vi.fn(), subscribeCrosshairMove: vi.fn(), unsubscribeCrosshairMove: vi.fn()};
     const candles = {attachPrimitive: vi.fn<(primitive: ISeriesPrimitive) => void>(), priceToCoordinate: (price: number) => price / 10, detachPrimitive: vi.fn(),coordinateToPrice: (y: number) => y * 10, createPriceLine: vi.fn(() => ({})), removePriceLine: vi.fn()};
     const rows = [{day: '2026-11-02', close: 100, open: 100, high: 110, low: 90, volume: null}] as DailyPrice[];
-    const attach = () => attachChartDrawings(chart as unknown as IChartApi, candles as unknown as ISeriesApi<'Candlestick'>, rows, undefined, 'en');
+    const attach = () => attachChartDrawings(chart as unknown as IChartApi, candles as unknown as ISeriesApi<'Candlestick'>, rows, undefined, 'en', {rise: 'red', fall: 'blue', baseLabel: 'Last close'});
     return {attach, storage, keyboard, listeners, candles, chart};
 }
 
@@ -168,9 +168,14 @@ it('previews Fibonacci levels in click order and removes them on Escape or undo'
     drawing.setMode('fibonacci');
     Object.assign(candles, {priceToCoordinate: (price: number) => price / 2, priceFormatter: () => ({format: (value: number) => value.toFixed(2)})});
     const renderer = candles.attachPrimitive.mock.calls[0][0].paneViews!()[0].renderer()!;
+    const points = new Map<string, [number, number]>();
+    const colors = new Map<string, string>();
     const paint = () => {
         const context = {save: vi.fn(), restore: vi.fn(), setLineDash: vi.fn(), beginPath: vi.fn(),
-            moveTo: vi.fn(), lineTo: vi.fn(), stroke: vi.fn(), fillRect: vi.fn(), fillText: vi.fn(), measureText: () => ({width: 50})};
+            moveTo: vi.fn(), lineTo: vi.fn(), stroke: vi.fn(), fillRect: vi.fn(), fillStyle: '', fillText: vi.fn(function(this: {fillStyle: string}, text: string, x: number, y: number) {
+                points.set(text, [x, y]);
+                colors.set(text, this.fillStyle);
+            }), measureText: (text: string) => ({width: text.length * 6})};
         const frame = {context, mediaSize: {width: 300, height: 500}};
         renderer.draw({useMediaCoordinateSpace: (callback: (frame: unknown) => void) => callback(frame)} as unknown as Parameters<typeof renderer.draw>[0]);
         return context.fillText.mock.calls.map(call => call[0]);
@@ -180,12 +185,14 @@ it('previews Fibonacci levels in click order and removes them on Escape or undo'
     };
     click(60, 10);
     listeners.get('mousemove')!({clientX: 20, clientY: 90});
-    expect(paint()).toContain('0.236 (711.20)');
+    expect(paint()).toEqual(expect.arrayContaining(['0.236 (711.20)', '+255.60%']));
     keyboard.get('keydown')!({key: 'Escape'});
     expect(paint()).toEqual([]);
     click(20, 90);
     click(60, 10);
-    expect(paint()).toContain('0.236 (288.80)');
+    expect(paint()).toEqual(expect.arrayContaining(['0.236 (288.80)', '+44.40%']));
+    drawing.setRows([{day: '2026-11-02', close: 100}, {day: '2026-11-03', close: 400}]);
+    expect(paint()).toEqual(expect.arrayContaining(['0.236 (288.80)', '-27.80%']));
     drawing.undo();
     expect(paint()).toEqual([]);
 
@@ -203,9 +210,13 @@ it('previews Fibonacci levels in click order and removes them on Escape or undo'
     };
     snap(20, 'KeyL', 50, '2026-11-02');
     snap(60, 'KeyH', 850, '2026-11-03');
-    expect(paint()).toEqual(expect.arrayContaining(['1 (50.00)', '0 (850.00)', '0.5 (450.00)']));
+    expect(paint()).toEqual(expect.arrayContaining(['Last close 800.00', '1 (50.00)', '-93.75%', '0 (850.00)', '+6.25%', '0.5 (450.00)', '-43.75%']));
+    expect(points.get('1 (50.00)')![0]).toBe(points.get('0 (850.00)')![0]);
+    expect(points.get('Last close 800.00')![1]).toBeLessThan(points.get('1 (50.00)')![1]);
+    expect(colors.get('+6.25%')).toBe('red');
+    expect(colors.get('-93.75%')).toBe('blue');
     drawing.undo();
     snap(60, 'KeyC', 800, '2026-11-03');
     snap(20, 'KeyO', 100, '2026-11-02');
-    expect(paint()).toEqual(expect.arrayContaining(['1 (800.00)', '0 (100.00)']));
+    expect(paint()).toEqual(expect.arrayContaining(['1 (800.00)', '0.00%', '0 (100.00)', '-87.50%']));
 });

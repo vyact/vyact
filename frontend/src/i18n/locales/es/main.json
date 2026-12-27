@@ -2376,6 +2376,7 @@
       "horizontal": "Línea horizontal",
       "swing": "Objetivo de swing",
       "fibonacci": "Retroceso de Fibonacci",
+      "fibonacciBase": "Último cierre",
       "fibonacciHint": "Retroceso tras subir: mínimo → máximo\nRebote tras caer: máximo → mínimo",
       "cancelStart": "Cancelar punto inicial",
       "swingHint": "Empieza en el cierre y haz clic arriba o abajo para fijar el precio de referencia.",
