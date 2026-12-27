@@ -41,3 +41,5 @@
     padding-inline: 9px;
 }
 .bt-detail .stock-history-table[data-daily=true] .bt-cap {justify-content: flex-end; gap: 5px;}
+
+.market-flow-body > .stock-loading {position: static; background: none;}

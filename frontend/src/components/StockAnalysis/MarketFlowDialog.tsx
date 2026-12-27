@@ -1,3 +1,4 @@
+import StockLoadingIndicator from './StockLoadingIndicator';
 import {lazy, Suspense, useEffect, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {stockRequest} from '../../services/vyvowStock';
@@ -98,19 +99,18 @@ export default function MarketFlowDialog({view, close}: {view: FlowView; close: 
         left: Math.max(12, Math.min(window.innerWidth - 392, view.anchor.left + view.anchor.width / 2 - 190)),
         maxHeight: 'calc(100dvh - ' + (view.anchor.bottom + 20) + 'px)',
     } : undefined;
+    const loading = <StockLoadingIndicator title={title} iconOnly/>;
     return <ModalOverlay onClose={close} captureEscape closeOnBackdrop aria-label={title} dimOpacity={compact ? 0.15 : 0.6}>
         <div className="stock-memo-dialog stock-market-colors market-flow" data-market="KR" data-compact={compact} style={position}>
             <header className="stock-memo-heading"><h2>{title}</h2><ModalCloseButton onClick={close}/></header>
             <div className="market-flow-body">
                 {error ? <p role="alert">{t('stockAnalysis.connection.' + error)} <button onClick={() => retry(attempt+1)}>{t('stockAnalysis.retry')}</button></p>
-                    : !data ? <p role="status">{t('stockAnalysis.loading')}</p>
-                    : Array.isArray(data) ? data.length ? data.map(row => <section key={row.baseDate}>
+                    : !data ? loading
+                    : Array.isArray(data) ? data.length ? <Suspense fallback={loading}>{data.map(row => <section key={row.baseDate}>
                         <strong>{day(row.baseDate)} · KOSPI <span data-direction={direction(row.kospiChangeRate)}>{row.kospiChangeRate.toFixed(2)}%</span>
                             {' · '}KOSDAQ <span data-direction={direction(row.kosdaqChangeRate)}>{row.kosdaqChangeRate.toFixed(2)}%</span></strong>
-                        <Suspense fallback={t('stockAnalysis.loading')}>
-                            <BacktestDeciles row={row} timing="CP" onOpenStock={close}/>
-                        </Suspense>
-                    </section>) : <p>{t('stockAnalysis.collection.empty')}</p>
+                        <BacktestDeciles row={row} timing="CP" onOpenStock={close}/>
+                    </section>)}</Suspense> : <p>{t('stockAnalysis.collection.empty')}</p>
                     : compact ? <TopStocks data={data.investorNetTrends?.[codes[view.key]]}/>
                     : view.key === 'individual' ? <TrendTable rows={data.netTrendDaily} period="daily"/>
                     : !data.netTrendYearly && !data.netTrendMonthly ? <p>{t('stockAnalysis.collection.empty')}</p>
