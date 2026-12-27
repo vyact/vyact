@@ -76,7 +76,7 @@ function BacktestForm({pending, submit}: {pending: boolean; submit: (query: Back
                         if (/^\d*$/.test(text) && Number(text) <= max) change(Number(text));
                     }}/>
                 <TradeAmountButtons budget={q[key]} disabled={false} steps={[100_000_000, 10_000_000]}
-                    max={max} onChange={change}/>
+                    max={max} resetValue={min} onChange={change}/>
             </div>
             {q[key] < min && <small role="alert">≥ {min.toLocaleString()} KRW</small>}
         </div>;
