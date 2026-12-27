@@ -105,9 +105,10 @@ const ProviderSettingsModal: React.FC<ProviderSettingsModalProps> = ({
             });
             if (!value) return;
             setHeaders(current => {
-                const cookie = current.find(row => row.name.trim().toLowerCase() === 'cookie');
-                if (cookie) return current.map(row => row === cookie ? {...row, value, isValueVisible: false} : row);
-                return [...current, {id: crypto.randomUUID(), name: 'Cookie', value, hasExistingValue: false, isValueVisible: false}];
+                const name = ai4AllDefaultHeader(model) || 'Cookie';
+                const existing = current.find(row => row.name.trim().toLowerCase() === name.toLowerCase());
+                if (existing) return current.map(row => row === existing ? {...row, value, isValueVisible: false} : row);
+                return [...current, {id: crypto.randomUUID(), name, value, hasExistingValue: false, isValueVisible: false}];
             });
         } catch {
             toast.error(t('main:ai4all.loginError'));
@@ -164,7 +165,7 @@ const ProviderSettingsModal: React.FC<ProviderSettingsModalProps> = ({
                         }}
                     />}
                     {isAi4All ? <ProviderHeaders key={model} headers={headers} setHeaders={setHeaders}
-                        action={(model === 'KT' || model === 'SKT') && window.ragAPI?.ai4allLogin &&
+                        action={model && window.ragAPI?.ai4allLogin &&
                             <button type="button" disabled={saving || loggingIn} onClick={login}>
                                 {t('main:ai4all.login')}
                             </button>}/> : <>

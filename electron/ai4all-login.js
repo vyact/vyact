@@ -1,6 +1,8 @@
 const {BrowserWindow, WebContentsView, session} = require("electron");
 
 const providers = new Map([
+    ["Kakao", {title: "Kakao", origin: "https://ai4all.kakao.com", home: "/#menu/settings",
+        endpoint: "/api/v1/users/me", hosts: /(^|\.)kakao\.com$/}],
     ["KT", {title: "KT EeumCube", origin: "https://eeumcube.daum.net", home: "/moai?w=ai",
         endpoint: "/ai/moai/stream", hosts: /(^|\.)(daum\.net|kakao\.com)$/}],
     ["SKT", {title: "SKT A. all", origin: "https://all.adot.ai", home: "/modu/home",
@@ -24,6 +26,20 @@ function protect(contents, hosts) {
         ? {action: "allow", overrideBrowserWindowOptions: {webPreferences: {...preferences, session: contents.session}}}
         : {action: "deny"});
     contents.on("did-create-window", child => protect(child.webContents, hosts));
+}
+
+async function readLoginValue(isolated, model, url) {
+    if (model === "Kakao") {
+        const response = await isolated.fetch(url, {
+            credentials: "include", redirect: "error", cache: "no-store",
+            headers: {Accept: "application/json"}, signal: AbortSignal.timeout(15000),
+        });
+        if (!response.ok) throw new Error("Kakao login failed");
+        const token = (await response.json())?.accessToken;
+        return typeof token === "string" && !/[\r\n]/.test(token) ? token.trim() : "";
+    }
+    const cookies = await isolated.cookies.get({url});
+    return cookies.map(c => c.name + "=" + c.value).join("; ");
 }
 
 async function login(parent, {model, hint, done}) {
@@ -61,8 +77,7 @@ async function login(parent, {model, hint, done}) {
                 event.preventDefault();
                 if (url !== finishUrl || page.webContents.isLoadingMainFrame() ||
                     !page.webContents.getURL().startsWith(origin + "/")) return;
-                isolated.cookies.get({url: origin + endpoint}).then(cookies => {
-                    const value = cookies.map(c => c.name + "=" + c.value).join("; ");
+                readLoginValue(isolated, model, origin + endpoint).then(value => {
                     if (value) resolve(value);
                     else reject(new Error("No session"));
                 }, reject);
