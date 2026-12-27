@@ -27,8 +27,8 @@ notices are shipped inside the packaged `resources/python` directory.
 
 Desktop distributions include Node.js and npm for local MCP servers, along with
 Astral's uv and uvx. Their license notices are included under
-`resources/mcp-runtime`. The bundled versions are pinned in
-`electron/build/prepare-mcp-runtime.js`.
+`resources/mcp-runtime`. The Node.js version is pinned in `.nvmrc` and includes npm.
+The uv version is pinned in `electron/build/prepare-mcp-runtime.js`.
 
 ### Pretendard
 

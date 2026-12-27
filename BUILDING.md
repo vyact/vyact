@@ -14,7 +14,7 @@ Intel-based Macs are not currently supported.
 ## Prerequisites
 
 - Git
-- Node.js 22 and npm
+- Node.js 26.15.1 and npm (run `nvm use` from the repository root if using nvm)
 - Python 3.12 (backend development only; release builds download and bundle it automatically)
 - [Ollama](https://ollama.com/download) for local-model features
 - Docker Desktop (optional; Vyact can also use its supported native Elasticsearch setup)

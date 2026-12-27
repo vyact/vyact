@@ -4,7 +4,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 
-const NODE_VERSION = "22.24.0";
+const NODE_VERSION = fs.readFileSync(path.resolve(__dirname, "..", "..", ".nvmrc"), "utf8").trim();
 const UV_VERSION = "0.13.14";
 const targets = {
     darwin: {arch: "arm64", node: "darwin-arm64", uv: "aarch64-apple-darwin"},

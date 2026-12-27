@@ -59,8 +59,8 @@ echo [OK] 윈도우 파일 적용 완료
 echo.
 echo [3/5] Frontend build...
 cd frontend
-call npm install
-if !errorlevel! neq 0 ( echo [FAIL] npm install 실패 & cd .. & call :RESTORE & pause & exit /b 1 )
+call npm ci
+if !errorlevel! neq 0 ( echo [FAIL] npm ci 실패 & cd .. & call :RESTORE & pause & exit /b 1 )
 call npm run build
 if !errorlevel! neq 0 ( echo [FAIL] Frontend build 실패 & cd .. & call :RESTORE & pause & exit /b 1 )
 cd ..
