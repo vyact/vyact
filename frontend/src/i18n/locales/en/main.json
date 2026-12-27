@@ -2152,6 +2152,7 @@
         "INVERSE_HEAD_AND_SHOULDERS": "{title}Inverse Head and Shoulders{title}{content}◦ Strong bottom pattern with the lowest head and two similar shoulders.{content}",
         "TRIANGLE_PATTERN": "{title}Triangle Pattern{title}{content}◦ Highs decline and lows rise to converge, then breakout occurs.{content}"
       },
+      "capRank": "Rank {{rank}}",
       "decileTitle": "Market cap {{range}} stocks",
       "decileHelp": "D{{rank}} · {{range}}%{br}Parentheses show selected stocks. The percentage is the share of stocks that rose.{br}The left return is weighted by market cap. The right return uses equal amounts per stock.",
       "weightHelp": "The left return is weighted by market cap. The right return uses equal amounts per stock.",

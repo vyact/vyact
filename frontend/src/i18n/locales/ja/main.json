@@ -2150,6 +2150,7 @@
         "INVERSE_HEAD_AND_SHOULDERS": "{title}逆ヘッドアンドショルダー{title}{content}◦ 最も低いヘッドと同じくらいの2つのショルダーで構成される強力な底パターン。{content}",
         "TRIANGLE_PATTERN": "{title}トライアングルパターン{title}{content}◦ 高値は下がり、安値は上がり収束した後にブレイクアウト。{content}"
       },
+      "capRank": "{{rank}}位",
       "decileTitle": "時価総額{{range}} 銘柄一覧",
       "decileHelp": "D{{rank}} · {{range}}%{br}括弧は選定銘柄数、割合は上昇銘柄の比率です。{br}左は時価総額加重、右は均等配分の収益率です。",
       "weightHelp": "左は時価総額加重、右は均等配分の収益率です。",

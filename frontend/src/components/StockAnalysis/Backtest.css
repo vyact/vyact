@@ -154,7 +154,7 @@
 .bt-detail .stock-history-table thead tr > th {padding-block: 8px; font-weight: 600;}
 .bt-detail .stock-history-table-scroll {max-height: 72vh; flex: 1 1 auto;}
 .bt-detail .stock-history-table :is(th,td) {min-width: 75px; padding: 6px 9px;}
-.bt-detail .stock-history-table small {font-size: 11px;}
+.bt-detail .stock-history-table small:where(:not(.stock-symbol-exchange)) {font-size: 11px;}
 .bt-legend > span {display: inline-flex; align-items: center; gap: 5px; font-size: 12px;}
 .bt-legend i {width: 16px; height: 12px; border-radius: 3px;}
 .bt-plot {width: 100%; min-height: 180px; color: var(--text); font-size: 12px; font-weight: 600;}

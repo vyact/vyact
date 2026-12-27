@@ -2150,6 +2150,7 @@
         "INVERSE_HEAD_AND_SHOULDERS": "{title}Vai đầu vai ngược{title}{content}◦ Mẫu đáy mạnh với đầu thấp nhất và hai vai tương tự{content}",
         "TRIANGLE_PATTERN": "{title}Mẫu tam giác{title}{content}◦ Đỉnh giảm, đáy tăng, hội tụ rồi bứt phá{content}"
       },
+      "capRank": "Hạng {{rank}}",
       "decileTitle": "Cổ phiếu theo vốn hóa {{range}}",
       "decileHelp": "D{{rank}} · {{range}}%{br}Số trong ngoặc là số mã được chọn. Tỷ lệ phần trăm là tỷ lệ mã tăng.{br}Bên trái là lợi suất theo vốn hóa, bên phải là lợi suất với tỷ trọng bằng nhau.",
       "weightHelp": "Bên trái là lợi suất theo vốn hóa, bên phải là lợi suất với tỷ trọng bằng nhau.",

@@ -40,3 +40,9 @@ it('highlights daily deciles beating KOSPI without backtest positions', () => {
     expect(html).toContain('data-selected="true"');
     expect(html).toContain('36%');
 });
+
+it('does not report an authentication failure for missing periods in a successful response', () => {
+    const html = render(<TrendTable period="daily" rows={null}/>);
+    expect(html).toContain('empty');
+    expect(html).not.toContain('auth');
+});

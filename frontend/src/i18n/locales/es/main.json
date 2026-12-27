@@ -2152,6 +2152,7 @@
         "INVERSE_HEAD_AND_SHOULDERS": "{title}Inverse Head and Shoulders{title}{content}◦ Strong bottom pattern with the lowest head and two similar shoulders.{content}",
         "TRIANGLE_PATTERN": "{title}Triangle Pattern{title}{content}◦ Highs decline and lows rise to converge, then breakout occurs.{content}"
       },
+      "capRank": "Puesto {{rank}}",
       "decileTitle": "Acciones por capitalización · {{range}}",
       "decileHelp": "D{{rank}} · {{range}}%{br}Entre paréntesis se muestra la cantidad seleccionada. El porcentaje indica la proporción al alza.{br}Izquierda, rentabilidad por capitalización. Derecha, rentabilidad con igual ponderación.",
       "weightHelp": "Izquierda, rentabilidad por capitalización. Derecha, rentabilidad con igual ponderación.",

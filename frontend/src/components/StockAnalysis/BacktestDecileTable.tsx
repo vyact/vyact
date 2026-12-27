@@ -9,7 +9,8 @@ import StockExchangeBadge from './StockExchangeBadge';
 import StockExternalLinks from './StockExternalLinks';
 import {Rate, useBacktestValues} from './BacktestValues';
 
-export default function BacktestDecileTable({group, row, useOpen, close}: {
+export default function BacktestDecileTable({group, row, useOpen, close, daily = false}: {
+    daily?: boolean;
     group: Decile; row: Pick<BacktestQuarter, 'originSellDate'> & {originBuyDate?: string}; useOpen: boolean; close: () => void;
 }) {
     const {t, format} = useTradeLabels();
@@ -50,7 +51,7 @@ export default function BacktestDecileTable({group, row, useOpen, close}: {
             <div><b data-direction="up">▲ {stats.up}</b> − {stats.flat} <b data-direction="down">▼ {stats.down}</b></div>
         </div>
         <div className="stock-history-table-scroll">
-            <table className="stock-history-table"><thead><tr>
+            <table className="stock-history-table" data-daily={daily}><thead><tr>
                 {['item','startPrice','endPrice','return','startCap','endCap'].map(k => <th key={k}>{tr(k)}</th>)}
             </tr></thead><tbody>
                 {stocks.map(({item,startPrice,endPrice,startCap,endCap,startRank,endRank,change}, i) =>
@@ -60,11 +61,11 @@ export default function BacktestDecileTable({group, row, useOpen, close}: {
                             <button className="trend-stock" onClick={() => {close(); open({symbol: item.stocksNo, name: item.stocksName,
                                 buyDay: row.originBuyDate, sellDay: row.originSellDate});}}>{item.stocksName}</button>
                             <StockExternalLinks market="KR" symbol={item.stocksNo}/></div>
-                            <small className="bt-row-financials">{t('stockAnalysis.financials.revenue')} {financial(item.revenue,item.qoqRevenue)} · {t('stockAnalysis.financials.operatingIncome')} {financial(item.operatingProfit,item.qoqOperatingProfit)}</small>
+                            <small className="bt-row-financials">{daily ? item.sectorName?.trim() || '–' : <>{t('stockAnalysis.financials.revenue')} {financial(item.revenue,item.qoqRevenue)} · {t('stockAnalysis.financials.operatingIncome')} {financial(item.operatingProfit,item.qoqOperatingProfit)}</>}</small>
                         </td>
                         <td>{format(startPrice)}</td><td>{format(endPrice)}</td><td><Rate signed value={change}/></td>
-                        <td><div className="bt-cap"><small>#{startRank}</small>{amount(startCap)}</div></td>
-                        <td><div className="bt-cap"><small data-direction={endRank < startRank ? 'up' : endRank > startRank ? 'down' : undefined}>#{endRank}</small>{amount(endCap)}</div></td>
+                        <td><div className="bt-cap"><small>{t('stockAnalysis.backtest.capRank', {rank: startRank})}</small>{amount(startCap)}</div></td>
+                        <td><div className="bt-cap"><small data-direction={endRank < startRank ? 'up' : endRank > startRank ? 'down' : undefined}>{t('stockAnalysis.backtest.capRank', {rank: endRank})}</small>{amount(endCap)}</div></td>
                     </tr>)}
             </tbody></table>
             {!stocks.length && <p>{tr('noResult')}</p>}

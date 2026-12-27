@@ -2160,6 +2160,7 @@
         "INVERSE_HEAD_AND_SHOULDERS": "{title}역헤드앤숄더{title}{content}◦ 가장 낮은 헤드와 비슷한 두 숄더로 구성된 강력한 바닥 패턴{content}",
         "TRIANGLE_PATTERN": "{title}삼각수렴{title}{content}◦ 고점은 하락하고 저점은 상승하여 수렴 후 돌파하는 패턴{content}"
       },
+      "capRank": "{{rank}}위",
       "decileTitle": "시총 {{range}} 종목 리스트",
       "decileHelp": "시총 10분위 분포{br}D{{rank}}: 시총 {{range}}% 구간{br}상종률: 해당 구간 전체 종목 중 상승 종목 비율{br}{br}D{{rank}}: 시총 등락율/동일 가중치 투자시 등락율{br}바탕색: 시총 등락율이 코스피 등락율 보다 높으면 빨간색{br}",
       "weightHelp": "시총 가중/동일비중 투자시 등락율{br}실제 1억 투자 기준 매수/매도 금액으로 계산",

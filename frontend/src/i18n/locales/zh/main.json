@@ -2150,6 +2150,7 @@
         "INVERSE_HEAD_AND_SHOULDERS": "{title}Inverse Head and Shoulders{title}{content}◦ Strong bottom pattern with the lowest head and two similar shoulders.{content}",
         "TRIANGLE_PATTERN": "{title}Triangle Pattern{title}{content}◦ Highs decline and lows rise to converge, then breakout occurs.{content}"
       },
+      "capRank": "第{{rank}}名",
       "decileTitle": "市值{{range}}股票列表",
       "decileHelp": "D{{rank}} · {{range}}%{br}括号内为入选数量，百分比为上涨股票占比。{br}左侧为市值加权收益率，右侧为等权收益率。",
       "weightHelp": "左侧为市值加权收益率，右侧为等权收益率。",

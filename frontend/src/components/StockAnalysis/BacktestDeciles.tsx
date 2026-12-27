@@ -62,7 +62,7 @@ export default function BacktestDeciles({row, timing, onOpenStock}: {
         {selected !== undefined && <ModalOverlay onClose={close} captureEscape closeOnBackdrop aria-label={title}>
             <div className="stock-memo-dialog stock-market-colors bt-detail" data-table={!!group} data-market="KR">
                 <header className="stock-memo-heading"><h2>{title}</h2><ModalCloseButton onClick={close}/></header>
-                {group ? <BacktestDecileTable group={group} row={daily ? {originSellDate: row.baseDate} : row} useOpen={timing === 'OP'} close={() => {close(); onOpenStock?.();}}/>
+                {group ? <BacktestDecileTable daily={daily} group={group} row={daily ? {originSellDate: row.baseDate} : row} useOpen={timing === 'OP'} close={() => {close(); onOpenStock?.();}}/>
                     : <BacktestDecileChart row={row} timing={timing} select={setSelected}/>}
             </div>
         </ModalOverlay>}

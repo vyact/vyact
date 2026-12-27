@@ -90,6 +90,14 @@ it('renders the two execution modes and a quarter with computed financial growth
     expect(table).toContain('stockAnalysis.backtest.startCap');
     expect(table).toContain('stockAnalysis.backtest.endCap');
     expect(table).toContain('Test stock');
+    expect(table).toContain('stockAnalysis.financials.revenue');
+    const daily = renderToStaticMarkup(<StockDetailContext.Provider value={() => {}}>
+        <BacktestDecileTable daily group={{...group, decileStocks: group.decileStocks?.map(item => ({...item, sectorName: 'IT서비스'}))}}
+            row={{originSellDate: '2026-12-24'}} useOpen={false} close={() => {}}/>
+    </StockDetailContext.Provider>);
+    expect(daily).toContain('IT서비스');
+    expect(daily).not.toContain('stockAnalysis.financials.revenue');
+    expect(daily).not.toContain('stockAnalysis.financials.operatingIncome');
 });
 
 it('preserves the Vyvow liquidity title, five bullets and nested help without exposing tags', () => {

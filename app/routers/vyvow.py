@@ -171,8 +171,8 @@ async def register_quarterly_stocks(target: manual_trade.QuarterlyTarget):
 
 @router.get("/stock/market-flows")
 async def market_flows():
-    payload = await vyvow_stock.request_stock("/api/s/main", {"requiredCurrency": "true"}, "GET")
-    data = payload["result"]["stockMainData"]
+    payload = await vyvow_stock.request_stock("/api/s/marketFlows", {}, "GET")
+    data = payload["result"]
     return {key: data.get(key) for key in (
         "netTrendYearly", "netTrendMonthly", "netTrendDaily", "investorNetTrends"
     )}

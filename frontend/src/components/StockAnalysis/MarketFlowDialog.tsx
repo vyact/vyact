@@ -34,8 +34,7 @@ function useFlowLabels() {
 
 export function TrendTable({rows, period}: {rows?: Trend[] | null; period: 'daily' | 'monthly' | 'yearly'}) {
     const {t, tr, locale, money, day} = useFlowLabels();
-    if (!rows) return <p role="alert">{t('stockAnalysis.connection.auth')}</p>;
-    if (rows.length < 2) return <p>{t('stockAnalysis.collection.empty')}</p>;
+    if (!rows || rows.length < 2) return <p>{tr(period)} · {t('stockAnalysis.collection.empty')}</p>;
     // The last period supplies the previous close only.
     const visible = rows.slice(0, -1);
     const amounts = (items: Trend[]) => groups.map(group => {
@@ -114,7 +113,7 @@ export default function MarketFlowDialog({view, close}: {view: FlowView; close: 
                     </section>) : <p>{t('stockAnalysis.collection.empty')}</p>
                     : compact ? <TopStocks data={data.investorNetTrends?.[codes[view.key]]}/>
                     : view.key === 'individual' ? <TrendTable rows={data.netTrendDaily} period="daily"/>
-                    : !data.netTrendYearly && !data.netTrendMonthly ? <p role="alert">{t('stockAnalysis.connection.auth')}</p>
+                    : !data.netTrendYearly && !data.netTrendMonthly ? <p>{t('stockAnalysis.collection.empty')}</p>
                     : <><TrendTable rows={data.netTrendYearly} period="yearly"/><TrendTable rows={data.netTrendMonthly} period="monthly"/></>}
             </div>
         </div>
