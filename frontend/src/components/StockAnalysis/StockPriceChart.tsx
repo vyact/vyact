@@ -39,11 +39,12 @@ import {chartActivityField, periodKey, INTERVALS, movingAverage, type ChartInter
 import {attachChartRuler, chartDay} from './chartRuler';
 import {attachChartDrawings, type DrawingMode} from './chartDrawings';
 import ChartPeriodShortcuts from './ChartPeriodShortcuts';
-import {readChartPeriod} from './chartPeriodPreference';
+import {BACKTEST_PERIOD, readChartPeriod} from './chartPeriodPreference';
 import MovingAverageLegend from './MovingAverageLegend';
 import ChartActions from './ChartActions';
 
 interface Props {
+    backtest?: boolean;
     fitBacktest?: boolean;
     targetDay?: string;
     targetPrice?: number;
@@ -83,7 +84,7 @@ const INDICATOR_STORAGE_KEY = 'vyact:stock-analysis:indicators';
 
 
 
-export default function StockPriceChart({fitBacktest, targetDay, targetPrice, buyDay, sellDay, symbol, name, rows, exchange, history, requestHistory, interval, onIntervalChange, loadOlder, market, colorMarket = market, label, directory, directoryMarket, comparisonTarget, refreshSeconds, manualRefreshVersion, autoRefreshEnabled, captureChart}: Props) {
+export default function StockPriceChart({backtest, fitBacktest, targetDay, targetPrice, buyDay, sellDay, symbol, name, rows, exchange, history, requestHistory, interval, onIntervalChange, loadOlder, market, colorMarket = market, label, directory, directoryMarket, comparisonTarget, refreshSeconds, manualRefreshVersion, autoRefreshEnabled, captureChart}: Props) {
     const {t, i18n} = useTranslation('main');
     const container = useRef<HTMLDivElement>(null);
     const drawings = useRef<ReturnType<typeof attachChartDrawings> | null>(null);
@@ -410,7 +411,7 @@ export default function StockPriceChart({fitBacktest, targetDay, targetPrice, bu
             instance.timeScale().setVisibleLogicalRange(savedRange.current);
             savedRange.current = null;
         } else if (!fitBacktest && (interval === 'day' || sellDay) && bars.length > 1) {
-            scale.setVisibleLogicalRange(chartPeriodRange(bars, readChartPeriod(), sellDay).range);
+            scale.setVisibleLogicalRange(chartPeriodRange(bars, backtest ? BACKTEST_PERIOD : readChartPeriod(), sellDay).range);
         } else {
             instance.timeScale().fitContent();
         }
@@ -467,7 +468,7 @@ export default function StockPriceChart({fitBacktest, targetDay, targetPrice, bu
             priceSeries.current = null;
             averages.current = [];
         };
-    }, [fitBacktest, buyDay, sellDay, hitDay, interval, market, precision, locale, t, rise, fall, indicators, indicatorSettings, captureChart, activityField, hasActivity, symbol, returnMode]);
+    }, [backtest, fitBacktest, buyDay, sellDay, hitDay, interval, market, precision, locale, t, rise, fall, indicators, indicatorSettings, captureChart, activityField, hasActivity, symbol, returnMode]);
 
     const analysis = useMemo(() => !returnMode && patterns.length ? analyzePatterns(bars, patterns) : null,
         [bars, patterns, returnMode]);
@@ -627,7 +628,7 @@ export default function StockPriceChart({fitBacktest, targetDay, targetPrice, bu
                     onClick={() => setSettingsOpen(true)}><Settings size={16}/>{t('stockAnalysis.chartSettings')}</button>
         </StockComparison>
         <div className="stock-chart-navigation">
-            <ChartPeriodShortcuts sellDay={sellDay} loadOlder={loadOlder} chart={chartInstance} bars={bars} resetVersion={resetVersion}/>
+            <ChartPeriodShortcuts backtest={backtest} sellDay={fitBacktest ? undefined : sellDay} loadOlder={loadOlder} chart={chartInstance} bars={bars} resetVersion={resetVersion}/>
             <ChartActions bars={bars} chart={chartInstance} symbol={symbol} captureChart={captureChart} onReset={() => {
                 chart.current?.priceScale('right').applyOptions({autoScale: true});
                 chart.current?.priceScale('left').applyOptions({autoScale: true});

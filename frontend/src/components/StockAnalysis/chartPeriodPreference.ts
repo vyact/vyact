@@ -1,5 +1,6 @@
 export const CHART_PERIODS = [12, 24, 36, 60, 0] as const;
 export type ChartPeriod = typeof CHART_PERIODS[number];
+export const BACKTEST_PERIOD = 24;
 const STORAGE_KEY = 'vyact:stock-analysis:chart-period';
 const CHANGE_EVENT = 'vyact:stock-analysis:chart-period-change';
 let sessionPeriod: ChartPeriod | undefined;
