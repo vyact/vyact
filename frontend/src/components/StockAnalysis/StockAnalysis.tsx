@@ -201,6 +201,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     const hasVyvowToken = useVyvowTokenStatus();
     const canViewVyvow = market === 'KR' && hasVyvowToken;
     const [stockView, setStockView] = useState<'overview' | 'rank' | 'backtest' | 'trends' | 'quarterly' | 'manual' | 'accounts'>('overview');
+    const [favoriteAnalysisIds, setFavoriteAnalysisIds] = useState<string[]>([]);
     const [analysisIds, setAnalysisIds] = useState<string[]>([]);
     const [tradeStocks, setTradeStocks] = useState<StockSymbol[]>([]);
     const [trendResult, setTrendResult] = useState<TrendResult | null>(null);
@@ -307,6 +308,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
         setSelectedGroupId('');
         closeVyvow();
         setMarket(value as StockMarket);
+        setFavoriteAnalysisIds([]);
         saveMarketPreference(value as StockMarket);
         setSymbols([]);
         setDirectoryState('loading');
@@ -605,6 +607,9 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                     return <StockSelectionDiscussion {...visibility} key={stockView} ids={analysisIds} onChange={setAnalysisIds} stocks={stocks} title={title}
                         result={trendsOpen ? trendResult : undefined}/>;
                 }
+                if (watchlistOnly) return <StockSelectionDiscussion {...visibility} key={`watchlist:${market}`}
+                    market={market} stocks={favoriteStocks} title={tr('watchlist')}
+                    ids={favoriteAnalysisIds} onChange={setFavoriteAnalysisIds}/>;
                 if (listView === 'groups') return <StockGroupDiscussionPanel {...visibility} key={`groups:${market}`}
                     groups={marketGroups} market={market} directory={symbols}
                     weights={Object.fromEntries(groupSectors.flatMap(sector => sector.stocks.map(stock => [stock.symbol, stock.weight])))}/>;

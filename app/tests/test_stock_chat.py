@@ -259,8 +259,8 @@ async def test_basic_stock_chat_sends_only_current_question_and_identity(multipl
     fields = dict(symbol='000070', name='삼양홀딩스', question='어떤 회사인가요?')
     expected = fields
     if multiple:
-        stocks = [dict(symbol='000070', name='삼양홀딩스'), dict(symbol='005930', name='삼성전자')]
-        fields = dict(symbol='MARKET-KR', name='', basic_stocks=stocks, question='비교해 주세요')
+        stocks = [dict(symbol='005930', name='삼성전자'), dict(symbol='000660', name='SK하이닉스')]
+        fields = dict(symbol='MARKET-KR', name='', basic_stocks=stocks, question='분석해줘')
         expected = dict(stocks=stocks, question=fields['question'])
     body = StockChatRequest(**fields, stream=True, basic_only=True)
 

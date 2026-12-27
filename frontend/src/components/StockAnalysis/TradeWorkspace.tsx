@@ -13,7 +13,7 @@ import StockContextDateInput from './StockContextDateInput';
 import QuarterlyIndices from './QuarterlyIndices';
 import TradePriceViews from './TradePriceViews';
 import useStockBackShortcut from './useStockBackShortcut';
-import {Fragment, lazy, Suspense, useCallback, useEffect, useRef, useState} from 'react';
+import {Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {CopyIdentifier, StockDetails, TradeHelp} from './TradeStockDetails';
 import StockExternalLinks from './StockExternalLinks';
 import ManualTransactions from './ManualTransactions';
@@ -219,7 +219,7 @@ function AccountSummary({account}: {account: Brokerage}) {
     </>;
 }
 
-function TradeDetails({reload, mode, schedules, favorites, selection, request, syncedId, saving, onCancel}: {reload: () => void; mode: TradeMode; schedules: Portfolio['schedules']; favorites: string[]; saving: boolean; onCancel: () => void; selection: Selection; syncedId?: number; request: (change: Change) => void}) {
+function TradeDetails({onPositions, reload, mode, schedules, favorites, selection, request, syncedId, saving, onCancel}: {onPositions: (rows: Position[]) => void; reload: () => void; mode: TradeMode; schedules: Portfolio['schedules']; favorites: string[]; saving: boolean; onCancel: () => void; selection: Selection; syncedId?: number; request: (change: Change) => void}) {
     const {account, strategy, view} = selection;
     const {tr, t, format, profit, name} = useTradeLabels();
     const [stocks, setStocks] = useState<Instrument[]>([]);
@@ -239,7 +239,12 @@ function TradeDetails({reload, mode, schedules, favorites, selection, request, s
     const funds = balance(account);
     const positions = strategy?.positions ?? [];
     const [positionOrder, setPositionOrder] = useState<PositionOrder>('rate');
-    const {active, closed, all} = groupPositions(positions, account, positionOrder, mode);
+    const {active, closed, all} = useMemo(() => groupPositions(strategy?.positions ?? [], account, positionOrder, mode),
+        [strategy?.positions, account, positionOrder, mode]);
+    const visiblePositions = finished ? all : active;
+    useEffect(() => {
+        if (manual && view === 'stocks') onPositions(visiblePositions.map(({row}) => row));
+    }, [manual, view, visiblePositions, onPositions]);
     const changed = positions.filter(row => edits[row.id]);
     const canEdit = !saving && strategy?.status !== 'FINISH' && !!active.length;
     const sellSelect = (value: string, label: string, onChange: (value: string) => void, disabled = false) =>
@@ -368,7 +373,7 @@ function TradeDetails({reload, mode, schedules, favorites, selection, request, s
                         </div>}
                     </div>
                     {!manual && <QuarterlyTotals rows={all}/>}
-                    {(finished ? all : active).map(({row, profit: gain, fee}) => {
+                    {visiblePositions.map(({row, profit: gain, fee}) => {
                         const initial = manual ? conditionsFor(row) : null;
                         const edit = (copy: boolean) => {
                             if (!initial) return;
@@ -621,13 +626,17 @@ export default function TradeWorkspace({mode, visible, favorites, onStocks}: {on
         }
     };
     const {i18n} = useTranslation();
+    const publishPositions = useCallback((rows: Position[]) => {
+        onStocks(rows.map(row => ({
+            symbol: row.stocksNo, name: i18n.resolvedLanguage === 'ko' ? row.stocksName : row.stocksNameEn || row.stocksName,
+        })));
+    }, [i18n.resolvedLanguage, onStocks]);
     useEffect(() => {
+        if (mode === 'manual' && selected?.view === 'stocks') return;
         const strategies = selected ? [selected.strategy] : portfolio
             ? tradeCards(portfolio, mode, accountId).map(card => card.strategy) : [];
-        onStocks(strategies.flatMap(strategy => (strategy?.positions ?? []).map(row => ({
-            symbol: row.stocksNo, name: i18n.resolvedLanguage === 'ko' ? row.stocksName : row.stocksNameEn || row.stocksName,
-        }))));
-    }, [selected, portfolio, mode, accountId, i18n.resolvedLanguage, onStocks]);
+        publishPositions(strategies.flatMap(strategy => strategy?.positions ?? []));
+    }, [selected, portfolio, mode, accountId, publishPositions]);
     const cards = portfolio ? tradeCards(portfolio, mode, accountId) : [];
     const firstFinished = quarterly ? cards.findIndex(card => card.strategy?.status === 'FINISH') : -1;
     const stopLabel = tr(quarterly ? 'stopStrategy' : 'stopSession');
@@ -664,7 +673,7 @@ export default function TradeWorkspace({mode, visible, favorites, onStocks}: {on
         {portfolio && !filtersPending && (registration ? <div className="trade-stack trade-scroll">
                 <QuarterlyForm strategy={registration} schedules={portfolio.schedules} accounts={portfolio.accounts}
                     request={setChange} saving={saving} onCancel={returnToAccounts}/>
-            </div> : selected ? <TradeDetails reload={refresh} mode={mode} schedules={portfolio.schedules} favorites={favorites} onCancel={returnToAccounts} syncedId={syncedId} selection={selected}
+            </div> : selected ? <TradeDetails onPositions={publishPositions} reload={refresh} mode={mode} schedules={portfolio.schedules} favorites={favorites} onCancel={returnToAccounts} syncedId={syncedId} selection={selected}
             saving={saving} request={next => next.path === 'memo' ? save(next) : setChange(next)}/> :
             cards.length ? <div className="trade-stack trade-scroll">{cards.map(({account, strategy}, index) =>
                 <Fragment key={quarterly ? strategy?.psId : account.id}>
