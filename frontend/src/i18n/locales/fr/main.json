@@ -2627,6 +2627,8 @@
       "newConversation": "Nouvelle conversation",
       "historyEmpty": "Aucune conversation enregistrée.",
       "historyError": "Impossible de charger l’historique.",
+      "tradePrices": "Achat/clôture",
+      "basicWithPrices": "Envoyer uniquement les noms, symboles, prix d’achat et de clôture et la question actuelle",
       "basicMode": "Simple",
       "basicOnly": "Envoyer uniquement le nom, le symbole et la question actuelle",
       "includeFinancials": "Finances",

@@ -2623,6 +2623,8 @@
       "newConversation": "新对话",
       "historyEmpty": "暂无已保存的对话。",
       "historyError": "无法加载对话历史。",
+      "tradePrices": "买入价·收盘价",
+      "basicWithPrices": "仅发送股票名称、代码、买入价、收盘价和当前问题",
       "basicMode": "简洁模式",
       "basicOnly": "仅发送股票名称、代码和当前问题",
       "includeFinancials": "财务数据",

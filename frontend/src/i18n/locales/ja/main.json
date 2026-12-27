@@ -2623,6 +2623,8 @@
       "newConversation": "新しい会話",
       "historyEmpty": "保存された会話はありません。",
       "historyError": "会話履歴を読み込めませんでした。",
+      "tradePrices": "買値・終値",
+      "basicWithPrices": "銘柄名・コード・買値・終値・今回の質問のみ送信",
       "basicMode": "簡易",
       "basicOnly": "銘柄名・コード・今回の質問のみ送信",
       "includeFinancials": "財務情報",

@@ -2633,6 +2633,8 @@
       "newConversation": "새 대화",
       "historyEmpty": "저장된 대화가 없습니다.",
       "historyError": "대화 히스토리를 불러오지 못했습니다.",
+      "tradePrices": "매수가·종가",
+      "basicWithPrices": "종목명, 종목 코드, 매수가·종가와 현재 질문만 보냅니다.",
       "basicMode": "간편 모드",
       "basicOnly": "AI에 종목명과 종목 코드, 지금 작성한 질문만 보냅니다.",
       "includeFinancials": "재무정보",

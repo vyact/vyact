@@ -436,7 +436,15 @@ class SelectedTrendContext(BaseModel):
     items: list[SelectedTrendRow] = Field(min_length=1, max_length=1000)
 
 
+class TradePrice(BaseModel):
+    symbol: str = Field(pattern=STOCK_SYMBOL_PATTERN)
+    average_buy: int | None = Field(gt=0)
+    close: int | None = Field(gt=0)
+
+
 class StockChatRequest(StockChatAttachments):
+    trade_prices: list[TradePrice] = Field(default_factory=list, max_length=100000)
+
     trend_context: SelectedTrendContext | None = None
     reasoning: bool | str = False
     groups: list[StockChatGroup] | None = Field(default=None, max_length=100)
@@ -458,10 +466,20 @@ class StockChatRequest(StockChatAttachments):
     question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
     messages: list[StockChatMessage] = Field(default_factory=list, max_length=20)
 
+    def trade_context(self):
+        return {"trade_prices_krw": [row.model_dump(exclude_none=True) for row in self.trade_prices]} if self.trade_prices else {}
+
     @model_validator(mode="after")
     def validate_context_range(self):
+        if self.trade_prices:
+            if self.basic_only:
+                selected = {stock.symbol for stock in self.basic_stocks or []}
+            else:
+                selected = {stock.symbol for group in self.groups or [] for stock in group.stocks}
+            if self.symbol != "MARKET-KR" or any(row.symbol not in selected or not (row.average_buy or row.close) for row in self.trade_prices):
+                raise ValueError("Trade prices require selected Korean stocks")
         if self.basic_only:
-            allowed = {"basic_only", "basic_stocks", "selected_mcp_ids", "stream", "conversation_id", "symbol", "name", "question"}
+            allowed = {"trade_prices", "basic_only", "basic_stocks", "selected_mcp_ids", "stream", "conversation_id", "symbol", "name", "question"}
             if self.symbol.startswith("MARKET-") and not self.basic_stocks:
                 raise ValueError("Select at least one stock")
             if not self.stream or self.model_fields_set - allowed:
@@ -579,6 +597,7 @@ async def build_stock_chat_prompts(body, prepared=None):
         + "\n".join(reference_context) + "\n"
         + group_context
         + financial_context
+        + (json.dumps(body.trade_context()) + "\n" if body.trade_prices else "")
         + stock_chart_prompt(body.attachments)
         + url_context
         + f"User question: {body.question}"
@@ -606,7 +625,7 @@ async def stream_prepared_stock_answer(body):
     if body.basic_only:
         identity = ({"stocks": [{"symbol": item.symbol, "name": item.name} for item in body.basic_stocks]}
                     if body.basic_stocks else {"name": body.name, "symbol": body.symbol})
-        prompt = json.dumps({**identity, "question": body.question}, ensure_ascii=False)
+        prompt = json.dumps({**identity, **body.trade_context(), "question": body.question}, ensure_ascii=False)
         async for event in stream_stock_answer(body, prompt, "Answer the stock question in the user's language."):
             yield event
         return

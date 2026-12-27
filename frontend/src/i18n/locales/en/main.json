@@ -2626,6 +2626,8 @@
       "newConversation": "New conversation",
       "historyEmpty": "No saved conversations.",
       "historyError": "Unable to load conversation history.",
+      "tradePrices": "Buy/close",
+      "basicWithPrices": "Send only names, tickers, buy and closing prices and the current question",
       "basicMode": "Basic",
       "basicOnly": "Send only name, ticker and current question",
       "includeFinancials": "Financials",

@@ -1,3 +1,4 @@
+import type {TradePrice} from '../../services/manualTrade';
 import AccountRecovery from './AccountRecovery';
 import {QuarterlyTradeIcon, ManualTradeIcon} from './stockMenuIcons';
 import type {StockSymbol} from '../../services/stockAnalysis';
@@ -474,7 +475,7 @@ function TradeDetails({onPositions, reload, mode, schedules, favorites, selectio
     </>;
 }
 
-export default function TradeWorkspace({mode, visible, favorites, onStocks}: {onStocks: (stocks: StockSymbol[]) => void; mode: TradeMode; favorites: string[]; visible: boolean}) {
+export default function TradeWorkspace({mode, visible, favorites, onStocks}: {onStocks: (stocks: (StockSymbol & TradePrice)[]) => void; mode: TradeMode; favorites: string[]; visible: boolean}) {
     const {t, tr} = useTradeLabels();
     const quarterly = mode === 'quarterly';
     const title = tr(quarterly ? 'quarterly' : 'title');
@@ -628,6 +629,7 @@ export default function TradeWorkspace({mode, visible, favorites, onStocks}: {on
     const {i18n} = useTranslation();
     const publishPositions = useCallback((rows: Position[]) => {
         onStocks(rows.map(row => ({
+            average_buy: averageBuyPrice(row) || null, close: row.lastP || null,
             symbol: row.stocksNo, name: i18n.resolvedLanguage === 'ko' ? row.stocksName : row.stocksNameEn || row.stocksName,
         })));
     }, [i18n.resolvedLanguage, onStocks]);

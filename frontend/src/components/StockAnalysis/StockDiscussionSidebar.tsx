@@ -1,3 +1,4 @@
+import type {TradePrice} from '../../services/manualTrade';
 import type {selectedTrendContext} from '../../services/investorTrends';
 import vyactLogo from '../../assets/vyact-icon.png';
 import {GLOBAL_INDICATOR_SYMBOLS, GLOBAL_INDICATOR_KEYS, supportsStockFinancials} from '../../utils/stockSymbols';
@@ -45,19 +46,20 @@ const HISTORY_LIMIT = 20;
 const DEFAULT_CONTEXT_DAYS = 60;
 const MAX_CONTEXT_DAYS = 500;
 const PREFERENCES_KEY = 'vyact:stock-discussion:preferences';
-function readPreferences(): {basicMode: boolean; days: number; toolIds: string[] | undefined; includeFinancials: boolean; periodMode: 'recent' | 'range'; lastRange: StockContextRange} {
+function readPreferences(): {basicMode: boolean; includePrices: boolean; days: number; toolIds: string[] | undefined; includeFinancials: boolean; periodMode: 'recent' | 'range'; lastRange: StockContextRange} {
     try {
         const value = JSON.parse(localStorage.getItem(PREFERENCES_KEY) ?? '{}');
-        return {basicMode: value.basicMode === true, periodMode: value.periodMode === 'range' ? 'range' : 'recent', lastRange: normalizeContextRange(value.lastRange), includeFinancials: value.includeFinancials === true, days: Number.isInteger(value.days) && value.days >= 1 && value.days <= MAX_CONTEXT_DAYS ? value.days : DEFAULT_CONTEXT_DAYS,
+        return {basicMode: value.basicMode === true, includePrices: value.includePrices === true, periodMode: value.periodMode === 'range' ? 'range' : 'recent', lastRange: normalizeContextRange(value.lastRange), includeFinancials: value.includeFinancials === true, days: Number.isInteger(value.days) && value.days >= 1 && value.days <= MAX_CONTEXT_DAYS ? value.days : DEFAULT_CONTEXT_DAYS,
             toolIds: Array.isArray(value.toolIds) ? value.toolIds.filter((id: unknown): id is string => typeof id === 'string') : undefined};
-    } catch {return {basicMode: false, days: DEFAULT_CONTEXT_DAYS, toolIds: undefined, includeFinancials: false, periodMode: 'recent', lastRange: null};}
+    } catch {return {basicMode: false, includePrices: false, days: DEFAULT_CONTEXT_DAYS, toolIds: undefined, includeFinancials: false, periodMode: 'recent', lastRange: null};}
 }
 
-export default function StockDiscussionSidebar({stock, onRequestDates, priceRows = [], groups, scopeType = 'group', groupPicker, groupSampling, trendContext, market, directory, captureChart, onReveal, isVisible = true}: {isVisible?: boolean; captureChart?: RefObject<(() => ChartSnapshot) | null>; stock: StockSymbol; onRequestDates?: () => void; priceRows?: Pick<DailyPrice, 'day'>[]; scopeType?: 'group' | 'sector' | 'selection'; groups?: StockGroup[]; groupPicker?: ReactNode; groupSampling?: ReactNode; trendContext?: ReturnType<typeof selectedTrendContext>; onReveal?: () => void; market: StockMarket; directory: StockSymbol[]}) {
+export default function StockDiscussionSidebar({stock, tradePrices, onRequestDates, priceRows = [], groups, scopeType = 'group', groupPicker, groupSampling, trendContext, market, directory, captureChart, onReveal, isVisible = true}: {tradePrices?: TradePrice[]; isVisible?: boolean; captureChart?: RefObject<(() => ChartSnapshot) | null>; stock: StockSymbol; onRequestDates?: () => void; priceRows?: Pick<DailyPrice, 'day'>[]; scopeType?: 'group' | 'sector' | 'selection'; groups?: StockGroup[]; groupPicker?: ReactNode; groupSampling?: ReactNode; trendContext?: ReturnType<typeof selectedTrendContext>; onReveal?: () => void; market: StockMarket; directory: StockSymbol[]}) {
     const {t, i18n} = useTranslation('main');
     const tr = (key: string) => t(`stockAnalysis.discussion.${key}`);
     const [preferences, setPreferences] = useState(readPreferences);
-    const basicOnly = preferences.basicMode;
+    const {basicMode: basicOnly, includePrices} = preferences;
+    const basicHint = tr(includePrices && tradePrices?.length ? 'basicWithPrices' : 'basicOnly');
     const supportsFinancials = supportsStockFinancials(stock.symbol);
     const contextRange = preferences.periodMode === 'range' ? preferences.lastRange : null;
     const setContextRange = useCallback((range: StockContextRange) => setPreferences(current => ({
@@ -210,6 +212,7 @@ export default function StockDiscussionSidebar({stock, onRequestDates, priceRows
                 method: 'POST', signal: request.signal, headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({stream: true, conversation_id: conversationId, symbol: stock.symbol, name: basicOnly && groups ? '' : stock.name, question: text,
                     selected_mcp_ids: selectedServers.map(server => server.id),
+                    trade_prices: includePrices && tradePrices?.length ? tradePrices : undefined,
                     ...(basicOnly ? {
                         basic_only: true,
                         basic_stocks: groups && [...new Set(groups.flatMap(group => group.symbols))].map(identify),
@@ -342,7 +345,7 @@ export default function StockDiscussionSidebar({stock, onRequestDates, priceRows
                     {!messages.length && !busy && <div className="stock-discussion-empty">
                         <img className="stock-discussion-empty-logo" src={vyactLogo} alt=""/>
                         <h2>{tr('welcome')}</h2>
-                        <p>{emptyGroupScope ? t(scopeType === 'group' ? 'stockAnalysis.groups.emptyHint' : 'stockAnalysis.groups.selectStocks') : basicOnly ? tr('basicOnly') : tr(groups && scopeType !== 'selection' ? `${scopeType}Hint` : 'hint')}</p>
+                        <p>{emptyGroupScope ? t(scopeType === 'group' ? 'stockAnalysis.groups.emptyHint' : 'stockAnalysis.groups.selectStocks') : basicOnly ? basicHint : tr(groups && scopeType !== 'selection' ? `${scopeType}Hint` : 'hint')}</p>
                         <button type="button" className="stock-discussion-empty-shortcuts" onClick={() => {
                             window.dispatchEvent(new KeyboardEvent('keydown', {key: '/', code: 'Slash', ctrlKey: true, cancelable: true}));
                         }}>
@@ -365,10 +368,14 @@ export default function StockDiscussionSidebar({stock, onRequestDates, priceRows
                     <div className="stock-discussion-context-settings">
                         {!basicOnly && <StockContextPeriod onRequestDates={onRequestDates} groupScope={groups !== undefined} market={market} rows={priceRows} days={preferences.days} range={contextRange} lastRange={preferences.lastRange} onRangeChange={setContextRange}
                             onDaysChange={days => setPreferences(current => ({...current, days}))} disabled={busy}/>}
-                        <Tooltip content={tr('basicOnly')} multiline align="start">
+                        {tradePrices && <div className="stock-discussion-option">
+                            <span>{tr('tradePrices')}</span>
+                            <ToggleSwitch label={tr('tradePrices')} checked={includePrices} disabled={busy || attachingChart} onChange={includePrices => setPreferences(current => ({...current, includePrices}))}/>
+                        </div>}
+                        <Tooltip content={basicHint} multiline align="start">
                             <div className="stock-discussion-option">
                                 <span>{tr('basicMode')}</span>
-                                <ToggleSwitch label={tr('basicOnly')} checked={basicOnly} disabled={busy || attachingChart} onChange={basicMode => setPreferences(current => ({...current, basicMode}))}/>
+                                <ToggleSwitch label={basicHint} checked={basicOnly} disabled={busy || attachingChart} onChange={basicMode => setPreferences(current => ({...current, basicMode}))}/>
                             </div>
                         </Tooltip>
 

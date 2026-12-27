@@ -254,15 +254,18 @@ async def test_selected_search_results_are_in_prompt_without_attachment(query):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("multiple", [False, True])
+@pytest.mark.parametrize("multiple, include_prices", [(False, False), (True, False), (True, True)])
 @pytest.mark.parametrize("tools", [[], ["web-search"]])
-async def test_basic_stock_chat_sends_only_current_question_and_identity(multiple, tools):
+async def test_basic_stock_chat_sends_identity_question_and_optional_prices(multiple, include_prices, tools):
     fields = dict(symbol='000070', name='삼양홀딩스', question='어떤 회사인가요?')
     expected = fields
     if multiple:
         stocks = [dict(symbol='005930', name='삼성전자'), dict(symbol='000660', name='SK하이닉스')]
         fields = dict(symbol='MARKET-KR', name='', basic_stocks=stocks, question='분석해줘')
         expected = dict(stocks=stocks, question=fields['question'])
+        if include_prices:
+            fields['trade_prices'] = [dict(symbol='005930', average_buy=80, close=100)]
+            expected['trade_prices_krw'] = fields['trade_prices']
     body = StockChatRequest(**fields, stream=True, basic_only=True, selected_mcp_ids=tools)
 
     async def events(*args, **kwargs):
@@ -282,3 +285,18 @@ async def test_basic_stock_chat_sends_only_current_question_and_identity(multipl
     assert 'done' in result[-1]
     with pytest.raises(ValidationError):
         StockChatRequest(**fields, stream=True, basic_only=True, selected_mcp_ids=tools, include_financials=True)
+
+
+@pytest.mark.asyncio
+async def test_trade_prices_in_selected_group_prompt():
+    prices = [dict(symbol='005930', average_buy=80, close=100), dict(symbol='005930', average_buy=90, close=100)]
+    fields = dict(symbol='MARKET-KR', name='Stocks', market='KR', question='Compare', trade_prices=prices,
+                  groups=[{'name': 'Stocks', 'stocks': [{'symbol': '005930', 'name': 'Samsung'}]}])
+    with patch('routers.stock_analysis.mcp_manager.enable_request_scope', new=AsyncMock(return_value=None)), \
+            patch('routers.stock_analysis.daily_prices', new=AsyncMock(return_value=[])), \
+            patch('routers.stock_analysis.query_llm', new=AsyncMock(return_value='OK')) as model:
+        await stock_chat(StockChatRequest(**fields))
+    assert json.dumps({'trade_prices_krw': prices}) in model.call_args.args[0]
+    prices[0]['symbol'] = '000660'
+    with pytest.raises(ValidationError, match='selected Korean stocks'):
+        StockChatRequest(**fields)

@@ -1,3 +1,4 @@
+import type {TradePrice} from '../../services/manualTrade';
 import Backtest from './Backtest';
 import {BacktestIcon, MarketOverviewIcon, InvestorTrendsIcon, StockRankingIcon, QuarterlyTradeIcon, ManualTradeIcon, StockAccountsIcon} from './stockMenuIcons';
 import {StockDetailContext, type StockDetail} from './StockDetailContext';
@@ -203,7 +204,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     const [stockView, setStockView] = useState<'overview' | 'rank' | 'backtest' | 'trends' | 'quarterly' | 'manual' | 'accounts'>('overview');
     const [favoriteAnalysisIds, setFavoriteAnalysisIds] = useState<string[]>([]);
     const [analysisIds, setAnalysisIds] = useState<string[]>([]);
-    const [tradeStocks, setTradeStocks] = useState<StockSymbol[]>([]);
+    const [tradeStocks, setTradeStocks] = useState<(StockSymbol & TradePrice)[]>([]);
     const [trendResult, setTrendResult] = useState<TrendResult | null>(null);
     const closeVyvow = useCallback(() => {
         setStockView('overview');
@@ -605,7 +606,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                         symbol: item.stocksNo, name: i18n.resolvedLanguage === 'ko' ? item.name : item.nameEn || item.name,
                     })) : tradeStocks;
                     return <StockSelectionDiscussion {...visibility} key={stockView} ids={analysisIds} onChange={setAnalysisIds} stocks={stocks} title={title}
-                        result={trendsOpen ? trendResult : undefined}/>;
+                        tradePrices={tradeOpen ? tradeStocks : undefined} result={trendsOpen ? trendResult : undefined}/>;
                 }
                 if (watchlistOnly) return <StockSelectionDiscussion {...visibility} key={`watchlist:${market}`}
                     market={market} stocks={favoriteStocks} title={tr('watchlist')}

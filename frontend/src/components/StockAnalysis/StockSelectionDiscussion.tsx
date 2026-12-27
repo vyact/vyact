@@ -1,10 +1,12 @@
+import type {TradePrice} from '../../services/manualTrade';
 import {useTranslation} from 'react-i18next';
 import type {StockMarket, StockSymbol} from '../../services/stockAnalysis';
 import {selectedTrendContext, type TrendResult} from '../../services/investorTrends';
 import StockDiscussionSidebar from './StockDiscussionSidebar';
 import TradeMultiSelect from './TradeMultiSelect';
 
-export default function StockSelectionDiscussion({title, stocks, market = 'KR', result, isVisible, onReveal, ids, onChange}: {
+export default function StockSelectionDiscussion({title, tradePrices, stocks, market = 'KR', result, isVisible, onReveal, ids, onChange}: {
+    tradePrices?: TradePrice[];
     ids: string[]; onChange: (ids: string[]) => void;
     market?: StockMarket; title: string; stocks: StockSymbol[]; result?: TrendResult | null;
     isVisible?: boolean; onReveal?: () => void;
@@ -13,9 +15,12 @@ export default function StockSelectionDiscussion({title, stocks, market = 'KR', 
     const directory = [...new Map(stocks.map(stock => [stock.symbol, stock])).values()];
     const selected = directory.filter(stock => ids.includes(stock.symbol));
     const symbols = selected.map(stock => stock.symbol);
+    const selectedSymbols = new Set(symbols);
+    const prices = tradePrices?.filter(row => selectedSymbols.has(row.symbol) && (row.average_buy || row.close))
+        .map(({symbol, average_buy, close}) => ({symbol, average_buy, close}));
     const label = t('stockAnalysis.groups.selectStocks');
     return <StockDiscussionSidebar market={market} directory={directory} isVisible={isVisible} onReveal={onReveal}
-        stock={{symbol: `MARKET-${market}`, name: title}} scopeType="selection"
+        stock={{symbol: `MARKET-${market}`, name: title}} scopeType="selection" tradePrices={prices}
         groups={symbols.length ? [{id: 'selection', market, name: title, symbols}] : []}
         groupPicker={<TradeMultiSelect bulkActions label={label} placeholder={label} ids={symbols} onChange={onChange}
             options={directory.map(({symbol, name}) => ({value: symbol, label: name + ' · ' + symbol, shortLabel: name}))}/>}

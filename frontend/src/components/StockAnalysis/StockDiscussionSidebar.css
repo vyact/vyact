@@ -85,6 +85,8 @@
 .stock-discussion-option .settings-switch input:checked + .settings-switch-slider::before {transform: translateX(12px);}
 
 .stock-discussion-context-settings {display: flex; align-items: center; justify-content: flex-end; flex-wrap: nowrap; gap: 8px; padding: 0 4px 10px;}
+.stock-discussion-context-settings:has(> .stock-discussion-option) {flex-wrap: wrap;}
+.stock-discussion-context-settings:has(> .stock-discussion-option) > .stock-context-period {flex-basis: 72px;}
 .stock-discussion-context-settings > * {flex-shrink: 0;}
 
 .stock-discussion-message-row {display: flex; min-width: 0; margin-bottom: 18px;}
