@@ -4,7 +4,8 @@ import {useEffect, useRef, useState} from 'react';
 import {measureElement, useVirtualizer} from '@tanstack/react-virtual';
 import {useTranslation} from 'react-i18next';
 import {Tooltip} from '../common/Tooltip/Tooltip';
-import {CalendarDays, ChartNoAxesColumn} from 'lucide-react';
+import StockDateRange from './StockDateRange';
+import {ChartNoAxesColumn} from 'lucide-react';
 import CustomSelect from '../CustomSelect/CustomSelect';
 import ToggleSwitch from '../common/ToggleSwitch/ToggleSwitch';
 import {useOpenStockDetail} from './StockDetailContext';
@@ -147,9 +148,6 @@ export default function InvestorTrends({ranking, result, onResult, watchlist}: {
     result: TrendResult | null; onResult: (result: TrendResult | null) => void;
 }) {
     const {t, i18n} = useTranslation('main');
-    const dateFormat = new Intl.DateTimeFormat(i18n.resolvedLanguage, {
-        year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', timeZone: 'UTC',
-    });
     const tr = (key: string) => t(`stockAnalysis.trends.${key}`);
     const history = (key: string) => t(`stockAnalysis.history.${key}`);
     const rankLabel = (key: string) => t('stockAnalysis.ranking.' + key);
@@ -258,14 +256,7 @@ export default function InvestorTrends({ranking, result, onResult, watchlist}: {
             <div className="trend-controls">
                 {!ranking && <span>{tr('improved')}<ToggleSwitch label={tr('improved')} checked={filters.onlyImproved}
                     onChange={onlyImproved => setFilters({...filters, onlyImproved})}/></span>}
-                {result && !pending && !error && <div className="trend-date-range">
-                    <CalendarDays size={14} aria-hidden="true"/>
-                    <time dateTime={result.startDate}>{dateFormat.format(new Date(result.startDate))}</time>
-                    {result.startDate !== result.endDate && <>
-                        <span>–</span>
-                        <time dateTime={result.endDate}>{dateFormat.format(new Date(result.endDate))}</time>
-                    </>}
-                </div>}
+                {result && !pending && !error && <StockDateRange start={result.startDate} end={result.endDate}/>}
                 {ranking && <button type="button" className="modal-action-cancel" onClick={() => setFilters(rankDefaults)}>{rankLabel('reset')}</button>}
                 <button type="button" className="modal-action-submit" disabled={searchDisabled} onClick={refresh}>{tr('search')}</button>
             </div>

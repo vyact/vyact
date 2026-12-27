@@ -1,0 +1,7 @@
+.stock-date-range {
+    display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 5px;
+    font-size: 12px; font-weight: 500; color: var(--text); font-variant-numeric: tabular-nums;
+}
+.stock-date-range svg {color: var(--accent);}
+.stock-date-range span {color: var(--text-muted);}
+.stock-date-range time {white-space: nowrap;}

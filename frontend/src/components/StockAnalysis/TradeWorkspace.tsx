@@ -1,3 +1,4 @@
+import StockDateRange from './StockDateRange';
 import type {TradePrice} from '../../services/manualTrade';
 import AccountRecovery from './AccountRecovery';
 import {QuarterlyTradeIcon, ManualTradeIcon} from './stockMenuIcons';
@@ -95,7 +96,7 @@ function AccountCard({onCopy, updatingAssets, mode, account, strategy, open, req
                 {mode === 'manual' && account.isTest === 'N' && <AssetUpdateButton account={account} request={request} updating={updatingAssets}/>}
             </div>
             {summary && strategy
-                ? <span>{strategy.buyDate} → {strategy.sellDate || '–'}</span>
+                ? <StockDateRange start={strategy.buyDate} end={strategy.sellDate}/>
                 : <small>{account.type} · {tr('fee')} {account.feeRate ?? DEFAULT_COMMISSION}%</small>}
             {(summary || strategyId) && <div className="trade-line">
                 {stopButton}
