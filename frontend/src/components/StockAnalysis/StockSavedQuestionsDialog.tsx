@@ -80,7 +80,7 @@ export default function StockSavedQuestionsDialog({scope, draft, onSelect, onClo
                 <footer><button type="button" className="modal-action-cancel" disabled={saving} onClick={() => setEditing(null)}>{t('common:cancel')}</button>
                     <button className="modal-action-submit" disabled={!loaded || saving || !editing.title.trim() || !editing.question.trim()}>{t(saving ? 'common:saving' : 'common:save')}</button></footer>
             </form> : <>
-                <div className="stock-saved-questions-toolbar"><button type="button" className="modal-action-cancel" disabled={!loaded || saving || items.length >= SAVED_QUESTION_LIMIT}
+                <div className="stock-saved-questions-toolbar"><button type="button" className="modal-action-submit" disabled={!loaded || saving || items.length >= SAVED_QUESTION_LIMIT}
                     onClick={() => setEditing({id: crypto.randomUUID(), title: '', question: ''})}><Plus size={14} aria-hidden="true"/>{tr('add')}</button></div>
                 {!items.length && loaded && <div className="stock-saved-questions-empty"><Bookmark size={24} aria-hidden="true"/><p>{tr('empty')}</p></div>}
                 <ul>{items.map(item => <li key={item.id} className={`${draggingId === item.id ? 'is-dragging' : ''}${dropTarget?.id === item.id ? ' is-drop-target' : ''}`}

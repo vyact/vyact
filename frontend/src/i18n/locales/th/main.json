@@ -2622,6 +2622,7 @@
       "newConversation": "การสนทนาใหม่",
       "historyEmpty": "ไม่มีการสนทนาที่บันทึกไว้",
       "historyError": "โหลดประวัติการสนทนาไม่ได้",
+      "basicMode": "แบบย่อ",
       "basicOnly": "ส่งเฉพาะชื่อหุ้น รหัสหุ้น และคำถามปัจจุบัน",
       "includeFinancials": "การเงิน",
       "collapse": "ยุบการวิเคราะห์ AI",

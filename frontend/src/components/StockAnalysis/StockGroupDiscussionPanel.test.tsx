@@ -1,25 +1,31 @@
 import {renderToStaticMarkup} from 'react-dom/server';
-import type {ReactNode} from 'react';
+import type {ReactElement, ReactNode} from 'react';
 import {beforeEach, expect, it, vi} from 'vitest';
 import StockGroupDiscussionPanel from './StockGroupDiscussionPanel';
 
 const state = vi.hoisted(() => ({
+    bulk: [] as ReactElement<{onClick: (event: {stopPropagation: () => void}) => void}>[],
+    stockIds: [] as string[], hook: 0, onStockChange: (_value: string) => {},
     props: {} as Record<string, unknown>, selectedIds: [] as string[], sampleSize: 3 as number | 'all',
     onChange: (_value: string) => {}, onSampleChange: (_value: string) => {},
 }));
 vi.mock('react', () => ({useState: (initial: unknown) => typeof initial === 'function'
     ? [state.sampleSize, (size: number | 'all') => {state.sampleSize = size;}]
-    : [state.selectedIds, (update: (value: string[]) => string[]) => {state.selectedIds = update(state.selectedIds);}]}));
-beforeEach(() => {state.selectedIds = []; state.sampleSize = 3;});
+    : state.hook++ % 2 === 0 ? [state.selectedIds, (ids: string[]) => {state.selectedIds = ids;}]
+    : [state.stockIds, (ids: string[]) => {state.stockIds = ids;}]}));
+beforeEach(() => {state.hook = 0; state.stockIds = []; state.selectedIds = []; state.sampleSize = 3;});
 vi.mock('react-i18next', () => ({useTranslation: () => ({t: (key: string) => key})}));
 vi.mock('./StockDiscussionSidebar', () => ({default: (props: Record<string, unknown>) => {
     state.props = props;
     return <div>{props.groupPicker as ReactNode}{props.groupSampling as ReactNode}</div>;
 }}));
-vi.mock('../CustomSelect/CustomSelect', () => ({default: ({ariaLabel, options, onChange}: {
+vi.mock('../CustomSelect/CustomSelect', () => ({default: ({ariaLabel, options, onChange, searchAction}: {
+    searchAction?: ReactElement<{children: typeof state.bulk}>;
     ariaLabel: string; options: {value: string; label: string}[]; onChange: (value: string) => void;
 }) => {
+    if (searchAction) state.bulk = searchAction.props.children;
     if (ariaLabel === 'stockAnalysis.groups.topPerSector') state.onSampleChange = onChange;
+    else if (ariaLabel === 'stockAnalysis.groups.selectStocks') state.onStockChange = onChange;
     else state.onChange = onChange;
     return <select>{options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select>;
 }}));
@@ -35,18 +41,30 @@ it('offers all groups and individual groups and passes their complete membership
     expect(state.props.stock).toMatchObject({symbol: 'MARKET-KR', name: 'stockAnalysis.groups.all'});
 });
 
-it('keeps sampling available for an individual sector and supports including all constituents', () => {
+it('samples all sectors but lets users pick individual stocks in a selected sector', () => {
     const groups = [{id: 'tech', market: 'KR' as const, name: 'Tech', symbols: ['A', 'B', 'C', 'D']}];
     const weights = {A: 1, B: 3, C: 2, D: 4};
     const render = () => renderToStaticMarkup(
         <StockGroupDiscussionPanel groups={groups} market="KR" directory={[]} scopeType="sector" weights={weights}/>,
     );
-    render();
-    state.onChange('tech');
     expect(render()).toContain('<option value="all">stockAnalysis.allStocks</option>');
     expect(state.props.groups).toEqual([{...groups[0], symbols: ['D', 'B', 'C'], totalStocks: 4, selectionLimit: 3}]);
-    state.onSampleChange('all');
-    render();
+    state.onChange('tech');
+    const html = render();
+    expect(html).toContain('<option value="A">A</option>');
+    expect(html).not.toContain('stockAnalysis.allStocks');
+    expect(state.props.groups).toEqual([]);
+    state.onStockChange('A'); render();
+    state.onStockChange('C'); render();
+    expect(state.props.groups).toEqual([{...groups[0], symbols: ['A', 'C']}]);
+    const event = {stopPropagation: vi.fn()};
+    state.bulk[0].props.onClick(event); render();
+    expect(state.props.groups).toEqual(groups);
+    state.bulk[1].props.onClick(event); render();
+    expect(state.props.groups).toEqual([]);
+    expect(event.stopPropagation).toHaveBeenCalledTimes(2);
+    state.onChange(''); render();
+    state.onSampleChange('all'); render();
     expect(state.props.groups).toEqual(groups);
 });
 

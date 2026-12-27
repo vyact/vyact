@@ -2626,6 +2626,7 @@
       "newConversation": "Nouvelle conversation",
       "historyEmpty": "Aucune conversation enregistrée.",
       "historyError": "Impossible de charger l’historique.",
+      "basicMode": "Simple",
       "basicOnly": "Envoyer uniquement le nom, le symbole et la question actuelle",
       "includeFinancials": "Finances",
       "collapse": "Replier l’analyse IA",

@@ -36,3 +36,5 @@
     padding-block: 4px;
     font-size: 11px;
 }
+
+.stock-sector-stocks > .custom-select-wrap {width: 100%; max-width: none;}

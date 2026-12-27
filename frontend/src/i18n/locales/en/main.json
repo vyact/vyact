@@ -2625,6 +2625,7 @@
       "newConversation": "New conversation",
       "historyEmpty": "No saved conversations.",
       "historyError": "Unable to load conversation history.",
+      "basicMode": "Basic",
       "basicOnly": "Send only name, ticker and current question",
       "includeFinancials": "Financials",
       "collapse": "Collapse AI analysis",

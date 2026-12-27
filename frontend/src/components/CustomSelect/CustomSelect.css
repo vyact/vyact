@@ -205,7 +205,12 @@
     display: contents;
 }
 
-.custom-select-search-action:hover {
+.custom-select-search-action:disabled {
+    opacity: .4;
+    cursor: default;
+}
+
+.custom-select-search-action:hover:not(:disabled) {
     border-color: var(--accent);
     background: color-mix(in srgb, var(--accent) 9%, var(--surface2));
     color: var(--accent);
@@ -316,6 +321,7 @@
 }
 
 .custom-select-check {
+    line-height: 1;
     color: var(--accent);
     font-size: 13px;
     font-weight: 700;

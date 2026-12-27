@@ -3,6 +3,7 @@ import {sampleGroupStocks, GROUP_SAMPLE_SIZES, DEFAULT_GROUP_SAMPLE_SIZE} from '
 import {ChevronDown} from 'lucide-react';
 import './StockGroupDiscussionPanel.css';
 import {useTranslation} from 'react-i18next';
+import TradeMultiSelect from './TradeMultiSelect';
 import CustomSelect from '../CustomSelect/CustomSelect';
 import StockDiscussionSidebar from './StockDiscussionSidebar';
 import type {StockGroup} from './useStockGroups';
@@ -15,6 +16,7 @@ export default function StockGroupDiscussionPanel({groups, market, directory, sc
 }) {
     const {t} = useTranslation('main');
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
+    const [stockIds, setStockIds] = useState<string[]>([]);
     const sampleKey = `vyact:stock-analysis:${scopeType}-sample:${market}`;
     const [sampleSize, setSampleSize] = useState<number | 'all'>(() => {
         try {
@@ -27,21 +29,31 @@ export default function StockGroupDiscussionPanel({groups, market, directory, sc
     const selectedGroups = groups.filter(group => selectedIds.includes(group.id));
     const allSelected = selectedGroups.length === 0;
     const scopeGroups = allSelected ? groups : selectedGroups;
-    const contextGroups = weights !== undefined && sampleSize !== 'all'
+    const pickStocks = scopeType === 'sector' && !allSelected;
+    const symbols = [...new Set(scopeGroups.flatMap(group => group.symbols))];
+    const names = new Map(directory.map(stock => [stock.symbol, stock.name]));
+    const selected = new Set(stockIds);
+    const contextGroups = pickStocks
+        ? scopeGroups.map(group => ({...group, symbols: group.symbols.filter(id => selected.has(id))}))
+            .filter(group => group.symbols.length > 0)
+        : weights !== undefined && sampleSize !== 'all'
         ? sampleGroupStocks(scopeGroups, weights, sampleSize) : scopeGroups;
     const samplingLabel = t(`stockAnalysis.groups.${scopeType === 'sector' ? 'topPerSector' : 'topPerGroup'}`);
     const groupCountLabel = (count: number) => t('stockAnalysis.groups.groupCount', {count});
     const allCountLabel = `${groupCountLabel(groups.length)} · ${t('stockAnalysis.groups.stocks', {count: new Set(groups.flatMap(group => group.symbols)).size})}`;
     const name = allSelected ? t('stockAnalysis.groups.all') : selectedGroups.map(group => group.name).join(', ');
-    const toggleGroup = (id: string) => setSelectedIds(current => {
-        if (!id) return [];
-        if (!current.includes(id)) return [...current, id];
-        return current.length > 1 ? current.filter(value => value !== id) : current;
-    });
+    const toggleGroup = (id: string) => {
+        const current = selectedIds;
+        const next = !id ? [] : !current.includes(id) ? [...current, id]
+            : current.length > 1 ? current.filter(value => value !== id) : current;
+        setSelectedIds(next);
+        const available = new Set(groups.filter(group => next.includes(group.id)).flatMap(group => group.symbols));
+        setStockIds(stockIds.filter(symbol => available.has(symbol)));
+    };
     const countLabel = (symbols: string[]) => t('stockAnalysis.groups.stocks', {count: new Set(symbols).size});
     const options = [{value: '', label: t('stockAnalysis.groups.all'), description: allCountLabel},
         ...groups.map(group => ({value: group.id, label: group.name, description: countLabel(group.symbols)}))];
-    const scopeCount = allSelected ? allCountLabel : countLabel(scopeGroups.flatMap(group => group.symbols));
+    const scopeCount = allSelected ? allCountLabel : countLabel(symbols);
     const renderLabel = (label: string, count: string) => <span className="stock-group-select-label">
         <span className="stock-group-select-name">{label}</span><span className="stock-group-select-count">{count}</span>
     </span>;
@@ -54,7 +66,14 @@ export default function StockGroupDiscussionPanel({groups, market, directory, sc
                     <ChevronDown size={14} className={`stock-group-select-chevron${open ? ' is-open' : ''}`} aria-hidden="true"/></>}
                 renderOption={option => renderLabel(option.label, option.description ?? '')}
                 onChange={toggleGroup} portal/>}
-        groupSampling={weights !== undefined && <div className="stock-group-sampling">
+        groupSampling={pickStocks ? <div className="stock-group-sampling stock-sector-stocks">
+            <TradeMultiSelect bulkActions label={t('stockAnalysis.groups.selectStocks')} placeholder={t('stockAnalysis.groups.selectStocks')}
+                ids={stockIds.filter(id => symbols.includes(id))} onChange={setStockIds}
+                options={symbols.map(value => {
+                    const name = names.get(value);
+                    return {value, label: name ? name + ' · ' + value : value, shortLabel: name};
+                })}/>
+        </div> : weights !== undefined && <div className="stock-group-sampling">
             <span className="stock-group-sampling-label">{samplingLabel}</span>
             <CustomSelect value={String(sampleSize)} ariaLabel={samplingLabel} alignRight
                 options={[

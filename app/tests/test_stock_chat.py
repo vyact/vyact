@@ -254,8 +254,14 @@ async def test_selected_search_results_are_in_prompt_without_attachment(query):
 
 
 @pytest.mark.asyncio
-async def test_basic_stock_chat_sends_only_current_question_and_identity():
+@pytest.mark.parametrize("multiple", [False, True])
+async def test_basic_stock_chat_sends_only_current_question_and_identity(multiple):
     fields = dict(symbol='000070', name='삼양홀딩스', question='어떤 회사인가요?')
+    expected = fields
+    if multiple:
+        stocks = [dict(symbol='000070', name='삼양홀딩스'), dict(symbol='005930', name='삼성전자')]
+        fields = dict(symbol='MARKET-KR', name='', basic_stocks=stocks, question='비교해 주세요')
+        expected = dict(stocks=stocks, question=fields['question'])
     body = StockChatRequest(**fields, stream=True, basic_only=True)
 
     async def events(*args, **kwargs):
@@ -268,7 +274,7 @@ async def test_basic_stock_chat_sends_only_current_question_and_identity():
         response = await stock_chat(body)
         result = [event async for event in response.body_iterator]
     prepare.assert_not_called()
-    assert json.loads(model.call_args.args[0]) == fields
+    assert json.loads(model.call_args.args[0]) == expected
     assert model.call_args.args[3:5] == ([], [])
     assert not model.call_args.kwargs['use_tools']
     assert 'done' in result[-1]

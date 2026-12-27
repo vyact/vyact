@@ -453,6 +453,7 @@ class StockChatRequest(StockChatAttachments):
     name: str = Field(max_length=200)
     market: Market | None = None
     basic_only: bool = False
+    basic_stocks: list[StockChatReference] | None = Field(default=None, min_length=1, max_length=100000)
     language: str = Field(default="en", max_length=30)
     question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
     messages: list[StockChatMessage] = Field(default_factory=list, max_length=20)
@@ -460,10 +461,14 @@ class StockChatRequest(StockChatAttachments):
     @model_validator(mode="after")
     def validate_context_range(self):
         if self.basic_only:
-            allowed = {"basic_only", "stream", "conversation_id", "symbol", "name", "question"}
+            allowed = {"basic_only", "basic_stocks", "stream", "conversation_id", "symbol", "name", "question"}
+            if self.symbol.startswith("MARKET-") and not self.basic_stocks:
+                raise ValueError("Select at least one stock")
             if not self.stream or self.model_fields_set - allowed:
                 raise ValueError("Basic stock chat requires streaming without extra context")
             return self
+        if self.basic_stocks is not None:
+            raise ValueError("Basic stocks require basic mode")
         if self.market is None:
             raise ValueError("Stock context requires a market")
         if self.trend_context:
@@ -599,7 +604,9 @@ async def build_stock_chat_prompts(body, prepared=None):
 
 async def stream_prepared_stock_answer(body):
     if body.basic_only:
-        prompt = json.dumps({"name": body.name, "symbol": body.symbol, "question": body.question}, ensure_ascii=False)
+        identity = ({"stocks": [{"symbol": item.symbol, "name": item.name} for item in body.basic_stocks]}
+                    if body.basic_stocks else {"name": body.name, "symbol": body.symbol})
+        prompt = json.dumps({**identity, "question": body.question}, ensure_ascii=False)
         async for event in stream_stock_answer(body, prompt, "Answer the stock question in the user's language."):
             yield event
         return
