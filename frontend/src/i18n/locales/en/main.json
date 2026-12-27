@@ -2964,6 +2964,13 @@
     "mapKorea": "Korean market sectors",
     "mapUs": "S&P 500 sector map",
     "koreaSummary": {
+      "title": "Investor trading trends",
+      "yearly": "Yearly",
+      "monthly": "Monthly",
+      "daily": "Daily",
+      "buys": "Top net buys",
+      "sells": "Top net sells",
+      "total": "Total",
       "foreign": "Foreign",
       "individual": "Retail",
       "institution": "Institutions",

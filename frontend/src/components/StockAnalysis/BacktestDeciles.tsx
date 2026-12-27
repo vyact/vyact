@@ -12,14 +12,22 @@ import {useTradeLabels} from './useTradeLabels';
 const rate = (value: number | null) => value == null ? '–' :
     <b data-direction={value > 0 ? 'up' : value < 0 ? 'down' : undefined}>{value > 0 ? '+' : ''}{value.toFixed(2)}%</b>;
 
-export default function BacktestDeciles({row, timing}: {row: BacktestQuarter; timing: string}) {
+export type DailyDeciles = {
+    baseDate: string; kospiChangeRate: number; kosdaqChangeRate: number;
+    decileResults: NonNullable<BacktestQuarter['decileRangeResults']>;
+};
+
+export default function BacktestDeciles({row, timing, onOpenStock}: {
+    row: BacktestQuarter | DailyDeciles; timing: string; onOpenStock?: () => void;
+}) {
     const {t} = useTradeLabels();
     const tr = (k: string) => t('stockAnalysis.backtest.' + k);
     const [selected, setSelected] = useState<number>();
 
-    const groups = row.decileRangeResults;
+    const daily = 'baseDate' in row;
+    const groups = daily ? row.decileResults : row.decileRangeResults;
     if (!groups?.length) return null;
-    const chosen = new Set(row.finalItems.map(item => item.stocksId));
+    const chosen = new Set(daily ? [] : row.finalItems.map(item => item.stocksId));
     const max = Math.max(0.01, ...groups.flatMap(d => [Math.abs(d.changeRate), Math.abs(d.equalWeightRate)]));
     const group = groups.find(d => d.decileRank === selected);
     const groupTitle = (rank: number) => {
@@ -27,7 +35,7 @@ export default function BacktestDeciles({row, timing}: {row: BacktestQuarter; ti
         return 'D' + rank + ' ' + t('stockAnalysis.backtest.decileTitle', {range});
     };
     const title = (group ? groupTitle(group.decileRank) : tr('comparison'))
-        + ' (' + row.quarter + 'Q' + String(row.year).slice(-2) + ')';
+        + ' (' + (daily ? row.baseDate : row.quarter + 'Q' + String(row.year).slice(-2)) + ')';
     const close = () => setSelected(undefined);
     return <div className="bt-distribution">
         <button type="button" className="bt-chart" aria-label={tr('deciles')} onClick={() => setSelected(0)}><ChartNoAxesCombined size={17}/></button>
@@ -38,7 +46,7 @@ export default function BacktestDeciles({row, timing}: {row: BacktestQuarter; ti
             const rank = d.decileRank;
             const label = groupTitle(rank);
             const range = rank === 1 ? tr('TOP') : rank === 10 ? tr('BOTTOM') : tr('TOP') + ' ' + (rank - 1) * 10 + '~' + rank * 10;
-            return <div className="bt-decile" key={d.decileRank} data-selected={count > 0}>
+            return <div className="bt-decile" key={d.decileRank} data-selected={daily ? d.changeRate > row.kospiChangeRate : count > 0}>
                 <div className="bt-decile-heading">
                     <BacktestHelp iconOnly label={label} help={t('stockAnalysis.backtest.decileHelp', {rank, range})}/>
                     <strong>D{d.decileRank}{count > 0 && ' (' + count + ')'}</strong>
@@ -54,7 +62,7 @@ export default function BacktestDeciles({row, timing}: {row: BacktestQuarter; ti
         {selected !== undefined && <ModalOverlay onClose={close} captureEscape closeOnBackdrop aria-label={title}>
             <div className="stock-memo-dialog stock-market-colors bt-detail" data-table={!!group} data-market="KR">
                 <header className="stock-memo-heading"><h2>{title}</h2><ModalCloseButton onClick={close}/></header>
-                {group ? <BacktestDecileTable group={group} row={row} useOpen={timing === 'OP'} close={close}/>
+                {group ? <BacktestDecileTable group={group} row={daily ? {originSellDate: row.baseDate} : row} useOpen={timing === 'OP'} close={() => {close(); onOpenStock?.();}}/>
                     : <BacktestDecileChart row={row} timing={timing} select={setSelected}/>}
             </div>
         </ModalOverlay>}

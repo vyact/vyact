@@ -2965,6 +2965,13 @@
     "mapKorea": "Secteurs du marché coréen",
     "mapUs": "Carte sectorielle du S&P 500",
     "koreaSummary": {
+      "title": "Transactions par investisseur",
+      "yearly": "Année",
+      "monthly": "Mois",
+      "daily": "Jour",
+      "buys": "Principaux achats nets",
+      "sells": "Principales ventes nettes",
+      "total": "Total",
       "foreign": "Étrangers",
       "individual": "Particuliers",
       "institution": "Institutions",

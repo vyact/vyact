@@ -1,0 +1,32 @@
+.stock-korea-flows button {
+    background: none; color: inherit; font: inherit; padding: 0; border: 0; cursor: pointer;
+}
+.stock-korea-flows button:hover, .stock-korea-flows button:hover strong {
+    text-decoration: underline; text-underline-offset: 3px;
+}
+.stock-memo-dialog.market-flow {
+    width: min(1360px, 100%); padding: 16px; overflow: hidden; gap: 12px;
+    --trade-label: var(--text-secondary);
+}
+.market-flow-body {overflow: auto; font-size: 13px; font-variant-numeric: tabular-nums;}
+.market-flow-body p {text-align: center; padding: 15px;}
+.market-flow-body section {margin-bottom: 16px; min-width: 650px;}
+.market-flow-body section > strong {display: block; margin-bottom: 7px;}
+.market-flow-body table {border-collapse: separate; border-spacing: 0; width: 100%; white-space: nowrap;}
+.market-flow-body table + table {margin-top: 24px;}
+.market-flow-body caption {
+    text-align: start; color: var(--accent); font-weight: 650; padding-bottom: 7px;
+    border-bottom: 2px solid currentColor;
+}
+.market-flow-body :is(th,td) {padding: 9px 8px; border-bottom: 1px solid var(--border); text-align: right;}
+.market-flow-body th:first-child {text-align: left;}
+.market-flow-body thead th {position: sticky; top: 0; background: var(--surface);}
+.market-flow-body tbody tr:hover, .market-flow-body tfoot {background: var(--surface); font-weight: 600;}
+.market-flow-body td small {display: block; margin-top: 3px; color: var(--text-secondary);}
+.market-flow-body [data-direction=up] {color: var(--stock-market-up);}
+.market-flow-body [data-direction=down] {color: var(--stock-market-down);}
+.market-flow-body .bt-decile[data-selected=true] {background: color-mix(in srgb,var(--stock-market-up) 10%,var(--surface2));}
+.stock-memo-dialog.market-flow[data-compact=true] {width: min(380px,100%); padding: 14px;}
+.market-flow[data-compact=true] :is(th,td) {padding: 5px; border: none;}
+.market-flow[data-compact=true] table + table {margin-top: 14px;}
+.market-flow-body {container-type: inline-size;}

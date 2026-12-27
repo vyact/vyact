@@ -2961,6 +2961,13 @@
     "mapKorea": "韓国市場のセクターマップ",
     "mapUs": "S&P 500 セクターマップ",
     "koreaSummary": {
+      "title": "投資家別売買動向",
+      "yearly": "年別",
+      "monthly": "月別",
+      "daily": "日別",
+      "buys": "買い越し上位",
+      "sells": "売り越し上位",
+      "total": "合計",
       "foreign": "外国人",
       "individual": "個人",
       "institution": "機関",

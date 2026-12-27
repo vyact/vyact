@@ -167,3 +167,18 @@ async def change_quarterly_sales(request: manual_trade.QuarterlySellChanges):
 @router.post("/stock/quarterly/re-register")
 async def register_quarterly_stocks(target: manual_trade.QuarterlyTarget):
     return await manual_trade.register_quarterly_stocks(target)
+
+
+@router.get("/stock/market-flows")
+async def market_flows():
+    payload = await vyvow_stock.request_stock("/api/s/main", {"requiredCurrency": "true"}, "GET")
+    data = payload["result"]["stockMainData"]
+    return {key: data.get(key) for key in (
+        "netTrendYearly", "netTrendMonthly", "netTrendDaily", "investorNetTrends"
+    )}
+
+
+@router.get("/stock/market-deciles")
+async def market_deciles():
+    payload = await vyvow_stock.request_stock("/api/s/searchDecile", {}, "GET")
+    return payload["result"]["decileRows"]

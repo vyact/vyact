@@ -2961,6 +2961,13 @@
     "mapKorea": "韩国股市板块热力图",
     "mapUs": "标普 500 板块热力图",
     "koreaSummary": {
+      "title": "投资者交易动向",
+      "yearly": "年度",
+      "monthly": "月度",
+      "daily": "每日",
+      "buys": "净买入排名",
+      "sells": "净卖出排名",
+      "total": "合计",
       "foreign": "外资",
       "individual": "个人",
       "institution": "机构",

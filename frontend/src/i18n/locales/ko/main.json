@@ -2971,6 +2971,13 @@
     "mapKorea": "한국 증시 섹터맵",
     "mapUs": "S&P 500 섹터맵",
     "koreaSummary": {
+      "title": "투자자별 매매 동향",
+      "yearly": "연별",
+      "monthly": "월별",
+      "daily": "일별",
+      "buys": "매수 상위",
+      "sells": "매도 상위",
+      "total": "합계",
       "foreign": "외국인",
       "individual": "개인",
       "institution": "기관",

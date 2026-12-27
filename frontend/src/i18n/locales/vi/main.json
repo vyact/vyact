@@ -2961,6 +2961,13 @@
     "mapKorea": "Bản đồ ngành thị trường Hàn Quốc",
     "mapUs": "Bản đồ ngành S&P 500",
     "koreaSummary": {
+      "title": "Xu hướng giao dịch theo nhà đầu tư",
+      "yearly": "Năm",
+      "monthly": "Tháng",
+      "daily": "Ngày",
+      "buys": "Mua ròng nhiều nhất",
+      "sells": "Bán ròng nhiều nhất",
+      "total": "Tổng",
       "foreign": "Khối ngoại",
       "individual": "Cá nhân",
       "institution": "Tổ chức",

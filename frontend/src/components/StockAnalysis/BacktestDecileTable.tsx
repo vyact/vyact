@@ -10,7 +10,7 @@ import StockExternalLinks from './StockExternalLinks';
 import {Rate, useBacktestValues} from './BacktestValues';
 
 export default function BacktestDecileTable({group, row, useOpen, close}: {
-    group: Decile; row: BacktestQuarter; useOpen: boolean; close: () => void;
+    group: Decile; row: Pick<BacktestQuarter, 'originSellDate'> & {originBuyDate?: string}; useOpen: boolean; close: () => void;
 }) {
     const {t, format} = useTradeLabels();
     const {tr, amount, financial} = useBacktestValues();

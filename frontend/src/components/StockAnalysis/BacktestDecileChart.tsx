@@ -1,14 +1,17 @@
+import type {DailyDeciles} from './BacktestDeciles';
 import {benchmark, type BacktestQuarter} from '../../services/backtest';
 import {Rate, useBacktestValues} from './BacktestValues';
 
 export default function BacktestDecileChart({row, timing, select}: {
-    row: BacktestQuarter; timing: string; select: (n: number) => void;
+    row: BacktestQuarter | DailyDeciles; timing: string; select: (n: number) => void;
 }) {
     const {tr} = useBacktestValues();
-    const {agg, decileRangeResults: groups = []} = row;
+    const daily = 'baseDate' in row;
+    const groups = daily ? row.decileResults : row.decileRangeResults ?? [];
+    const agg = daily ? undefined : row.agg;
     const lines = [
-        {label: 'KOSPI', color: '#eab308', value: agg?.buyKospi && agg.sellKospi ? benchmark(row,timing,agg.buyKospi,agg.sellKospi) : null},
-        {label: 'KOSDAQ', color: '#23b692', value: agg?.buyKosdaq && agg.sellKosdaq ? benchmark(row,timing,agg.buyKosdaq,agg.sellKosdaq) : null},
+        {label: 'KOSPI', color: '#eab308', value: daily ? row.kospiChangeRate : agg?.buyKospi && agg.sellKospi ? benchmark(row,timing,agg.buyKospi,agg.sellKospi) : null},
+        {label: 'KOSDAQ', color: '#23b692', value: daily ? row.kosdaqChangeRate : agg?.buyKosdaq && agg.sellKosdaq ? benchmark(row,timing,agg.buyKosdaq,agg.sellKosdaq) : null},
     ];
     const values = [...groups.flatMap(d => [d.changeRate, d.equalWeightRate]), ...lines.map(l => l.value ?? 0)];
     const top = Math.max(0,...values);

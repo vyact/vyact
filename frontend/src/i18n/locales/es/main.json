@@ -2964,6 +2964,13 @@
     "mapKorea": "Sectores de la bolsa coreana",
     "mapUs": "Mapa sectorial del S&P 500",
     "koreaSummary": {
+      "title": "Operaciones por inversor",
+      "yearly": "Anual",
+      "monthly": "Mensual",
+      "daily": "Diario",
+      "buys": "Mayores compras netas",
+      "sells": "Mayores ventas netas",
+      "total": "Total",
       "foreign": "Extranjeros",
       "individual": "Particulares",
       "institution": "Instituciones",

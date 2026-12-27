@@ -132,3 +132,27 @@ async def test_backtest_timeout_response(credentials, monkeypatch, status):
     with pytest.raises(HTTPException) as error:
         await connection.request_stock("/api/s/backtest/refreshArchive", {})
     assert error.value.status_code == (502 if status == 502 else 504)
+
+
+@pytest.mark.asyncio
+async def test_market_summary_details_use_saved_korean_key(monkeypatch, credentials):
+    from routers.vyvow import market_flows, market_deciles
+
+    def handle(request):
+        assert request.method == "GET"
+        assert request.headers["X-Api-Key"] == "private-token"
+        assert request.url.host == "feed.invalid"
+        if request.url.path == "/api/s/main":
+            result = {"stockMainData": {"netTrendYearly": None, "investorNetTrends": {"FOR": {}}, "heatmap": []}}
+        else:
+            assert request.url.path == "/api/s/searchDecile"
+            result = {"decileRows": [{"baseDate": "2026-12-24"}]}
+        return httpx.Response(200, json={"code": 200, "result": result})
+
+    client = httpx.AsyncClient
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **kw: client(transport=httpx.MockTransport(handle), **kw))
+    flows = await market_flows()
+    assert flows["netTrendYearly"] is None and flows["investorNetTrends"] == {"FOR": {}}
+    assert "heatmap" not in flows
+    assert await market_deciles() == [{"baseDate": "2026-12-24"}]
+    connection.load_api_settings.assert_awaited_with("KR")
