@@ -1262,6 +1262,7 @@
     "followupCustomPlaceholder": "Ou écrire une réponse…",
     "followupClose": "Fermer les questions de suivi",
     "followupSendSingle": "Envoyer cette question",
+    "sourcesLabel": "Sources",
     "sources": "Sources ({{count}})",
     "webPage": "Page web",
     "applicationDeadline": "Période de candidature",

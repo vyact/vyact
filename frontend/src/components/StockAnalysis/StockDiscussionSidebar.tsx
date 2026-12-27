@@ -230,6 +230,7 @@ export default function StockDiscussionSidebar({stock, tradePrices, onRequestDat
                     setPreparation({completed: event.completed, total: event.total, failed: event.failed});
                 }
                 if (['model', 'token', 'tool', 'reset'].includes(event.type)) setPreparation(null);
+                if (event.type === 'sources') updateAssistant(message => ({...message, articleSources: event.sources}));
                 if (event.type === 'model') updateAssistant(message => ({...message, model: event.model}));
                 if (event.type === 'stats' && !request.signal.aborted) {
                     const {type: _type, ...stats} = event;
@@ -356,7 +357,7 @@ export default function StockDiscussionSidebar({stock, tradePrices, onRequestDat
                         ? <StockChatPreparation key={message.id ?? index} {...preparation}/> : <div key={message.id ?? index} className={`stock-discussion-message-row ${message.role}`}>
                         <Message disableActionTooltips isError={message.isError} errorMessage={message.isError ? message.content : undefined} role={message.role} content={message.content} timestamp={message.timestamp ?? ''}
                             isStreaming={busy && index === messages.length - 1 && message.role === 'assistant'}
-                            attachments={message.attachments} model={message.model} stats={message.stats} activityLog={message.activityLog} toolStatus={message.toolStatus}
+                            attachments={message.attachments} articleSources={message.articleSources} model={message.model} stats={message.stats} activityLog={message.activityLog} toolStatus={message.toolStatus}
                             userFooterAction={message.role === 'user' && message.content.trim() && <button type="button" className="stock-discussion-save-question"
                             onClick={() => {setSavedQuestionDraft(message.content); setSavedQuestionsOpen(true);}}>
                             <Bookmark size={12} aria-hidden="true"/>{t('stockAnalysis.savedQuestions.saveQuestion')}</button>}/>

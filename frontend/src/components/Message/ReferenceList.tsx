@@ -1,5 +1,5 @@
 import {useRef, useState, type PropsWithChildren} from 'react';
-import {BookOpen} from 'lucide-react';
+import {BookOpen, ChevronRight} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import ModalOverlay from '../common/ModalOverlay/ModalOverlay';
 import ModalCloseButton from '../common/ModalOverlay/ModalCloseButton';
@@ -15,9 +15,12 @@ export default function ReferenceList({count, children}: PropsWithChildren<{coun
     };
 
     return <>
-        <button ref={trigger} type="button" className="reference-trigger" aria-haspopup="dialog"
+        <button ref={trigger} type="button" className="reference-trigger" aria-haspopup="dialog" aria-label={title} aria-expanded={open}
                 onClick={() => setOpen(true)}>
-            <BookOpen size={14} aria-hidden="true"/>{title}
+            <BookOpen size={14} aria-hidden="true"/>
+            {t('message.sourcesLabel')}
+            <span className="reference-count">{count}</span>
+            <ChevronRight size={13} aria-hidden="true"/>
         </button>
         {open && <ModalOverlay aria-label={title} onClose={close} closeOnBackdrop captureEscape
             onKeyDown={event => {

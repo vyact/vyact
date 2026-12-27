@@ -1261,6 +1261,7 @@
     "followupCustomPlaceholder": "または直接返信…",
     "followupClose": "フォローアップを閉じる",
     "followupSendSingle": "この質問を送信",
+    "sourcesLabel": "参考",
     "sources": "参考 ({{count}})",
     "webPage": "ウェブページ",
     "applicationDeadline": "申請期間",

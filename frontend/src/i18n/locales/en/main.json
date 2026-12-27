@@ -1261,6 +1261,7 @@
     "followupCustomPlaceholder": "Or type a reply…",
     "followupClose": "Close follow-up questions",
     "followupSendSingle": "Send this question",
+    "sourcesLabel": "Sources",
     "sources": "Sources ({{count}})",
     "webPage": "Web page",
     "applicationDeadline": "Application period",

@@ -300,3 +300,30 @@ async def test_trade_prices_in_selected_group_prompt():
     prices[0]['symbol'] = '000660'
     with pytest.raises(ValidationError, match='selected Korean stocks'):
         StockChatRequest(**fields)
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('basic', [True, False])
+async def test_stock_web_sources_are_merged_and_saved(basic):
+    body = StockChatRequest(symbol='005930', name='Samsung', question='News?', stream=True,
+                            conversation_id='00000000-0000-0000-0000-000000000001',
+                            **({'basic_only': True} if basic else {'market': 'KR'}))
+    first = {'url': 'https://example.org/news', 'title': 'News', 'source': 'Example'}
+
+    async def events(*args, **kwargs):
+        yield {'type': 'tool', 'phase': 'end', 'sources': [first, {'url': 'file:///private'}]}
+        yield {'type': 'token', 'text': 'Answer'}
+        yield {'type': 'sources', 'sources': [first, {'url': 'https://example.org/report'}]}
+
+    es = AsyncMock()
+    es.indices.exists.return_value = True
+    with patch('routers.stock_analysis.mcp_manager.enable_request_scope', new=AsyncMock(return_value=None)), \
+            patch('routers.stock_analysis.get_provider_config', new=AsyncMock(return_value={'model': 'test'})), \
+            patch('routers.stock_analysis.chat_stream_with_tools', side_effect=events), \
+            patch('services.stock_analysis.chat_history.get_es', return_value=es):
+        result = [json.loads(event) async for event in stream_stock_answer(body, 'prompt', 'system')]
+    references, = [event['sources'] for event in result if event['type'] == 'sources']
+    assert [item['url'] for item in references] == [first['url'], 'https://example.org/report']
+    user, assistant = es.update.call_args.kwargs['upsert']['messages']
+    assert 'articleSources' not in user
+    assert assistant['articleSources'] == references

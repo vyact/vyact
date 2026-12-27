@@ -1261,6 +1261,7 @@
     "followupCustomPlaceholder": "或直接回复…",
     "followupClose": "关闭后续问题",
     "followupSendSingle": "发送此问题",
+    "sourcesLabel": "参考",
     "sources": "参考 ({{count}})",
     "webPage": "网页",
     "applicationDeadline": "申请期限",

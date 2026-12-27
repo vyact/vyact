@@ -1261,6 +1261,7 @@
     "followupCustomPlaceholder": "หรือตอบกลับโดยตรง…",
     "followupClose": "ปิดคำถามต่อยอด",
     "followupSendSingle": "ส่งคำถามนี้",
+    "sourcesLabel": "แหล่งอ้างอิง",
     "sources": "แหล่งอ้างอิง ({{count}})",
     "webPage": "หน้าเว็บ",
     "applicationDeadline": "ระยะเวลาสมัคร",

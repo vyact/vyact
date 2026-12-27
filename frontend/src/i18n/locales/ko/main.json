@@ -1260,6 +1260,7 @@
     "followupCustomPlaceholder": "또는 직접 답장…",
     "followupClose": "후속 질문 닫기",
     "followupSendSingle": "이 질문 바로 보내기",
+    "sourcesLabel": "참고",
     "sources": "참고 ({{count}})",
     "webPage": "웹페이지",
     "applicationDeadline": "신청기한",

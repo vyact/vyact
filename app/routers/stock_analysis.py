@@ -15,6 +15,7 @@ from routers.chart_drawings import router as chart_drawings_router
 from routers.stock_preferences import router as stock_preferences_router
 from logger import get_logger
 from services.investor_trends import RankQuery, RankRow, TrendQuery
+from services.llm.ai4all_sources import append_web_source
 from services.llm.config import get_provider_config
 from services.llm.core import chat_stream_with_tools, query_llm
 from services.mcp_client import mcp_manager
@@ -675,6 +676,7 @@ async def answer_stock_chat(body, prompt, system_prompt):
 async def stream_stock_answer(body, prompt, system_prompt):
     scope_token = None
     answer_parts = []
+    sources = []
     response_stats = None
     response_model = None
     question_timestamp = datetime.now(timezone.utc).isoformat()
@@ -689,6 +691,12 @@ async def stream_stock_answer(body, prompt, system_prompt):
             use_tools=bool(body.selected_mcp_ids), reasoning=body.reasoning, include_skills=False,
             isolated_system_prompt=True, call_reason="stock_analysis:chat",
         ):
+            if event.get("type") in ("sources", "tool"):
+                for item in event.pop("sources", None) or []:
+                    if isinstance(item, dict):
+                        append_web_source(sources, item.get("url"), item.get("title"), item.get("source"), item.get("indexed_at"))
+                if event["type"] == "sources":
+                    continue
             if event.get("type") == "token":
                 answer_parts.append(event.get("text", ""))
             elif event.get("type") == "stats":
@@ -698,9 +706,13 @@ async def stream_stock_answer(body, prompt, system_prompt):
             elif event.get("type") == "reset":
                 answer_parts.clear()
             yield json.dumps(event, ensure_ascii=False) + "\n"
+        if sources:
+            # Keep only link metadata in ArticleAttachment records.
+            sources = [dict(row, content="") for row in sources]
+            yield json.dumps({"type": "sources", "sources": sources}, ensure_ascii=False) + "\n"
         if body.conversation_id:
             await append_stock_conversation(f'MARKET-{body.market}' if body.groups is not None else body.symbol, str(body.conversation_id), body.question, "".join(answer_parts), question_timestamp, response_stats, response_model,
-                                            attachments=[attachment.model_dump(mode="json", exclude_none=True) for attachment in body.attachments])
+                                            sources=sources, attachments=[attachment.model_dump(mode="json", exclude_none=True) for attachment in body.attachments])
         yield json.dumps({"type": "done"}) + "\n"
     except Exception:
         logger.exception("Stock chat stream failed")

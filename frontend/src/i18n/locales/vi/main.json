@@ -1261,6 +1261,7 @@
     "followupCustomPlaceholder": "Hoặc nhập phản hồi trực tiếp…",
     "followupClose": "Đóng câu hỏi tiếp theo",
     "followupSendSingle": "Gửi câu hỏi này",
+    "sourcesLabel": "Nguồn tham khảo",
     "sources": "Nguồn tham khảo ({{count}})",
     "webPage": "Trang web",
     "applicationDeadline": "Thời hạn đăng ký",

@@ -53,7 +53,7 @@ async def get_stock_conversation(symbol, conversation_id):
     return {'id': result['_id'], **result['_source']}
 
 
-async def append_stock_conversation(symbol, conversation_id, question, answer, question_timestamp=None, stats=None, model=None, attachments=None):
+async def append_stock_conversation(symbol, conversation_id, question, answer, question_timestamp=None, stats=None, model=None, attachments=None, sources=None):
     es = get_es()
     await ensure_chat_index(es)
     symbol = conversation_scope(symbol)
@@ -63,6 +63,8 @@ async def append_stock_conversation(symbol, conversation_id, question, answer, q
                 {'role': 'assistant', 'content': answer, 'timestamp': now}]
     if attachments:
         messages[0]['attachments'] = attachments
+    if sources:
+        messages[-1]['articleSources'] = sources
     if stats is not None:
         for message in messages:
             message['stats'] = stats

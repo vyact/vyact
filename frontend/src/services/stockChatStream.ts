@@ -1,8 +1,9 @@
-import type {MessageStats} from '../types';
+import type {ArticleAttachment, MessageStats} from '../types';
 
 export class StockChatStreamError extends Error {}
 
 export interface StockChatEvent extends MessageStats {
+    sources?: ArticleAttachment[];
     completed?: number;
     total?: number;
     failed?: number;
