@@ -29,11 +29,10 @@ export default function StockGroupDiscussionPanel({groups, market, directory, sc
     const selectedGroups = groups.filter(group => selectedIds.includes(group.id));
     const allSelected = selectedGroups.length === 0;
     const scopeGroups = allSelected ? groups : selectedGroups;
-    const pickStocks = scopeType === 'sector' && !allSelected;
     const symbols = [...new Set(scopeGroups.flatMap(group => group.symbols))];
     const names = new Map(directory.map(stock => [stock.symbol, stock.name]));
     const selected = new Set(stockIds);
-    const contextGroups = pickStocks
+    const contextGroups = !allSelected
         ? scopeGroups.map(group => ({...group, symbols: group.symbols.filter(id => selected.has(id))}))
             .filter(group => group.symbols.length > 0)
         : weights !== undefined && sampleSize !== 'all'
@@ -59,14 +58,14 @@ export default function StockGroupDiscussionPanel({groups, market, directory, sc
     </span>;
     const symbol = `MARKET-${market}`;
     return <StockDiscussionSidebar isVisible={isVisible} onReveal={onReveal} market={market} directory={directory}
-        stock={{symbol, name}} groups={contextGroups} scopeType={scopeType}
+        stock={{symbol, name}} groups={contextGroups} scopeType={allSelected ? scopeType : 'selection'}
         groupPicker={<CustomSelect dropdownClassName="stock-group-select-dropdown" value="" selectedValues={allSelected ? [''] : selectedGroups.map(group => group.id)} closeOnSelect={false} ariaLabel={t(`stockAnalysis.discussion.${scopeType === 'sector' ? 'selectSector' : 'selectGroup'}`)}
                 searchable options={options}
                 renderTrigger={(_label, open) => <>{renderLabel(name, scopeCount)}
                     <ChevronDown size={14} className={`stock-group-select-chevron${open ? ' is-open' : ''}`} aria-hidden="true"/></>}
                 renderOption={option => renderLabel(option.label, option.description ?? '')}
                 onChange={toggleGroup} portal/>}
-        groupSampling={pickStocks ? <div className="stock-group-sampling stock-sector-stocks">
+        groupSampling={!allSelected ? <div className="stock-group-sampling stock-group-stocks">
             <TradeMultiSelect bulkActions label={t('stockAnalysis.groups.selectStocks')} placeholder={t('stockAnalysis.groups.selectStocks')}
                 ids={stockIds.filter(id => symbols.includes(id))} onChange={setStockIds}
                 options={symbols.map(value => {

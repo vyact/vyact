@@ -30,11 +30,9 @@
     min-width: 0;
     max-width: 55%;
 }
-.stock-discussion-header .stock-group-sampling .custom-select-trigger {
+.stock-discussion-header .stock-group-sampling:not(.stock-group-stocks) .custom-select-trigger {
     width: 100%;
-    min-height: 28px;
-    padding-block: 4px;
     font-size: 11px;
 }
 
-.stock-sector-stocks > .custom-select-wrap {width: 100%; max-width: none;}
+.stock-group-stocks > .custom-select-wrap {width: 100%; max-width: none;}

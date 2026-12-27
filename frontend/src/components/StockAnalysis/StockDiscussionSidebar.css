@@ -107,7 +107,8 @@
 .stock-discussion-header {--stock-discussion-header-control-size: 34px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 6px 12px;}
 .stock-discussion-header > .stock-group-sampling {grid-column: 1 / -1;}
 .stock-discussion-header > .custom-select-wrap {min-width: 0;}
-.stock-discussion-header > .custom-select-wrap .custom-select-trigger {min-height: var(--stock-discussion-header-control-size); padding-block: 5px;}
+.stock-discussion-header > .custom-select-wrap .custom-select-trigger,
+.stock-discussion-header .stock-group-sampling .custom-select-trigger {min-height: var(--stock-discussion-header-control-size); padding-block: 5px;}
 .stock-discussion-header .stock-discussion-instrument {min-width: 0; padding: 0; border: 0; flex-direction: row; align-items: center; flex-wrap: nowrap; gap: 8px;}
 .stock-discussion-header .stock-discussion-instrument strong {min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600;}
 .stock-discussion-header .stock-discussion-instrument .stock-symbol-label {flex-shrink: 0; font-size: 10px;}

@@ -255,20 +255,21 @@ async def test_selected_search_results_are_in_prompt_without_attachment(query):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("multiple", [False, True])
-async def test_basic_stock_chat_sends_only_current_question_and_identity(multiple):
+@pytest.mark.parametrize("tools", [[], ["web-search"]])
+async def test_basic_stock_chat_sends_only_current_question_and_identity(multiple, tools):
     fields = dict(symbol='000070', name='삼양홀딩스', question='어떤 회사인가요?')
     expected = fields
     if multiple:
         stocks = [dict(symbol='005930', name='삼성전자'), dict(symbol='000660', name='SK하이닉스')]
         fields = dict(symbol='MARKET-KR', name='', basic_stocks=stocks, question='분석해줘')
         expected = dict(stocks=stocks, question=fields['question'])
-    body = StockChatRequest(**fields, stream=True, basic_only=True)
+    body = StockChatRequest(**fields, stream=True, basic_only=True, selected_mcp_ids=tools)
 
     async def events(*args, **kwargs):
         yield {'type': 'token', 'text': 'Analysis'}
 
     with patch('routers.stock_analysis.prepare_stock_chat') as prepare, \
-            patch('routers.stock_analysis.mcp_manager.enable_request_scope', new=AsyncMock(return_value=None)), \
+            patch('routers.stock_analysis.mcp_manager.enable_request_scope', new=AsyncMock(return_value=None)) as scope, \
             patch('routers.stock_analysis.get_provider_config', new=AsyncMock(return_value={'model': 'test'})), \
             patch('routers.stock_analysis.chat_stream_with_tools', side_effect=events) as model:
         response = await stock_chat(body)
@@ -276,7 +277,8 @@ async def test_basic_stock_chat_sends_only_current_question_and_identity(multipl
     prepare.assert_not_called()
     assert json.loads(model.call_args.args[0]) == expected
     assert model.call_args.args[3:5] == ([], [])
-    assert not model.call_args.kwargs['use_tools']
+    scope.assert_awaited_once_with(tools, client_scope=True, explicit=True)
+    assert model.call_args.kwargs['use_tools'] == bool(tools)
     assert 'done' in result[-1]
     with pytest.raises(ValidationError):
-        StockChatRequest(**fields, stream=True, basic_only=True, selected_mcp_ids=['tool'])
+        StockChatRequest(**fields, stream=True, basic_only=True, selected_mcp_ids=tools, include_financials=True)

@@ -461,7 +461,7 @@ class StockChatRequest(StockChatAttachments):
     @model_validator(mode="after")
     def validate_context_range(self):
         if self.basic_only:
-            allowed = {"basic_only", "basic_stocks", "stream", "conversation_id", "symbol", "name", "question"}
+            allowed = {"basic_only", "basic_stocks", "selected_mcp_ids", "stream", "conversation_id", "symbol", "name", "question"}
             if self.symbol.startswith("MARKET-") and not self.basic_stocks:
                 raise ValueError("Select at least one stock")
             if not self.stream or self.model_fields_set - allowed:

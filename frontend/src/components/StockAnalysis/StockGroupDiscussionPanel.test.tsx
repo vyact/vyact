@@ -73,7 +73,16 @@ it('combines selected groups, toggles them, and restores all groups', () => {
         {id: 'power', market: 'KR' as const, name: 'Power', symbols: ['005930', '267260']},
         {id: 'ships', market: 'KR' as const, name: 'Ships', symbols: ['009540']}];
     const render = () => renderToStaticMarkup(<StockGroupDiscussionPanel groups={groups} market="KR" directory={[]}/>);
-    render(); state.onChange('ai'); render(); state.onChange('power'); render();
+    render(); state.onChange('ai'); render();
+    expect(state.props.groups).toEqual([]);
+    expect(state.props.scopeType).toBe('selection');
+    state.onStockChange('005930'); render();
+    expect(state.props.groups).toEqual([groups[0]]);
+    state.onChange('power');
+    const html = render();
+    expect(html.match(/value="005930"/g)).toHaveLength(1);
+    expect(html).not.toContain('009540');
+    state.bulk[0].props.onClick({stopPropagation: vi.fn()}); render();
     expect(state.props.groups).toEqual(groups.slice(0, 2));
     expect(state.props.stock).toMatchObject({symbol: 'MARKET-KR', name: 'AI, Power'});
     state.onChange('ai'); render();

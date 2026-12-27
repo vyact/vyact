@@ -209,6 +209,7 @@ export default function StockDiscussionSidebar({stock, onRequestDates, priceRows
             const response = await fetch('/api/stock-analysis/chat', {
                 method: 'POST', signal: request.signal, headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({stream: true, conversation_id: conversationId, symbol: stock.symbol, name: basicOnly && groups ? '' : stock.name, question: text,
+                    selected_mcp_ids: selectedServers.map(server => server.id),
                     ...(basicOnly ? {
                         basic_only: true,
                         basic_stocks: groups && [...new Set(groups.flatMap(group => group.symbols))].map(identify),
@@ -216,7 +217,7 @@ export default function StockDiscussionSidebar({stock, onRequestDates, priceRows
                     trend_context: trendContext,
                     groups: groups?.map(group => ({name: group.name, total_stocks: group.totalStocks, selection_limit: group.selectionLimit, stocks: group.symbols.map(identify)})),
                     reference_stocks: referenceStocks.map(item => ({symbol: item.symbol, name: item.name})),
-                    reasoning: getReasoningRequestValue(), context_days: contextRange ? MAX_CONTEXT_DAYS : preferences.days, context_start: contextRange?.start, context_end: contextRange?.end, include_financials: supportsFinancials && preferences.includeFinancials, selected_mcp_ids: selectedServers.map(server => server.id),
+                    reasoning: getReasoningRequestValue(), context_days: contextRange ? MAX_CONTEXT_DAYS : preferences.days, context_start: contextRange?.start, context_end: contextRange?.end, include_financials: supportsFinancials && preferences.includeFinancials,
                     language: i18n.resolvedLanguage ?? i18n.language, messages: messages.filter(message => !message.isError).slice(-HISTORY_LIMIT).map(({role, content, attachments}) => ({role, content, attachments})).filter(message => message.content.trim())})}),
             });
             await assertOk(response);
@@ -387,7 +388,7 @@ export default function StockDiscussionSidebar({stock, onRequestDates, priceRows
                             onOpen={() => setPreviewIndex(draftAttachments.images.length)} onRemove={() => {setChartAttachment(null); setPreviewIndex(null);}}/></div>}
                     </>} id={`${id}-input`} aria-label={tr(groups && scopeType !== 'selection' ? `${scopeType}Placeholder` : 'placeholder')} placeholder={tr(groups && scopeType !== 'selection' ? `${scopeType}Placeholder` : 'placeholder')}
                         value={question} onChange={setQuestion} maxLength={4000} disabled={busy} rows={1} textareaRef={textarea}
-                        showTools={!basicOnly} selectedServers={selectedServers} onSelectedServersChange={setSelectedServers}
+                        selectedServers={selectedServers} onSelectedServersChange={setSelectedServers}
                         scopeHelp={tr('toolScopeHelp')}
                         onKeyDown={event => {
                             if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
