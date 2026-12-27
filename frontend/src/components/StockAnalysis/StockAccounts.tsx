@@ -4,6 +4,7 @@ import {ExternalLink} from 'lucide-react';
 import AccountEditor from './AccountEditor';
 import {type Account, type AccountView, brokerSites} from './brokerages';
 import AccountHistory from './AccountHistory';
+import AccountRecovery from './AccountRecovery';
 import {balance} from '../../services/manualTrade';
 import {stockRequest} from '../../services/vyvowStock';
 import ConfirmModal from '../common/ConfirmModal/ConfirmModal';
@@ -140,6 +141,7 @@ export default function StockAccounts({visible}: {visible: boolean}) {
                         <span><TradeHelp field="value"/><b>{format(row.balEvalAmt)}</b></span>
                         <span><TradeHelp field="total"/><b>{format(totals.total)}</b></span>
                         <span className="brokerage-profit">{tr('profit')}{profit(totals.profit, totals.deposit)}</span>
+                        <AccountRecovery funds={totals}/>
                     </div>
                     <div className="brokerage-switches">
                         {(['isTest', 'isActive'] as const).map(key => <span key={key} className="trade-line" data-account-flag={key}>

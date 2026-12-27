@@ -1,5 +1,5 @@
 import {expect, it} from 'vitest';
-import {chartSellDay, editSales, newQuarterlyStrategy, quarterlyConditions, quarterlyTotals, tradeCards, quarterlySummary, validSellRule, validStopLoss, sellPayload, priceChange, sellTarget, copyTradeDates, groupPositions, positionTotals, balance, conditionsFor, valuation, defaultTransactionFilters, positionCounts, transactionQuery, type Brokerage, type Position} from './manualTrade';
+import {chartSellDay, editSales, newQuarterlyStrategy, quarterlyConditions, quarterlyTotals, tradeCards, quarterlySummary, validSellRule, validStopLoss, sellPayload, priceChange, sellTarget, copyTradeDates, groupPositions, positionTotals, balance, recoveryRate, conditionsFor, valuation, defaultTransactionFilters, positionCounts, transactionQuery, type Brokerage, type Position} from './manualTrade';
 
 const account = {feeRate: 0.015, ordAbleAmt: 5000, outAbleAmt: 4500, allowedAmt: 3000,
     balEvalAmt: 50000, fixedDepositAmt: 60000, fixedWithdrawalAmt: 15000} as Brokerage;
@@ -189,4 +189,12 @@ it('marks the actual sale before scheduled dates and omits missing sales', () =>
     expect(chartSellDay({sellDate: '2026-12-22'}, '2026-12-23')).toBe('2026-12-22');
     expect(chartSellDay({}, '2026-12-23')).toBe('2026-12-23');
     expect(chartSellDay({}, '')).toBeUndefined();
+});
+
+it('calculates the gain needed from remaining assets only for recoverable losses', () => {
+    expect(recoveryRate({total: 80, profit: -20})).toBe(25);
+    expect(recoveryRate({total: 92678909, profit: -10146136})).toBeCloseTo(10.95);
+    expect(recoveryRate({total: 0, profit: -9927})).toBeNull();
+    expect(recoveryRate(balance(account))).toBeNull();
+    expect(recoveryRate({total: 100, profit: 0})).toBeNull();
 });

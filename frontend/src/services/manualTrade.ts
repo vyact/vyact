@@ -113,6 +113,12 @@ export function tradeProfit(cost: number, value: number, account: Brokerage) {
     return {fee, profit: cost ? value - fee - cost : 0};
 }
 
+export function recoveryRate({total, profit}: Pick<ReturnType<typeof balance>, 'total' | 'profit'>) {
+    if (!(profit < 0 && total > 0)) return null;
+    const rate = -profit / total * 100;
+    return Number.isFinite(rate) ? rate : null;
+}
+
 export function balance(account: Brokerage) {
     const available = account.ordAbleAmt - (account.isTest === 'Y' ? 0 : Math.max(0, account.allowedAmt ?? 0));
     const total = [account.outAbleAmt, account.ordAbleAmt, account.balEvalAmt].every(Number.isFinite)

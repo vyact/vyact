@@ -1886,6 +1886,7 @@
       "allAssets": "更新全部资产",
       "noAccounts": "未找到账户。",
       "expires": "到期日",
+      "recoveryRate": "回本所需涨幅",
       "netDeposit": "净入金",
       "withdrawable": "可取金额",
       "isTest": "测试",

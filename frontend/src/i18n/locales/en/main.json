@@ -1888,6 +1888,7 @@
       "allAssets": "Update all assets",
       "noAccounts": "No accounts found.",
       "expires": "Expiry",
+      "recoveryRate": "Gain to break even",
       "netDeposit": "Net deposits",
       "withdrawable": "Withdrawable",
       "isTest": "Test",

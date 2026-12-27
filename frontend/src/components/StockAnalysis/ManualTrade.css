@@ -22,6 +22,14 @@
 }
 .trade-account > div, .trade-position > div {min-width: 0; display: grid; gap: 7px; overflow-wrap: anywhere;}
 .trade-metrics {border-inline-start: 1px solid var(--border); padding-inline-start: 16px;}
+.trade-fee-recovery {
+    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr);
+    gap: 12px; color: var(--trade-label); white-space: nowrap;
+}
+.trade-fee-recovery > span {display: flex; align-items: baseline; gap: 4px;}
+.trade-fee-recovery > span > span {overflow: hidden; text-overflow: ellipsis;}
+.trade-fee-recovery:has(.account-recovery) {font-size: 12px;}
+.trade-fee-recovery:has(.account-recovery) b {font-size: inherit;}
 .trade-ps-id {
     display: inline-flex; align-items: center; gap: 5px; justify-self: start; font-size: 12px;
     color: var(--trade-label); white-space: nowrap; flex-shrink: 0;
@@ -198,7 +206,21 @@
     .trade-columns {grid-template-columns: minmax(0, 1fr);}
     .trade-fields > .trade-instrument {flex-basis: 100%;}
 }
+@container (760px < width <= 1000px) {
+    .trade-account[data-mode=manual] {
+        grid-template-columns: minmax(0, 1.08fr) minmax(0, 1.2fr) minmax(0, 1fr) 112px;
+    }
+    .trade-account[data-mode] {
+        column-gap: 10px;
+        padding-inline: 10px;
+    }
+    .trade-account[data-mode] .trade-metrics {padding-inline-start: 10px;}
+    .trade-account[data-mode] .trade-actions {grid-column: -2 / -1; align-items: stretch;}
+    .trade-account[data-mode] .trade-actions > button {padding-inline: 2px;}
+}
 @container (max-width: 760px) {
+    .trade-account[data-mode] .trade-actions {display: flex; justify-content: end;}
+    .trade-account[data-mode] .trade-actions > * {min-width: 70px;}
     .trade-account, .trade-position {grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;}
     .trade-identity, .trade-position .trade-metrics:first-of-type {grid-column: 1/-1;}
     .trade-account .trade-identity {display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px;}
@@ -326,7 +348,11 @@
     .trade-account[data-mode=quarterly] {grid-template-columns: 1.1fr 1fr 1fr 1fr 144px;}
 }
 @container (760px < width <= 1000px) {
-    .trade-account[data-mode=quarterly] {grid-template-columns: repeat(4, minmax(0, 1fr));}
+    .trade-account[data-mode=quarterly] {
+        grid-template-columns: repeat(4, minmax(0, 1fr)) 112px;
+        column-gap: 8px;
+    }
+    .trade-account[data-mode=quarterly] .trade-metrics {padding-inline-start: 8px;}
 }
 @container (width <= 760px) {
     .quarterly-indices {grid-column: 1/-1;}

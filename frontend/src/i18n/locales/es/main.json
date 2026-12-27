@@ -1888,6 +1888,7 @@
       "allAssets": "Actualizar todos los activos",
       "noAccounts": "No se encontraron cuentas.",
       "expires": "Vencimiento",
+      "recoveryRate": "Subida para recuperar el capital",
       "netDeposit": "Depósitos netos",
       "withdrawable": "Disponible para retirar",
       "isTest": "Prueba",

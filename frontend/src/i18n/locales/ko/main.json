@@ -1896,6 +1896,7 @@
       "allAssets": "전체 자산 업데이트",
       "noAccounts": "조회된 계좌가 없습니다.",
       "expires": "만료일",
+      "recoveryRate": "원금 회복",
       "netDeposit": "순입금",
       "withdrawable": "출금가능금",
       "isTest": "테스트",

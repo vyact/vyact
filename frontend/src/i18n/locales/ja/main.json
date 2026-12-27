@@ -1886,6 +1886,7 @@
       "allAssets": "全資産を更新",
       "noAccounts": "口座が見つかりません。",
       "expires": "有効期限",
+      "recoveryRate": "元本回復に必要な上昇率",
       "netDeposit": "純入金額",
       "withdrawable": "出金可能額",
       "isTest": "テスト",

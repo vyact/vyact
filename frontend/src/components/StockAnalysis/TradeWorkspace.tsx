@@ -1,3 +1,4 @@
+import AccountRecovery from './AccountRecovery';
 import {QuarterlyTradeIcon, ManualTradeIcon} from './stockMenuIcons';
 import type {StockSymbol} from '../../services/stockAnalysis';
 import {toast} from '../common/ToastNotifications/ToastNotifications';
@@ -110,8 +111,13 @@ function AccountCard({onCopy, updatingAssets, mode, account, strategy, open, req
                         down={values.filter(v => v.profit < 0).length}/>}
                 </div>
                 <span>{tr('profit')} {summary ? profit(summary.profit, summary.cost) : profit(funds.profit, funds.deposit)}</span>
-                {!summary && <span>{tr('fee')} <b>{format(values.reduce((sum, item) => sum + item.fee, 0))}</b></span>}
-            </> : <small className="trade-no-strategy">–</small>}
+                {!summary && <div className="trade-fee-recovery">
+                    <span><span>{tr('fee')}</span><b>{format(values.reduce((sum, item) => sum + item.fee, 0))}</b></span>
+                    {mode === 'manual' && <AccountRecovery funds={funds}/>}
+                </div>}
+            </> : mode === 'manual' && funds.profit < 0
+                ? <AccountRecovery funds={funds}/>
+                : <small className="trade-no-strategy">–</small>}
         </div>
         <div className="trade-metrics">
             {summary && strategy ? <>
