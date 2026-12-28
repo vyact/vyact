@@ -7,12 +7,12 @@ import {averageBuyPrice, defaultTransactionFilters, manualTrade, transactionOrde
 import CustomSelect from '../CustomSelect/CustomSelect';
 import StockExternalLinks from './StockExternalLinks';
 import StockLoadingIndicator from './StockLoadingIndicator';
+import {formatTradeTimestamp} from './tradeTimestamp';
 import TradeCounts from './TradeCounts';
 import {useTradeLabels} from './useTradeLabels';
 import './ManualTransactions.css';
 
 const positionOrders = ['rate', 'item'];
-const timestamp = (date?: string) => date?.replace('T', ' ').slice(0, 19) || '–';
 type Filters = typeof defaultTransactionFilters;
 
 function OrderHistory({strategy, filters}: {strategy: Strategy; filters: Filters}) {
@@ -58,7 +58,7 @@ function OrderHistory({strategy, filters}: {strategy: Strategy; filters: Filters
                             ({difference.toFixed(2)}%)</span>}
                         </small></td>
                     <td>{tx.txCVol > 0 ? format(tx.txCP) + ' × ' + format(tx.txCVol) : '–'}</td>
-                    <td>{timestamp(tx.createdAt)}</td><td>{timestamp(tx.updatedAt)}</td>
+                    <td>{formatTradeTimestamp(tx.createdAt)}</td><td>{formatTradeTimestamp(tx.updatedAt)}</td>
                 </tr>;
             })}</tbody>
         </table>
@@ -115,7 +115,7 @@ export default function ManualTransactions({account, strategy}: {account: Broker
                             <StockExternalLinks market="KR" symbol={row.stocksNo}/></td>
                         <td>{([['buyStart', row.startBuyDate], ['buyEnd', row.endBuyDate], ['sellStart', row.startSellDate],
                             ['sellEnd', row.endSellDate]] as const).map(([key, date]) =>
-                            <div key={key}>{tr(key)} <b>{timestamp(date)}</b></div>)}</td>
+                            <div key={key}>{tr(key)} <b>{formatTradeTimestamp(date)}</b></div>)}</td>
                         <td><div>{tr('totalAssignP')} <b>{format(row.assignedTtP)}</b></div>
                             <div><TradeHelp field="used"/> <b>{format(row.usingTtP)}</b></div>
                             <div>{tr('bought')} <b>{format(row.buyTtP)}</b></div>

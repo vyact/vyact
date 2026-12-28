@@ -19,6 +19,7 @@ import {Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useSt
 import {CopyIdentifier, StockDetails, TradeHelp} from './TradeStockDetails';
 import StockExternalLinks from './StockExternalLinks';
 import ManualTransactions from './ManualTransactions';
+import {formatTradeTimestamp} from './tradeTimestamp';
 import TradeCounts from './TradeCounts';
 import {useTradeLabels} from './useTradeLabels';
 import {ArrowRight, CalendarRange, ChevronRight, RefreshCw} from 'lucide-react';
@@ -435,7 +436,7 @@ function TradeDetails({onPositions, reload, mode, schedules, favorites, selectio
                             </div>
                             <div className="trade-metrics">{([['buyStart', row.startBuyDate], ['buyEnd', row.endBuyDate], ['sellStart', row.startSellDate],
                                 ['sellEnd', row.endSellDate]] as const).map(([key, date]) =>
-                                <span key={key}>{tr(key)} <b>{date?.replace('T', ' ') || '–'}</b></span>)}</div>
+                                <span key={key}>{tr(key)} <b>{formatTradeTimestamp(date)}</b></span>)}</div>
                             <div className="trade-actions">
                                 {manual && <small className="trade-position-period">
                                     <CalendarRange size={15} aria-hidden="true"/>
