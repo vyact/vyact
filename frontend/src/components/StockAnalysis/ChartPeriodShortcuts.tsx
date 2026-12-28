@@ -1,20 +1,16 @@
 import {chartPeriodRange} from './chartPeriodRange';
-import {useEffect, useRef, useState, useSyncExternalStore} from 'react';
+import {useEffect, useRef} from 'react';
 import type {IChartApi} from 'lightweight-charts';
 import {useTranslation} from 'react-i18next';
 import type {DailyPrice} from '../../services/stockAnalysis';
 import './ChartTools.css';
 
-import {type ChartPeriod, BACKTEST_PERIOD, CHART_PERIODS, readChartPeriod, saveChartPeriod, subscribeChartPeriod} from './chartPeriodPreference';
+import {type ChartPeriod, CHART_PERIODS} from './chartPeriodPreference';
 
 const PREFETCH_THRESHOLD = 100;
 
-export default function ChartPeriodShortcuts({backtest, chart, bars, loadOlder, sellDay, resetVersion = 0}: {backtest?: boolean; sellDay?: string; loadOlder?: () => void; chart: IChartApi | null; bars: DailyPrice[]; resetVersion?: number}) {
+export default function ChartPeriodShortcuts({selected, selectPeriod, chart, bars, loadOlder, sellDay, resetVersion = 0}: {selected: ChartPeriod; selectPeriod: (period: ChartPeriod) => void; sellDay?: string; loadOlder?: () => void; chart: IChartApi | null; bars: DailyPrice[]; resetVersion?: number}) {
     const {t} = useTranslation('main');
-    const saved = useSyncExternalStore(subscribeChartPeriod, readChartPeriod);
-    const [localPeriod, setLocalPeriod] = useState<ChartPeriod>(BACKTEST_PERIOD);
-    const selected = backtest ? localPeriod : saved;
-    const selectPeriod = backtest ? setLocalPeriod : saveChartPeriod;
     const previous = useRef<{chart: IChartApi; selected: number; resetVersion: number; first: string; needsOlder: boolean} | undefined>(undefined);
     useEffect(() => {
         if (!chart || bars.length < 2) return;

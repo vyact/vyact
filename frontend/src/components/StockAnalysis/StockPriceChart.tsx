@@ -39,7 +39,7 @@ import {chartActivityField, periodKey, INTERVALS, movingAverage, type ChartInter
 import {attachChartRuler, chartDay} from './chartRuler';
 import {attachChartDrawings, type DrawingMode} from './chartDrawings';
 import ChartPeriodShortcuts from './ChartPeriodShortcuts';
-import {BACKTEST_PERIOD, readChartPeriod} from './chartPeriodPreference';
+import {useChartPeriod} from './useChartPeriod';
 import MovingAverageLegend from './MovingAverageLegend';
 import ChartActions from './ChartActions';
 
@@ -89,6 +89,7 @@ export default function StockPriceChart({backtest, fitBacktest, targetDay, targe
     const container = useRef<HTMLDivElement>(null);
     const drawings = useRef<ReturnType<typeof attachChartDrawings> | null>(null);
     const markStore = useRef<ReturnType<typeof chartMarkStore> | null>(null);
+    const period = useChartPeriod(interval, backtest);
     const marksByInterval = useRef<Partial<Record<ChartInterval, ChartMarks>>>({});
     const [marksHidden, setMarksHidden] = useState(false);
     const [drawingMode, setDrawingMode] = useState<DrawingMode>(null);
@@ -411,8 +412,8 @@ export default function StockPriceChart({backtest, fitBacktest, targetDay, targe
         if (sameInterval && savedRange.current) {
             instance.timeScale().setVisibleLogicalRange(savedRange.current);
             savedRange.current = null;
-        } else if (!fitBacktest && (interval === 'day' || sellDay) && bars.length > 1) {
-            scale.setVisibleLogicalRange(chartPeriodRange(bars, backtest ? BACKTEST_PERIOD : readChartPeriod(), sellDay).range);
+        } else if (!fitBacktest && (!backtest || interval === 'day' || sellDay) && bars.length > 1) {
+            scale.setVisibleLogicalRange(chartPeriodRange(bars, period.selected, sellDay).range);
         } else {
             instance.timeScale().fitContent();
         }
@@ -492,7 +493,7 @@ export default function StockPriceChart({backtest, fitBacktest, targetDay, targe
             ? bars.findIndex(row => row.day === previous.bars[0].day) : 0;
         const range = offset > 0 ? scale?.getVisibleLogicalRange() : null;
         updateChartData.current?.(bars);
-        if (range && readChartPeriod() !== 0) {
+        if (range && period.selected !== 0) {
             scale?.setVisibleLogicalRange({from: range.from + offset, to: range.to + offset});
         }
     }, [bars, interval]);
@@ -629,7 +630,7 @@ export default function StockPriceChart({backtest, fitBacktest, targetDay, targe
                     onClick={() => setSettingsOpen(true)}><Settings size={16}/>{t('stockAnalysis.chartSettings')}</button>
         </StockComparison>
         <div className="stock-chart-navigation">
-            <ChartPeriodShortcuts backtest={backtest} sellDay={fitBacktest ? undefined : sellDay} loadOlder={loadOlder} chart={chartInstance} bars={bars} resetVersion={resetVersion}/>
+            <ChartPeriodShortcuts {...period} sellDay={fitBacktest ? undefined : sellDay} loadOlder={loadOlder} chart={chartInstance} bars={bars} resetVersion={resetVersion}/>
             <ChartActions bars={bars} chart={chartInstance} symbol={symbol} captureChart={captureChart} onReset={() => {
                 chart.current?.priceScale('right').applyOptions({autoScale: true});
                 chart.current?.priceScale('left').applyOptions({autoScale: true});
