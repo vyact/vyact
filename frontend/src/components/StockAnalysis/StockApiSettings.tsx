@@ -23,12 +23,12 @@ export default function StockApiSettings({market, onClose, onSaved}: {market: St
     const [activeMarket, setActiveMarket] = useState(market);
     const [expandedEndpoints, setExpandedEndpoints] = useState<Partial<Record<StockMarket, StockApiKind | null>>>({});
     const hasToken = useVyvowTokenStatus();
-    const {drafts, errors, saving, updateDraft, save, deleteKey, retryLoad} = useStockApiDrafts(onSaved);
+    const {finish, drafts, errors, saving, updateDraft, save, deleteKey, retryLoad} = useStockApiDrafts(onSaved, onClose, market);
     const isDirty = (key: StockMarket) => drafts[key]?.dirty;
     const requestClose = () => {
         if (saving) return;
         if (STOCK_API_MARKETS.some(isDirty)) setConfirmClose(true);
-        else onClose();
+        else finish();
     };
     const draft = drafts[activeMarket];
     const settings = draft?.settings;
@@ -120,8 +120,8 @@ export default function StockApiSettings({market, onClose, onSaved}: {market: St
                 </fieldset>}
                 {!draft && error && <button type="button" className="modal-action-cancel" onClick={retryLoad}>{t('main:stockAnalysis.retry')}</button>}
             </div>
-            <footer><button type="button" className="modal-action-cancel" disabled={saving} onClick={onClose}>{t('common:cancel')}</button>
-                <button type="button" className="modal-action-submit" disabled={saving || !draft} onClick={() => void save(setActiveMarket)}>{tr(saving ? 'saving' : 'saveAll')}</button></footer>
+            <footer><button type="button" className="modal-action-cancel" disabled={saving} onClick={finish}>{t('common:cancel')}</button>
+                <button type="button" className="modal-action-submit" disabled={saving || !STOCK_API_MARKETS.some(isDirty)} onClick={() => void save(setActiveMarket)}>{tr(saving ? 'saving' : 'saveAll')}</button></footer>
         </div>
         {deleteKeyMarket && <ConfirmModal title={tr('deleteKeyTitle')} description={tr('deleteKeyDescription')} actionLayout="horizontal"
             loading={saving} loadingValue="delete"
@@ -134,6 +134,6 @@ export default function StockApiSettings({market, onClose, onSaved}: {market: St
             }}/>}
         {confirmClose && <ConfirmModal title={tr('closeTitle')} description={tr('closeDescription')} actionLayout="horizontal"
             options={[{value: 'continue', label: tr('keepEditing'), variant: 'primary'}, {value: 'discard', label: tr('discardClose'), variant: 'danger'}]}
-            onClose={() => setConfirmClose(false)} onSelect={value => {if (value === 'discard') onClose(); else setConfirmClose(false);}}/>}
+            onClose={() => setConfirmClose(false)} onSelect={value => {if (value === 'discard') finish(); else setConfirmClose(false);}}/>}
     </ModalOverlay>;
 }

@@ -96,7 +96,6 @@ export default function StockAnalysis({onClose}: {onClose: () => void}) {
     const chartPreferences = useChartPreferenceStore();
     return <ChartPreferenceContext.Provider value={chartPreferences}>
         <StockAnalysisContent key={apiVersion} onClose={onClose} onApiSaved={() => {
-            stockSnapshotCache.clear();
             setApiVersion(version => version + 1);
         }}/>
     </ChartPreferenceContext.Provider>;
@@ -373,6 +372,12 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     const sidebar = <div className="stock-analysis-sidebar">
         <section className="stock-analysis-market-section" aria-label={tr('market')}>
         <StockMarketSelect value={market} onChange={changeMarket}/>
+        <button type="button" className="settings-icon-button" disabled={directoryState === 'loading'}
+            title={tr('api.symbols') + ' · ' + tr('refresh')} aria-label={tr('api.symbols') + ' · ' + tr('refresh')}
+            onClick={() => {
+                stockSnapshotCache.clearSymbols(market);
+                setDirectoryVersion(value => value + 1);
+            }}><RefreshCw size={15} aria-hidden="true"/></button>
         <button type="button" className="settings-icon-button" aria-label={tr('api.title')} onClick={() => setApiSettingsOpen(true)}><Settings size={16} aria-hidden="true"/></button>
         </section>
         {canViewVyvow && <div className="stock-watchlist-switch trend-menu" role="group" aria-label={tr('KR')}>

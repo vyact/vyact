@@ -1,3 +1,4 @@
+import {MARKET_INDEX_LABELS} from '../components/StockAnalysis/marketIndexLabels';
 import type {MarketIndex, MarketSectorMap, StockMarket, StockSymbol} from './stockAnalysis';
 import {normalizeStockSectorMap, normalizeStockSymbol} from '../utils/stockSymbols';
 import {localizeStockName} from '../utils/stockDisplayName';
@@ -30,10 +31,29 @@ function writeSnapshot<T>(key: string, data: T) {
     try {localStorage.setItem(CACHE_PREFIX + key, JSON.stringify(entry));} catch { /* Memory caching remains available. */ }
 }
 
+function removeSnapshots(prefixes: string[]) {
+    const matches = (key: string) => prefixes.some(prefix => key.startsWith(prefix));
+    for (const key of memory.keys()) if (matches(key)) memory.delete(key);
+    try {
+        for (const key of Object.keys(localStorage)) {
+            if (key.startsWith(CACHE_PREFIX) && matches(key.slice(CACHE_PREFIX.length))) localStorage.removeItem(key);
+        }
+    } catch { /* Memory was cleared even if storage is unavailable. */ }
+}
+
 export const stockSnapshotCache = {
     symbolsFetchedAt: (market: StockMarket, language = 'en') => {
         readSnapshot<StockSymbol[]>(symbolSnapshotKey(market, language), (value): value is StockSymbol[] => Array.isArray(value));
         return memory.get(symbolSnapshotKey(market, language))?.savedAt ?? 0;
+    },
+    clearSymbols: (market: StockMarket) => removeSnapshots([`symbols:${market}:`]),
+    clearMarket: (market: StockMarket) => {
+        removeSnapshots([`symbols:${market}:`, `map-v2:${market}:`]);
+        const indices = stockSnapshotCache.readIndices();
+        if (!indices) return;
+        const retained = indices.filter(item => !MARKET_INDEX_LABELS[market].some(
+            label => label.symbol === (item.indexSymbol ?? item.symbol)));
+        if (retained.length !== indices.length) writeSnapshot('indices', retained);
     },
     clear: () => {
         memory.clear();

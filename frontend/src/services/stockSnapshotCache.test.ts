@@ -67,6 +67,39 @@ describe('stock snapshot cache', () => {
         expect(storage.getItem('vyact:stock-prices:v3')).toBeNull();
         expect(storage.getItem('vyact-theme')).toBe('dark');
     });
+    it('invalidates all languages of only the saved market in memory and storage', async () => {
+        const storage = {
+            getItem(key: string) {return Reflect.get(this, key) ?? null;},
+            setItem(key: string, value: string) {Reflect.set(this, key, value);},
+            removeItem(key: string) {Reflect.deleteProperty(this, key);},
+        };
+        vi.stubGlobal('localStorage', storage);
+        const {stockSnapshotCache: cache} = await import('./stockSnapshotCache');
+        const index = {price: 100, change: 1, changePercent: 1, date: '2026-11-06', closes: [99, 100]};
+        cache.writeIndices([{...index, symbol: 'KS11'}, {...index, symbol: 'ES=F', indexSymbol: 'GSPC'}]);
+        cache.writeSymbols('US', [{symbol: 'AAPL', name: 'Apple'}]);
+        cache.writeMap('US', map);
+        for (const language of ['ko', 'en']) {
+            cache.writeSymbols('KR', [{symbol: '005930', name: 'Samsung'}], language);
+            cache.writeMap('KR', map, language);
+        }
+        cache.clearSymbols('KR');
+        expect(cache.readMap('KR')).toEqual(map);
+        expect(cache.readIndices()).toHaveLength(2);
+        expect(cache.readSymbols('KR', 'ko')).toBeUndefined();
+        cache.writeSymbols('KR', [{symbol: '005930', name: 'Samsung'}]);
+        cache.clearMarket('KR');
+        vi.resetModules();
+        const {stockSnapshotCache: restored} = await import('./stockSnapshotCache');
+        for (const snapshots of [cache, restored]) {
+            expect(snapshots.readSymbols('KR')).toBeUndefined();
+            expect(snapshots.readMap('KR', 'ko')).toBeUndefined();
+            expect(snapshots.readMap('KR')).toBeUndefined();
+            expect(snapshots.readMap('US')).toEqual(map);
+            expect(snapshots.readSymbols('US')?.[0].symbol).toBe('AAPL');
+            expect(snapshots.readIndices()?.map(item => item.symbol)).toEqual(['ES=F']);
+        }
+    });
     it('still caches in memory when browser storage is unavailable', async () => {
         vi.stubGlobal('localStorage', {getItem: () => {throw Error('blocked');}, setItem: () => {throw Error('full');}});
         const {stockSnapshotCache: cache} = await import('./stockSnapshotCache');

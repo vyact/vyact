@@ -1,4 +1,5 @@
-import {useEffect, useState} from 'react';
+import {stockSnapshotCache} from '../../services/stockSnapshotCache';
+import {useEffect, useRef, useState} from 'react';
 import {prepareStockApiSettings, stockApiDraftSignature, STOCK_API_KINDS, STOCK_API_MARKETS, stockApiSettings, type StockApiKind, type StockApiSettings} from '../../services/stockApiSettings';
 import type {StockMarket} from '../../services/stockAnalysis';
 
@@ -14,7 +15,13 @@ function createDraft(settings: StockApiSettings): StockApiDraft {
     return {settings, bodies, dirty: false, savedSignature: stockApiDraftSignature(settings, bodies)};
 }
 
-export default function useStockApiDrafts(onSaved: () => void) {
+export default function useStockApiDrafts(onSaved: () => void, onClose: () => void, currentMarket: StockMarket) {
+    const savedMarkets = useRef(new Set<StockMarket>());
+    function markSaved(market: StockMarket) {
+        stockSnapshotCache.clearMarket(market);
+        savedMarkets.current.add(market);
+    }
+    const finish = () => savedMarkets.current.has(currentMarket) ? onSaved() : onClose();
     const [drafts, setDrafts] = useState<Partial<Record<StockMarket, StockApiDraft>>>({});
     const [errors, setErrors] = useState<Partial<Record<StockMarket, string>>>({});
     const [saving, setSaving] = useState(false);
@@ -56,6 +63,7 @@ export default function useStockApiDrafts(onSaved: () => void) {
             for (const {market, settings} of pending) {
                 try {
                     const saved = await stockApiSettings.save(market, settings);
+                    markSaved(market);
                     setDrafts(previous => ({...previous, [market]: createDraft(saved)}));
                 } catch {
                     setErrors(previous => ({...previous, [market]: 'saveError'}));
@@ -63,7 +71,7 @@ export default function useStockApiDrafts(onSaved: () => void) {
                     return;
                 }
             }
-            onSaved();
+            finish();
         } finally {setSaving(false);}
     };
     const deleteKey = async (market: StockMarket): Promise<boolean> => {
@@ -71,6 +79,7 @@ export default function useStockApiDrafts(onSaved: () => void) {
         setSaving(true);
         try {
             await stockApiSettings.deleteKey(market);
+            markSaved(market);
             updateDraft(market, draft => ({...draft, settings: {...draft.settings, hasApiKey: false, clearApiKey: false}}));
             return true;
         } catch {
@@ -78,5 +87,5 @@ export default function useStockApiDrafts(onSaved: () => void) {
             return false;
         } finally {setSaving(false);}
     };
-    return {drafts, errors, saving, updateDraft, save, deleteKey, retryLoad: () => {setErrors({}); setRetry(value => value + 1);}};
+    return {finish, drafts, errors, saving, updateDraft, save, deleteKey, retryLoad: () => {setErrors({}); setRetry(value => value + 1);}};
 }
