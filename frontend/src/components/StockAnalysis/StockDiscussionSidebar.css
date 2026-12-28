@@ -93,6 +93,8 @@
 .stock-discussion-message-row.user {justify-content: flex-end;}
 .stock-discussion-message-row.assistant {justify-content: flex-start;}
 .stock-discussion-message-row.assistant :is(.msg-bubble, .msg-meta, .msg-stats) {padding-inline: 0;}
+.stock-discussion-message-row.assistant :is(.reference-trigger, .sources, .message-context-actions, .code-changes-card) {margin-inline: 0;}
+.stock-discussion-message-row.assistant .code-changes-card {width: 100%;}
 .stock-discussion-message-row .msg {max-width: 100%;}
 .stock-discussion-composer .mcp-prompt-toolbar > .stock-discussion-stop {background: var(--surface2); border: 1px solid var(--border); color: var(--text);}
 .stock-discussion-composer .mcp-prompt-toolbar > .stock-discussion-stop:hover {background: var(--surface);}
