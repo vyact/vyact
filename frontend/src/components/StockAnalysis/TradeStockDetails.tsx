@@ -30,6 +30,11 @@ export function CopyIdentifier({value}: {value: string | number}) {
     }}/>;
 }
 
+export function TradeStatus({status}: {status: string}) {
+    const {tr} = useTradeLabels();
+    return <span className="trade-status" data-status={status}>{tr('s_' + status.toLowerCase())}</span>;
+}
+
 export function StockDetails({row, transactionId}: {row?: Position; transactionId?: number}) {
     const {tr} = useTradeLabels();
     const exchange = row?.stocksType;
@@ -39,7 +44,7 @@ export function StockDetails({row, transactionId}: {row?: Position; transactionI
                 {exchange === 'KOSPI' || exchange === 'KOSDAQ' ? <StockExchangeBadge exchange={exchange} showTooltip={false}/> : exchange}
                 {tr('stockCode')} <CopyIdentifier value={row.stocksNo}/>
                 {row.sectorName?.trim() && <span className="trade-sector">{row.sectorName}</span>}
-                <span className="trade-status" data-status={row.status}>{tr('s_' + row.status.toLowerCase())}</span>
+                <TradeStatus status={row.status}/>
             </small>
             <small className="tx-inline">
                 {tr('stockId')} <CopyIdentifier value={row.stocksId}/>

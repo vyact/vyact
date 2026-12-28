@@ -16,7 +16,7 @@ import QuarterlyIndices from './QuarterlyIndices';
 import TradePriceViews from './TradePriceViews';
 import useStockBackShortcut from './useStockBackShortcut';
 import {Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {CopyIdentifier, StockDetails, TradeHelp} from './TradeStockDetails';
+import {CopyIdentifier, StockDetails, TradeHelp, TradeStatus} from './TradeStockDetails';
 import StockExternalLinks from './StockExternalLinks';
 import ManualTransactions from './ManualTransactions';
 import {formatTradeTimestamp} from './tradeTimestamp';
@@ -108,7 +108,7 @@ function AccountCard({onCopy, updatingAssets, mode, account, strategy, open, req
     return <article className="trade-card trade-account" data-mode={mode} data-finished={summary && strategy?.status === 'FINISH'}>
         <div className="trade-identity">
             <div className="trade-line"><strong>{summary && summary.label + ' · '}{account.accountName}</strong>
-                {strategy && <small className="trade-status" data-status={strategy.status}>{tr('s_' + strategy.status.toLowerCase())}</small>}
+                {strategy && <TradeStatus status={strategy.status}/>}
                 {mode === 'manual' && account.isTest === 'N' && <AssetUpdateButton account={account} request={request} updating={updatingAssets}/>}
             </div>
             {summary && strategy

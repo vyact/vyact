@@ -18,7 +18,7 @@ export default function QuarterlyIndices({strategy}: {strategy: Strategy}) {
             return <button key={index.symbol} type="button" onClick={() => open({
                 symbol: index.symbol, name: t('stockAnalysis.' + index.key), buyDay: strategy.buyDate, sellDay: strategy.sellDate,
             })}>
-                <span data-direction={direction}><ChartNoAxesCombined size={14}/>{t('stockAnalysis.' + index.key)}</span>
+                <span><ChartNoAxesCombined size={14}/>{t('stockAnalysis.' + index.key)}</span>
                 <b data-direction={direction}>{format(end)} {change != null ? '(' + change.toFixed(2) + '%)' : null}</b>
                 <small>PBR {format(from)} → {format(to)}</small>
             </button>;
