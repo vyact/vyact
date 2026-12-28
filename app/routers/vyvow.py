@@ -174,7 +174,7 @@ async def market_flows():
     payload = await vyvow_stock.request_stock("/api/s/marketFlows", {}, "GET")
     data = payload["result"]
     return {key: data.get(key) for key in (
-        "netTrendYearly", "netTrendMonthly", "netTrendDaily", "investorNetTrends"
+        "netTrendYearly", "netTrendMonthly", "netTrendDaily", "investorBaseDate", "investorNetTrends"
     )}
 
 

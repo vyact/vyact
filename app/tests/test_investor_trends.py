@@ -144,7 +144,7 @@ async def test_market_summary_details_use_saved_korean_key(monkeypatch, credenti
         assert request.url.host == "feed.invalid"
         if request.url.path == "/api/s/marketFlows":
             assert not request.url.query
-            result = {"netTrendYearly": [{"createdAt": "2026-12-24"}], "investorNetTrends": {"FOR": {}}, "heatmap": []}
+            result = {"investorBaseDate": "2026-12-23", "netTrendYearly": [{"createdAt": "2026-12-24"}], "investorNetTrends": {"FOR": {}}, "heatmap": []}
         else:
             assert request.url.path == "/api/s/searchDecile"
             result = {"decileRows": [{"baseDate": "2026-12-24"}]}
@@ -154,6 +154,7 @@ async def test_market_summary_details_use_saved_korean_key(monkeypatch, credenti
     monkeypatch.setattr(httpx, "AsyncClient", lambda **kw: client(transport=httpx.MockTransport(handle), **kw))
     flows = await market_flows()
     assert flows["netTrendYearly"] == [{"createdAt": "2026-12-24"}]
+    assert flows["investorBaseDate"] == "2026-12-23"
     assert flows["investorNetTrends"] == {"FOR": {}}
     assert "heatmap" not in flows
     assert await market_deciles() == [{"baseDate": "2026-12-24"}]

@@ -1,3 +1,4 @@
+import StockDateRange from './StockDateRange';
 import StockLoadingIndicator from './StockLoadingIndicator';
 import {lazy, Suspense, useEffect, useState} from 'react';
 import {useTranslation} from 'react-i18next';
@@ -19,6 +20,7 @@ type Stock = {stocksId: number; name: string; netPrice: number; frate: number};
 type Rankings = {buyTrends: Stock[]; sellTrends: Stock[]};
 type Flows = {
     netTrendYearly: Trend[] | null; netTrendMonthly: Trend[] | null; netTrendDaily: Trend[] | null;
+    investorBaseDate?: string | null;
     investorNetTrends: Partial<Record<typeof codes[keyof typeof codes], Rankings>>;
 };
 const direction = (v: number | null) => v == null || !v ? undefined : v > 0 ? 'up' : 'down';
@@ -99,10 +101,14 @@ export default function MarketFlowDialog({view, close}: {view: FlowView; close: 
         left: Math.max(12, Math.min(window.innerWidth - 392, view.anchor.left + view.anchor.width / 2 - 190)),
         maxHeight: 'calc(100dvh - ' + (view.anchor.bottom + 20) + 'px)',
     } : undefined;
+    const baseDate = compact && !Array.isArray(data) && data?.investorBaseDate;
     const loading = <StockLoadingIndicator title={title} iconOnly/>;
     return <ModalOverlay onClose={close} captureEscape closeOnBackdrop aria-label={title} dimOpacity={compact ? 0.15 : 0.6}>
         <div className="stock-memo-dialog stock-market-colors market-flow" data-market="KR" data-compact={compact} style={position}>
-            <header className="stock-memo-heading"><h2>{title}</h2><ModalCloseButton onClick={close}/></header>
+            <header className="stock-memo-heading">
+                <h2>{title}{baseDate && <StockDateRange start={baseDate} end={baseDate} showCalendar={false}/>}</h2>
+                <ModalCloseButton onClick={close}/>
+            </header>
             <div className="market-flow-body">
                 {error ? <p role="alert">{t('stockAnalysis.connection.' + error)} <button onClick={() => retry(attempt+1)}>{t('stockAnalysis.retry')}</button></p>
                     : !data ? loading

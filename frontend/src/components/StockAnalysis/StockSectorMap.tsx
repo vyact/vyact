@@ -1,3 +1,4 @@
+import {formatStockDate} from './formatStockDate';
 import type {MarketSummaryAttachmentAction} from '../common/CommunityChat/CommunityChat';
 import {useEffect, useId, useMemo, useRef, useState, type CSSProperties} from 'react';
 import {hierarchy, treemap, type HierarchyRectangularNode} from 'd3-hierarchy';
@@ -331,8 +332,6 @@ export default function StockSectorMap({refreshSeconds, onRefreshChange, market,
     const selectionTitle = industrySector && selectedIndustry ? industryName(selectedIndustry)
         : selectedSector ? sectorName(selectedSector.name) : undefined;
     const title = selectionTitle ?? overviewTitle;
-    const dateFormat = new Intl.DateTimeFormat(i18n.resolvedLanguage, {dateStyle: 'medium', timeZone: 'UTC'});
-    const formatDay = (day: string) => dateFormat.format(new Date(day));
 
     const quoteDay = stockGroups
         ? groupQuoteState.quotes.map(quote => quote.date).sort().slice(-1)[0]
@@ -341,7 +340,7 @@ export default function StockSectorMap({refreshSeconds, onRefreshChange, market,
         ? quoteTime
             ? t('stockAnalysis.premarket.asOf', {date: formatPremarketQuoteDate(quoteTime, i18n.resolvedLanguage)})
             : t('stockAnalysis.premarket.unavailable')
-        : quoteDay ? t(stockGroups ? 'stockAnalysis.mapQuoteDate' : 'stockAnalysis.sectorMapQuoteDate', {date: formatDay(quoteDay)}) : undefined;
+        : quoteDay ? t(stockGroups ? 'stockAnalysis.mapQuoteDate' : 'stockAnalysis.sectorMapQuoteDate', {date: formatStockDate(quoteDay, i18n.resolvedLanguage)}) : undefined;
     const canCapture = visibleTiles.length > 0;
     useEffect(() => {
         if (!onCaptureChange || !canCapture) return;

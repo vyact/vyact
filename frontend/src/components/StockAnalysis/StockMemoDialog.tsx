@@ -1,3 +1,4 @@
+import {formatStockDate} from './formatStockDate';
 import {useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {CalendarDays, Pencil, Trash2} from 'lucide-react';
@@ -37,7 +38,7 @@ export default function StockMemoDialog({day, name, memo, editing, onEdit, onClo
             setDeleting(false);
         }
     };
-    const date = new Intl.DateTimeFormat(i18n.resolvedLanguage, {dateStyle: 'medium', timeZone: 'UTC'}).format(new Date(day));
+    const date = formatStockDate(day, i18n.resolvedLanguage);
     const save = async () => {
         if (saving || !title.trim()) return;
         setSaving(true);

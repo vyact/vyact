@@ -31,7 +31,13 @@
 .market-flow-body .bt-decile[data-selected=true] {background: color-mix(in srgb,var(--stock-market-up) 10%,var(--surface2));}
 .stock-memo-dialog.market-flow[data-compact=true] {width: min(380px,100%); padding: 14px;}
 .market-flow[data-compact=true] .stock-memo-heading {align-items: center;}
-.market-flow[data-compact=true] .stock-memo-heading h2 {margin: 0; font-size: 15px; line-height: 20px; font-weight: 600;}
+.market-flow[data-compact=true] .stock-memo-heading h2 {
+    display: flex; flex: 1; align-items: center; flex-wrap: wrap; gap: 2px 10px;
+    margin: 0; font-size: 15px; line-height: 20px; font-weight: 600;
+}
+.market-flow .stock-memo-heading .stock-date-range {
+    margin-inline-start: auto; color: var(--text-secondary);
+}
 .market-flow[data-compact=true] :is(th,td) {padding: 5px; border: none;}
 .market-flow[data-compact=true] table + table {margin-top: 14px;}
 .market-flow-body {container-type: inline-size;}
