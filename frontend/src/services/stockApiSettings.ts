@@ -80,7 +80,7 @@ export function stockApiExamples(market: StockMarket, kind: StockApiKind, langua
             receiptDate: '2026-10-29', values: {revenue: 19141500000000, operatingIncome: 944700000000,
                 netIncome: null, netIncomeParent: 241500000000}}],
         quotes: [{symbol, date: '2026-11-06', price: 103, change: 3, marketCap: 500000000000}],
-        symbols: [{symbol, name: stock.name, preferred: false, ...(market === 'KR' ? {exchange: 'KOSPI'} : {})}],
+        symbols: [{symbol, name: stock.name, preferred: false, ...(market === 'KR' ? {exchange: 'KOSPI', indices: ['KOSPI200', 'MSCI']} : {})}],
         prices: [price],
         chart: {items: [{...price, investors: undefined}], hasMore: true},
         sparkline: {[symbol]: [100, 101, 99, 103], [secondSymbol]: [98, 100, 102, 104]},

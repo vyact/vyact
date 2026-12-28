@@ -1,3 +1,4 @@
+import StockIndexBadges from './StockIndexBadges';
 import {useMemo} from 'react';
 import {useTranslation} from 'react-i18next';
 import type {MarketSector, StockMarket, StockQuote, StockSymbol} from '../../services/stockAnalysis';
@@ -29,6 +30,7 @@ export function StockSidebarIdentity({stock, market}: {stock: StockSymbol; marke
     return <span className="stock-sidebar-identity">
         <strong className="stock-symbol-code">{stock.symbol}
             {market === 'KR' && stock.exchange && <StockExchangeBadge exchange={stock.exchange}/>}
+            {market === 'KR' && <StockIndexBadges indices={stock.indices} compact/>}
         </strong>
         <span className="stock-sidebar-name">
             <OverflowTooltipText as="span" text={stock.name} focusable={false} interactive={false}/>

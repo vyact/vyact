@@ -11,7 +11,8 @@ export const STOCK_ANALYSIS_SHORTCUT_KEY = 'U';
 export const STOCK_MARKETS = ['US', 'KR', 'JP', 'TW', 'HK', 'CN'] as const;
 export type StockMarket = typeof STOCK_MARKETS[number];
 export type PinnedMarketIndex = {market: StockMarket; symbol: string};
-export interface StockSymbol {symbol: string; name: string; preferred?: boolean; exchange?: 'KOSPI' | 'KOSDAQ'}
+export type KoreanIndex = 'KOSPI200' | 'KOSDAQ150' | 'MSCI';
+export interface StockSymbol {indices?: KoreanIndex[]; symbol: string; name: string; preferred?: boolean; exchange?: 'KOSPI' | 'KOSDAQ'}
 export interface SectorStock extends StockSymbol {industry?: string | null; weight: number; change: number | null; price: number | null; regularPrice?: number | null; regularChange?: number | null; quoteTime?: string | null}
 export interface MarketSector {stockCount?: number | null; name: string; weight: number; change: number | null; stocks: SectorStock[]}
 export interface StockQuote {symbol: string; date: string; price: number | null; change: number | null; marketCap: number; session?: 'regular' | 'premarket'; regularPrice?: number | null; regularChange?: number | null; quoteTime?: string | null}

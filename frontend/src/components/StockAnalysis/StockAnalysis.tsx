@@ -1,3 +1,4 @@
+import StockIndexBadges from './StockIndexBadges';
 import type {TradePrice} from '../../services/manualTrade';
 import IndexForecast from './IndexForecast';
 import Backtest from './Backtest';
@@ -536,6 +537,9 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
             {active && <div className="stock-analysis-heading">
                 <div className="stock-analysis-chart-title"><button type="button" className="stock-analysis-back" aria-label={tr(forecastOpen ? 'forecast.title' : backtestOpen ? 'backtest.backTest' : accountsOpen ? 'trade.accounts' : trendsOpen ? analysisTitle : tradeOpen ? stockView === 'quarterly' ? 'trade.quarterly' : 'trade.title' : 'sectorMap')} aria-keyshortcuts="Meta+ArrowLeft Control+ArrowLeft" onClick={returnToOverview}><ArrowLeft size={16} aria-hidden="true"/></button>
                     <p className="stock-symbol-label">{active.symbol}</p><h1>{active.name}</h1>
+                    {instrumentMarket === 'KR' && <StockIndexBadges indices={
+                        directoryByWatchlistKey.get(stockWatchlistKey(market, active.symbol))?.indices ?? active.indices
+                    }/>}
                     {!globalIndicator && <StockWatchlistButton watchlist={watchlist} market={market} symbol={active.symbol} name={active.name}/>}
                     <GlobalMarketRiskBadge quote={globalQuotes.find(quote => quote.symbol === active.symbol)}/>
                     <StockExternalLinks market={market} symbol={active.symbol}/></div>

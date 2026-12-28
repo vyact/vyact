@@ -87,6 +87,10 @@ class StockSymbolResponse(BaseModel):
     exchange: Literal['KOSPI', 'KOSDAQ'] | None = None
 
 
+class ListedStockResponse(StockSymbolResponse):
+    indices: list[Literal['KOSPI200', 'KOSDAQ150', 'MSCI']] = Field(default_factory=list)
+
+
 InvestorGroup = Literal['ind', 'for', 'ins', 'pen', 'itc', 'pef', 'fin', 'sur', 'bng', 'etc', 'cor', 'eor']
 
 
@@ -222,7 +226,7 @@ class EarningsResponse(BaseModel):
 RESPONSE_ADAPTERS = {
     'earnings': TypeAdapter(Annotated[list[EarningsResponse], Field(max_length=20)]),
     'quotes': TypeAdapter(list[StockQuoteResponse]),
-    'symbols': TypeAdapter(list[StockSymbolResponse]),
+    'symbols': TypeAdapter(list[ListedStockResponse]),
     'chart': TypeAdapter(ChartPage),
     'prices': TypeAdapter(list[PriceResponse]),
     'sparkline': TypeAdapter(Annotated[list[Annotated[float, Field(gt=0)]], Field(max_length=20)], config=ConfigDict(allow_inf_nan=False)),

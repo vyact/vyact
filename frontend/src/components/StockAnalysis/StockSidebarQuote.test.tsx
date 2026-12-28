@@ -22,3 +22,14 @@ it('keeps the regular close and its change together during premarket', () => {
     expect(html).toContain('100.00');
     expect(html).toContain('data-direction="up">+1.20%');
 });
+
+it.each(['KOSPI200', 'KOSDAQ150'] as const)('shows %s and MSCI together in the directory and watchlist', index => {
+    const stock = {symbol: '123456', name: '테스트', indices: [index, 'MSCI' as const]};
+    for (const row of [<StockSidebarIdentity market="KR" stock={stock}/>, <StockSidebarQuote market="KR" stock={stock}/>]) {
+        const html = renderToStaticMarkup(row);
+        expect(html).toContain('data-index="' + index + '"');
+        expect(html).toContain('data-index="MSCI"');
+        expect(html).toContain('>' + index.slice(-3) + '</small>');
+    }
+    expect(renderToStaticMarkup(<StockSidebarIdentity market="US" stock={stock}/>)).not.toContain('data-index=');
+});

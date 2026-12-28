@@ -353,3 +353,16 @@
     .stock-analysis-sidebar .stock-sidebar-quote {grid-template-columns: minmax(0, 1fr); gap: 2px;}
     .stock-sidebar-quote .stock-sidebar-values {display: flex; flex-wrap: wrap; justify-content: space-between; text-align: start;}
 }
+
+.stock-sidebar-identity .stock-symbol-code {flex-wrap: wrap; gap: 3px 5px;}
+.stock-index-badges {display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px;}
+.stock-index-badges small {
+    --index-color: var(--info);
+    color: color-mix(in srgb, var(--index-color) 80%, var(--text));
+    background: color-mix(in srgb, var(--index-color) 13%, var(--surface));
+    border: 1px solid color-mix(in srgb, var(--index-color) 32%, var(--border));
+    padding: 0 6px; border-radius: 6px; white-space: nowrap; font-size: 11px; font-weight: 650; line-height: 18px;
+}
+.stock-index-badges small[data-index="KOSDAQ150"] {--index-color: var(--warn);}
+.stock-index-badges small[data-index="MSCI"] {--index-color: #9864ee;}
+.stock-index-badges[data-compact=true] small {font-size: 10px; line-height: 16px; padding: 0 4px; border-radius: 4px;}

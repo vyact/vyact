@@ -21,6 +21,18 @@ class StockApiValidationTests(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn('apiKey', result)
         self.assertEqual(result['endpoints']['quotes']['url'], 'https://example.com/quotes')
 
+    async def test_symbol_index_memberships(self):
+        payload = [{'symbol': '005930.KS', 'name': 'Samsung', 'indices': ['KOSPI200', 'MSCI']},
+                   {'symbol': '196170', 'name': 'Alteogen', 'indices': ['KOSDAQ150']},
+                   {'symbol': '000020', 'name': 'Legacy'}]
+        settings = api.MarketApiSettings(endpoints={'symbols': api.ApiEndpoint(url='https://example.com/symbols')})
+        with patch.object(api.httpx, 'AsyncClient') as factory:
+            client = factory.return_value.__aenter__.return_value
+            client.request.return_value = httpx.Response(200, json=payload, request=httpx.Request('GET', 'https://example.com/symbols'))
+            result = await api.execute_api_request(settings, 'KR', 'symbols')
+        self.assertEqual(result.data[0]['symbol'], '005930')
+        self.assertEqual([row['indices'] for row in result.data], [['KOSPI200', 'MSCI'], ['KOSDAQ150'], []])
+
     async def test_quote_request_and_market_cap_response_contract(self):
         payload = [{'symbol': '005930', 'date': '2026-11-06', 'price': 188700, 'change': -6.35, 'marketCap': 1103000000000000}]
         for method in ('GET', 'POST'):
