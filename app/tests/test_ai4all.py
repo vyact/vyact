@@ -315,7 +315,8 @@ async def test_kt_mixed_attachments(monkeypatch, tmp_path):
 
 
 @pytest.mark.asyncio
-async def test_kakao_native_attachments_and_single_file_limit(monkeypatch, tmp_path):
+@pytest.mark.parametrize("filename,mime", [("image.png", "image/png"), ("note.txt", "text/plain")])
+async def test_kakao_native_attachments_and_single_file_limit(monkeypatch, tmp_path, filename, mime):
     monkeypatch.setattr(ai4all_files, "INSTALL_DIR", tmp_path)
     monkeypatch.setattr(chat, "load_config_async", AsyncMock(return_value={"type": "ai4all", "model": "Kakao"}))
     monkeypatch.setattr(ai4all, "get_tool_language", AsyncMock(return_value="ko"))
@@ -330,14 +331,15 @@ async def test_kakao_native_attachments_and_single_file_limit(monkeypatch, tmp_p
     assert media == [image] and docs[0]["content"] == "fruit"
     assert await chat._split_chat_attachments([note]) == ([], [note])
     target = "https://twg.kakaocdn.net/upload?signature=example"
-    metadata = {"filename": "note.txt", "mimeType": "text/plain"}
+    attachment = image if mime.startswith("image/") else note
+    metadata = {"filename": filename, "mimeType": mime}
     calls = []
 
     def handle(request):
         calls.append(request.method)
         if request.method == "PUT":
             assert str(request.url) == target
-            assert request.content == b"example" and request.headers["content-type"] == "text/plain"
+            assert request.content == b"example" and request.headers["content-type"] == mime
             assert "authorization" not in request.headers and "cookie" not in request.headers
             return httpx.Response(200)
         assert request.headers["authorization"] == "test"
@@ -346,7 +348,9 @@ async def test_kakao_native_attachments_and_single_file_limit(monkeypatch, tmp_p
             return httpx.Response(200, json={"uploadUrl": target, "url": "tenth:example"})
         if str(request.url) == ai4all.THREADS:
             return httpx.Response(200, json={"id": str(uuid4())})
-        assert json.loads(request.content)["input"]["attachments"] == [{"url": "tenth:example", **metadata}]
+        payload = json.loads(request.content)["input"]
+        assert payload["metadata"] == {"inputMode": "TEXT"}
+        assert payload["attachments"] == [{"url": "tenth:example", **metadata}]
         event = {"type": "thread.item.done", "item": {"type": "assistant_message",
                                                        "contents": [{"type": "text", "text": "ok"}]}}
         return httpx.Response(200, text=f'data:{json.dumps(event)}\n\ndata:{{"type":"turn.ended"}}\n\n')
@@ -355,7 +359,7 @@ async def test_kakao_native_attachments_and_single_file_limit(monkeypatch, tmp_p
         with pytest.raises(ValueError, match="한 장씩"):
             await ai4all._upload_kakao(client, {}, 10, [image, image])
         assert not calls
-        assert [s async for s in ai4all.stream(client, "Kakao", None, "", "?", [], [], [note], 10)] == ["ok"]
+        assert [s async for s in ai4all.stream(client, "Kakao", None, "", "?", [], [], [attachment], 10)] == ["ok"]
         assert calls == ["POST", "PUT", "POST", "POST"]
 
 

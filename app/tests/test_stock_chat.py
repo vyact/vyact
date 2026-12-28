@@ -288,6 +288,44 @@ async def test_basic_stock_chat_sends_identity_question_and_optional_prices(mult
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("interval,unit", [("day", "days"), ("week", "weeks")])
+async def test_basic_chart_fits_kakao_prompt_without_price_instructions(interval, unit):
+    from prompts.user import build_image_notice
+    from services.llm.ai4all import build_prompt
+
+    periods = {"days": 200, "weeks": 52}
+    context = dict(symbol="271560", name="오리온", interval=interval, captured_at="2026-12-28T01:17:00Z",
+                   visible_from="2025-12-29", visible_to="2026-12-28",
+                   moving_averages=[dict(period=30, color="#e85e97"), dict(period=150, color="#45a65a")],
+                   indicators=[dict(name="rs", settings=periods)])
+    body = StockChatRequest(symbol="271560", name="오리온", question="이종목 현재 매수하는것에 대한 의견줘봐",
+                            stream=True, basic_only=True, attachments=[
+                                dict(type="image", filename="271560-chart.png", chart_context=context)])
+
+    async def events(*args, **kwargs):
+        yield {"type": "token", "text": "Analysis"}
+
+    with patch("routers.stock_analysis.prepare_stock_chat") as prepare, \
+            patch("routers.stock_analysis.mcp_manager.enable_request_scope", new=AsyncMock(return_value=None)), \
+            patch("routers.stock_analysis.get_provider_config", new=AsyncMock(return_value={"model": "Kakao"})), \
+            patch("routers.stock_analysis.chat_stream_with_tools", side_effect=events) as model:
+        response = await stock_chat(body)
+        assert "done" in [event async for event in response.body_iterator][-1]
+    prepare.assert_not_called()
+    question, _, system, images, history = model.call_args.args
+    assert images[0]["filename"] == "271560-chart.png" and not history
+    identity, settings = question.split("\nChart settings: ")
+    assert json.loads(identity)["question"] == body.question
+    chart, = json.loads(settings)
+    assert chart["indicators"][0]["settings"] == {unit: periods[unit]}
+    assert chart["moving_averages"] == context["moving_averages"]
+    assert chart["visible_from"] == context["visible_from"] and chart["visible_to"] == context["visible_to"]
+    assert "captured_at" not in chart
+    message = question + build_image_notice(len(images))
+    assert build_prompt(system, history, message) == system + "\n\nCurrent question:\n" + message
+
+
+@pytest.mark.asyncio
 async def test_basic_manual_context_skips_prices():
     body = StockChatRequest(symbol='NVDA', name='NVIDIA', question='Analyze', basic_only=True,
                             stream=True, include_financials=True, attachments=[
