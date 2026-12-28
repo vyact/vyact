@@ -16,12 +16,13 @@ async def prepare_stock_chat(instruments, load_prices, load_financials=None):
         nonlocal completed, failed
         unavailable = False
         async with semaphore:
-            try:
-                prices[symbol] = await load_prices(symbol)
-                unavailable = not bool(prices[symbol])
-            except Exception:
-                prices[symbol] = []
-                unavailable = True
+            if load_prices is not None:
+                try:
+                    prices[symbol] = await load_prices(symbol)
+                    unavailable = not bool(prices[symbol])
+                except Exception:
+                    prices[symbol] = []
+                    unavailable = True
             if load_financials:
                 try:
                     context, available = await load_financials(symbol)

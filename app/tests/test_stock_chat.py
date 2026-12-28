@@ -284,7 +284,27 @@ async def test_basic_stock_chat_sends_identity_question_and_optional_prices(mult
     assert model.call_args.kwargs['use_tools'] == bool(tools)
     assert 'done' in result[-1]
     with pytest.raises(ValidationError):
-        StockChatRequest(**fields, stream=True, basic_only=True, selected_mcp_ids=tools, include_financials=True)
+        StockChatRequest(**fields, stream=True, basic_only=True, selected_mcp_ids=tools, context_days=30)
+
+
+@pytest.mark.asyncio
+async def test_basic_manual_context_skips_prices():
+    body = StockChatRequest(symbol='NVDA', name='NVIDIA', question='Analyze', basic_only=True,
+                            stream=True, include_financials=True, attachments=[
+                                dict(type='file', original_name='a.pdf', saved_name='a.pdf', content='manual report')])
+    prompts = []
+
+    async def answer(body, prompt, system):
+        prompts.append(prompt)
+        yield 'done'
+
+    with patch('routers.stock_analysis.load_stock_chat_observations') as prices, \
+            patch('routers.stock_analysis.build_financial_chat_context', new=AsyncMock(return_value=('financial report', True))), \
+            patch('routers.stock_analysis.stream_stock_answer', new=answer):
+        response = await stock_chat(body)
+        assert [event async for event in response.body_iterator][-1] == 'done'
+    prices.assert_not_called()
+    assert 'manual report' in prompts[0] and 'financial report' in prompts[0]
 
 
 @pytest.mark.asyncio

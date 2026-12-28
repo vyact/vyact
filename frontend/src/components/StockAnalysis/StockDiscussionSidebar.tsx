@@ -59,7 +59,7 @@ export default function StockDiscussionSidebar({stock, tradePrices, onRequestDat
     const tr = (key: string) => t(`stockAnalysis.discussion.${key}`);
     const [preferences, setPreferences] = useState(readPreferences);
     const {basicMode: basicOnly, includePrices} = preferences;
-    const basicHint = tr(includePrices && tradePrices?.length ? 'basicWithPrices' : 'basicOnly');
+    const basicHint = tr('basicOnly');
     const supportsFinancials = supportsStockFinancials(stock.symbol);
     const contextRange = preferences.periodMode === 'range' ? preferences.lastRange : null;
     const setContextRange = useCallback((range: StockContextRange) => setPreferences(current => ({
@@ -102,7 +102,7 @@ export default function StockDiscussionSidebar({stock, tradePrices, onRequestDat
     const emptyGroupScope = groups !== undefined && !groups.some(group => group.symbols.length > 0);
     const [question, setQuestion] = useState('');
     const [busy, setBusy] = useState(false);
-    useImagePaste(isVisible && !basicOnly && !busy, draftAttachments.handlePaste);
+    useImagePaste(isVisible && !busy, draftAttachments.handlePaste);
     useStockHistoryShortcut(() => {if (!historyOpen) onReveal?.(); setHistoryOpen(open => !open);}, busy, historyOpen);
     const [preparation, setPreparation] = useState<StockPreparationProgress | null>(null);
     const [error, setError] = useState(false);
@@ -157,9 +157,9 @@ export default function StockDiscussionSidebar({stock, tradePrices, onRequestDat
         const userId = crypto.randomUUID();
         const assistantId = crypto.randomUUID();
         const startedAt = Date.now();
-        const attachments: MessageAttachment[] = !basicOnly && chartAttachment ? [chartAttachment] : [];
+        const attachments: MessageAttachment[] = chartAttachment ? [chartAttachment] : [];
         try {
-            for (const image of basicOnly ? [] : draftAttachments.images) {
+            for (const image of draftAttachments.images) {
                 const data = new FormData();
                 const extension = image.name.split('.').pop()?.toLowerCase();
                 const safeExtension = extension && /^[a-z0-9]+$/.test(extension) ? extension : 'png';
@@ -169,7 +169,7 @@ export default function StockDiscussionSidebar({stock, tradePrices, onRequestDat
                 const uploaded = await response.json();
                 attachments.push({type: 'image', filename: uploaded.filename, original_name: image.name});
             }
-            for (const {file} of basicOnly ? [] : draftAttachments.fileAttachments) {
+            for (const {file} of draftAttachments.fileAttachments) {
                 const data = new FormData();
                 data.append('file', file);
                 const response = await fetch('/api/files/upload', {method: 'POST', body: data, signal: request.signal});
@@ -195,11 +195,9 @@ export default function StockDiscussionSidebar({stock, tradePrices, onRequestDat
             return;
         }
         if (request.signal.aborted) return;
-        if (!basicOnly) {
-            draftAttachments.clearAll();
-            setPreviewIndex(null);
-            setChartAttachment(null);
-        }
+        draftAttachments.clearAll();
+        setPreviewIndex(null);
+        setChartAttachment(null);
         setMessages(previous => [...previous, {id: userId, role: 'user', content: text, attachments, timestamp: new Date(startedAt).toISOString()},
             {id: assistantId, role: 'assistant', content: ''}].slice(-HISTORY_LIMIT) as ChatMessage[]);
         setQuestion('');
@@ -213,14 +211,15 @@ export default function StockDiscussionSidebar({stock, tradePrices, onRequestDat
                 body: JSON.stringify({stream: true, conversation_id: conversationId, symbol: stock.symbol, name: basicOnly && groups ? '' : stock.name, question: text,
                     selected_mcp_ids: selectedServers.map(server => server.id),
                     trade_prices: includePrices && tradePrices?.length ? tradePrices : undefined,
+                    attachments, include_financials: supportsFinancials && preferences.includeFinancials,
                     ...(basicOnly ? {
                         basic_only: true,
                         basic_stocks: groups && [...new Set(groups.flatMap(group => group.symbols))].map(identify),
-                    } : {attachments, market,
+                    } : {market,
                     trend_context: trendContext,
                     groups: groups?.map(group => ({name: group.name, total_stocks: group.totalStocks, selection_limit: group.selectionLimit, stocks: group.symbols.map(identify)})),
                     reference_stocks: referenceStocks.map(item => ({symbol: item.symbol, name: item.name})),
-                    reasoning: getReasoningRequestValue(), context_days: contextRange ? MAX_CONTEXT_DAYS : preferences.days, context_start: contextRange?.start, context_end: contextRange?.end, include_financials: supportsFinancials && preferences.includeFinancials,
+                    reasoning: getReasoningRequestValue(), context_days: contextRange ? MAX_CONTEXT_DAYS : preferences.days, context_start: contextRange?.start, context_end: contextRange?.end,
                     language: i18n.resolvedLanguage ?? i18n.language, messages: messages.filter(message => !message.isError).slice(-HISTORY_LIMIT).map(({role, content, attachments}) => ({role, content, attachments})).filter(message => message.content.trim())})}),
             });
             await assertOk(response);
@@ -284,12 +283,12 @@ export default function StockDiscussionSidebar({stock, tradePrices, onRequestDat
             if (!event.dataTransfer.types.includes('Files')) return;
             event.preventDefault(); event.stopPropagation();
             fileDragDepth.current += 1;
-            if (!basicOnly && !busy) setDraggingFiles(true);
+            if (!busy) setDraggingFiles(true);
         }}
         onDragOver={event => {
             if (!event.dataTransfer.types.includes('Files')) return;
             event.preventDefault(); event.stopPropagation();
-            event.dataTransfer.dropEffect = busy || basicOnly ? 'none' : 'copy';
+            event.dataTransfer.dropEffect = busy ? 'none' : 'copy';
         }}
         onDragLeave={event => {
             if (!event.dataTransfer.types.includes('Files') && fileDragDepth.current === 0) return;
@@ -301,7 +300,7 @@ export default function StockDiscussionSidebar({stock, tradePrices, onRequestDat
             if (!event.dataTransfer.types.includes('Files') && !event.dataTransfer.files.length) return;
             event.preventDefault(); event.stopPropagation();
             fileDragDepth.current = 0; setDraggingFiles(false);
-            if (!basicOnly && !busy) draftAttachments.addFiles(Array.from(event.dataTransfer.files));
+            if (!busy) draftAttachments.addFiles(Array.from(event.dataTransfer.files));
         }}>
         {draggingFiles && <div className="stock-discussion-file-drop-hint" role="status">{t('pdfModal.dropFiles')}</div>}
         <header className="stock-discussion-header">
@@ -383,10 +382,10 @@ export default function StockDiscussionSidebar({stock, tradePrices, onRequestDat
                         <button type="button" className="stock-discussion-header-action" aria-label={t('stockAnalysis.savedQuestions.title')} data-tooltip-disabled="" disabled={busy} onClick={() => {setSavedQuestionDraft(null); setSavedQuestionsOpen(true);}}>
                             <MessageSquareText size={16} aria-hidden="true"/></button>
                     </div>
-                    {!basicOnly && chartError && <p role="alert" className="stock-discussion-error">{tr('chartAttachError')}</p>}
+                    {chartError && <p role="alert" className="stock-discussion-error">{tr('chartAttachError')}</p>}
                     <input type="file" hidden accept={DOCUMENT_FILE_ACCEPT} multiple ref={draftAttachments.fileInputRef}
-                        disabled={busy || basicOnly} onChange={draftAttachments.handleFileSelect}/>
-                    <McpPromptInput preview={!basicOnly && (chartAttachment || draftAttachments.images.length > 0 || draftAttachments.fileAttachments.length > 0) && <>
+                        disabled={busy} onChange={draftAttachments.handleFileSelect}/>
+                    <McpPromptInput preview={(chartAttachment || draftAttachments.images.length > 0 || draftAttachments.fileAttachments.length > 0) && <>
                         <AttachmentPreview disabled={busy} images={draftAttachments.images} fileAttachments={draftAttachments.fileAttachments} pastedTexts={[]}
                             modelType="chat" onRemoveImage={draftAttachments.removeImage} onRemoveFile={draftAttachments.removeFileAttachment}
                             onRemovePastedText={() => {}} onImageClick={index => setPreviewIndex(index)}/>
@@ -404,25 +403,21 @@ export default function StockDiscussionSidebar({stock, tradePrices, onRequestDat
                             }
                         }}
                         actions={<>
-                            {!basicOnly && <>
-                                <button type="button" className="stock-discussion-attach-button" aria-label={t('inputMenu.addFiles')}
-                                    disabled={busy} onClick={() => draftAttachments.fileInputRef.current?.click()}>
-                                    <Paperclip size={18} aria-hidden="true"/>
-                                </button>
-                                {!groups && <button type="button" className="stock-discussion-attach-button" aria-label={tr('attachChart')} data-tooltip-disabled=""
-                                    disabled={busy || attachingChart || !captureChart} onClick={() => {void attachChart();}}>
-                                    <span className="stock-discussion-attach-icon" aria-hidden="true">
-                                        <ChartColumnIncreasing size={18}/><Plus className="stock-discussion-attach-plus" size={9} strokeWidth={2.5}/>
-                                    </span>
-                                </button>}
-
-                                {supportsFinancials && <div className="stock-discussion-option">
-                                    <span className="stock-discussion-financials-label">{tr('includeFinancials')}</span>
-                                    <ToggleSwitch label={tr('includeFinancials')} checked={preferences.includeFinancials} disabled={busy}
-                                        onChange={includeFinancials => setPreferences(current => ({...current, includeFinancials}))}/>
-                                </div>}
-
-                            </>}
+                            <button type="button" className="stock-discussion-attach-button" aria-label={t('inputMenu.addFiles')}
+                                disabled={busy} onClick={() => draftAttachments.fileInputRef.current?.click()}>
+                                <Paperclip size={18} aria-hidden="true"/>
+                            </button>
+                            {!groups && <button type="button" className="stock-discussion-attach-button" aria-label={tr('attachChart')} data-tooltip-disabled=""
+                                disabled={busy || attachingChart || !captureChart} onClick={() => {void attachChart();}}>
+                                <span className="stock-discussion-attach-icon" aria-hidden="true">
+                                    <ChartColumnIncreasing size={18}/><Plus className="stock-discussion-attach-plus" size={9} strokeWidth={2.5}/>
+                                </span>
+                            </button>}
+                            {supportsFinancials && <div className="stock-discussion-option">
+                                <span className="stock-discussion-financials-label">{tr('includeFinancials')}</span>
+                                <ToggleSwitch label={tr('includeFinancials')} checked={preferences.includeFinancials} disabled={busy}
+                                    onChange={includeFinancials => setPreferences(current => ({...current, includeFinancials}))}/>
+                            </div>}
                             {busy ? <button className="stock-discussion-send stock-discussion-stop" type="button" aria-label={tr('stop')}
                                 onClick={() => {controller.current?.abort(); controller.current = null; setBusy(false); setPreparation(null);}}><Square size={12} fill="currentColor" strokeWidth={0} aria-hidden="true"/></button>
                                 : <button className="stock-discussion-send" type="submit" disabled={!question.trim() || emptyGroupScope || attachingChart} aria-label={tr('send')}><ArrowUp size={18}/></button>}
