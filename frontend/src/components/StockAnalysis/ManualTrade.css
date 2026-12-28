@@ -282,6 +282,13 @@
     display: flex; align-items: center; justify-content: space-between; min-height: 35px;
     padding: 5px 9px; background: var(--bg); font-size: 13px; user-select: none;
 }
+.trade-date[data-field=buyDate] {color: var(--stock-market-up); font-weight: 700;}
+.trade-date[data-field=buyDate] .stock-context-date-trigger {
+    font-weight: 700;
+    border-color: color-mix(in srgb, var(--stock-market-up) 65%, var(--border));
+    background: color-mix(in srgb, var(--stock-market-up) 9%, var(--bg));
+}
+.trade-date[data-field=buyDate] .stock-context-date-trigger svg {color: var(--stock-market-up);}
 .trade-toolbar {padding-block: 0;}
 .trade-position {padding: 10px 14px; row-gap: 9px;}
 .trade-position header {padding-bottom: 6px;}

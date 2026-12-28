@@ -54,7 +54,7 @@ export default function ManualTradeForm({favorites, initial, instruments, positi
             </div>
             {(['buyDate', 'sellDate'] as const).map(field => {
                 const label = tr(field === 'buyDate' ? 'buyDay' : 'sellDay');
-                return <div key={field} className="trade-date">{label}
+                return <div key={field} className="trade-date" data-field={field}>{label}
                     <StockContextDateInput label={label} value={form[field]} today={today}
                         min={field === 'sellDate' ? form.buyDate || undefined : undefined} disabled={false}
                         onChange={value => setForm({...form, [field]: value})}/>
