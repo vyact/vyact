@@ -1,4 +1,4 @@
-import StockDateRange from './StockDateRange';
+import StockDateRange, {StockDate} from './StockDateRange';
 import type {TradePrice} from '../../services/manualTrade';
 import AccountRecovery from './AccountRecovery';
 import {QuarterlyTradeIcon, ManualTradeIcon} from './stockMenuIcons';
@@ -26,7 +26,7 @@ import {ArrowRight, CalendarRange, ChevronRight, RefreshCw} from 'lucide-react';
 import ConfirmModal from '../common/ConfirmModal/ConfirmModal';
 import CustomSelect from '../CustomSelect/CustomSelect';
 import ToggleSwitch from '../common/ToggleSwitch/ToggleSwitch';
-import {chartSellDay, priceChange, quarterlyConditions, editSales, type SaleEdits, newQuarterlyStrategy, tradeCards, quarterlySummary, localTradeDay, type TradeMode, purchaseMatches, type PurchaseSnapshot, allocationPurchase, averageBuyPrice, sellPayload, sellTarget, type Rule, balance, copyTradeDates, DEFAULT_COMMISSION, conditionsFor, emptyConditions, levels, manualTrade, valuation, groupPositions, positionTotals, type PositionOrder,
+import {isSellDateNear, chartSellDay, priceChange, quarterlyConditions, editSales, type SaleEdits, newQuarterlyStrategy, tradeCards, quarterlySummary, localTradeDay, type TradeMode, purchaseMatches, type PurchaseSnapshot, allocationPurchase, averageBuyPrice, sellPayload, sellTarget, type Rule, balance, copyTradeDates, DEFAULT_COMMISSION, conditionsFor, emptyConditions, levels, manualTrade, valuation, groupPositions, positionTotals, type PositionOrder,
     type Brokerage, type Conditions, type Instrument, type Portfolio, type Position, type Strategy,
 } from '../../services/manualTrade';
 import StockLoadingIndicator from './StockLoadingIndicator';
@@ -56,6 +56,21 @@ type Change = {title: string; details: string[]; review?: React.ReactNode} & (
     {path: 'sync-purchase'; body: PurchaseSnapshot} |
     {path: Exclude<Parameters<typeof manualTrade.update>[0], 'sync-purchase'>; body?: unknown}
 );
+
+function highlightSellDate({status, sellDate}: Position | Strategy) {
+    return status !== 'FINISH' && !!sellDate && isSellDateNear(sellDate);
+}
+
+function TradePositionPeriod({row}: {row: Position}) {
+    const {buyDate, sellDate} = row;
+    const highlight = highlightSellDate(row);
+    return <small className="trade-position-period">
+        {!highlight && <CalendarRange size={15} aria-hidden="true"/>}
+        <time dateTime={buyDate}>{buyDate}</time>
+        <ArrowRight size={14} aria-hidden="true"/>
+        {sellDate ? <StockDate day={sellDate} highlight={highlight}/> : '–'}
+    </small>;
+}
 
 function SaleDifference({label, from, to}: {label: string; from: string; to: string}) {
     return <div className="sale-difference">
@@ -97,7 +112,7 @@ function AccountCard({onCopy, updatingAssets, mode, account, strategy, open, req
                 {mode === 'manual' && account.isTest === 'N' && <AssetUpdateButton account={account} request={request} updating={updatingAssets}/>}
             </div>
             {summary && strategy
-                ? <StockDateRange start={strategy.buyDate} end={strategy.sellDate}/>
+                ? <StockDateRange start={strategy.buyDate} end={strategy.sellDate} highlightEnd={highlightSellDate(strategy)}/>
                 : <small>{account.type} · {tr('fee')} {account.feeRate ?? DEFAULT_COMMISSION}%</small>}
             {(summary || strategyId) && <div className="trade-line">
                 {stopButton}
@@ -438,12 +453,7 @@ function TradeDetails({onPositions, reload, mode, schedules, favorites, selectio
                                 ['sellEnd', row.endSellDate]] as const).map(([key, date]) =>
                                 <span key={key}>{tr(key)} <b>{formatTradeTimestamp(date)}</b></span>)}</div>
                             <div className="trade-actions">
-                                {manual && <small className="trade-position-period">
-                                    <CalendarRange size={15} aria-hidden="true"/>
-                                    <time dateTime={row.buyDate}>{row.buyDate}</time>
-                                    <ArrowRight size={14} aria-hidden="true"/>
-                                    {row.sellDate ? <time dateTime={row.sellDate}>{row.sellDate}</time> : '–'}
-                                </small>}
+                                {manual && <TradePositionPeriod row={row}/>}
                                 {!manual && <div className="trade-date">
                                     <StockContextDateInput label={tr('sellDay')} value={edits[row.id]?.sellDate ?? row.sellDate ?? ''}
                                         min={row.buyDate} today={localTradeDay()} disabled={!canEdit || row.status === 'FINISH'}

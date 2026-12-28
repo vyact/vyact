@@ -124,7 +124,7 @@
     white-space: nowrap;
 }
 .trade-position-period > svg:first-child {color: var(--accent);}
-.trade-position-period time {color: var(--text); font-weight: 500;}
+.trade-position-period time:not(.stock-date-deadline) {color: var(--text); font-weight: 500;}
 .trade-identity .stock-date-range {justify-content: flex-start;}
 .trade-toolbar {padding: 6px 2px; gap: 10px 16px;}
 .trade-toolbar > .trade-batch {margin-inline-start: auto; max-width: 100%;}

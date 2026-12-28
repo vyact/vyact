@@ -1,5 +1,5 @@
 import {expect, it} from 'vitest';
-import {chartSellDay, editSales, newQuarterlyStrategy, quarterlyConditions, quarterlyTotals, tradeCards, quarterlySummary, validSellRule, validStopLoss, sellPayload, priceChange, sellTarget, copyTradeDates, groupPositions, positionTotals, balance, recoveryRate, conditionsFor, valuation, defaultTransactionFilters, positionCounts, transactionQuery, type Brokerage, type Position} from './manualTrade';
+import {isSellDateNear, chartSellDay, editSales, newQuarterlyStrategy, quarterlyConditions, quarterlyTotals, tradeCards, quarterlySummary, validSellRule, validStopLoss, sellPayload, priceChange, sellTarget, copyTradeDates, groupPositions, positionTotals, balance, recoveryRate, conditionsFor, valuation, defaultTransactionFilters, positionCounts, transactionQuery, type Brokerage, type Position} from './manualTrade';
 
 const account = {feeRate: 0.015, ordAbleAmt: 5000, outAbleAmt: 4500, allowedAmt: 3000,
     balEvalAmt: 50000, fixedDepositAmt: 60000, fixedWithdrawalAmt: 15000} as Brokerage;
@@ -197,4 +197,14 @@ it('calculates the gain needed from remaining assets only for recoverable losses
     expect(recoveryRate({total: 0, profit: -9927})).toBeNull();
     expect(recoveryRate(balance(account))).toBeNull();
     expect(recoveryRate({total: 100, profit: 0})).toBeNull();
+});
+
+it('includes the sell day and the preceding weekday across weekends', () => {
+    const friday = new Date(2026, 11, 18);
+    const monday = new Date(2026, 11, 21);
+    expect(isSellDateNear('2026-12-21', friday)).toBe(true);
+    expect(isSellDateNear('2026-12-22', friday)).toBe(false);
+    expect(isSellDateNear('2026-12-22', monday)).toBe(true);
+    expect(isSellDateNear('2026-12-21', monday)).toBe(true);
+    expect(isSellDateNear('2026-12-18', monday)).toBe(false);
 });
