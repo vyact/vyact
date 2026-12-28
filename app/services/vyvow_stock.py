@@ -10,6 +10,7 @@ from error_responses import TradeApiError
 from services.stock_analysis.api_settings import load_api_settings
 from services.vyvow_credentials import read_token
 
+FORECAST_PATH = "/api/s/forecastIndex"
 TRADE = "/api/s/trade/"
 QUERY_PATH = "/api/s/searchTrend"
 
@@ -35,6 +36,7 @@ async def require_token() -> str:
 
 
 async def request_stock(path: str, data: dict, method: str = "POST", *, timeout: float = 30) -> dict:
+    report_timeout = path == FORECAST_PATH or path.startswith("/api/s/backtest/")
     token = await require_token()
     settings = await load_api_settings("KR")
     try:
@@ -46,7 +48,7 @@ async def request_stock(path: str, data: dict, method: str = "POST", *, timeout:
             kwargs = {"json": data} if method in ("POST", "PUT") else {"params": data}
             response = await client.request(method, destination.origin + path,
                                             headers={"X-Api-Key": token}, **kwargs)
-        if response.status_code in (408, 504) and path.startswith("/api/s/backtest/"):
+        if response.status_code in (408, 504) and report_timeout:
             raise HTTPException(504)
         if response.status_code in (401, 403):
             raise HTTPException(401)
@@ -63,6 +65,6 @@ async def request_stock(path: str, data: dict, method: str = "POST", *, timeout:
             raise HTTPException(502)
         return payload
     except httpx.TimeoutException:
-        raise HTTPException(504 if path.startswith("/api/s/backtest/") else 502) from None
+        raise HTTPException(504 if report_timeout else 502) from None
     except (httpx.HTTPError, ValueError, AttributeError):
         raise HTTPException(502) from None

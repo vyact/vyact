@@ -1,0 +1,52 @@
+.stock-history.index-forecast {grid-template-columns: minmax(0, 1fr); height: 100%; overflow: auto; grid-template-rows: auto auto auto minmax(180px, 1fr); gap: 12px; font-size: 13px;}
+.index-forecast h2, .index-forecast form {display: flex; align-items: center; gap: 8px;}
+.index-forecast h2 svg {color: var(--accent);}
+.index-forecast form {flex-wrap: wrap; align-items: end; gap: 12px; padding: 14px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px;}
+.index-forecast form > button {margin-inline-start: auto;}
+.index-forecast input {width: 90px; height: 33px; padding-inline: 8px; border: 1px solid var(--border); background: var(--surface); color: inherit; border-radius: 6px;}
+.index-forecast .stock-history-table-scroll {max-height: none; min-height: 0;}
+.forecast-summary, .forecast-tabs, .forecast-tabs button {display: flex; align-items: center;}
+.forecast-summary {gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--text-muted);}
+.forecast-tabs {margin-inline-end: auto; flex-wrap: wrap; gap: 4px;}
+.forecast-tabs button {gap: 7px; border: 1px solid transparent; border-radius: 7px; padding: 6px 10px; color: inherit; background: transparent; font: inherit; cursor: pointer;}
+.forecast-tabs button:disabled {opacity: .5; cursor: default;}
+.forecast-tabs button:hover:not(:disabled) {background: var(--surface2);}
+.forecast-tabs button[aria-pressed=true] {color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); border-color: color-mix(in srgb, var(--accent) 35%, transparent);}
+.forecast-tabs b {font-variant-numeric: tabular-nums;}
+.index-forecast .stock-history-table :is(th, td) {min-width: 78px; padding: 10px 9px; box-sizing: border-box;}
+.index-forecast .stock-history-table thead th {white-space: normal; overflow-wrap: anywhere;}
+.index-forecast .stock-history-table tr > :first-child {width: 22%;}
+.index-forecast .stock-history-table tr > :is(:nth-child(4), :nth-child(8)) {border-inline-start: 1px solid var(--border);}
+.index-forecast tbody tr {cursor: pointer;}
+.index-forecast td {font-weight: 600;}
+.index-forecast td:nth-child(2) {text-align: center;}
+.index-forecast .stock-history-table :is(td, thead th) > small {display: block; margin-top: 4px; font-size: 11px; font-weight: 500;}
+.index-forecast td > small:not([data-direction]) {color: var(--muted);}
+.index-forecast .stock-history-table td:nth-child(2) > small {margin: 0 0 4px;}
+.forecast-status {display: inline-block; padding: 4px 10px; border-radius: 16px; color: #448ade; background: color-mix(in srgb, currentColor 12%, transparent);}
+.forecast-status:is([data-status="bigStock"], [data-status="inclusion"]) {color: #e64c52;}
+.forecast-status[data-unchanged=true] {color: var(--text-muted); background: var(--surface2);}
+@container (max-width: 1000px) {
+    .index-forecast .stock-history-table :is(th, td) {padding-inline: 6px; min-width: 72px;}
+    .index-forecast .trend-instrument {min-width: 178px;}
+    .index-forecast .trend-stock {max-width: 108px;}
+}
+@container (max-width: 760px) {
+    .index-forecast form {gap: 8px; padding: 10px;}
+    .index-forecast .custom-select-wrap {width: 146px;}
+}
+@container (max-width: 480px) {
+    .index-forecast .stock-history-table tr > :first-child {position: static;}
+    .index-forecast .stock-history-table thead tr > :first-child {position: sticky; left: auto;}
+}
+@media (max-width: 1100px) {
+    .index-forecast .stock-history-table-scroll {max-height: 57vh;}
+}
+.index-forecast > .stock-loading {position: static; grid-row: 3 / -1;}
+.forecast-empty {grid-row: 3 / -1; display: grid; place-content: center; justify-items: center; gap: 12px; text-align: center; color: var(--text-muted);}
+.forecast-empty svg {box-sizing: content-box; padding: 14px; border-radius: 50%; background: var(--surface2); color: var(--accent);}
+.forecast-empty strong {font-size: 14px; font-weight: 500;}
+.forecast-expiry > div {display: flex; align-items: center; gap: 8px; min-height: 33px; padding-inline: 10px; border-radius: 7px; background: color-mix(in srgb, var(--accent) 10%, transparent); font-size: 12px;}
+.forecast-expiry > div > svg {color: var(--accent);}
+.forecast-expiry button {display: grid; place-items: center; width: 24px; height: 24px; border: 0; border-radius: 5px; background: transparent; color: inherit; cursor: pointer;}
+.forecast-expiry button:hover {background: var(--surface); color: var(--accent);}

@@ -1,4 +1,5 @@
 export {
+    ChartPie as IndexForecastIcon,
     Store as MarketOverviewIcon,
     ArrowRightLeft as InvestorTrendsIcon,
     FlaskConical as BacktestIcon,

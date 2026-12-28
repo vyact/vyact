@@ -1,6 +1,8 @@
 """Local settings endpoints; saved tokens are never returned to the renderer."""
-from fastapi import APIRouter, Path, Query
-from pydantic import BaseModel, SecretStr
+from typing import Literal
+
+from fastapi import APIRouter, HTTPException, Path, Query
+from pydantic import BaseModel, Field, SecretStr
 
 from routers import stock_accounts
 from services import backtest, investor_trends, manual_trade, vyvow_stock
@@ -45,6 +47,32 @@ async def delete_household_entry(entry_id: int = Path(gt=0)):
 @router.post("/investor-trends")
 async def investor_flows(query: investor_trends.TrendQuery):
     return await investor_trends.search(query)
+
+
+class IndexForecastQuery(BaseModel):
+    indexType: Literal["MSCI", "MARKET_CAP"]
+    rebalancingPeriod: Literal["02", "03", "05", "08", "09", "11"]
+    includedCount: int = Field(default=6, ge=1, le=10)
+
+
+@router.post("/stock/index-forecast")
+async def index_forecast(query: IndexForecastQuery):
+    msci = query.indexType == "MSCI"
+    if msci != (query.rebalancingPeriod in ("02", "05", "08", "11")):
+        raise HTTPException(422)
+    payload = await vyvow_stock.request_stock(vyvow_stock.FORECAST_PATH, query.model_dump(), timeout=120)
+    result = payload.get("result") or {}
+    group = result.get("msci" if msci else "mc") or {}
+    keys = ("msciOutItems", "msciInItems") if msci else ("totalItems", "bigMcItems", "middleMcItems")
+    if not all(isinstance(group.get(key), list) for key in keys):
+        raise HTTPException(502)
+    return result
+
+
+@router.get("/stock/futures-expiry")
+async def futures_expiry():
+    payload = await vyvow_stock.request_stock("/api/s/nothing", {}, "GET")
+    return ((payload.get("result") or {}).get("futureDate") or {}).get("expirationDate")
 
 
 @router.post("/stock/backtest/conditions")

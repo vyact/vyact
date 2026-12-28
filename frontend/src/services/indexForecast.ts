@@ -1,0 +1,41 @@
+import {stockRequest} from './vyvowStock';
+
+export const periods = {MSCI: ['02', '05', '08', '11'], MARKET_CAP: ['03', '09']};
+export type IndexType = keyof typeof periods;
+
+export function nextPeriod(type: IndexType, month = new Date().getMonth() + 1) {
+    return periods[type].find(value => Number(value) >= month) ?? periods[type][0];
+}
+
+type Item = {
+    stocksId: string; stocksNo: string; stocksName: string; stocksNameEn?: string; type: 'KOSPI' | 'KOSDAQ';
+    startCp: number; endCp: number;
+    marketCap: number; avgMarketCap: number; minMarketCap: number; maxMarketCap: number;
+    sumIndInvWon: number | null; sumForInvWon: number | null; sumInsInvWon: number | null; sumPenInvWon: number | null;
+};
+type Forecast = {
+    startDate: string; endDate: string; totalDays: number;
+    msci: {msciOutItems: Item[]; msciInItems: Item[]} | null;
+    mc: {totalItems: Item[]; bigMcItems: Pick<Item, 'stocksId'>[]; middleMcItems: Pick<Item, 'stocksId'>[]} | null;
+};
+export type ForecastQuery = {indexType: IndexType; rebalancingPeriod: string; includedCount: number};
+
+export function forecastRows({mc, msci}: Pick<Forecast, 'mc' | 'msci'>) {
+    if (mc) {
+        const large = new Set(mc.bigMcItems.map(item => item.stocksId));
+        const middle = new Set(mc.middleMcItems.map(item => item.stocksId));
+        return mc.totalItems.map((item, index) => ({
+            item, status: index < 100 ? 'bigStock' : 'middleStock',
+            previous: large.has(item.stocksId) ? 'bigStock' : middle.has(item.stocksId) ? 'middleStock' : 'newOrSmallStock',
+        }));
+    }
+    return [
+        ...(msci?.msciOutItems ?? []).map(item => ({item, status: 'exclusion', previous: ''})),
+        ...(msci?.msciInItems ?? []).map(item => ({item, status: 'inclusion', previous: ''})),
+    ];
+}
+
+export async function forecastIndex(query: ForecastQuery, signal: AbortSignal) {
+    const data = await stockRequest<Forecast>('stock/index-forecast', 'POST', signal, query);
+    return {...data, rows: forecastRows(data)};
+}

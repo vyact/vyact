@@ -1,0 +1,199 @@
+import {CalendarDays, RefreshCw, SearchX} from 'lucide-react';
+import {useEffect, useState} from 'react';
+import {useTranslation} from 'react-i18next';
+import {forecastIndex, nextPeriod, periods, type ForecastQuery, type IndexType} from '../../services/indexForecast';
+import {stockRequest} from '../../services/vyvowStock';
+import CustomSelect from '../CustomSelect/CustomSelect';
+import {formatHistoryQuantity} from './historyNumberFormat';
+import {useOpenStockDetail} from './StockDetailContext';
+import StockDateRange from './StockDateRange';
+import TrendInstrument from './TrendInstrument';
+import type {WatchlistActions} from './StockWatchlistButton';
+import StockLoadingIndicator from './StockLoadingIndicator';
+import {IndexForecastIcon} from './stockMenuIcons';
+import './IndexForecast.css';
+
+type Result = Awaited<ReturnType<typeof forecastIndex>>;
+const direction = (value: number | null) => !value ? undefined : value > 0 ? 'up' : 'down';
+
+function FuturesExpiry() {
+    const {t} = useTranslation('main');
+    const [expiry, setExpiry] = useState<string | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [attempt, setAttempt] = useState(0);
+
+    useEffect(() => {
+        const controller = new AbortController();
+        let timer: number | undefined;
+        const load = async () => {
+            setLoading(true);
+            try {
+                const day = await stockRequest<string | null>('stock/futures-expiry', 'GET', controller.signal);
+                if (!controller.signal.aborted) setExpiry(day);
+            } catch (error) {
+                if (controller.signal.aborted) return;
+                if (!(error instanceof Error && ['401', '409'].includes(error.message))) {
+                    timer = window.setTimeout(load, 30000);
+                }
+            } finally {
+                if (!controller.signal.aborted) setLoading(false);
+            }
+        };
+        void load();
+        return () => {
+            controller.abort();
+            window.clearTimeout(timer);
+        };
+    }, [attempt]);
+
+    return <div className="trend-filter forecast-expiry">
+        <span>{t('stockAnalysis.forecast.expiry')}</span>
+        <div role="status" aria-busy={loading}>
+            <CalendarDays size={15} aria-hidden="true"/>
+            {expiry ? <StockDateRange start={expiry} end={expiry} showCalendar={false}/> :
+                loading ? '…' : t('stockAnalysis.forecast.expiryUnavailable')}
+            {!expiry && !loading && <button type="button" aria-label={t('stockAnalysis.retry')}
+                title={t('stockAnalysis.retry')} onClick={() => setAttempt(value => value + 1)}>
+                <RefreshCw size={14} aria-hidden="true"/>
+            </button>}
+        </div>
+    </div>;
+}
+
+const flows = [
+    ['ind', 'sumIndInvWon'], ['for', 'sumForInvWon'], ['ins', 'sumInsInvWon'], ['pen', 'sumPenInvWon'],
+] as const;
+
+function ForecastTable({result, watchlist}: {result: Result; watchlist: WatchlistActions}) {
+    const [filter, setFilter] = useState('all');
+    const {t, i18n} = useTranslation('main');
+    const locale = i18n.resolvedLanguage || i18n.language;
+    const open = useOpenStockDetail();
+    const label = (key: string) => t('stockAnalysis.forecast.' + key);
+    const amount = (value: number | null) => value == null ? '–' :
+        formatHistoryQuantity(value, locale, key => t('stockAnalysis.history.numberUnits.' + key));
+    const percent = new Intl.NumberFormat(locale, {style: 'percent', signDisplay: 'exceptZero', maximumFractionDigits: 2});
+    if (!result.rows.length) return <div className="forecast-empty" role="status">
+        <SearchX size={30} strokeWidth={1.6} aria-hidden="true"/>
+        <strong>{t('stockAnalysis.radarNoResults')}</strong>
+    </div>;
+    const rows = result.rows.map((row, index) => ({...row, rank: index + 1}));
+    const groups = [
+        {id: 'all', title: t('stockAnalysis.allStocks'), rows},
+        ...(result.mc ? [{id: 'change', title: label('thChangeGroup'), rows: rows.filter(row => row.previous !== row.status)}]
+            : ['inclusion', 'exclusion'].map(id => ({id, title: label(id), rows: rows.filter(row => row.status === id)}))),
+    ];
+    const visible = groups.find(group => group.id === filter)?.rows ?? rows;
+    return <>
+        <div className="forecast-summary">
+            <div className="forecast-tabs" role="group" aria-label={label('title')}>
+                {groups.map(group => <button key={group.id} type="button" aria-pressed={filter === group.id}
+                    disabled={!group.rows.length} onClick={() => setFilter(group.id)}>
+                    {group.title} <b>{group.rows.length}</b>
+                </button>)}
+            </div>
+            <span>{t('stockAnalysis.history.summaryDays', {count: result.totalDays})}</span>
+            <StockDateRange start={result.startDate} end={result.endDate}/>
+        </div>
+        <div className="stock-history-table-scroll" key={filter}>
+            <table className="stock-history-table">
+                <thead><tr>
+                    <th>{label('thStock')}</th>
+                    <th>{result.mc ? label('thChangeGroup') : label('inclusion') + ' / ' + label('exclusion')}</th>
+                    <th>{t('stockAnalysis.close')}<small>{t('stockAnalysis.history.changePercent')}</small></th>
+                    {flows.map(([key]) => <th key={key}>{t('stockAnalysis.history.groups.' + key)}</th>)}
+                    <th>{label('thEx')} · {label('now')}<small>{label('avgMc')}</small></th>
+                    <th>{label('thEx')} · {label('max')}<small>{label('min')}</small></th>
+                </tr></thead>
+                <tbody>{visible.map(({item, status, previous, rank}) => {
+                    const name = locale === 'ko' ? item.stocksName : item.stocksNameEn || item.stocksName;
+                    const changed = previous && previous !== status;
+                    return <tr key={item.stocksId} onClick={event => {
+                        if (!(event.target instanceof Element && event.target.closest('a'))) {
+                            open({symbol: item.stocksNo, name, exchange: item.type});
+                        }
+                    }}>
+                        <th scope="row"><TrendInstrument rank={rank} name={name} symbol={item.stocksNo}
+                            type={item.type} watchlist={watchlist}/></th>
+                        <td>{changed && <small>{label(previous)} →</small>}
+                            <strong className="forecast-status" data-status={status} data-unchanged={previous === status}>
+                                {label(status)}
+                            </strong></td>
+                        <td>{item.endCp.toLocaleString(locale)}
+                            <small data-direction={direction(item.endCp - item.startCp)}>
+                                {item.startCp > 0 ? percent.format(item.endCp / item.startCp - 1) : '–'}
+                            </small>
+                        </td>
+                        {flows.map(([, key]) => <td key={key} data-direction={direction(item[key])}>{amount(item[key])}</td>)}
+                        <td>{amount(item.marketCap)}<small>{amount(item.avgMarketCap)}</small></td>
+                        <td>{amount(item.maxMarketCap)}<small>{amount(item.minMarketCap)}</small></td>
+                    </tr>;
+                })}</tbody>
+            </table>
+        </div>
+    </>;
+}
+
+export default function IndexForecast({watchlist}: {watchlist: WatchlistActions}) {
+    const {t, i18n} = useTranslation('main');
+    const label = (key: string) => t('stockAnalysis.forecast.' + key);
+    const [type, setType] = useState<IndexType>('MSCI');
+    const [month, setMonth] = useState(() => nextPeriod('MSCI'));
+    const [count, setCount] = useState('6');
+    const [query, setQuery] = useState<ForecastQuery>();
+    const [result, setResult] = useState<Result>();
+    const [error, setError] = useState('');
+    const months = new Intl.DateTimeFormat(i18n.resolvedLanguage, {month: 'long'});
+
+    useEffect(() => {
+        if (!query) return;
+        const controller = new AbortController();
+        forecastIndex(query, controller.signal).then(data => {
+            if (!controller.signal.aborted) setResult(data);
+        }).catch(reason => {
+            if (!controller.signal.aborted) setError(reason.message === '504' ? 'timeout' : reason.message === '401' ? 'auth' : reason.message === '409' ? 'settings' : 'failed');
+        });
+        return () => controller.abort();
+    }, [query]);
+
+    function reset() {
+        setQuery(undefined);
+        setResult(undefined);
+        setError('');
+    }
+
+    return <section className="stock-history index-forecast" data-market="KR">
+        <h2><IndexForecastIcon size={18}/>{label('title')}</h2>
+        <form onSubmit={event => {
+            event.preventDefault();
+            reset();
+            setQuery({indexType: type, rebalancingPeriod: month, includedCount: type === 'MSCI' ? Number(count) : 6});
+        }}>
+            <div className="trend-filter"><span>{label('indexType')}</span>
+                <CustomSelect portal ariaLabel={label('indexType')} value={type}
+                    options={[{value: 'MSCI', label: 'MSCI'}, {value: 'MARKET_CAP', label: label('marketCap')}]}
+                    onChange={value => {
+                        const next = value === 'MSCI' ? 'MSCI' : 'MARKET_CAP';
+                        reset(); setType(next); setMonth(nextPeriod(next));
+                    }}/>
+            </div>
+            <div className="trend-filter"><span>{label('rebalancingPeriod')}</span>
+                <CustomSelect portal ariaLabel={label('rebalancingPeriod')} value={month}
+                    options={periods[type].map(value => ({value, label: months.format(new Date(2000, Number(value) - 1))}))}
+                    onChange={value => {reset(); setMonth(value);}}/>
+            </div>
+            {type === 'MSCI' && <label className="trend-filter"><span>{label('includedCount')}</span>
+                <input type="number" min={1} max={10} required value={count} onChange={event => {reset(); setCount(event.target.value);}}/>
+            </label>}
+            <FuturesExpiry/>
+            <button className="modal-action-submit" disabled={!!query && !result && !error}>{label('expectationBtn')}</button>
+        </form>
+        {error ? <div className="forecast-empty" role="alert">
+            <strong>{error === 'timeout' ? t('backendErrors.request_timeout') : t('stockAnalysis.connection.' + error)}</strong>
+            <button type="button" className="modal-action-cancel" onClick={() => {
+                if (query) {setError(''); setQuery({...query});}
+            }}>{t('stockAnalysis.retry')}</button>
+        </div>
+            : result ? <ForecastTable result={result} watchlist={watchlist}/> : query && <StockLoadingIndicator title={label('title')} iconOnly/>}
+    </section>;
+}

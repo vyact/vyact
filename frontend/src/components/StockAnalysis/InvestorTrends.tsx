@@ -1,3 +1,5 @@
+import TrendInstrument from './TrendInstrument';
+import type {WatchlistActions} from './StockWatchlistButton';
 import {InvestorTrendsIcon, StockRankingIcon} from './stockMenuIcons';
 import TradeMultiSelect from './TradeMultiSelect';
 import {useEffect, useRef, useState} from 'react';
@@ -12,11 +14,7 @@ import {useOpenStockDetail} from './StockDetailContext';
 import {DEFAULT_TREND_QUERY, RANK_OPTIONS, type RankQuery, type SectorOption, DEFAULT_VOLUME_PERIOD, VOLUME_PERIODS, volumeRatio, maBounds, MA_PERIODS, validMaRange, loadTrendFilters, saveTrendFilters, TREND_MARKETS, TREND_ORDERS, TREND_GROUPS, investorTrends, TREND_CAPS, TREND_INVESTORS, TREND_PERIODS,
     type TrendRow, type TrendQuery, type TrendResult} from '../../services/investorTrends';
 import {formatHistoryQuantity} from './historyNumberFormat';
-import CopyIconButton from '../common/CopyIconButton/CopyIconButton';
 import StockLoadingIndicator from './StockLoadingIndicator';
-import StockExchangeBadge from './StockExchangeBadge';
-import StockWatchlistButton, {type WatchlistActions} from './StockWatchlistButton';
-import StockExternalLinks from './StockExternalLinks';
 import './InvestorTrends.css';
 
 const direction = (value: number | null) => !value ? undefined : value > 0 ? 'up' : 'down';
@@ -86,29 +84,13 @@ function TrendTable({result, onOpen, watchlist}: {watchlist: WatchlistActions; r
                 const korean = locale.startsWith('ko');
                 const name = korean ? item.name : item.nameEn || item.name;
                 const sector = korean ? item.sectorName || item.sectorNameEn : item.sectorNameEn || item.sectorName;
-                const exchange = item.type === 'KOSPI' || item.type === 'KOSDAQ' ? item.type : undefined;
                 const open = () => onOpen(item);
                 return <tr key={item.stocksNo} data-index={index} aria-rowindex={index + 2} ref={rows.measureElement} onClick={event => {
                     if (!(event.target instanceof Element && event.target.closest('a'))) open();
                 }}>
                     <th scope="row">
-                        <div className="trend-instrument">
-                            <span className="trend-rank">{index + 1}</span>
-                            <div className="trend-name">
-                                <button type="button" className="trend-stock">{name}</button>
-                                <StockExternalLinks market="KR" symbol={item.stocksNo}/>
-                            </div>
-                            <div className="trend-code">
-                                {exchange ? <StockExchangeBadge exchange={exchange}/> : item.type}
-                                {sector && <span className="trend-sector">{sector}</span>}
-                                <CopyIconButton text={item.stocksNo} className="trend-copy-code" inlineLabels={{
-                                    copy: t('stockAnalysis.trends.copyCode', {code: item.stocksNo}),
-                                    copied: t('stockAnalysis.trends.codeCopied', {code: item.stocksNo}),
-                                    failed: t('stockAnalysis.trends.copyFailed'),
-                                }}/>
-                            </div>
-                            <StockWatchlistButton watchlist={watchlist} market="KR" symbol={item.stocksNo} name={name}/>
-                        </div>
+                        <TrendInstrument rank={index + 1} name={name} type={item.type} symbol={item.stocksNo}
+                            sector={sector} watchlist={watchlist}/>
                     </th>
                     <td>{rank === 'GO_PUB' ? <>{item.pubDate} · {t('stockAnalysis.rsDays', {value: item.days})}</>
                         : byRate ? change : amount(item.marketCap)}
