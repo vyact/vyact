@@ -8,6 +8,7 @@ const providers = new Map([
     ["SKT", {title: "SKT A. all", origin: "https://all.adot.ai", home: "/modu/home",
         endpoint: "/api/v1/conversations", hosts: /(^|\.)(adot\.ai|skt-id\.co\.kr|tworld\.co\.kr|kakao\.com)$/}],
 ]);
+const cancelUrl = "https://vyact.invalid/cancel";
 const finishUrl = "https://vyact.invalid/finish";
 const preferences = {sandbox: true, contextIsolation: true, nodeIntegration: false};
 let active = false;
@@ -50,7 +51,7 @@ async function login(parent, {model, hint, done}) {
     let win, page;
     try {
         // Keep the login independent of both the app and the general browser.
-        const isolated = session.fromPartition("ai4all-login-" + model);
+        const isolated = session.fromPartition("persist:ai4all-login-" + model);
         isolated.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
         isolated.setPermissionCheckHandler(() => false);
         win = new BrowserWindow({parent, modal: true, width: 980, height: 780, minWidth: 520,
@@ -69,12 +70,26 @@ async function login(parent, {model, hint, done}) {
         const bar = `<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
             <style>body{margin:0;background:#222;color:white;font:14px system-ui;display:flex;align-items:center;
             justify-content:space-between;padding:0 16px;height:56px;gap:12px}
-            a{background:#c87959;color:white;text-decoration:none;border-radius:8px;padding:8px 16px;white-space:nowrap}</style>
-            <span>${escape(hint)}</span><a href="${finishUrl}">${escape(done)}</a>`;
+            span{flex:1;max-height:48px;overflow:auto}
+            a{background:#c87959;color:white;text-decoration:none;border-radius:8px;padding:8px 16px;white-space:nowrap}
+            .close{background:transparent;font-size:24px;line-height:24px;padding:6px 10px}
+            .close:hover{background:#444}</style>
+            <span>${escape(hint)}</span><a href="${finishUrl}">${escape(done)}</a>
+            <a class="close" href="${cancelUrl}" aria-label="Close (Esc)" title="Esc">×</a>`;
         return await new Promise((resolve, reject) => {
-            win.once("closed", () => resolve(null));
+            const cancel = () => resolve(null);
+            win.once("closed", cancel);
+            for (const contents of [win.webContents, page.webContents]) {
+                contents.on("before-input-event", (event, input) => {
+                    if (input.type === "keyDown" && input.key === "Escape" && !input.isComposing) {
+                        event.preventDefault();
+                        cancel();
+                    }
+                });
+            }
             win.webContents.on("will-navigate", (event, url) => {
                 event.preventDefault();
+                if (url === cancelUrl) return cancel();
                 if (url !== finishUrl || page.webContents.isLoadingMainFrame() ||
                     !page.webContents.getURL().startsWith(origin + "/")) return;
                 readLoginValue(isolated, model, origin + endpoint).then(value => {
