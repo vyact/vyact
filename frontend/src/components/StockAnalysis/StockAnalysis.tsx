@@ -1,9 +1,10 @@
+import StockExchangeBadge from './StockExchangeBadge';
 import StockIndexBadges from './StockIndexBadges';
 import type {TradePrice} from '../../services/manualTrade';
 import IndexForecast from './IndexForecast';
 import Backtest from './Backtest';
 import {IndexForecastIcon, BacktestIcon, MarketOverviewIcon, InvestorTrendsIcon, StockRankingIcon, QuarterlyTradeIcon, ManualTradeIcon, StockAccountsIcon} from './stockMenuIcons';
-import {StockDetailContext, type StockDetail} from './StockDetailContext';
+import {StockDetailContext, StockDirectoryContext, type StockDetail} from './StockDetailContext';
 import MonthlyTrend from './MonthlyTrend';
 import StockAccounts from './StockAccounts';
 import {ChartPreferenceContext, useChartPreferenceStore} from './useChartPreferences';
@@ -36,7 +37,7 @@ import type {ChartSnapshot} from './chartSnapshot';
 import {useCallback, useContext, useEffect, useId, useMemo, useRef, useState} from 'react';
 import {localizeStockName} from '../../utils/stockDisplayName';
 import TradeWorkspace from './TradeWorkspace';
-import {ArrowLeft, ChartLine, RefreshCw, Search, Settings, Star, Plus, Pencil, Trash2, LayoutGrid, Folders, ChevronDown, Maximize2, Minimize2} from 'lucide-react';
+import {ArrowLeft, ChartLine, RefreshCw, Search, X, Settings, Star, Plus, Pencil, Trash2, LayoutGrid, Folders, ChevronDown, Maximize2, Minimize2} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import {stockSnapshotCache} from '../../services/stockSnapshotCache';
 import {stockAnalysis, STOCK_ANALYSIS_SHORTCUT_KEY, STOCK_MARKETS, type MarketSector, type StockMarket, type StockSymbol} from '../../services/stockAnalysis';
@@ -138,7 +139,8 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     const [groupSectorScope, setGroupSectorScope] = useState<{market: StockMarket; sectors: MarketSector[]}>({market, sectors: []});
     const updateGroupSectors = useCallback((sectors: MarketSector[]) => setGroupSectorScope({market, sectors}), [market]);
     const groupSectors = groupSectorScope.market === market ? groupSectorScope.sectors : [];
-    const [query, setQuery] = useState('');
+    const [queries, setQueries] = useState({all: '', watchlist: ''});
+    const searchInput = useRef<HTMLInputElement>(null);
     const marketContent = useRef<HTMLElement>(null);
     const [attachMarketSummary, setAttachMarketSummary] = useState<MarketSummaryAttachmentAction | null>(null);
     const registerMarketSummaryAttachment = useCallback((attach: MarketSummaryAttachmentAction | null) => {
@@ -178,6 +180,8 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
         else stockGroups.reorder(market, source.groupId, target.groupId);
     });
     const watchlistOnly = listView === 'watchlist';
+    const searchList = watchlistOnly ? 'watchlist' : 'all';
+    const query = queries[searchList];
     const watchlist = useStockWatchlist();
     const [receivedStockList, setReceivedStockList] = useState<StockListShare | null>(null);
     const openStockList = useCallback((snapshot: unknown) => {
@@ -258,6 +262,8 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     const instrumentMarket = globalIndicator ? 'US' : market;
     const directory = withMarketIndices(market, symbols, tr);
     const directoryByWatchlistKey = new Map(directory.map(item => [stockWatchlistKey(market, item.symbol), item]));
+    const activeListing = active && directoryByWatchlistKey.get(stockWatchlistKey(market, active.symbol));
+    const activeExchange = activeListing?.exchange ?? active?.exchange;
     const favoriteStocks = watchlist.entries.flatMap(entry => {
         const item = directoryByWatchlistKey.get(entry);
         return item ? [item] : [];
@@ -278,6 +284,10 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
         resetSelection();
         watchlist.reorder(market, source.symbol, target.symbol);
     });
+    const updateSearch = (value: string) => {
+        resetSelection();
+        setQueries(previous => ({...previous, [searchList]: value}));
+    };
     const changeListView = (view: typeof listView) => {
         if (view === 'groups' && listView !== 'groups') setSelectedGroupId('');
         resetSelection();
@@ -321,7 +331,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
         saveMarketPreference(value as StockMarket);
         setSymbols([]);
         setDirectoryState('loading');
-        setQuery('');
+        setQueries({all: '', watchlist: ''});
         resetSelection();
         setActive(null);
         setRefreshVersion(0);
@@ -456,14 +466,13 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                 </div>;
             })}
         </div>}
-        {listView !== 'groups' && <label className="stock-analysis-search">
+        {listView !== 'groups' && <div className="stock-analysis-search" onClick={event => {
+            if (event.target === event.currentTarget) searchInput.current?.focus();
+        }}>
             <Search size={16} aria-hidden="true"/>
-            <input type="search" aria-label={tr('search')} placeholder={tr('search')} value={query}
+            <input ref={searchInput} type="search" aria-label={tr('search')} placeholder={tr('search')} value={query}
                    aria-controls={showStockResults ? resultsId : undefined}
-                   onChange={event => {
-                       resetSelection();
-                       setQuery(event.target.value);
-                   }}
+                   onChange={event => updateSearch(event.target.value)}
                    onKeyDown={event => {
                        if (event.key === 'Enter' && !event.nativeEvent.isComposing && selectedResult) {
                            event.preventDefault();
@@ -472,7 +481,11 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                            moveSelection(event);
                        }
                    }}/>
-        </label>}
+            {query && <button type="button" className="stock-search-clear" aria-label={t('common:clearSearch')}
+                onClick={() => {updateSearch(''); searchInput.current?.focus();}}>
+                <X size={14} aria-hidden="true"/>
+            </button>}
+        </div>}
         {directoryState === 'loading' && <p role="status">{tr('loading')}</p>}
         {directoryState === 'error' && <>
             <p role="alert">{tr('directoryError')}</p>
@@ -526,6 +539,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
         <div className="stock-analysis-inner has-discussion"><main ref={marketContent} tabIndex={-1} className={`stock-analysis-content${active && detailTab === 'news' ? ' stock-analysis-content-news' : ''}`}>
             <GlobalMarketIndicators market={market} hidden={!overview} onOpen={openSymbol} quotes={globalQuotes} failed={globalQuotesFailed}/>
             {accountsOpen && <div hidden={!!active} className="trend-workspace"><StockAccounts visible={!active}/></div>}
+            <StockDirectoryContext.Provider value={directoryByWatchlistKey}>
             <StockDetailContext.Provider value={openDetail}>
             {forecastOpen && <div hidden={!!active} className="trend-workspace"><IndexForecast watchlist={watchlist} onStocks={updateForecastStocks}/></div>}
             {backtestOpen && <div hidden={!!active} className="trend-workspace"><Backtest/></div>}
@@ -539,12 +553,14 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                 : <StockSectorMap refreshSeconds={mapRefreshSeconds} onRefreshChange={changeMapRefreshSeconds}
                     key={`${market}:${i18n.resolvedLanguage}:${listView === 'groups' ? 'groups' : 'market'}`} market={market} onOpen={openSymbol} directory={symbols} onCaptureChange={registerMapCapture} onAttachMarketSummary={attachMarketSummary} onSectorsChange={listView === 'groups' ? updateGroupSectors : updateMarketSectors} stockGroups={listView === 'groups' ? marketGroups : undefined} selectedGroupId={mapGroupId} onSelectedGroupChange={setMapGroupId}/>)}
             </StockDetailContext.Provider>
+            </StockDirectoryContext.Provider>
             {active && <div className="stock-analysis-heading">
                 <div className="stock-analysis-chart-title"><button type="button" className="stock-analysis-back" aria-label={tr(forecastOpen ? 'forecast.title' : backtestOpen ? 'backtest.backTest' : accountsOpen ? 'trade.accounts' : trendsOpen ? analysisTitle : tradeOpen ? stockView === 'quarterly' ? 'trade.quarterly' : 'trade.title' : 'sectorMap')} aria-keyshortcuts="Meta+ArrowLeft Control+ArrowLeft" onClick={returnToOverview}><ArrowLeft size={16} aria-hidden="true"/></button>
                     <p className="stock-symbol-label">{active.symbol}</p><h1>{active.name}</h1>
-                    {instrumentMarket === 'KR' && <StockIndexBadges indices={
-                        directoryByWatchlistKey.get(stockWatchlistKey(market, active.symbol))?.indices ?? active.indices
-                    }/>}
+                    {instrumentMarket === 'KR' && <>
+                        {activeExchange && <StockExchangeBadge exchange={activeExchange} full/>}
+                        <StockIndexBadges indices={activeListing?.indices ?? active.indices}/>
+                    </>}
                     {!globalIndicator && <StockWatchlistButton watchlist={watchlist} market={market} symbol={active.symbol} name={active.name}/>}
                     <GlobalMarketRiskBadge quote={globalQuotes.find(quote => quote.symbol === active.symbol)}/>
                     <StockExternalLinks market={market} symbol={active.symbol}/></div>
@@ -604,7 +620,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                     }
                     changeMarket(receivedStockList.market);
                     changeListView(receivedStockList.favorites.length ? 'watchlist' : 'groups');
-                    setQuery('');
+                    if (receivedStockList.favorites.length) setQueries(previous => ({...previous, watchlist: ''}));
                     toast.success(tr('shareLists.applied'));
                 });
                 return true;

@@ -14,6 +14,15 @@
     display: flex; align-items: center; gap: 8px; padding: 8px;
     border: 1px solid var(--border); border-radius: 8px;
 }
+.stock-analysis-search > svg {pointer-events: none; flex: none;}
+.stock-analysis-search input::-webkit-search-cancel-button {-webkit-appearance: none; appearance: none;}
+.stock-analysis-search .stock-search-clear {
+    display: grid; place-items: center; flex: none; width: 24px; height: 24px; margin: -4px;
+    padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--text-muted);
+    cursor: pointer; transition: background .15s, color .15s;
+}
+.stock-analysis-search .stock-search-clear:is(:hover, :focus-visible) {background: var(--surface2); color: var(--text);}
+.stock-analysis-search .stock-search-clear:focus-visible {outline: 1px solid var(--accent);}
 .stock-analysis-search:focus-within {border-color: var(--accent);}
 .stock-analysis-search input {width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: inherit;}
 .stock-analysis-symbols {list-style: none; margin: 0; padding: 0;}
@@ -233,6 +242,9 @@
     background: color-mix(in srgb, var(--exchange-color) 12%, var(--surface));
     color: var(--exchange-color); font-size: 10px; font-weight: 650; line-height: 1;
 }
+.stock-analysis-chart-title > .stock-symbol-exchange {
+    width: auto; height: 20px; padding-inline: 6px; border-radius: 6px; font-size: 11px; white-space: nowrap;
+}
 .stock-symbol-exchange[data-exchange="kosdaq"] {--exchange-color: var(--warn);}
 
 :is(.stock-price-chart-quote, .stock-comparison-quote, .stock-sidebar-quote):is([data-market="JP"], [data-market="TW"], [data-market="CN"]) [data-direction="up"] {color: #e64c52; fill: #e64c52;}
@@ -354,15 +366,20 @@
     .stock-sidebar-quote .stock-sidebar-values {display: flex; flex-wrap: wrap; justify-content: space-between; text-align: start;}
 }
 
-.stock-sidebar-identity .stock-symbol-code {flex-wrap: wrap; gap: 3px 5px;}
-.stock-index-badges {display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px;}
+.stock-sidebar-identity .stock-symbol-code {flex-wrap: wrap; gap: 3px 4px;}
+:is(.stock-symbol-code, .trend-code, .tx-inline, .stock-analysis-chart-title) > .stock-index-badges {
+    display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px;
+}
 .stock-index-badges small {
-    --index-color: var(--info);
+    --index-color: var(--success);
     color: color-mix(in srgb, var(--index-color) 80%, var(--text));
     background: color-mix(in srgb, var(--index-color) 13%, var(--surface));
     border: 1px solid color-mix(in srgb, var(--index-color) 32%, var(--border));
     padding: 0 6px; border-radius: 6px; white-space: nowrap; font-size: 11px; font-weight: 650; line-height: 18px;
 }
-.stock-index-badges small[data-index="KOSDAQ150"] {--index-color: var(--warn);}
 .stock-index-badges small[data-index="MSCI"] {--index-color: #9864ee;}
-.stock-index-badges[data-compact=true] small {font-size: 10px; line-height: 16px; padding: 0 4px; border-radius: 4px;}
+:is(.stock-symbol-code, .trend-code, .tx-inline) > .stock-index-badges[data-compact=true] {gap: 3px;}
+.stock-index-badges[data-compact=true] small {
+    display: inline-grid; place-items: center; box-sizing: border-box; width: 17px; height: 18px;
+    font-size: 10px; line-height: 1; padding: 0; border-radius: 4px;
+}

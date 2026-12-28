@@ -2,7 +2,7 @@ import {CircleHelp} from 'lucide-react';
 import {levels, type Position} from '../../services/manualTrade';
 import CopyIconButton from '../common/CopyIconButton/CopyIconButton';
 import {Tooltip} from '../common/Tooltip/Tooltip';
-import StockExchangeBadge from './StockExchangeBadge';
+import StockListingBadges from './StockListingBadges';
 import {useTradeLabels} from './useTradeLabels';
 
 export function TradeHelp({field, label, iconOnly, help}: {field: 'available' | 'value' | 'total' | 'broker' | 'quarterOpen' | 'quarterClose' | 'maxProfitRate' | 'maxSell' | 'minTradingValue' | 'turnoverLimit' | 'additionalAmount' | 'openBuy' | 'openSell' | 'used' | 'reservedBuy' | 'reservedSell' | 'txId' | 'buyOp' | 'cp' | 'allocationPair' | 'targetPrice' | 'limitPrice' | 'sellLevel'; label?: string; iconOnly?: boolean; help?: string} | {field?: never; label: string; help: string; iconOnly?: boolean}) {
@@ -37,11 +37,10 @@ export function TradeStatus({status}: {status: string}) {
 
 export function StockDetails({row, transactionId}: {row?: Position; transactionId?: number}) {
     const {tr} = useTradeLabels();
-    const exchange = row?.stocksType;
     return <>
         {row && <>
             <small className="tx-inline">
-                {exchange === 'KOSPI' || exchange === 'KOSDAQ' ? <StockExchangeBadge exchange={exchange} showTooltip={false}/> : exchange}
+                <StockListingBadges symbol={row.stocksNo} type={row.stocksType} showTooltip={false}/>
                 {tr('stockCode')} <CopyIdentifier value={row.stocksNo}/>
                 {row.sectorName?.trim() && <span className="trade-sector">{row.sectorName}</span>}
                 <TradeStatus status={row.status}/>

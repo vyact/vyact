@@ -1,3 +1,4 @@
+import StockExchangeBadge from './StockExchangeBadge';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {expect, it, vi} from 'vitest';
 import StockSidebarQuote, {StockSidebarIdentity} from './StockSidebarQuote';
@@ -29,7 +30,16 @@ it.each(['KOSPI200', 'KOSDAQ150'] as const)('shows %s and MSCI together in the d
         const html = renderToStaticMarkup(row);
         expect(html).toContain('data-index="' + index + '"');
         expect(html).toContain('data-index="MSCI"');
-        expect(html).toContain('>' + index.slice(-3) + '</small>');
+        expect(html).toContain('>' + (index === 'KOSPI200' ? '2' : '1') + '</small>');
+        expect(html).toContain('>M</small>');
+        expect(html).toContain('data-instant-tooltip="MSCI"');
+        expect(html).toContain(index.slice(-3) + '"');
     }
     expect(renderToStaticMarkup(<StockSidebarIdentity market="US" stock={stock}/>)).not.toContain('data-index=');
+});
+
+it.each(['KOSPI', 'KOSDAQ'] as const)('shows full %s in the detail header without a tooltip', exchange => {
+    const html = renderToStaticMarkup(<StockExchangeBadge exchange={exchange} full/>);
+    expect(html).toContain(exchange === 'KOSPI' ? '>stockAnalysis.indexKospi<' : '>stockAnalysis.indexKosdaq<');
+    expect(html).not.toContain('data-instant-tooltip');
 });

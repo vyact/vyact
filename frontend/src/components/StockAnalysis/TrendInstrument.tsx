@@ -1,6 +1,6 @@
 import {useTranslation} from 'react-i18next';
 import CopyIconButton from '../common/CopyIconButton/CopyIconButton';
-import StockExchangeBadge from './StockExchangeBadge';
+import StockListingBadges from './StockListingBadges';
 import StockWatchlistButton, {type WatchlistActions} from './StockWatchlistButton';
 import StockExternalLinks from './StockExternalLinks';
 
@@ -8,7 +8,6 @@ export default function TrendInstrument({rank, name, symbol, type, sector, watch
     rank: number; name: string; symbol: string; type?: string; sector?: string | null; watchlist: WatchlistActions;
 }) {
     const {t} = useTranslation('main');
-    const exchange = type === 'KOSPI' || type === 'KOSDAQ' ? type : undefined;
     return <div className="trend-instrument">
         <span className="trend-rank">{rank}</span>
         <div className="trend-name">
@@ -16,7 +15,7 @@ export default function TrendInstrument({rank, name, symbol, type, sector, watch
             <StockExternalLinks market="KR" symbol={symbol}/>
         </div>
         <div className="trend-code">
-            {exchange ? <StockExchangeBadge exchange={exchange}/> : type}
+            <StockListingBadges symbol={symbol} type={type}/>
             {sector && <span className="trend-sector">{sector}</span>}
             <CopyIconButton text={symbol} className="trend-copy-code" inlineLabels={{
                 copy: t('stockAnalysis.trends.copyCode', {code: symbol}),
