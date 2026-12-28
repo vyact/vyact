@@ -1,5 +1,5 @@
 import {expect, it} from 'vitest';
-import {isSellDateNear, chartSellDay, editSales, newQuarterlyStrategy, quarterlyConditions, quarterlyTotals, tradeCards, quarterlySummary, validSellRule, validStopLoss, sellPayload, priceChange, sellTarget, copyTradeDates, groupPositions, positionTotals, balance, recoveryRate, conditionsFor, valuation, defaultTransactionFilters, positionCounts, transactionQuery, type Brokerage, type Position} from './manualTrade';
+import {isSellDateNear, chartBuyDay, chartSellDay, editSales, newQuarterlyStrategy, quarterlyConditions, quarterlyTotals, tradeCards, quarterlySummary, validSellRule, validStopLoss, sellPayload, priceChange, sellTarget, copyTradeDates, groupPositions, positionTotals, balance, recoveryRate, conditionsFor, valuation, defaultTransactionFilters, positionCounts, transactionQuery, type Brokerage, type Position} from './manualTrade';
 
 const account = {feeRate: 0.015, ordAbleAmt: 5000, outAbleAmt: 4500, allowedAmt: 3000,
     balEvalAmt: 50000, fixedDepositAmt: 60000, fixedWithdrawalAmt: 15000} as Brokerage;
@@ -182,6 +182,15 @@ it('compares the selected moving average with the closing price', () => {
     expect(sellTarget(row, rule)).toMatchObject({price: 9276, fromClose: -7.24});
     expect(sellTarget(row, {...rule, subValue1: '20'}).fromClose).toBe(3);
     expect(sellTarget({...row, lastP: 0}, rule).fromClose).toBeNull();
+});
+
+it('marks the purchase start even when the strategy is scheduled for tomorrow', () => {
+    const row = {buyDate: '2026-12-29', startBuyDate: '2026-12-28T10:47:37', endBuyDate: '2026-12-28T12:34:11'};
+    expect(chartBuyDay(row, row.buyDate)).toBe('2026-12-28');
+    expect(chartBuyDay({...row, endBuyDate: '2026-12-29T09:10:00'})).toBe('2026-12-28');
+    expect(chartBuyDay({...row, startBuyDate: undefined})).toBe('2026-12-28');
+    expect(chartBuyDay({buyDate: row.buyDate}, '2026-12-30')).toBe('2026-12-30');
+    expect(chartBuyDay({buyDate: row.buyDate})).toBe(row.buyDate);
 });
 
 it('marks the actual sale before scheduled dates and omits missing sales', () => {

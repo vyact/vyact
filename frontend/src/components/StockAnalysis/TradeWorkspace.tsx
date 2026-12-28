@@ -26,7 +26,7 @@ import {ArrowRight, CalendarRange, ChevronRight, RefreshCw} from 'lucide-react';
 import ConfirmModal from '../common/ConfirmModal/ConfirmModal';
 import CustomSelect from '../CustomSelect/CustomSelect';
 import ToggleSwitch from '../common/ToggleSwitch/ToggleSwitch';
-import {isSellDateNear, chartSellDay, priceChange, quarterlyConditions, editSales, type SaleEdits, newQuarterlyStrategy, tradeCards, quarterlySummary, localTradeDay, type TradeMode, purchaseMatches, type PurchaseSnapshot, allocationPurchase, averageBuyPrice, sellPayload, sellTarget, type Rule, balance, copyTradeDates, DEFAULT_COMMISSION, conditionsFor, emptyConditions, levels, manualTrade, valuation, groupPositions, positionTotals, type PositionOrder,
+import {isSellDateNear, chartBuyDay, chartSellDay, priceChange, quarterlyConditions, editSales, type SaleEdits, newQuarterlyStrategy, tradeCards, quarterlySummary, localTradeDay, type TradeMode, purchaseMatches, type PurchaseSnapshot, allocationPurchase, averageBuyPrice, sellPayload, sellTarget, type Rule, balance, copyTradeDates, DEFAULT_COMMISSION, conditionsFor, emptyConditions, levels, manualTrade, valuation, groupPositions, positionTotals, type PositionOrder,
     type Brokerage, type Conditions, type Instrument, type Portfolio, type Position, type Strategy,
 } from '../../services/manualTrade';
 import StockLoadingIndicator from './StockLoadingIndicator';
@@ -404,7 +404,7 @@ function TradeDetails({onPositions, reload, mode, schedules, favorites, selectio
                         };
                         const card = <article className="trade-card trade-position" data-edited={!!edits[row.id]} data-running={row.status === 'RUNNING'} data-finished={row.status === 'FINISH'}>
                             <header className="trade-line">
-                                <TradePriceViews showName row={row} buyDay={initial?.buyDate || row.buyDate}
+                                <TradePriceViews showName row={row} buyDay={chartBuyDay(row, initial?.buyDate)}
                                     sellDay={chartSellDay(row, initial?.sellDate)}/>
                                 <StockExternalLinks market="KR" symbol={row.stocksNo}/>
                                 <StockDetails row={row}/>

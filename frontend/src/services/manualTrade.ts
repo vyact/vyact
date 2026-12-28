@@ -157,6 +157,10 @@ export const manualTrade = {
         stockRequest<{psId?: number; status?: string; updated?: boolean}>(`stock/${path.startsWith('stop/') || ['create', 'additional-buy', 'conditions', 'sell', 'adjust-prices', 're-register'].includes(path) ? mode : 'manual'}/${path}`, path === 'additional-buy' ? 'PUT' : 'POST', signal, body),
 };
 
+export function chartBuyDay(row: Pick<Position, 'startBuyDate' | 'endBuyDate' | 'buyDate'>, strategyDate?: string) {
+    return (row.startBuyDate || row.endBuyDate || strategyDate || row.buyDate)?.slice(0, 10) || undefined;
+}
+
 export function chartSellDay(row: Pick<Position, 'endSellDate' | 'sellDate'>, strategyDate?: string) {
     return (row.endSellDate || row.sellDate || strategyDate)?.slice(0, 10) || undefined;
 }
