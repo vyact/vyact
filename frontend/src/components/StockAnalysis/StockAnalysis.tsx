@@ -205,6 +205,12 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     const [stockView, setStockView] = useState<'overview' | 'rank' | 'forecast' | 'backtest' | 'trends' | 'quarterly' | 'manual' | 'accounts'>('overview');
     const [favoriteAnalysisIds, setFavoriteAnalysisIds] = useState<string[]>([]);
     const [analysisIds, setAnalysisIds] = useState<string[]>([]);
+    const [forecastStocks, setForecastStocks] = useState<StockSymbol[]>([]);
+    const updateForecastStocks = useCallback((stocks: StockSymbol[]) => {
+        setForecastStocks(stocks);
+        const available = new Set(stocks.map(stock => stock.symbol));
+        setAnalysisIds(ids => ids.filter(id => available.has(id)));
+    }, []);
     const [tradeStocks, setTradeStocks] = useState<(StockSymbol & TradePrice)[]>([]);
     const [trendResult, setTrendResult] = useState<TrendResult | null>(null);
     const closeVyvow = useCallback(() => {
@@ -515,7 +521,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
             <GlobalMarketIndicators market={market} hidden={!overview} onOpen={openSymbol} quotes={globalQuotes} failed={globalQuotesFailed}/>
             {accountsOpen && <div hidden={!!active} className="trend-workspace"><StockAccounts visible={!active}/></div>}
             <StockDetailContext.Provider value={openDetail}>
-            {forecastOpen && <div hidden={!!active} className="trend-workspace"><IndexForecast watchlist={watchlist}/></div>}
+            {forecastOpen && <div hidden={!!active} className="trend-workspace"><IndexForecast watchlist={watchlist} onStocks={updateForecastStocks}/></div>}
             {backtestOpen && <div hidden={!!active} className="trend-workspace"><Backtest/></div>}
             {tradeOpen && <div hidden={!!active} className="trend-workspace"><TradeWorkspace onStocks={setTradeStocks} key={stockView} mode={stockView} favorites={watchlist.entries} visible={!active}/></div>}
             {trendsOpen && <div hidden={!!active} className="trend-workspace">
@@ -604,9 +610,9 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                 if (active) return <StockDiscussionSidebar {...visibility} key={`${market}:${active.symbol}`}
                     stock={active} market={instrumentMarket} directory={symbols} priceRows={historyRows ?? []} onRequestDates={requestContext}
                     captureChart={detailTab === 'chart' ? captureChart : undefined}/>;
-                if (trendsOpen || tradeOpen) {
-                    const title = tr(trendsOpen ? analysisTitle : stockView === 'quarterly' ? 'trade.quarterly' : 'trade.title');
-                    const stocks = trendsOpen ? (trendResult?.trendItems ?? []).map(item => ({
+                if (forecastOpen || trendsOpen || tradeOpen) {
+                    const title = tr(forecastOpen ? 'forecast.title' : trendsOpen ? analysisTitle : stockView === 'quarterly' ? 'trade.quarterly' : 'trade.title');
+                    const stocks = forecastOpen ? forecastStocks : trendsOpen ? (trendResult?.trendItems ?? []).map(item => ({
                         symbol: item.stocksNo, name: i18n.resolvedLanguage === 'ko' ? item.name : item.nameEn || item.name,
                     })) : tradeStocks;
                     return <StockSelectionDiscussion {...visibility} key={stockView} ids={analysisIds} onChange={setAnalysisIds} stocks={stocks} title={title}

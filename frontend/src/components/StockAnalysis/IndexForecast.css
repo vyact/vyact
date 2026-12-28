@@ -22,10 +22,23 @@
 .index-forecast td:nth-child(2) {text-align: center;}
 .index-forecast .stock-history-table :is(td, thead th) > small {display: block; margin-top: 4px; font-size: 11px; font-weight: 500;}
 .index-forecast td > small:not([data-direction]) {color: var(--muted);}
-.index-forecast .stock-history-table td:nth-child(2) > small {margin: 0 0 4px;}
-.forecast-status {display: inline-block; padding: 4px 10px; border-radius: 16px; color: #448ade; background: color-mix(in srgb, currentColor 12%, transparent);}
-.forecast-status:is([data-status="bigStock"], [data-status="inclusion"]) {color: #e64c52;}
-.forecast-status[data-unchanged=true] {color: var(--text-muted); background: var(--surface2);}
+.forecast-help, .forecast-help button, .forecast-transition > span {display: inline-flex; align-items: center; gap: 4px;}
+.forecast-help button {border: 0; background: transparent; color: var(--accent); cursor: help; padding: 0 2px;}
+.forecast-help button:is(:hover, :focus-visible) {color: var(--text);}
+.forecast-guide {display: grid; gap: 9px; padding: 4px; line-height: 1.55; word-break: keep-all;}
+.forecast-guide strong {display: block; color: var(--accent); margin-bottom: 2px;}
+.instant-tooltip.size-medium:has(.forecast-guide) {max-width: min(400px, calc(100vw - 24px));}
+.forecast-transition {display: inline-flex; flex-direction: column; align-items: center; gap: 3px; vertical-align: middle;}
+.forecast-transition > span {color: var(--text-muted); font-size: 11px; font-weight: 500;}
+.forecast-status {
+    --badge: #448ade; display: inline-block; padding: 3px 10px; border-radius: 16px;
+    color: color-mix(in srgb, var(--badge) 60%, var(--text));
+    border: 1px solid color-mix(in srgb, var(--badge) 48%, transparent);
+    background: color-mix(in srgb, var(--badge) 14%, var(--surface));
+}
+.forecast-status:is([data-status="bigStock"], [data-status="inclusion"]) {--badge: #e64c52;}
+.forecast-status[data-unchanged=true] {--badge: var(--text); color: var(--text); border-color: color-mix(in srgb, var(--text) 22%, transparent);}
+.index-forecast tbody tr:is(:hover, :focus-within) .forecast-status {border-color: currentColor;}
 @container (max-width: 1000px) {
     .index-forecast .stock-history-table :is(th, td) {padding-inline: 6px; min-width: 72px;}
     .index-forecast .trend-instrument {min-width: 178px;}

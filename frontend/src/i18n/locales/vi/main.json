@@ -2113,6 +2113,12 @@
       "DONE_CANCEL": "Đã hủy"
     },
     "forecast": {
+      "msciPeriod": "Dự báo tháng 2, 5, 8 và 11 dựa trên 10 phiên đến cuối tháng trước hoặc phiên gần nhất nếu sớm hơn.",
+      "msciOut": "Chọn số lượng đã nhập từ các thành viên có vốn hóa trung bình thấp nhất.",
+      "msciIn": "Trong 200 mã lớn nhất ngoài chỉ số, lọc theo vốn hóa và vốn hóa tự do chuyển nhượng, rồi xếp theo vốn hóa tối thiểu giảm dần.",
+      "capPeriod": "Tháng 3 và 9. Xếp hạng theo vốn hóa trung bình 3 tháng, thống kê bảng theo 10 phiên gần nhất.",
+      "capRanks": "Hạng 1–100 là vốn hóa lớn, 101–300 là vốn hóa vừa. Loại mã niêm yết dưới 3 tháng.",
+      "capChange": "Mũi tên chỉ nhóm hiện tại của ETF TIGER KOSPI và nhóm dự báo.",
       "expiryUnavailable": "Không khả dụng",
       "indexType": "Chỉ số",
       "marketCap": "Chỉ số vốn hóa KOSPI",

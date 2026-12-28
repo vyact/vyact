@@ -2115,6 +2115,12 @@
       "DONE_CANCEL": "Cancelada"
     },
     "forecast": {
+      "msciPeriod": "Revisiones de febrero, mayo, agosto y noviembre. Se usan 10 sesiones hasta el cierre del mes anterior o la última sesión disponible si es anterior.",
+      "msciOut": "Se eligen los componentes de menor capitalización media hasta la cantidad indicada.",
+      "msciIn": "Entre los 200 mayores fuera del índice se aplican umbrales de capitalización total y flotante y se ordena por capitalización mínima descendente.",
+      "capPeriod": "Marzo y septiembre. Clasificación por capitalización media de tres meses y estadísticas de las últimas 10 sesiones.",
+      "capRanks": "Grandes del 1 al 100 y medianas del 101 al 300. Se excluyen las que cotizan desde hace menos de tres meses.",
+      "capChange": "La flecha indica el cambio del grupo actual de los ETF TIGER KOSPI al previsto.",
       "expiryUnavailable": "No disponible",
       "indexType": "Índice",
       "marketCap": "Índice de capitalización KOSPI",

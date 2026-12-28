@@ -2115,6 +2115,12 @@
       "DONE_CANCEL": "Cancelled"
     },
     "forecast": {
+      "msciPeriod": "February, May, August and November reviews use the last 10 trading days through the prior month-end or latest available session, whichever comes first.",
+      "msciOut": "Current members with the lowest average market cap are selected up to the requested count.",
+      "msciIn": "Among the top 200 nonmembers, candidates passing market cap and free-float cap thresholds are ranked by minimum market cap. Actual additions may differ.",
+      "capPeriod": "March and September forecasts rank stocks by three-month average market cap. Table statistics cover the latest 10 trading days.",
+      "capRanks": "Ranks 1–100 are large caps and 101–300 are mid caps. Listings under three months old are excluded.",
+      "capChange": "Arrows show moves from current TIGER KOSPI large- and mid-cap ETF groups to projected groups.",
       "expiryUnavailable": "Unavailable",
       "indexType": "Index",
       "marketCap": "KOSPI Market Cap Index",
