@@ -1,7 +1,9 @@
 import CopyIconButton from '../common/CopyIconButton/CopyIconButton';
 import {useTranslation} from 'react-i18next';
 import type {DailyPrice} from '../../services/stockAnalysis';
-import {aggregatePrices} from './chartData';
+import {useEffect, useState} from 'react';
+import {stockRequest} from '../../services/vyvowStock';
+import {stockSymbolCode} from '../../utils/stockSymbols';
 import {useTradeLabels} from './useTradeLabels';
 import './StockMarketColors.css';
 import './MonthlyTrend.css';
@@ -20,8 +22,26 @@ function Frequency({value}: {value: ReturnType<typeof frequency>}) {
     return <small data-majority={Math.sign(2 * up - total)}>{percent}% ({up}/{total})</small>;
 }
 
-function monthlyTrend(rows: DailyPrice[]) {
-    const bars = aggregatePrices(rows, 'month');
+type MonthlyClose = Pick<DailyPrice, 'day' | 'close'>;
+
+export function useMonthlyTrend(symbol: string | undefined, refresh: number) {
+    const [result, setResult] = useState<{symbol: string; refresh: number; rows?: MonthlyClose[]}>();
+    useEffect(() => {
+        if (!symbol) return;
+        const controller = new AbortController();
+        const {signal} = controller;
+        const path = 'stock/monthly/' + encodeURIComponent(stockSymbolCode(symbol));
+        void stockRequest<MonthlyClose[]>(path, 'GET', signal).then(rows => {
+            if (!signal.aborted) setResult({symbol, refresh, rows});
+        }).catch(() => {
+            if (!signal.aborted) setResult({symbol, refresh});
+        });
+        return () => controller.abort();
+    }, [symbol, refresh]);
+    return result && result.symbol === symbol && result.refresh === refresh ? result : undefined;
+}
+
+function monthlyTrend(bars: MonthlyClose[]) {
     const years = [...new Set(bars.map(bar => bar.day.slice(0, 4)))].reverse();
     const byMonth = new Map(bars.map(({day, close}, index) => {
         const previous = bars[index - 1]?.close;
@@ -37,7 +57,7 @@ function monthlyTrend(rows: DailyPrice[]) {
     return {years, months, cell, data: {prices, upFrequency: {yearly, monthly}}};
 }
 
-export default function MonthlyTrend({rows, symbol, name}: {rows: DailyPrice[]; symbol: string; name: string}) {
+export default function MonthlyTrend({rows, symbol, name}: {rows: MonthlyClose[]; symbol: string; name: string}) {
     const trend = monthlyTrend(rows);
     const {years, months, cell, data} = trend;
     const {t, format} = useTradeLabels();

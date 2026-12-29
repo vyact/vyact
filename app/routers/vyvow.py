@@ -134,6 +134,24 @@ async def refresh_assets(brokerage_id: int = Path(gt=0)):
     return {"updated": True}
 
 
+@router.get("/stock/monthly/{symbol}")
+async def monthly_trend(symbol: str):
+    stocks_id = {"KS11": 3429, "KQ11": 3430}.get(symbol)
+    if stocks_id is None:
+        stocks_id = next((item.get("id") for item in await manual_trade.stocks()
+                          if item.get("stocksNo") == symbol), None)
+        if not stocks_id:
+            return []
+    payload = await vyvow_stock.request_stock("/api/s/searchMarketTrend", {"stocksId": stocks_id}, "GET")
+    rows = payload.get("result")
+    if not isinstance(rows, list) or any(
+        not isinstance(row, dict) or not isinstance(row.get("createdAt"), str)
+        or not isinstance(row.get("cp"), (int, float)) for row in rows
+    ):
+        raise HTTPException(502)
+    return [{"day": row["createdAt"], "close": row["cp"]} for row in rows]
+
+
 @router.get("/stock/manual/stocks")
 async def manual_stocks():
     return await manual_trade.stocks()

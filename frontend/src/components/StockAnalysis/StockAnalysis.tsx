@@ -5,7 +5,7 @@ import IndexForecast from './IndexForecast';
 import Backtest from './Backtest';
 import {IndexForecastIcon, BacktestIcon, MarketOverviewIcon, InvestorTrendsIcon, StockRankingIcon, QuarterlyTradeIcon, ManualTradeIcon, StockAccountsIcon} from './stockMenuIcons';
 import {StockDetailContext, StockDirectoryContext, type StockDetail} from './StockDetailContext';
-import MonthlyTrend from './MonthlyTrend';
+import MonthlyTrend, {useMonthlyTrend} from './MonthlyTrend';
 import StockAccounts from './StockAccounts';
 import {ChartPreferenceContext, useChartPreferenceStore} from './useChartPreferences';
 import useVyvowTokenStatus from '../../hooks/useVyvowTokenStatus';
@@ -128,7 +128,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
         registerSidebar({shortcutScope: 'stock-analysis', collapsed: sidebarCollapsed, toggle: toggleSidebar, onHoverEnter: onSidebarHoverEnter, onHoverLeave: onSidebarHoverLeave});
         return () => registerSidebar(null);
     }, [registerSidebar, sidebarCollapsed, toggleSidebar, onSidebarHoverEnter, onSidebarHoverLeave]);
-    const [detailTab, setDetailTab] = useState<StockDetailTab>('chart');
+    const [selectedDetailTab, setDetailTab] = useState<StockDetailTab>('chart');
     const [apiSettingsOpen, setApiSettingsOpen] = useState(false);
     const [market, setMarket] = useState<StockMarket>(() => getInitialMarket(i18n.resolvedLanguage ?? i18n.language));
     useEffect(() => {saveMarketPreference(market);}, [market]);
@@ -255,11 +255,13 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
         setChartRefreshSeconds(seconds);
         saveChartRefreshSeconds(seconds);
     };
-    const chartVisible = detailTab === 'chart';
     const activeSymbol = active?.symbol;
     const globalIndicator = !!activeSymbol && isGlobalIndicator(activeSymbol);
     const supportsFinancials = !!activeSymbol && supportsStockFinancials(activeSymbol);
     const instrumentMarket = globalIndicator ? 'US' : market;
+    const supportsMonthlyTrend = !!active?.trade || (canViewVyvow && !globalIndicator);
+    const detailTab = selectedDetailTab === 'monthlyTrend' && !supportsMonthlyTrend ? 'chart' : selectedDetailTab;
+    const chartVisible = detailTab === 'chart';
     const directory = withMarketIndices(market, symbols, tr);
     const directoryByWatchlistKey = new Map(directory.map(item => [stockWatchlistKey(market, item.symbol), item]));
     const activeListing = active && directoryByWatchlistKey.get(stockWatchlistKey(market, active.symbol));
@@ -311,7 +313,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     }, [market, directoryVersion, i18n.resolvedLanguage, i18n.language]);
 
     const {rows: liveRows, loading, priceError, interval, changeInterval, loadOlder, historyRows: liveHistory, historyError, requestContext} =
-        useChartPages(active?.snapshot ? undefined : activeSymbol, chartVisible, chartRefreshSeconds, refreshVersion, detailTab === 'history' || detailTab === 'monthlyTrend',
+        useChartPages(active?.snapshot ? undefined : activeSymbol, chartVisible, chartRefreshSeconds, refreshVersion, detailTab === 'history',
             !!active?.buyDay || !!active?.sellDay);
     const chartWindow = active?.chartWindow;
     const source = active?.snapshot ?? liveRows;
@@ -319,7 +321,11 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
         ? source?.filter(bar => bar.day >= chartWindow.start && bar.day <= chartWindow.end)
         : source, [source, chartWindow]);
     const historyRows = chartWindow ? rows : liveHistory;
-    const historyLoading = loading || (!historyRows && !historyError);
+    const monthly = detailTab === 'monthlyTrend';
+    const trend = useMonthlyTrend(monthly ? activeSymbol : undefined, refreshVersion);
+    const panelError = monthly ? !!trend && !trend.rows : historyError;
+    const historyLoading = monthly ? !trend : loading || (!historyRows && !historyError);
+    const panelRows = monthly ? trend?.rows : historyRows;
 
     const changeMarket = (value: string) => {
         if (value === market) return;
@@ -572,7 +578,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                 }}><RefreshCw size={16} aria-hidden="true"/></button>}
                 </div>
             </div>}
-            {active && <StockDetailTabs monthly={active.trade} active={detailTab} onChange={setDetailTab} supportsFinancials={supportsFinancials}/>}
+            {active && <StockDetailTabs monthly={supportsMonthlyTrend} active={detailTab} onChange={setDetailTab} supportsFinancials={supportsFinancials}/>}
             {active && <div className="stock-analysis-detail-panel" hidden={detailTab !== 'chart'}>
             <div className="stock-analysis-chart-stage" aria-busy={loading}>
             {loading && <StockLoadingIndicator title={active.name} overlay={!!rows?.length} iconOnly/>}
@@ -586,11 +592,10 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
             </footer></div>}
             {active && <div className="stock-analysis-detail-panel" hidden={detailTab !== 'history' && detailTab !== 'monthlyTrend'} aria-busy={historyLoading}>
                 {historyLoading && <StockLoadingIndicator title={active.name} iconOnly/>}
-                {historyError && <p role="alert">{tr('historyError')}</p>}
-                {historyRows?.length === 0 && !historyLoading && !historyError && <p>{tr('noPrices')}</p>}
-                {!!historyRows?.length && (detailTab === 'monthlyTrend'
-                    ? <MonthlyTrend rows={historyRows} name={active.name} symbol={active.symbol}/>
-                    : <StockHistory key={active.symbol} rows={historyRows} market={market}/>)}
+                {panelError && <p role="alert">{tr('historyError')}</p>}
+                {panelRows?.length === 0 && !historyLoading && !panelError && <p>{tr('noPrices')}</p>}
+                {monthly ? !!trend?.rows?.length && <MonthlyTrend rows={trend.rows} name={active.name} symbol={active.symbol}/>
+                    : !!historyRows?.length && <StockHistory key={active.symbol} rows={historyRows} market={market}/>}
             </div>}
             {active && supportsFinancials && detailTab === 'financials' && <div className="stock-analysis-detail-panel">
                 <StockFinancials key={`${active.symbol}:${refreshVersion}`} symbol={active.symbol} market={market} attachment={attachMarketSummary}/>
