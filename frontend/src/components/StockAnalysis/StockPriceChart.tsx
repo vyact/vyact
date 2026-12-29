@@ -638,7 +638,10 @@ export default function StockPriceChart({backtest, fitBacktest, targetDay, targe
                 setResetVersion(value => value + 1);
             }}/>
         </div>
-        {quoteMode === 'header' && !returnMode && <ChartQuoteDetails lines={averageLines} quoteIndex={quoteIndex} quote={quote} previous={previousQuote} market={market} colorMarket={colorMarket} showActivity={hasActivity}/>}
+        {!returnMode && quote && <div className="stock-snapshot-quote" hidden={quoteMode !== 'header'}>
+            <ChartQuoteDetails lines={averageLines} quoteIndex={quoteIndex} quote={quote} previous={previousQuote}
+                market={market} colorMarket={colorMarket} showActivity={hasActivity}/>
+        </div>}
         {memoLoadFailed && <div className="stock-memo-error" role="alert">
             {t('stockAnalysis.memoLoadError')}
             <button type="button" className="modal-action-cancel" onClick={() => {
