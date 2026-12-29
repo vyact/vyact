@@ -9,6 +9,12 @@
 .manual-trade > .stock-loading {position: static; flex: 1; background: none; padding: 0 0 18px;}
 .manual-trade h2, .trade-line, .trade-counts {display: flex; align-items: center; flex-wrap: wrap; gap: 10px;}
 .manual-trade h2 {font-size: 16px; margin: 0;}
+.manual-trade > :is(.stock-history-heading, .brokerage-toolbar) {--trade-action-size: 30px;}
+.settings-icon-button.trade-refresh {width: var(--trade-action-size); height: var(--trade-action-size); border-radius: 9px;}
+.manual-trade > .stock-history-heading > :is(.quarterly-delete, .quarterly-delete + .modal-action-submit),
+.manual-trade > .brokerage-toolbar :is(input[type=search], .modal-action-cancel, .modal-action-submit) {
+    min-height: 0; height: var(--trade-action-size); padding-block: 0; box-sizing: border-box;
+}
 .manual-trade h2 > svg, .manual-trade .trade-cash {color: var(--accent);}
 .manual-trade [role=alert] {color: var(--action-delete);}
 .manual-trade [data-direction=up], .trade-rules[data-side=buy] strong {color: var(--stock-market-up);}
@@ -475,7 +481,7 @@
 
 .brokerage-toolbar .trade-form {flex: 1 1 170px; max-width: 400px;}
 .brokerage-toolbar > div:last-child {margin-inline-start: auto;}
-.brokerage-toolbar input[type=search] {background: var(--surface2); height: 33px;}
+.brokerage-toolbar input[type=search] {background: var(--surface2);}
 .brokerage-site {display: inline-flex; gap: 5px; align-items: center;}
 .brokerage-profit {border-top: 1px solid var(--border); padding-top: 7px;}
 .brokerage-switches .trade-line {justify-content: space-between; flex-wrap: nowrap; color: var(--trade-label);}

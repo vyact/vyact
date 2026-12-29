@@ -1,7 +1,11 @@
 .stock-watchlist-switch.trend-menu {grid-template-columns: repeat(4, minmax(0, 1fr));}
 .trend-menu button {height: auto; min-height: 32px; overflow-wrap: anywhere;}
 .trend-workspace {flex: 1 1 0px; min-height: 0; min-width: 0; container-type: size;}
-.investor-trends {height: 100%; gap: 12px; grid-template-rows: auto auto minmax(180px, 1fr); align-content: start;}
+.trend-workspace > section:is(.stock-history, .manual-trade) {row-gap: 12px;}
+.trend-workspace > section > h2,
+.trend-workspace > section > :first-child > h2 {min-height: 35px; line-height: 24px;}
+.trend-workspace > section > .trade-scroll:nth-child(2) {padding-top: 0;}
+.investor-trends {height: 100%; grid-template-rows: auto auto minmax(180px, 1fr); align-content: start;}
 .investor-trends > .stock-loading {position: static; grid-row: 2 / -1; background: none; padding: 0 0 18px;}
 .investor-trends > .trend-filters + .stock-loading {grid-row-start: 3;}
 .investor-trends h2, .trend-controls, .trend-controls > span {display: flex; gap: 8px; align-items: center;}
@@ -18,7 +22,9 @@
     .trend-controls {gap: 8px;}
 }
 .trend-controls {grid-column: 1 / -1; flex-wrap: wrap; gap: 12px;}
-.trend-controls > span {margin-inline-end: auto;}
+.investor-trends:not(.ranking) .trend-controls {justify-content: flex-end;}
+.trend-controls > span:not(.stock-date-range) {margin-inline-end: auto;}
+.investor-trends:not(.ranking) .trend-controls .modal-action-submit {height: 33px; padding-block: 0;}
 /* Keep columns stable when virtual rows replace each other. */
 .investor-trends .stock-history-table {table-layout: fixed; min-width: 1190px;}
 .investor-trends thead th {box-sizing: border-box; white-space: normal; overflow-wrap: anywhere;}
@@ -68,14 +74,17 @@
     .trend-trading-days > span {padding-inline: 5px;}
 }
 .trend-ma {grid-column: 1;}
-.trend-deviation {justify-self: start;}
-.trend-bounds {display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 12px;}
-.trend-bounds input {
-    width: 82px; min-width: 0; height: 33px; box-sizing: border-box; padding: 0 8px;
-    color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
+.trend-bounds {
+    display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 12px;
+    height: 33px; box-sizing: border-box; padding-inline: 10px; color: var(--text-muted);
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
 }
-.trend-bounds input:disabled {opacity: .45;}
-.trend-bounds input[aria-invalid=true] {border-color: var(--accent);}
+.trend-bounds input {
+    flex: 1; width: 0; min-width: 0; padding: 0; border: 0; outline: none;
+    color: var(--text); background: transparent;
+}
+.trend-bounds:has(input:disabled) {opacity: .45;}
+.trend-bounds:focus-within, .trend-bounds:has(input[aria-invalid=true]) {border-color: var(--accent);}
 @container (min-width: 761px) {
     .trend-controls {grid-column: 3 / -1; align-self: end;}
 }

@@ -25,7 +25,7 @@
 
 /* Match the three form rows to the available workspace, including the chat pane. */
 .backtest .stock-loading {position: static; background: none;}
-.backtest.trade-stack, .backtest .trade-stack, .backtest .trade-form {gap: 7px;}
+.backtest .trade-stack, .backtest .trade-form {gap: 7px;}
 .backtest .trade-card {min-width: 0; padding: 10px 12px; border-radius: 8px;}
 .bt-grid {display: grid; gap: 8px; align-items: end;}
 .bt-period {grid-template-columns: repeat(9,minmax(0,1fr));}

@@ -680,7 +680,7 @@ export default function TradeWorkspace({mode, visible, favorites, onStocks}: {on
                 {quarterly && selected.strategy && <StrategyId id={selected.strategy.psId}/>}
                 {selected.view === 'stocks' && <AssetUpdateButton account={selected.account} request={setChange}/>}
             </div>}
-            {!registration && <button className="settings-icon-button" aria-label={t('common:refresh')} disabled={saving} onClick={refresh}><RefreshCw size={16}/></button>}
+            {!registration && <button className="settings-icon-button trade-refresh" aria-label={t('common:refresh')} disabled={saving} onClick={refresh}><RefreshCw size={15}/></button>}
         </header>
         {error && <p role="alert">{t(`stockAnalysis.connection.${error}`)}</p>}
         {(!portfolio || filtersPending) && !error && <StockLoadingIndicator title={title} iconOnly/>}
