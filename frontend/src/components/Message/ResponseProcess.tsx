@@ -36,7 +36,7 @@ export default function ResponseProcess({
     ].sort((left, right) => left.timestamp - right.timestamp);
 
     if (isStreaming && !hasResponseContent) {
-        const current = toolStatus ?? activities.at(-1);
+        const current = toolStatus ?? activities[activities.length - 1];
         if (current?.phase === 'judging' || !items.length) {
             const value: ToolActivity = current ?? {phase: 'judging', group: 'analysis', label: t('toolActivity.preparingResponse')};
             items.push({kind: 'tool', timestamp: value.startedAt ?? 0, value});
