@@ -18,6 +18,7 @@ const VENV_PYTHON = platform.venvPython;
 const APP_RES = app.isPackaged
     ? path.join(process.resourcesPath, "app")
     : path.join(__dirname, "..", "app");
+const community = require(path.join(APP_RES, "config", "community.json"));
 const I18N_LOCALES_DIR = app.isPackaged
     ? path.join(process.resourcesPath, "locales")
     : path.join(__dirname, "..", "frontend", "src", "i18n", "locales");
@@ -754,7 +755,7 @@ async function prepareAndStartServer() {
     }
 
     if (DEV_RENDERER_URL && !env.VYACT_COMMUNITY_API_BASE_URL) {
-        env.VYACT_COMMUNITY_API_BASE_URL = "http://localhost:5175";
+        env.VYACT_COMMUNITY_API_BASE_URL = community.devOrigin;
     }
 
     const finalPython = fs.existsSync(python) ? python : resolvePython();
@@ -894,16 +895,15 @@ function createWindow() {
         mainWindow.on("leave-full-screen", () => mainWindow?.webContents.send("window-fullscreen-change", false));
     }
 
-    const clipboardWriteOrigins = new Set(["https://www.youtube-nocookie.com", "https://vyact.vyvow.com"]);
-    if (!app.isPackaged) clipboardWriteOrigins.add("http://localhost:5175");
+    const communityOrigins = new Set([community.webOrigin]);
+    if (!app.isPackaged) communityOrigins.add(community.devOrigin);
+    const clipboardWriteOrigins = new Set([...communityOrigins, "https://www.youtube-nocookie.com"]);
     const canWriteClipboard = (webContents, requestingOrigin) =>
         webContents === mainWindow?.webContents
         && clipboardWriteOrigins.has(URL.parse(requestingOrigin ?? "")?.origin);
 
-    const communityCaptureOrigins = new Set(["https://vyact.vyvow.com"]);
-    if (!app.isPackaged) communityCaptureOrigins.add("http://localhost:5175");
     const isCommunityCaptureOrigin = (origin) =>
-        communityCaptureOrigins.has(URL.parse(origin ?? "")?.origin);
+        communityOrigins.has(URL.parse(origin ?? "")?.origin);
     const canCaptureCommunityScreen = (webContents, origin) =>
         webContents === mainWindow?.webContents && isCommunityCaptureOrigin(origin);
 

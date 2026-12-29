@@ -1,3 +1,4 @@
+import community from '../../../../../app/config/community.json';
 import {stockListFits, type StockListShare} from '../../StockAnalysis/stockListSharing';
 import type {StockNewsArticle} from '../../../services/stockNews';
 import ModalOverlay from '../ModalOverlay/ModalOverlay';
@@ -46,17 +47,16 @@ export type MarketSummaryAttachmentAction = {capture: (target?: string) => void;
 export type CommunityChatEntry = 'main' | 'stock-analysis' | 'novel-studio';
 
 const THEME_TOKENS = ['--bg', '--bg-secondary', '--surface', '--surface2', '--border', '--accent', '--info', '--text', '--muted', '--on-accent', '--warn', '--overlay', '--success', '--action-delete'];
-const AVATAR_CDN_ORIGIN = 'https://media.vyact.vyvow.com';
 function resolveAvatar(path: unknown, origin: string) {
     if (typeof path !== 'string') return;
     if (/^\/(assets|avatars|src)\/[a-zA-Z0-9_/.-]+$/.test(path)) return new URL(path, origin).href;
-    if (!path.startsWith(`${AVATAR_CDN_ORIGIN}/`)) return;
+    if (!path.startsWith(`${community.mediaOrigin}/`)) return;
     const pathname = new URL(path).pathname;
     if (/^\/(local|prod)\/profile\/\d+\/[a-f0-9-]+\.jpg$/.test(pathname)
         || /^\/presets\/v1\/preset-[1-6]\.webp$/.test(pathname)) return path;
 }
 const configuredUrl = import.meta.env.VITE_COMMUNITY_URL?.trim();
-const COMMUNITY_URL = configuredUrl || (import.meta.env.DEV ? 'http://localhost:5175' : 'https://vyact.vyvow.com');
+const COMMUNITY_URL = configuredUrl || (import.meta.env.DEV ? community.devOrigin : community.webOrigin);
 
 function sendStockScope(frame: HTMLIFrameElement | null, scope: StockChatScope, origin: string) {
     frame?.contentWindow?.postMessage({type: 'vyact:community-select-scope', marketName: '', ...scope}, origin);

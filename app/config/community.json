@@ -1,0 +1,6 @@
+{
+  "webOrigin": "https://vyact.vyvow.com",
+  "apiOrigin": "https://api.vyact.vyvow.com",
+  "mediaOrigin": "https://media.vyact.vyvow.com",
+  "devOrigin": "http://localhost:5175"
+}
