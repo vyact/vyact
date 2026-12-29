@@ -1,7 +1,7 @@
 import {ArrowDown, CalendarDays, CircleHelp, RefreshCw, SearchX} from 'lucide-react';
 import {useEffect, useMemo, useState} from 'react';
 import {useTranslation} from 'react-i18next';
-import {forecastIndex, nextPeriod, periods, type ForecastQuery, type IndexType} from '../../services/indexForecast';
+import {forecastIndex, nextPeriod, periods, type ForecastQuery, type IndexType, type MsciSignal} from '../../services/indexForecast';
 import type {StockSymbol} from '../../services/stockAnalysis';
 import {cachedExpiry, expiryDeadline, loadExpiry} from '../../services/futuresExpiry';
 import {Tooltip} from '../common/Tooltip/Tooltip';
@@ -94,8 +94,24 @@ const flows = [
 
 type ForecastProps = {watchlist: WatchlistActions; onStocks: (stocks: StockSymbol[]) => void};
 
-function ForecastTable({result, watchlist, onStocks}: ForecastProps & {result: Result}) {
+function MsciCells({signal, amount, end}: {signal?: MsciSignal; end: string; amount: (n: number | null) => string}) {
+    const {t, i18n} = useTranslation('main');
+    const label = (key: string) => t('stockAnalysis.forecast.' + key);
+    if (!signal) return <td colSpan={5}>{label('unknown')}</td>;
+    const pct = (n: number | null, divisor = 1) => n == null ? label('unknown') :
+        (n / divisor).toLocaleString(i18n.resolvedLanguage, {style: 'percent', maximumFractionDigits: 2});
+    return <>
+        <td className="msci-hits" data-current={signal.lastHit === end}>{signal.hits} / {signal.days}<small>{signal.lastHit}</small></td>
+        <td className="msci-reason">{signal.reasons.map(key => <div key={key}>{label(key)}</div>)}</td>
+        <td>{amount(signal.companyCap)}<small>{amount(signal.floatCap)}</small></td>
+        <td>{pct(signal.fraction)}<small>{pct(signal.room, 100)}</small></td>
+        <td>{pct(signal.atvr)}</td>
+    </>;
+}
+
+export function ForecastTable({result, watchlist, onStocks}: ForecastProps & {result: Result}) {
     const [filter, setFilter] = useState('all');
+    const [showFlows, setShowFlows] = useState(false);
     const {t, i18n} = useTranslation('main');
     const locale = i18n.resolvedLanguage || i18n.language;
     const open = useOpenStockDetail();
@@ -123,30 +139,54 @@ function ForecastTable({result, watchlist, onStocks}: ForecastProps & {result: R
     }, [visible, onStocks]);
     useEffect(() => () => onStocks([]), [onStocks]);
 
+    const msci = result.msci;
+    const screening = !!msci?.cutoff && !showFlows;
+    const summary = !!msci?.cutoff && <div className="msci-summary">
+        <span>{label('cutoff')} <b>{amount(msci.cutoff)}</b></span>
+        <span>{msci.fxMissing ? label('noFx') : 'EM · ' + msci.referenceMonth + ' · $' + amount(msci.referenceUsd ?? null)}</span>
+        <span>{label('estimate')}</span>
+        {!!msci.missingFloat && <span>{label('floatCap')} · {label('unknown')} {msci.missingFloat}/{msci.universe}</span>}
+        {!!msci.missingRoom && <span>{label('room')} · {label('unknown')} {msci.missingRoom}/{msci.universe}</span>}
+    </div>;
     if (!result.rows.length) return <div className="forecast-empty" role="status">
+        {summary}
         <SearchX size={30} strokeWidth={1.6} aria-hidden="true"/>
         <strong>{t('stockAnalysis.radarNoResults')}</strong>
     </div>;
     return <>
         <div className="forecast-summary">
+            {summary}
             <div className="forecast-tabs" role="group" aria-label={label('title')}>
                 {groups.map(group => <button key={group.id} type="button" aria-pressed={filter === group.id}
                     disabled={!group.rows.length} onClick={() => setFilter(group.id)}>
                     {group.id === 'all' ? t('stockAnalysis.allStocks') : label(group.id === 'change' ? 'thChangeGroup' : group.id)} <b>{group.rows.length}</b>
                 </button>)}
             </div>
+            {!!msci?.cutoff && <div className="forecast-tabs msci-view" role="group" aria-label="MSCI">
+                <button type="button" aria-pressed={screening} onClick={() => setShowFlows(false)}>{label('screening')}</button>
+                <button type="button" aria-pressed={showFlows} onClick={() => setShowFlows(true)}>{label('thInvestor')}</button>
+            </div>}
             <span>{t('stockAnalysis.history.summaryDays', {count: result.totalDays})}</span>
             <StockDateRange start={result.startDate} end={result.endDate}/>
         </div>
-        <div className="stock-history-table-scroll" key={filter}>
+        <div className="stock-history-table-scroll" key={filter + String(screening)}>
             <table className="stock-history-table">
                 <thead><tr>
                     <th>{label('thStock')}</th>
                     <th>{result.mc ? label('thChangeGroup') : label('inclusion') + ' / ' + label('exclusion')}</th>
+                    {screening && <>
+                        <th>{label('hits')}<small>{label('lastHit')}</small></th>
+                        <th>{label('reason')}</th>
+                        <th>{label('companyCap')}<small>{label('floatCap')}</small></th>
+                        <th>{label('floatRatio')}<small>{label('room')}</small></th>
+                        <th>{label('turnover')}<small>ATVR · 12M</small></th>
+                    </>}
                     <th>{t('stockAnalysis.close')}<small>{t('stockAnalysis.history.changePercent')}</small></th>
-                    {flows.map(([key]) => <th key={key}>{t('stockAnalysis.history.groups.' + key)}</th>)}
-                    <th>{label('thEx')} · {label('now')}<small>{label('avgMc')}</small></th>
-                    <th>{label('thEx')} · {label('max')}<small>{label('min')}</small></th>
+                    {!screening && <>
+                        {flows.map(([key]) => <th key={key}>{t('stockAnalysis.history.groups.' + key)}</th>)}
+                        <th>{label('thEx')} · {label('now')}<small>{label('avgMc')}</small></th>
+                        <th>{label('thEx')} · {label('max')}<small>{label('min')}</small></th>
+                    </>}
                 </tr></thead>
                 <tbody>{visible.map(({item, stock, status, previous, rank}) => {
                     const changed = previous && previous !== status;
@@ -167,14 +207,17 @@ function ForecastTable({result, watchlist, onStocks}: ForecastProps & {result: R
                                 </span>
                             </Tooltip>
                         </td>
+                        {screening && <MsciCells end={result.endDate} signal={item.signal} amount={amount}/>}
                         <td>{item.endCp.toLocaleString(locale)}
                             <small data-direction={direction(item.endCp - item.startCp)}>
                                 {item.startCp > 0 ? percent.format(item.endCp / item.startCp - 1) : '–'}
                             </small>
                         </td>
-                        {flows.map(([, key]) => <td key={key} data-direction={direction(item[key])}>{amount(item[key])}</td>)}
-                        <td>{amount(item.marketCap)}<small>{amount(item.avgMarketCap)}</small></td>
-                        <td>{amount(item.maxMarketCap)}<small>{amount(item.minMarketCap)}</small></td>
+                        {!screening && <>
+                            {flows.map(([, key]) => <td key={key} data-direction={direction(item[key])}>{amount(item[key])}</td>)}
+                            <td>{amount(item.marketCap)}<small>{amount(item.avgMarketCap)}</small></td>
+                            <td>{amount(item.maxMarketCap)}<small>{amount(item.minMarketCap)}</small></td>
+                        </>}
                     </tr>;
                 })}</tbody>
             </table>
@@ -187,7 +230,6 @@ export default function IndexForecast({watchlist, onStocks}: ForecastProps) {
     const label = (key: string) => t('stockAnalysis.forecast.' + key);
     const [type, setType] = useState<IndexType>('MSCI');
     const [month, setMonth] = useState(() => nextPeriod('MSCI'));
-    const [count, setCount] = useState('6');
     const [query, setQuery] = useState<ForecastQuery>();
     const [result, setResult] = useState<Result>();
     const [error, setError] = useState('');
@@ -215,7 +257,7 @@ export default function IndexForecast({watchlist, onStocks}: ForecastProps) {
         <form onSubmit={event => {
             event.preventDefault();
             reset();
-            setQuery({indexType: type, rebalancingPeriod: month, includedCount: type === 'MSCI' ? Number(count) : 6});
+            setQuery({indexType: type, rebalancingPeriod: month});
         }}>
             <div className="trend-filter"><IndexHelp type={type}/>
                 <CustomSelect portal ariaLabel={label('indexType')} value={type}
@@ -230,9 +272,6 @@ export default function IndexForecast({watchlist, onStocks}: ForecastProps) {
                     options={periods[type].map(value => ({value, label: months.format(new Date(2000, Number(value) - 1))}))}
                     onChange={value => {reset(); setMonth(value);}}/>
             </div>
-            {type === 'MSCI' && <label className="trend-filter"><span>{label('includedCount')}</span>
-                <input type="number" min={1} max={10} required value={count} onChange={event => {reset(); setCount(event.target.value);}}/>
-            </label>}
             <FuturesExpiry/>
             <button className="modal-action-submit" disabled={!!query && !result && !error}>{label('expectationBtn')}</button>
         </form>

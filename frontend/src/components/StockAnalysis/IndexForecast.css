@@ -3,7 +3,6 @@
 .index-forecast h2 svg {color: var(--accent);}
 .index-forecast form {flex-wrap: wrap; align-items: end; gap: 12px; padding: 14px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px;}
 .index-forecast form > button {margin-inline-start: auto;}
-.index-forecast input {width: 90px; height: 33px; padding-inline: 8px; border: 1px solid var(--border); background: var(--surface); color: inherit; border-radius: 6px;}
 .index-forecast .stock-history-table-scroll {max-height: none; min-height: 0;}
 .forecast-summary, .forecast-tabs, .forecast-tabs button {display: flex; align-items: center;}
 .forecast-summary {gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--text-muted);}
@@ -63,3 +62,9 @@
 .forecast-expiry > div > svg {color: var(--accent);}
 .forecast-expiry button {display: grid; place-items: center; width: 24px; height: 24px; border: 0; border-radius: 5px; background: transparent; color: inherit; cursor: pointer;}
 .forecast-expiry button:hover {background: var(--surface); color: var(--accent);}
+.msci-summary {display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; width: 100%; color: var(--text-muted); font-size: 12px;}
+.msci-summary b {color: var(--text); font-size: 14px; margin-inline-start: 4px;}
+.msci-summary span:first-child, .index-forecast .msci-hits[data-current=true] {color: var(--accent);}
+.index-forecast .stock-history-table .msci-reason {text-align: start; white-space: normal; min-width: 106px; font-size: 12px;}
+.index-forecast .stock-history-table .msci-hits {min-width: 96px; text-align: center;}
+.forecast-tabs.msci-view {margin-inline-end: 0; padding-inline-start: 10px; border-inline-start: 1px solid var(--border);}

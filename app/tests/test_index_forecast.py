@@ -14,7 +14,7 @@ async def test_index_forecast(monkeypatch):
     query = vyvow.IndexForecastQuery(indexType="MSCI", rebalancingPeriod="02")
     assert await vyvow.index_forecast(query) == result
     request.assert_awaited_once_with("/api/s/forecastIndex", {
-        "indexType": "MSCI", "rebalancingPeriod": "02", "includedCount": 6,
+        "indexType": "MSCI", "rebalancingPeriod": "02",
     }, timeout=120)
     with pytest.raises(HTTPException) as invalid:
         await vyvow.index_forecast(vyvow.IndexForecastQuery(indexType="MARKET_CAP", rebalancingPeriod="02"))

@@ -7,7 +7,12 @@ export function nextPeriod(type: IndexType, month = new Date().getMonth() + 1) {
     return periods[type].find(value => Number(value) >= month) ?? periods[type][0];
 }
 
+export type MsciSignal = {
+    hits: number; days: number; lastHit: string; companyCap: number; floatCap: number | null;
+    fraction: number | null; room: number | null; atvr: number | null; reasons: string[];
+};
 type Item = {
+    signal?: MsciSignal;
     stocksId: string; stocksNo: string; stocksName: string; stocksNameEn?: string; type: 'KOSPI' | 'KOSDAQ';
     startCp: number; endCp: number;
     marketCap: number; avgMarketCap: number; minMarketCap: number; maxMarketCap: number;
@@ -15,10 +20,12 @@ type Item = {
 };
 type Forecast = {
     startDate: string; endDate: string; totalDays: number;
-    msci: {msciOutItems: Item[]; msciInItems: Item[]} | null;
+    msci: {msciOutItems: Item[]; msciInItems: Item[];
+        cutoff?: number; referenceMonth?: string; referenceUsd?: number; fxMissing?: boolean;
+        missingFloat?: number; missingRoom?: number; universe?: number} | null;
     mc: {totalItems: Item[]; bigMcItems: Pick<Item, 'stocksId'>[]; middleMcItems: Pick<Item, 'stocksId'>[]} | null;
 };
-export type ForecastQuery = {indexType: IndexType; rebalancingPeriod: string; includedCount: number};
+export type ForecastQuery = {indexType: IndexType; rebalancingPeriod: string};
 
 export function forecastRows({mc, msci}: Pick<Forecast, 'mc' | 'msci'>) {
     if (mc) {

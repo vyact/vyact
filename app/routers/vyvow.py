@@ -2,7 +2,7 @@
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Path, Query
-from pydantic import BaseModel, Field, SecretStr
+from pydantic import BaseModel, SecretStr
 
 from routers import stock_accounts
 from services import backtest, investor_trends, manual_trade, vyvow_stock
@@ -52,7 +52,6 @@ async def investor_flows(query: investor_trends.TrendQuery):
 class IndexForecastQuery(BaseModel):
     indexType: Literal["MSCI", "MARKET_CAP"]
     rebalancingPeriod: Literal["02", "03", "05", "08", "09", "11"]
-    includedCount: int = Field(default=6, ge=1, le=10)
 
 
 @router.post("/stock/index-forecast")

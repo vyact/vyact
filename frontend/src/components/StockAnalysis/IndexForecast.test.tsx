@@ -1,0 +1,32 @@
+import {renderToStaticMarkup} from 'react-dom/server';
+import {expect, it, vi} from 'vitest';
+import {forecastRows} from '../../services/indexForecast';
+import {StockDetailContext} from './StockDetailContext';
+import {ForecastTable} from './IndexForecast';
+
+vi.mock('react-i18next', () => ({useTranslation: () => ({t: (key: string) => key, i18n: {resolvedLanguage: 'ko'}})}));
+vi.mock('../../hooks/useVyvowTokenStatus', () => ({default: () => false}));
+
+function render(room: number | null, lastHit: string) {
+    const item = {
+        stocksId: '1', type: 'KOSPI' as const, stocksName: 'A', stocksNo: '000001', startCp: 1, endCp: 2,
+        marketCap: 1, avgMarketCap: 1, minMarketCap: 1, maxMarketCap: 1,
+        sumIndInvWon: null, sumForInvWon: null, sumInsInvWon: null, sumPenInvWon: null,
+        signal: {hits: 7, days: 10, lastHit, companyCap: 100, floatCap: 20, fraction: .2, atvr: .45, room, reasons: ['floatCap']},
+    };
+    const data = {mc: null, msci: {cutoff: 100, referenceMonth: '2026-11', referenceUsd: 8687000000,
+        msciOutItems: [item], msciInItems: []}};
+    return renderToStaticMarkup(<StockDetailContext.Provider value={vi.fn()}>
+        <ForecastTable result={{...data, rows: forecastRows(data), startDate: '2026-11-16', endDate: '2026-11-27', totalDays: 10}}
+            watchlist={{contains: () => false, toggle: vi.fn()}} onStocks={vi.fn()}/>
+    </StockDetailContext.Provider>);
+}
+
+it('distinguishes missing room and past signals from a current signal with no room left', () => {
+    const past = render(null, '2026-11-25');
+    expect(past).toContain('data-current="false">7 / 10');
+    expect(past).toContain('20%<small>stockAnalysis.forecast.unknown');
+    const current = render(0, '2026-11-27');
+    expect(current).toContain('data-current="true">7 / 10');
+    expect(current).toContain('20%<small>0%');
+});
