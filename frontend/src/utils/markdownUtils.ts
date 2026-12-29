@@ -864,6 +864,7 @@ export const renderMarkdown = (text: string): string => {
             ;
 
         html = html
+            .replace(/(?<!\\)\\~/g, () => protect('~'))
             .replace(/[*]{3}(.+?)[*]{3}/g, '<strong><em>$1</em></strong>')
             .replace(/___(.+?)___/g, '<strong><em>$1</em></strong>')
             .replace(/[*]{2}(.+?)[*]{2}/g, '<strong>$1</strong>')

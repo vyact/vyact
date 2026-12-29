@@ -297,10 +297,9 @@ async def stream(client, model, api_key, system, question, history, valid_slice,
         raise ValueError(llm_message("invalid_key", await get_tool_language(), provider=model))
     prompt = build_prompt(system, history, question, model)
     if model in ADAPTERS:
-        options = {}
+        options = {"attachments": attachments, "on_event": kwargs.get("on_event")}
         if model == eeumcube.MODEL:
-            options = {"attachments": attachments, "on_event": kwargs.get("on_event"),
-                       "sources_out": kwargs.get("sources_out")}
+            options["sources_out"] = kwargs.get("sources_out")
         chunks = ADAPTERS[model].stream(client, headers, timeout, prompt, **options)
         async for text in _validated_answer(chunks, model):
             yield text

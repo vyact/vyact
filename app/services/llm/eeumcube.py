@@ -111,8 +111,11 @@ async def stream(client, headers, timeout, prompt, attachments=(), *, on_event=N
                     for source in references.values():
                         append_web_source(sources_out, source.get("url"), source.get("title"),
                                           source.get("publisher"), source.get("publishedAt"))
-                if references:
-                    answer = CITATION.sub(lambda match: "" if match[1] in references else match[0], answer)
+                # Attached files can be cited without a web source patch.
+                citation_ids = set(references)
+                citation_ids.update(str(i) for i in range(1, len(file_ids) + 1))
+                if citation_ids:
+                    answer = CITATION.sub(lambda match: "" if match[1] in citation_ids else match[0], answer)
                 yield answer.strip()
                 return
     raise RuntimeError(llm_message("unavailable", await get_tool_language(), provider=MODEL))

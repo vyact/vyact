@@ -187,3 +187,11 @@ describe('inline code protection', () => {
         expect(html).not.toContain('katex');
     });
 });
+
+it('renders escaped range tildes while preserving code and strikethrough', () => {
+    const html = renderMarkdown('3\\~7월, **10\\~20%** and `3\\~7` and ~~old~~');
+    expect(html).toContain('3~7월');
+    expect(html).toContain('<strong>10~20%</strong>');
+    expect(html).toContain('3\\~7</code>');
+    expect(html).toContain('old</del>');
+});

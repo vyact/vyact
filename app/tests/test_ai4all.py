@@ -303,11 +303,14 @@ async def test_kt_mixed_attachments(monkeypatch, tmp_path):
                 {"file_id": i, "token": i, "gateway_ticket": "gateway-" + i} for i in ids]})
         assert json.loads(request.content)["file_ids"] == uploads == ids
         event = {"type": "thread.item.done", "item": {"type": "assistant_message", "status": "completed",
-                                                       "content": [{"type": "output_text", "text": "ok"}]}}
+                                                       "content": [{"type": "output_text", "text": "A [cite-1]\nB [cite-2] [cite-1]"}]}}
         return httpx.Response(200, text=f"data: {json.dumps(event)}\n\n")
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
-        assert [s async for s in ai4all.stream(client, "KT", None, "", "?", [], [], media, 10)] == ["ok"]
+        sources = []
+        stream = ai4all.stream(client, "KT", None, "", "?", [], [], media, 10, sources_out=sources)
+        assert [s async for s in stream] == ["A\nB"]
+        assert sources == []
     config["model"] = "SKT"
     docs, media = await chat._split_chat_attachments([image, doc])
     assert media == [image] and docs[0]["content"] == "extracted"
@@ -540,3 +543,71 @@ async def test_kakao_keeps_regular_json_answers():
         yield '"example"}'
 
     assert "".join([chunk async for chunk in ai4all._validated_answer(chunks())]) == '{"name":"example"}'
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("failure", [None, "partial", "complete"])
+async def test_skt_image_delivery(monkeypatch, tmp_path, failure):
+    monkeypatch.setattr(ai4all_files, "INSTALL_DIR", tmp_path)
+    monkeypatch.setattr(ai4all, "request_headers", AsyncMock(return_value={"cookie": "session=test"}))
+    monkeypatch.setattr(adot, "get_tool_language", AsyncMock(return_value="ko"))
+    directory = tmp_path / "uploads" / "images"
+    directory.mkdir(parents=True)
+    images = [{"type": "image", "filename": f"12345678_{i}.png"} for i in range(2)]
+    for image in images:
+        (directory / image["filename"]).write_bytes(image["filename"].encode())
+    conversation = str(uuid4())
+    ids = [str(uuid4()), str(uuid4())]
+    expires = "2027-01-05T16:42:07+09:00"
+    calls = []
+
+    def handle(request):
+        assert request.headers["cookie"] == "session=test"
+        path = request.url.path.removeprefix("/api/v1/")
+        calls.append(path)
+        if path == "drive/files":
+            assert b'name="agentId"\r\n\r\nb2c_core_agent' in request.content
+            assert request.content.count(b'name="files"') == 2
+            results = []
+            for i, file_id in enumerate(ids):
+                assert f'filename="{i}.png"'.encode() in request.content
+                assert images[i]["filename"].encode() in request.content
+                results.append({"fileId": file_id, "filename": f"{i}.png", "mimeType": "image/png",
+                                "status": "success"})
+            if failure == "partial":
+                results.pop()
+            return httpx.Response(200, json={"data": {"results": results, "expiresAt": expires}})
+        if path == "conversations":
+            return httpx.Response(201, json={"id": conversation})
+        body = json.loads(request.content)
+        if path == "drive/api/uploads/complete":
+            assert body == {"conversationId": conversation, "fileIds": ids, "query": "describe"}
+            return httpx.Response(403 if failure == "complete" else 200)
+        assert path == "events"
+        assert body["context"]["member"]["is_guest"] is False
+        assert body["metadata"]["conversation_id"] == conversation
+        text, attachment = body["message"]["content"]
+        assert text == {"type": "text", "text": "describe"}
+        files = [{"drive_file_id": fid, "name": f"{i}.png", "mime_type": "image/png",
+                  "expires_at": expires} for i, fid in enumerate(ids)]
+        assert attachment == {"type": "json", "template_id": "user_attachment",
+                              "json": {"action": "attachment.v1", "payload": {"files": files}}}
+        delta = {"delta": {"role": "assistant", "content": [{"type": "text", "text": "ok"}]}}
+        return httpx.Response(200, text=f"event: block.delta\ndata: {json.dumps(delta)}\n\n")
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handle)) as client:
+        progress = AsyncMock()
+        stream = ai4all.stream(client, "SKT", None, "", "describe", [], [], images, 10, on_event=progress)
+        if failure:
+            with pytest.raises(RuntimeError if failure == "partial" else httpx.HTTPStatusError):
+                await anext(stream)
+            assert "events" not in calls
+            progress.assert_awaited_once_with({"phase": "judging", "activity": "understanding"})
+        else:
+            assert await anext(stream) == "ok"
+            assert [call.args[0] for call in progress.await_args_list] == [
+                {"phase": "judging", "activity": "understanding"},
+                {"phase": "judging", "activity": "outlining"},
+            ]
+            assert [chunk async for chunk in stream] == []
+            assert calls == ["drive/files", "conversations", "drive/api/uploads/complete", "events"]

@@ -7,10 +7,12 @@ from services.tool_messages import get_tool_language
 from .messages import llm_message
 
 KAKAO = "Kakao"
+SKT = "SKT"
 KT = "KT"
 COMMON_DOCUMENTS = {".pdf", ".docx", ".pptx", ".xls", ".xlsx", ".hwp", ".hwpx"}
 COMMON_IMAGES = {".png", ".jpg", ".jpeg", ".webp"}
 FORMATS = {
+    SKT: (set(), COMMON_IMAGES),
     KAKAO: (COMMON_DOCUMENTS | {".txt", ".md"}, COMMON_IMAGES),
     KT: (COMMON_DOCUMENTS | {".doc", ".ppt", ".csv", ".tsv"}, COMMON_IMAGES | {".bmp", ".tif", ".tiff"}),
 }

@@ -1,12 +1,15 @@
-"""SK Telecom A. all guest text conversations."""
+"""SK Telecom A. all conversations and signed-in image uploads."""
 import json
+import mimetypes
+from contextlib import ExitStack
 from time import time_ns
 from uuid import UUID, uuid4
 
 from services.tool_messages import get_tool_language
+from .ai4all_files import SKT, original_name, upload_paths
 from .messages import llm_message
 
-MODEL = "SKT"
+MODEL = SKT
 ORIGIN = "https://all.adot.ai"
 API = ORIGIN + "/api/v1"
 AGENT = "b2c_core_agent"
@@ -56,15 +59,48 @@ async def response_text(response):
             yield text
 
 
-async def stream(client, headers, timeout, prompt):
+async def _upload_images(client, headers, timeout, attachments):
+    paths = await upload_paths(attachments, MODEL)
+    if not paths:
+        return []
+    with ExitStack() as stack:
+        files = [("files", (original_name(path), stack.enter_context(path.open("rb")),
+                            mimetypes.guess_type(path.name)[0])) for path in paths]
+        response = await client.post(f"{API}/drive/files", headers=headers, data={"agentId": AGENT},
+                                     files=files, timeout=timeout)
+    response.raise_for_status()
+    data = response.json().get("data") or {}
+    results = data.get("results") or []
+    if len(results) != len(paths) or any(
+        item.get("status") != "success" or not item.get("fileId") for item in results
+    ):
+        raise RuntimeError(llm_message("attachment_error", await get_tool_language(), provider=MODEL))
+    return [{"drive_file_id": item["fileId"], "name": item["filename"],
+             "mime_type": item["mimeType"], "expires_at": data["expiresAt"]} for item in results]
+
+
+async def stream(client, headers, timeout, prompt, attachments=(), *, on_event=None):
+    if on_event:
+        await on_event({"phase": "judging", "activity": "understanding"})
+    images = await _upload_images(client, headers, timeout, attachments)
     created = await client.post(f"{API}/conversations", headers=headers,
                                 json={"agent_id": AGENT}, timeout=timeout)
     created.raise_for_status()
     conversation_id = str(UUID(created.json()["id"]))
+    content = [{"type": "text", "text": prompt}]
+    if images:
+        complete = await client.post(
+            f"{API}/drive/api/uploads/complete", headers=headers, timeout=timeout,
+            json={"conversationId": conversation_id, "fileIds": [i["drive_file_id"] for i in images],
+                  "query": prompt},
+        )
+        complete.raise_for_status()
+        content.append({"type": "json", "template_id": "user_attachment",
+                        "json": {"action": "attachment.v1", "payload": {"files": images}}})
     payload = {
         "dialog_id": new_dialog_id(),
-        "context": {"client": {"channel": "web"}, "member": {"is_guest": True}},
-        "message": {"role": "user", "content": [{"type": "text", "text": prompt}]},
+        "context": {"client": {"channel": "web"}, "member": {"is_guest": not images}},
+        "message": {"role": "user", "content": content},
         "metadata": {"conversation_id": conversation_id, "agent_id": AGENT},
     }
     async with client.stream("POST", f"{API}/events", params={"agent_id": AGENT}, headers=headers,
@@ -72,5 +108,7 @@ async def stream(client, headers, timeout, prompt):
         if response.is_error:
             await response.aread()
         response.raise_for_status()
+        if on_event:
+            await on_event({"phase": "judging", "activity": "outlining"})
         async for text in response_text(response):
             yield text
