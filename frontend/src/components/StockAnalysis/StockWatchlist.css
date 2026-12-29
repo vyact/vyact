@@ -34,9 +34,10 @@
 .stock-actions .stock-watchlist-star[data-has-memo] {color: var(--info);}
 .stock-actions .stock-watchlist-star[data-has-memo]:hover {background: color-mix(in srgb, var(--info) 12%, transparent);}
 .stock-actions .stock-watchlist-star:disabled {opacity: .4; cursor: wait;}
-:is(.stock-analysis-sidebar, .trend-instrument, .trade-position) .stock-actions {gap: 1px;}
-:is(.stock-analysis-sidebar, .trend-instrument, .trade-position) .stock-actions :is(.stock-watchlist-star, .stock-group-more) {flex-basis: 22px; height: 22px; width: 22px; border-radius: 6px;}
+:is(.stock-analysis-sidebar, .trend-instrument, .trade-position, .stock-analysis-chart-title) .stock-actions {gap: 1px;}
+:is(.stock-analysis-sidebar, .trend-instrument, .trade-position, .stock-analysis-chart-title) .stock-actions :is(.stock-watchlist-star, .stock-group-more) {flex-basis: 22px; height: 22px; width: 22px; border-radius: 6px;}
 
 .stock-analysis-sidebar .stock-actions {flex-direction: column-reverse;}
+.stock-analysis-chart-title .stock-actions {flex-direction: row-reverse;}
 .stock-group-more {display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: var(--text-muted); cursor: pointer;}
 .stock-group-more:is(:hover, [aria-expanded="true"]) {background: var(--bg); color: var(--text);}
