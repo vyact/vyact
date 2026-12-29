@@ -22,3 +22,23 @@ it('shows the current analysis after web search only until the answer starts', (
     expect(waiting).not.toContain('initial');
     expect(render(true)).not.toContain('toolActivity.thinking');
 });
+
+it('uses the expandable timer before the first tool event and during analysis', () => {
+    const render = (label?: string) => renderToStaticMarkup(createElement(ResponseProcess, {
+        isStreaming: true, requestElapsedLabel: '15s',
+        activities: label ? [{group: 'analysis', phase: 'judging', label}] : [],
+    }));
+    expect(render()).toContain('toolActivity.preparingResponse');
+    expect(render()).toContain('toolActivity.workingFor');
+    expect(render('analyzing')).toContain('aria-expanded="true"');
+    expect(render('analyzing')).toContain('analyzing');
+});
+
+it('keeps completed tools collapsed after the response arrives', () => {
+    const html = renderToStaticMarkup(createElement(ResponseProcess, {
+        hasResponseContent: true, requestElapsedLabel: '15s',
+        activities: [{group: 'tool', phase: 'completed', name: 'web_search', label: 'done'}],
+    }));
+    expect(html).toContain('aria-expanded="false"');
+    expect(html).toContain('toolActivity.workedFor');
+});

@@ -741,55 +741,6 @@
     flex-shrink: 0;
 }
 
-/* ── 현재 tool 실행 단계: 파일/검색어를 함께 보여줘 작업 맥락을 유지한다. ── */
-.msg-tool-status {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin: 8px 0 4px;
-    padding: 7px 10px;
-    max-width: min(640px, 100%);
-    width: fit-content;
-    border: 1px solid color-mix(in srgb, var(--accent) 18%, var(--border));
-    border-radius: 999px;
-    background: color-mix(in srgb, var(--accent) 5%, transparent);
-    color: var(--text-secondary);
-}
-
-.msg-tool-status.completed {
-    border-color: var(--border);
-    background: var(--surface);
-}
-
-.msg-tool-icon {
-    display: grid;
-    place-items: center;
-    flex: 0 0 20px;
-    width: 20px;
-    height: 20px;
-    border-radius: 6px;
-    background: var(--surface2);
-    color: var(--muted);
-    font-size: 13px;
-    font-weight: 700;
-}
-.msg-tool-icon.completed { color:var(--muted); background:transparent; }
-
-.msg-tool-copy { display: flex; min-width: 0; align-items:center; gap: 7px; }
-.msg-tool-text { font-size: 12px; font-weight: 500; }
-.msg-tool-detail {
-    max-width: min(520px, 70vw);
-    overflow: hidden;
-    color: var(--text-secondary);
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 11px;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    background: color-mix(in srgb, var(--surface2) 75%, transparent);
-    border-radius: 4px;
-    padding: 2px 5px;
-}
-
 @keyframes msg-stream-spin {
     to { transform: rotate(360deg); }
 }
@@ -878,23 +829,6 @@
     gap: 4px;
     align-items: center;
     padding: 4px 0;
-}
-
-.msg-response-preparing {
-    display: inline-flex;
-    align-items: center;
-    gap: 9px;
-    padding: 6px 0;
-    color: var(--muted);
-    font-size: 12px;
-}
-
-.msg-request-elapsed {
-    flex-shrink: 0;
-    color: var(--muted);
-    font-size: 10.5px;
-    font-variant-numeric: tabular-nums;
-    opacity: .75;
 }
 
 .msg-typing-dots span {

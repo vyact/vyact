@@ -524,7 +524,6 @@ export function useChat(deps: UseChatDeps) {
                 }]);
                 setConversationRequestState(requestConvId, {streamingMessageId: streamId});
 
-                let responseWritingStarted = false;
                 let streamedResponseText = '';
                 let pendingStreamText = '';
                 let streamRenderTimer: number | null = null;
@@ -540,17 +539,6 @@ export function useChat(deps: UseChatDeps) {
                         m.id === streamId ? {...m, content: (m.content || '') + text, toolStatus: undefined} : m));
                 };
                 const appendToStreamMsg = (piece: string) => {
-                    if (!responseWritingStarted) {
-                        responseWritingStarted = true;
-                        setMessagesForConversation(requestConvId, prev => prev.map(message => message.id === streamId
-                            ? {
-                                ...message,
-                                toolStatus: undefined,
-                                activityLog: undefined,
-                                progressMessages: undefined,
-                            }
-                            : message));
-                    }
                     streamedResponseText += piece;
                     pendingStreamText += piece;
                     if (streamRenderTimer === null) {
@@ -612,7 +600,6 @@ export function useChat(deps: UseChatDeps) {
                             const progressContent = data.content?.trim() || streamedResponseText.trim();
                             pendingStreamText = '';
                             streamedResponseText = '';
-                            responseWritingStarted = false;
                             setMessagesForConversation(requestConvId, prev => prev.map(m => {
                                 if (m.id !== streamId) return m;
                                 const progressMessages: ResponseProgressMessage[] = progressContent
@@ -787,8 +774,6 @@ export function useChat(deps: UseChatDeps) {
                                 return {
                                     ...m, content: finalContent, model: streamModel || m.model,
                                     timestamp: new Date().toISOString(), isError: followupsOnly, toolStatus: undefined,
-                                    activityLog: undefined,
-                                    progressMessages: undefined,
                                     followups: fuList.length > 0 ? fuList : undefined,
                                     articleSources: mergedSources.length > 0 ? mergedSources : undefined,
                                     injectedContext: injectedContextItems.length > 0 ? injectedContextItems : undefined,

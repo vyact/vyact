@@ -7,6 +7,7 @@ import {getStoredToolActivityDetail, getToolActivityDisplayLabel} from '../../ut
 
 interface ResponseProcessProps {
     activities?: ToolActivity[];
+    toolStatus?: ToolActivity;
     progressMessages?: ResponseProgressMessage[];
     isStreaming?: boolean;
     hasResponseContent?: boolean;
@@ -19,6 +20,7 @@ type ProcessItem =
 
 export default function ResponseProcess({
     activities = [],
+    toolStatus,
     progressMessages = [],
     isStreaming = false,
     hasResponseContent = false,
@@ -29,11 +31,17 @@ export default function ResponseProcess({
     const items: ProcessItem[] = [
         ...progressMessages.map(value => ({kind: 'message' as const, timestamp: value.createdAt, value})),
         ...activities
-            .filter((value, index) => value.group === 'code' || value.group === 'tool'
-                || (isStreaming && !hasResponseContent && value.phase === 'judging'
-                    && index === activities.length - 1 && activities[index - 1]?.name === 'web_search'))
+            .filter(value => value.group === 'code' || value.group === 'tool')
             .map(value => ({kind: 'tool' as const, timestamp: value.startedAt ?? 0, value})),
     ].sort((left, right) => left.timestamp - right.timestamp);
+
+    if (isStreaming && !hasResponseContent) {
+        const current = toolStatus ?? activities.at(-1);
+        if (current?.phase === 'judging' || !items.length) {
+            const value: ToolActivity = current ?? {phase: 'judging', group: 'analysis', label: t('toolActivity.preparingResponse')};
+            items.push({kind: 'tool', timestamp: value.startedAt ?? 0, value});
+        }
+    }
 
     useEffect(() => {
         setExpanded(isStreaming && !hasResponseContent);
@@ -59,7 +67,7 @@ export default function ResponseProcess({
             <span className="msg-process-status-label">{statusLabel}</span>
             <ChevronDown className="msg-process-chevron" size={15} aria-hidden="true"/>
         </button>
-        {expanded && <div className="msg-process-details">
+        {expanded && <div className="msg-process-details" aria-live="polite">
             {items.map((item, index) => item.kind === 'message' ? (
                 <div
                     key={item.value.id ?? `message-${item.timestamp}-${index}`}

@@ -88,10 +88,6 @@ const Message: React.FC<MessageProps> = ({
                                          }) => {
     const {t, i18n} = useTranslation('main');
     const {panel} = useCodePanel();
-    const hasResponseProcess = Boolean(
-        progressMessages?.length
-        || activityLog?.some(activity => activity.group === 'code' || activity.group === 'tool'),
-    );
     const visibleContent = useMemo(
         () => role === 'assistant' ? stripHiddenMetadata(content) : content,
         [role, content],
@@ -452,34 +448,16 @@ const Message: React.FC<MessageProps> = ({
                                 </div>}
                             </div>
                         )}
-                        {role === 'assistant' && hasResponseProcess && (
+                        {role === 'assistant' && (isStreaming || activityLog?.length || progressMessages?.length) ? (
                             <ResponseProcess
                                 activities={activityLog}
+                                toolStatus={toolStatus}
                                 progressMessages={progressMessages}
                                 isStreaming={isStreaming}
                                 hasResponseContent={Boolean(visibleContent.trim())}
                                 requestElapsedLabel={requestElapsedLabel}
                             />
-                        )}
-                        {/* 첫 토큰 전에는 현재 판정/도구 상태를, 상태 이벤트 전에는 로딩 점을 표시한다. */}
-                        {isStreaming && !content.trim() && hasResponseProcess ? null : isStreaming && !content.trim() && toolStatus ? (
-                            <div className={`msg-tool-status ${toolStatus.phase} ${toolStatus.group ?? 'analysis'}`} aria-live="polite" aria-label={t('toolActivity.ariaLabel')}>
-                                {toolStatus.phase === 'completed'
-                                    ? <span className="msg-tool-icon completed" aria-hidden="true">✓</span>
-                                    : <span className="msg-tool-spinner"/>}
-                                <span className="msg-tool-copy">
-                                    <span className="msg-tool-text">{toolStatus.label}</span>
-                                    {toolStatus.detail && <code className="msg-tool-detail">{toolStatus.detail}</code>}
-                                </span>
-                                <span className="msg-request-elapsed">{requestElapsedLabel}</span>
-                            </div>
-                        ) : isStreaming && !content.trim() && (
-                            <div className="msg-response-preparing" role="status" aria-live="polite">
-                                <span className="msg-tool-spinner" aria-hidden="true"/>
-                                <span>{t('toolActivity.preparingResponse')}</span>
-                                <span className="msg-request-elapsed">{requestElapsedLabel}</span>
-                            </div>
-                        )}
+                        ) : null}
                         {renderGroups.map((group, idx) => {
                             if (group.type === 'project') {
                                 // xml:vyproject 블록 → 다운로드 버튼
