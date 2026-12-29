@@ -26,3 +26,10 @@ it('lists MSCI removals before additions', () => {
     const rows = forecastRows({mc: null, msci: {msciOutItems: [item], msciInItems: [{...item, stocksId: '2'}]}});
     expect(rows.map(row => row.status)).toEqual(['exclusion', 'inclusion']);
 });
+
+it('keeps watch and historical signals separate from active additions and removals', () => {
+    const rows = forecastRows({mc: null, msci: {
+        msciInItems: [], msciOutItems: [], watchItems: [item], pastItems: [{...item, stocksId: '2'}],
+    }});
+    expect(rows.map(row => row.status)).toEqual(['buffer', 'past']);
+});

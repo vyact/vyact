@@ -18,6 +18,21 @@ import './IndexForecast.css';
 type Result = Awaited<ReturnType<typeof forecastIndex>>;
 const direction = (value: number | null) => !value ? undefined : value > 0 ? 'up' : 'down';
 
+function ForecastHelp({title, text, caption}: {title: string; text: string; caption?: string}) {
+    return <span className="forecast-help">
+        <Tooltip placement="below" interactive multiline size="medium" content={
+            <span className="forecast-guide">
+                <strong>{title}</strong>
+                {text.split('\n').map(line => <span key={line} className={/^(7\/10|200\s*%|0%)/.test(line) ? 'rich-tooltip-callout' : undefined}>{line}</span>)}
+                {caption && <span className="rich-tooltip-callout">{caption}</span>}
+            </span>
+        }>
+            <button type="button" aria-label={title} aria-description={text}><CircleHelp size={14}/></button>
+        </Tooltip>
+        {title}
+    </span>;
+}
+
 function IndexHelp({type}: {type: IndexType}) {
     const {t} = useTranslation('main');
     const label = (key: string) => t('stockAnalysis.forecast.' + key);
@@ -29,7 +44,7 @@ function IndexHelp({type}: {type: IndexType}) {
         ]
         : [[title, label('capPeriod')], [label('avgMc'), label('capRanks')], [label('thChangeGroup'), label('capChange')]];
     return <span className="forecast-help">
-        <Tooltip placement="below" align="start" multiline size="medium" content={
+        <Tooltip placement="below" align="start" interactive multiline size="medium" content={
             <span className="forecast-guide">{sections.map(([heading, text]) =>
                 <span key={heading}><strong>{heading}</strong>{text}</span>)}</span>
         }>
@@ -97,6 +112,24 @@ const flows = [
 
 type ForecastProps = {watchlist: WatchlistActions; onStocks: (stocks: StockSymbol[]) => void};
 
+const msciColumns = [
+    ['hits', 'lastHit'], ['reason'], ['companyCap', 'floatCap'],
+    ['floatRatio', 'room'], ['turnover', 'ATVR · 12M'],
+] as const;
+
+function MsciHeaders() {
+    const {t} = useTranslation('main');
+    const label = (key: string) => t('stockAnalysis.forecast.' + key);
+    return <>{msciColumns.map(([key, detail]) => {
+        const help = label(key + 'Help');
+        const subtitle = detail === 'ATVR · 12M' ? detail : detail && label(detail);
+        return <th key={key} scope="col">
+            <ForecastHelp title={label(key)} text={help}/>
+            {subtitle && <small>{subtitle}</small>}
+        </th>;
+    })}</>;
+}
+
 function MsciCells({signal, amount, end}: {signal?: MsciSignal; end: string; amount: (n: number | null) => string}) {
     const {t, i18n} = useTranslation('main');
     const label = (key: string) => t('stockAnalysis.forecast.' + key);
@@ -104,8 +137,14 @@ function MsciCells({signal, amount, end}: {signal?: MsciSignal; end: string; amo
     const pct = (n: number | null, divisor = 1) => n == null ? label('unknown') :
         (n / divisor).toLocaleString(i18n.resolvedLanguage, {style: 'percent', maximumFractionDigits: 2});
     return <>
-        <td className="msci-hits" data-current={signal.lastHit === end}>{signal.hits} / {signal.days}<small>{signal.lastHit}</small></td>
-        <td className="msci-reason">{signal.reasons.map(key => <div key={key}>{label(key)}</div>)}</td>
+        <td className="msci-hits" data-current={signal.lastHit === end}>{signal.hits} / {signal.days}<small>{signal.lastHit}</small>
+            {signal.priorityHits != null && signal.group !== 'exclusion' &&
+                <small>{label('priority')} {signal.priorityHits} / {signal.days}</small>}
+        </td>
+        <td className="msci-reason">{signal.reasons.map(key => <div key={key}>{label(key)}</div>)}
+            {signal.lastHit !== end && signal.lastHitCutoff != null &&
+                <small>{label('cutoffAtHit')} {amount(signal.lastHitCutoff)}</small>}
+        </td>
         <td>{amount(signal.companyCap)}<small>{amount(signal.floatCap)}</small></td>
         <td>{pct(signal.fraction)}<small>{pct(signal.room, 100)}</small></td>
         <td>{pct(signal.atvr)}</td>
@@ -133,7 +172,7 @@ export function ForecastTable({result, watchlist, onStocks}: ForecastProps & {re
         return [
             {id: 'all', rows},
             ...(result.mc ? [{id: 'change', rows: rows.filter(row => row.previous !== row.status)}]
-                : ['inclusion', 'exclusion'].map(id => ({id, rows: rows.filter(row => row.status === id)}))),
+                : ['inclusion', 'exclusion', 'buffer', 'past'].map(id => ({id, rows: rows.filter(row => row.status === id)}))),
         ];
     }, [result, locale]);
     const visible = groups.find(group => group.id === filter)?.rows ?? groups[0].rows;
@@ -147,7 +186,9 @@ export function ForecastTable({result, watchlist, onStocks}: ForecastProps & {re
     const summary = !!msci?.cutoff && <div className="msci-summary">
         <span>{label('cutoff')} <b>{amount(msci.cutoff)}</b></span>
         <span>{msci.fxMissing ? label('noFx') : 'EM · ' + msci.referenceMonth + ' · $' + amount(msci.referenceUsd ?? null)}</span>
+        {msci.referenceFallback && !msci.fxMissing && <span>{label('referenceFallback')}</span>}
         <span>{label('estimate')}</span>
+        {msci.liquidityMonth && <span>ATVR · {msci.liquidityMonth}</span>}
         {!!msci.missingFloat && <span>{label('floatCap')} · {label('unknown')} {msci.missingFloat}/{msci.universe}</span>}
         {!!msci.missingRoom && <span>{label('room')} · {label('unknown')} {msci.missingRoom}/{msci.universe}</span>}
     </div>;
@@ -176,15 +217,15 @@ export function ForecastTable({result, watchlist, onStocks}: ForecastProps & {re
             <table className="stock-history-table">
                 <thead><tr>
                     <th>{label('thStock')}</th>
-                    <th>{result.mc ? label('thChangeGroup') : label('inclusion') + ' / ' + label('exclusion')}</th>
+                    <th>{result.mc ? label('thChangeGroup') : <ForecastHelp title={label('forecastStatus')} text={label('forecastStatusHelp')}/>}</th>
                     {screening && <>
-                        <th>{label('hits')}<small>{label('lastHit')}</small></th>
-                        <th>{label('reason')}</th>
-                        <th>{label('companyCap')}<small>{label('floatCap')}</small></th>
-                        <th>{label('floatRatio')}<small>{label('room')}</small></th>
-                        <th>{label('turnover')}<small>ATVR · 12M</small></th>
+                        <MsciHeaders/>
                     </>}
-                    <th>{t('stockAnalysis.close')}<small>{t('stockAnalysis.history.changePercent')}</small></th>
+                    <th>
+                        <ForecastHelp title={t('stockAnalysis.close')} text={label('returnHelp')}
+                            caption={result.beforeStartDate && result.beforeStartDate + ' → ' + result.endDate}/>
+                        <small>{t('stockAnalysis.forecast.periodReturn', {days: result.totalDays})}</small>
+                    </th>
                     {!screening && <>
                         {flows.map(([key]) => <th key={key}>{t('stockAnalysis.history.groups.' + key)}</th>)}
                         <th>{label('thEx')} · {label('now')}<small>{label('avgMc')}</small></th>
@@ -192,6 +233,9 @@ export function ForecastTable({result, watchlist, onStocks}: ForecastProps & {re
                     </>}
                 </tr></thead>
                 <tbody>{visible.map(({item, stock, status, previous, rank}) => {
+                    const badge = status === 'past' && item.signal?.group
+                        ? {exclusion: 'pastExclusion', inclusion: 'pastInclusion', buffer: 'pastBuffer'}[item.signal.group]
+                        : status;
                     const changed = previous && previous !== status;
                     return <tr key={item.stocksId} onClick={event => {
                         if (!(event.target instanceof Element && event.target.closest('a'))) {
@@ -201,11 +245,11 @@ export function ForecastTable({result, watchlist, onStocks}: ForecastProps & {re
                         <th scope="row"><TrendInstrument rank={rank} name={stock.name} symbol={stock.symbol}
                             type={item.type} watchlist={watchlist}/></th>
                         <td>
-                            <Tooltip content={stock.name + ' · ' + (previous ? label(previous) + ' → ' : '') + label(status)}>
+                            <Tooltip content={stock.name + ' · ' + (previous ? label(previous) + ' → ' : '') + label(badge)}>
                                 <span className="forecast-transition">
                                     {changed && <span>{label(previous)} <ArrowDown size={12} aria-hidden="true"/></span>}
                                     <strong className="forecast-status" data-status={status} data-unchanged={previous === status}>
-                                        {label(status)}
+                                        {label(badge)}
                                     </strong>
                                 </span>
                             </Tooltip>

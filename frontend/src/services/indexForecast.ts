@@ -8,6 +8,7 @@ export function nextPeriod(type: IndexType, month = new Date().getMonth() + 1) {
 }
 
 export type MsciSignal = {
+    priorityHits?: number; lastHitCutoff?: number; group?: 'inclusion' | 'exclusion' | 'buffer';
     hits: number; days: number; lastHit: string; companyCap: number; floatCap: number | null;
     fraction: number | null; room: number | null; atvr: number | null; reasons: string[];
 };
@@ -19,9 +20,10 @@ type Item = {
     sumIndInvWon: number | null; sumForInvWon: number | null; sumInsInvWon: number | null; sumPenInvWon: number | null;
 };
 type Forecast = {
-    startDate: string; endDate: string; totalDays: number;
-    msci: {msciOutItems: Item[]; msciInItems: Item[];
-        cutoff?: number; referenceMonth?: string; referenceUsd?: number; fxMissing?: boolean;
+    beforeStartDate?: string; startDate: string; endDate: string; totalDays: number;
+    msci: {msciOutItems: Item[]; msciInItems: Item[]; watchItems?: Item[]; pastItems?: Item[];
+        liquidityMonth?: string; cutoffRank?: number;
+        cutoff?: number; referenceMonth?: string; referenceUsd?: number; fxMissing?: boolean; referenceFallback?: boolean;
         missingFloat?: number; missingRoom?: number; universe?: number} | null;
     mc: {totalItems: Item[]; bigMcItems: Pick<Item, 'stocksId'>[]; middleMcItems: Pick<Item, 'stocksId'>[]} | null;
 };
@@ -39,6 +41,8 @@ export function forecastRows({mc, msci}: Pick<Forecast, 'mc' | 'msci'>) {
     return [
         ...(msci?.msciOutItems ?? []).map(item => ({item, status: 'exclusion', previous: ''})),
         ...(msci?.msciInItems ?? []).map(item => ({item, status: 'inclusion', previous: ''})),
+        ...(msci?.watchItems ?? []).map(item => ({item, status: 'buffer', previous: ''})),
+        ...(msci?.pastItems ?? []).map(item => ({item, status: 'past', previous: ''})),
     ];
 }
 

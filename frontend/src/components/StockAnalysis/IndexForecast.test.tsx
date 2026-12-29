@@ -30,3 +30,12 @@ it('distinguishes missing room and past signals from a current signal with no ro
     expect(current).toContain('data-current="true">7 / 10');
     expect(current).toContain('20%<small>0%');
 });
+
+it('explains each MSCI screening column and formats annual turnover as a percentage', () => {
+    const html = render(0, '2026-11-27');
+    for (const key of ['hits', 'reason', 'companyCap', 'floatRatio', 'turnover']) {
+        expect(html).toContain(`aria-description="stockAnalysis.forecast.${key}Help"`);
+    }
+    expect(html).toContain('ATVR · 12M');
+    expect(html).toContain('45%');
+});
