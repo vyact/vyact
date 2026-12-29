@@ -4,14 +4,14 @@ import StockListingBadges from './StockListingBadges';
 import StockWatchlistButton, {type WatchlistActions} from './StockWatchlistButton';
 import StockExternalLinks from './StockExternalLinks';
 
-export default function TrendInstrument({rank, name, symbol, type, sector, watchlist}: {
-    rank: number; name: string; symbol: string; type?: string; sector?: string | null; watchlist: WatchlistActions;
+export default function TrendInstrument({rank, name, symbol, type, sector, watchlist, showNameTooltip = true}: {
+    rank: number; name: string; symbol: string; type?: string; sector?: string | null; watchlist: WatchlistActions; showNameTooltip?: boolean;
 }) {
     const {t} = useTranslation('main');
     return <div className="trend-instrument">
         <span className="trend-rank">{rank}</span>
         <div className="trend-name">
-            <button type="button" className="trend-stock" title={name}>{name}</button>
+            <button type="button" className="trend-stock" title={showNameTooltip ? name : undefined}>{name}</button>
             <StockExternalLinks market="KR" symbol={symbol}/>
         </div>
         <div className="trend-code">

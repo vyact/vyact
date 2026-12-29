@@ -27,11 +27,11 @@ type MonthlyClose = Pick<DailyPrice, 'day' | 'close'> & PbrSummary & {pbr?: numb
 
 function AnnualPbr({value}: {value?: PbrSummary}) {
     if (!value) return null;
-    return <span className="annual-pbr">
-        <span>Min {value.minPbr ?? '–'}</span>
-        <span>Max {value.maxPbr ?? '–'}</span>
-        <span>Avg {value.avgPbr ?? '–'}</span>
-    </span>;
+    return <dl className="annual-pbr">
+        <dt>Min</dt><dd>{value.minPbr?.toFixed(2) ?? '–'}</dd>
+        <dt>Max</dt><dd>{value.maxPbr?.toFixed(2) ?? '–'}</dd>
+        <dt>Avg</dt><dd>{value.avgPbr?.toFixed(2) ?? '–'}</dd>
+    </dl>;
 }
 
 export function useMonthlyTrend(symbol: string | undefined, refresh: number) {

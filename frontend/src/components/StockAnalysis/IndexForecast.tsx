@@ -21,7 +21,7 @@ const direction = (value: number | null) => !value ? undefined : value > 0 ? 'up
 
 function ForecastHelp({title, text, caption, children}: {title: string; text: string; caption?: string; children?: ReactNode}) {
     return <span className="forecast-help">
-        <Tooltip placement="below" interactive multiline size="medium" content={
+        <Tooltip placement="below" hoverOnly multiline size="medium" content={
             <span className="forecast-guide">
                 <strong>{title}</strong>
                 {children ?? text.split('\n').map(line => <span key={line} className={/^(7\/10|200\s*%|0%)/.test(line) ? 'rich-tooltip-callout' : undefined}>{line}</span>)}
@@ -65,7 +65,7 @@ function IndexHelp({type}: {type: IndexType}) {
         ]
         : [[title, label('capPeriod')], [label('avgMc'), label('capRanks')], [label('thChangeGroup'), label('capChange')]];
     return <span className="forecast-help">
-        <Tooltip placement="below" align="start" interactive multiline size="medium" content={
+        <Tooltip placement="below" align="start" hoverOnly multiline size="medium" content={
             <span className="forecast-guide">{sections.map(([heading, text]) =>
                 <span key={heading}><strong>{heading}</strong>{text}</span>)}</span>
         }>
@@ -256,11 +256,10 @@ export function ForecastTable({result, watchlist, onStocks}: ForecastProps & {re
     const investors = result.mc ? capInvestors : TREND_INVESTORS;
     const screening = !!msci?.cutoff && !showFlows;
     const summary = !!msci?.cutoff && <div className="msci-summary">
-        <span>{label('cutoff')} <b>{amount(msci.cutoff)}</b></span>
-        <span>{msci.fxMissing ? label('noFx') : 'EM · ' + msci.referenceMonth + ' · $' + amount(msci.referenceUsd ?? null)}</span>
+        <span><ForecastHelp title={label('cutoff')} text={[label('estimate'), label('estimatedFif')].join('\n')}/> <b>{amount(msci.cutoff)}</b></span>
+        <span>{msci.fxMissing ? label('noFx') : <>{label('marketReference')} ${amount(msci.referenceUsd ?? null)} ({msci.referenceMonth})</>}</span>
         {msci.referenceFallback && !msci.fxMissing && <span>{label('referenceFallback')}</span>}
-        <span>{label('estimate')} · {label('estimatedFif')}</span>
-        {msci.liquidityMonth && <span>ATVR · {msci.liquidityMonth}</span>}
+        {msci.liquidityMonth && <span><ForecastHelp title={label('turnoverThrough')} text={label('turnoverThroughHelp')}/> {msci.liquidityMonth}</span>}
         {!!msci.missingFloat && <span>{label('floatCap')} · {label('unknown')} {msci.missingFloat}/{msci.universe}</span>}
         {!!msci.missingRoom && <span>{label('room')} · {label('unknown')} {msci.missingRoom}/{msci.universe}</span>}
     </div>;
@@ -316,19 +315,17 @@ export function ForecastTable({result, watchlist, onStocks}: ForecastProps & {re
                             open(stock);
                         }
                     }}>
-                        <th scope="row"><TrendInstrument rank={rank} name={stock.name} symbol={stock.symbol}
+                        <th scope="row"><TrendInstrument showNameTooltip={false} rank={rank} name={stock.name} symbol={stock.symbol}
                             type={item.type} watchlist={watchlist}/></th>
                         <td>
-                            <Tooltip content={stock.name + ' · ' + (previous ? label(previous) + ' → ' : '') + label(badge)}>
-                                <span className="forecast-transition">
-                                    {changed && <span>{label(previous)} <ArrowDown size={12} aria-hidden="true"/></span>}
-                                    <strong className="forecast-status" data-grade={item.outlook?.grade} data-status={status} data-unchanged={previous === status}>
-                                        {label(badge)}
-                                    </strong>
-                                    {item.outlook?.recentMember && <span className="msci-caution">{label('reentry')}</span>}
-                                    {item.outlook?.incomplete && <span className="msci-caution">{label('limitedData')}</span>}
-                                </span>
-                            </Tooltip>
+                            <span className="forecast-transition">
+                                {changed && <span>{label(previous)} <ArrowDown size={12} aria-hidden="true"/></span>}
+                                <strong className="forecast-status" data-grade={item.outlook?.grade} data-status={status} data-unchanged={previous === status}>
+                                    {label(badge)}
+                                </strong>
+                                {item.outlook?.recentMember && <span className="msci-caution">{label('reentry')}</span>}
+                                {item.outlook?.incomplete && <span className="msci-caution">{label('limitedData')}</span>}
+                            </span>
                         </td>
                         {screening && <MsciCells outlook={item.outlook} end={result.endDate} signal={item.signal} amount={amount}/>}
                         <td>{item.endCp.toLocaleString(locale)}

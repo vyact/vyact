@@ -17,4 +17,15 @@
 }
 
 .trade-months .trend-year {display: flex; align-items: center; justify-content: center; gap: 10px;}
-.trade-months .annual-pbr {display: grid; text-align: left; font-size: .72rem; line-height: 1.2;}
+.trade-months .annual-pbr {
+    display: grid;
+    grid-template-columns: auto auto;
+    column-gap: 8px;
+    margin: 0;
+    padding-inline-start: 10px;
+    border-inline-start: 1px solid var(--border);
+    font-size: .72rem;
+    line-height: 1.2;
+}
+.trade-months .annual-pbr dt {color: var(--muted); font-weight: 400; text-align: left;}
+.trade-months .annual-pbr dd {margin: 0; font-weight: 600; text-align: right;}
