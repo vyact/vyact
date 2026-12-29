@@ -31,7 +31,7 @@ export default function IndicatorLegends({interval, benchmark, rise, fall, bread
     const directionColor = (value: number) => value > 0 ? rise : value < 0 ? fall : undefined;
     const firstPane = hasActivity ? 2 : 1;
     const help = (title: string, content: React.ReactNode) => (
-        <Tooltip multiline size="medium" placement="below" align="start" content={<div className="rich-tooltip-content stock-indicator-help">
+        <Tooltip interactive={false} multiline size="medium" placement="below" align="start" content={<div className="rich-tooltip-content stock-indicator-help">
             <strong className="rich-tooltip-title">{title}</strong>
             {content}
         </div>}>

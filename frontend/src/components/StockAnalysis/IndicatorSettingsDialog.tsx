@@ -27,7 +27,7 @@ export default function IndicatorSettingsDialog({settings, onSave, onClose}: {
                 <p className="stock-indicator-group-title">{t(`stockAnalysis.${group.label}`)}</p>
                 {group.indicators.map(kind => <section className="stock-indicator-accordion" key={kind}>
                     <div className="stock-indicator-accordion-heading">
-                    <Tooltip multiline size="medium" content={<div className="rich-tooltip-content stock-indicator-help">
+                    <Tooltip interactive={false} multiline size="medium" content={<div className="rich-tooltip-content stock-indicator-help">
                         <strong className="rich-tooltip-title">{t(`stockAnalysis.indicators.${kind}`)}</strong>
                         <p className="rich-tooltip-description">{t(`stockAnalysis.indicatorHelp.${kind}.description`)}</p>
                         <ul className="stock-indicator-help-list">{t(`stockAnalysis.indicatorSettingHelp.${kind}`).split('\n').map(text => <li key={text}>{text}</li>)}</ul>

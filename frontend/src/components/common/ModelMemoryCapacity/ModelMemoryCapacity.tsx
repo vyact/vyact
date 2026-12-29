@@ -25,7 +25,7 @@ export default function ModelMemoryCapacity({hardware}: {hardware: VyactHardware
         </span>
         {isMac && <span className="vyact-metal-memory">
             <small>{t('modelSelector.metalRecommendedMemory')}
-                <Tooltip content={<MetalMemoryHelp/>} multiline size="medium">
+                <Tooltip interactive={false} content={<MetalMemoryHelp/>} multiline size="medium">
                     <i className="vyact-memory-help" tabIndex={0} aria-label={t('modelSelector.metalRecommendedMemory')}>?</i>
                 </Tooltip>
             </small>
@@ -46,7 +46,7 @@ export default function ModelMemoryCapacity({hardware}: {hardware: VyactHardware
 function ModelMetadataHelp({helpKey}: {helpKey: 'maxContextHelp' | 'layersHelp'}) {
     const {t} = useTranslation('main');
     const explanation = t(`modelSelector.${helpKey}`);
-    return <Tooltip content={explanation} multiline size="medium">
+    return <Tooltip interactive={false} content={explanation} multiline size="medium">
         <i className="vyact-memory-help" tabIndex={0} aria-label={explanation}>?</i>
     </Tooltip>;
 }

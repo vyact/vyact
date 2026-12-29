@@ -314,7 +314,7 @@ export default function StockDiscussionSidebar({stock, tradePrices, onRequestDat
         </header>
         {!groups && !basicOnly && <section className="stock-discussion-references" aria-label={tr('references')}>
             <div className="stock-discussion-reference-picker">
-            <Tooltip content={tr('referenceHint')} multiline><button type="button" className="help-icon-button" aria-label={tr('referenceHint')}>?</button></Tooltip>
+            <Tooltip interactive={false} content={tr('referenceHint')} multiline><button type="button" className="help-icon-button" aria-label={tr('referenceHint')}>?</button></Tooltip>
             <CustomSelect optionsPageSize={100} value="" searchable portal disabled={busy || referenceStocks.length >= MAX_REFERENCE_STOCKS}
                 ariaLabel={tr('addReference')} placeholder={tr('addReference')}
                 header={<div className="stock-reference-market"><StockReferenceScopeSelect value={referenceMarket} onChange={setReferenceMarket}/></div>}

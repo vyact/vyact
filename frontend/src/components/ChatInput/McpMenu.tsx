@@ -178,7 +178,7 @@ const McpMenu: React.FC<McpMenuProps> = ({disabled = false, selection}) => {
             {open && !disabled && (
                 <div className="mcp-menu-popover">
                     <div className="mcp-menu-header">
-                        <Tooltip content={scopeHelp} multiline>
+                        <Tooltip interactive={false} content={scopeHelp} multiline>
                             <button type="button" className="help-icon-button" aria-label={scopeHelp}>?</button>
                         </Tooltip>
                         <span>{t('mcpMenu.title')}</span>

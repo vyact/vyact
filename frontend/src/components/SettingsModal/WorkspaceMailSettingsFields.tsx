@@ -22,7 +22,7 @@ export default function WorkspaceMailSettingsFields({disabled = false, notificat
     return <div className="mcp-mail-settings">
         <span className="mcp-field-label">{label(mailModeField)}</span>
         <label className="mcp-field-label mcp-notification-label" htmlFor={notificationInputId}>
-            <Tooltip content={notificationHelp ?? t('mcpCatalog.fields.mail_notifications_help')} multiline size="medium">
+            <Tooltip interactive={false} content={notificationHelp ?? t('mcpCatalog.fields.mail_notifications_help')} multiline size="medium">
                 <span className="mcp-notification-help" tabIndex={0} role="img"
                       aria-label={notificationHelp ?? t('mcpCatalog.fields.mail_notifications_help')}
                       onClick={event => event.preventDefault()}>?</span>

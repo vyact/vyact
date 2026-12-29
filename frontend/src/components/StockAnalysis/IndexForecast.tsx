@@ -29,7 +29,7 @@ function IndexHelp({type}: {type: IndexType}) {
         ]
         : [[title, label('capPeriod')], [label('avgMc'), label('capRanks')], [label('thChangeGroup'), label('capChange')]];
     return <span className="forecast-help">
-        <Tooltip placement="below" align="start" multiline size="medium" content={
+        <Tooltip interactive={false} placement="below" align="start" multiline size="medium" content={
             <span className="forecast-guide">{sections.map(([heading, text]) =>
                 <span key={heading}><strong>{heading}</strong>{text}</span>)}</span>
         }>

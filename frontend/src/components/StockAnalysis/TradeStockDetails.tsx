@@ -10,7 +10,7 @@ export function TradeHelp({field, label, iconOnly, help}: {field: 'available' | 
     const sell = field === 'sellLevel';
     const description = sell ? levels.map(level => tr(level) + ' ' + tr(level + 'Help')).join(' ') : help ?? tr(field + 'Help');
     return <span className="tx-help">
-        <Tooltip multiline size="medium" content={<span className="trade-tip">
+        <Tooltip interactive={false} multiline size="medium" content={<span className="trade-tip">
             <strong>{label ?? tr(field ?? '')}</strong>
             {sell ? levels.map(level => <span key={level}><b>{tr(level)}</b>{tr(level + 'Help')}</span>) : description}
         </span>}>

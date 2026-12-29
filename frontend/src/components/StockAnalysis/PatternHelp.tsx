@@ -22,7 +22,7 @@ export default function PatternHelp({title, pattern}: {title: string; pattern: P
     const help = (key: string) => <Trans t={t} components={components}
         i18nKey={isLevel ? `stockAnalysis.levelHelp.${key}` : `stockAnalysis.patternHelp.${pattern}.${key}`}
         values={{margin: RANGE_MARGIN_PERCENT, limit: MAX_EXTENSION, period: VOLUME_PERIOD, window: REACTION_WINDOW}}/>;
-    return <Tooltip multiline size="medium" placement="below" content={<div className="rich-tooltip-content stock-indicator-help">
+    return <Tooltip interactive={false} multiline size="medium" placement="below" content={<div className="rich-tooltip-content stock-indicator-help">
         <strong className="rich-tooltip-title">{title}</strong>
         <p className="rich-tooltip-description">{isLevel
             ? help(pattern === 'currentZones' ? 'current' : 'zones')
