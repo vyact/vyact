@@ -100,10 +100,14 @@ export function conditionsFor(row: Position): Conditions | null {
 
 export const DEFAULT_COMMISSION = 0.015;
 export const SELL_TAX = 0.20;
+export function heldShares(row: Pick<Position, 'status' | 'buyTtVol' | 'sellTtVol'>) {
+    return row.status === 'FINISH' ? 0 : Math.max(0, row.buyTtVol - row.sellTtVol);
+}
+
 export function valuation(row: Position, account: Brokerage) {
     const cost = row.buyTtP;
     const price = row.lastP ?? Math.floor(cost / row.buyTtVol);
-    const value = row.sellTtP + (row.status === 'FINISH' ? 0 : (row.buyTtVol - row.sellTtVol) * price);
+    const value = row.sellTtP + (row.status === 'FINISH' ? 0 : heldShares(row) * price);
     return tradeProfit(cost, value, account);
 }
 
@@ -236,7 +240,7 @@ export function tradeCosts(cost: number, value: number, rate = DEFAULT_COMMISSIO
 
 const sellTicks = [[2000, 1], [5000, 5], [20000, 10], [50000, 50], [200000, 100], [500000, 500]] as const;
 
-export type TradePrice = {symbol: string; average_buy: number | null; close: number | null};
+export type TradePrice = {symbol: string; average_buy: number | null; held_shares: number; close: number | null};
 
 export function averageBuyPrice(row: Position) {
     return row.buyTtVol > 0 ? Math.floor(row.buyTtP / row.buyTtVol) : 0;

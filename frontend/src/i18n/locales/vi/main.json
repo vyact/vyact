@@ -2672,7 +2672,7 @@
       "newConversation": "Cuộc trò chuyện mới",
       "historyEmpty": "Chưa có cuộc trò chuyện đã lưu.",
       "historyError": "Không thể tải lịch sử trò chuyện.",
-      "tradePrices": "Mua/đóng cửa",
+      "tradePrices": "Mua/đóng cửa/số CP giữ",
       "basicMode": "Cơ bản",
       "basicOnly": "Gửi tên, mã cổ phiếu, câu hỏi hiện tại và dữ liệu bạn chọn. Không tự thêm nến ngày hay lịch sử trò chuyện.",
       "includeFinancials": "Tài chính",

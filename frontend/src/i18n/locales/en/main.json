@@ -2675,7 +2675,7 @@
       "newConversation": "New conversation",
       "historyEmpty": "No saved conversations.",
       "historyError": "Unable to load conversation history.",
-      "tradePrices": "Buy/close",
+      "tradePrices": "Buy/close/shares held",
       "basicMode": "Basic",
       "basicOnly": "Send the stock name, ticker, current question and any data you select. Daily bars and chat history are not added automatically.",
       "includeFinancials": "Financials",

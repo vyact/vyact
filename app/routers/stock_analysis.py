@@ -440,6 +440,7 @@ class SelectedTrendContext(BaseModel):
 class TradePrice(BaseModel):
     symbol: str = Field(pattern=STOCK_SYMBOL_PATTERN)
     average_buy: int | None = Field(gt=0)
+    held_shares: int | None = Field(default=None, ge=0)
     close: int | None = Field(gt=0)
 
 

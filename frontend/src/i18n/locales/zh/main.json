@@ -2672,7 +2672,7 @@
       "newConversation": "新对话",
       "historyEmpty": "暂无已保存的对话。",
       "historyError": "无法加载对话历史。",
-      "tradePrices": "买入价·收盘价",
+      "tradePrices": "买入价·收盘价·持股数",
       "basicMode": "简洁模式",
       "basicOnly": "发送股票名称、代码、当前问题和您选择的资料。不会自动附加日线和历史对话。",
       "includeFinancials": "财务数据",

@@ -2675,7 +2675,7 @@
       "newConversation": "Nueva conversación",
       "historyEmpty": "No hay conversaciones guardadas.",
       "historyError": "No se pudo cargar el historial.",
-      "tradePrices": "Compra/cierre",
+      "tradePrices": "Compra/cierre/acciones",
       "basicMode": "Básico",
       "basicOnly": "Envía el nombre, el símbolo, la pregunta y los datos elegidos, sin añadir automáticamente las velas diarias ni el historial del chat.",
       "includeFinancials": "Finanzas",

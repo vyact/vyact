@@ -26,7 +26,7 @@ import {ArrowRight, CalendarRange, ChevronRight, RefreshCw} from 'lucide-react';
 import ConfirmModal from '../common/ConfirmModal/ConfirmModal';
 import CustomSelect from '../CustomSelect/CustomSelect';
 import ToggleSwitch from '../common/ToggleSwitch/ToggleSwitch';
-import {isSellDateNear, chartBuyDay, chartSellDay, priceChange, quarterlyConditions, editSales, type SaleEdits, newQuarterlyStrategy, tradeCards, quarterlySummary, localTradeDay, type TradeMode, purchaseMatches, type PurchaseSnapshot, allocationPurchase, averageBuyPrice, sellPayload, sellTarget, type Rule, balance, copyTradeDates, DEFAULT_COMMISSION, conditionsFor, emptyConditions, levels, manualTrade, valuation, groupPositions, positionTotals, type PositionOrder,
+import {isSellDateNear, chartBuyDay, chartSellDay, priceChange, quarterlyConditions, editSales, type SaleEdits, newQuarterlyStrategy, tradeCards, quarterlySummary, localTradeDay, type TradeMode, purchaseMatches, type PurchaseSnapshot, allocationPurchase, averageBuyPrice, heldShares, sellPayload, sellTarget, type Rule, balance, copyTradeDates, DEFAULT_COMMISSION, conditionsFor, emptyConditions, levels, manualTrade, valuation, groupPositions, positionTotals, type PositionOrder,
     type Brokerage, type Conditions, type Instrument, type Portfolio, type Position, type Strategy,
 } from '../../services/manualTrade';
 import StockLoadingIndicator from './StockLoadingIndicator';
@@ -641,7 +641,7 @@ export default function TradeWorkspace({mode, visible, favorites, onStocks}: {on
     const {i18n} = useTranslation();
     const publishPositions = useCallback((rows: Position[]) => {
         onStocks(rows.map(row => ({
-            average_buy: averageBuyPrice(row) || null, close: row.lastP || null,
+            average_buy: averageBuyPrice(row) || null, held_shares: heldShares(row), close: row.lastP || null,
             symbol: row.stocksNo, name: i18n.resolvedLanguage === 'ko' ? row.stocksName : row.stocksNameEn || row.stocksName,
         })));
     }, [i18n.resolvedLanguage, onStocks]);

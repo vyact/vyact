@@ -2676,7 +2676,7 @@
       "newConversation": "Nouvelle conversation",
       "historyEmpty": "Aucune conversation enregistrée.",
       "historyError": "Impossible de charger l’historique.",
-      "tradePrices": "Achat/clôture",
+      "tradePrices": "Achat/clôture/quantité",
       "basicMode": "Simple",
       "basicOnly": "Envoie le nom, le symbole, la question et les données choisies, sans ajout automatique des cours journaliers ni des échanges précédents.",
       "includeFinancials": "Finances",

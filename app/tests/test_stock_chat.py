@@ -264,7 +264,7 @@ async def test_basic_stock_chat_sends_identity_question_and_optional_prices(mult
         fields = dict(symbol='MARKET-KR', name='', basic_stocks=stocks, question='분석해줘')
         expected = dict(stocks=stocks, question=fields['question'])
         if include_prices:
-            fields['trade_prices'] = [dict(symbol='005930', average_buy=80, close=100)]
+            fields['trade_prices'] = [dict(symbol='005930', average_buy=80, held_shares=47, close=100)]
             expected['trade_prices_krw'] = fields['trade_prices']
     body = StockChatRequest(**fields, stream=True, basic_only=True, selected_mcp_ids=tools)
 
@@ -347,7 +347,7 @@ async def test_basic_manual_context_skips_prices():
 
 @pytest.mark.asyncio
 async def test_trade_prices_in_selected_group_prompt():
-    prices = [dict(symbol='005930', average_buy=80, close=100), dict(symbol='005930', average_buy=90, close=100)]
+    prices = [dict(symbol='005930', average_buy=80, held_shares=47, close=100), dict(symbol='005930', average_buy=90, held_shares=0, close=100)]
     fields = dict(symbol='MARKET-KR', name='Stocks', market='KR', question='Compare', trade_prices=prices,
                   groups=[{'name': 'Stocks', 'stocks': [{'symbol': '005930', 'name': 'Samsung'}]}])
     with patch('routers.stock_analysis.mcp_manager.enable_request_scope', new=AsyncMock(return_value=None)), \

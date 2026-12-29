@@ -1,5 +1,5 @@
 import {expect, it} from 'vitest';
-import {isSellDateNear, chartBuyDay, chartSellDay, editSales, newQuarterlyStrategy, quarterlyConditions, quarterlyTotals, tradeCards, quarterlySummary, validSellRule, validStopLoss, sellPayload, priceChange, sellTarget, copyTradeDates, groupPositions, positionTotals, balance, recoveryRate, conditionsFor, valuation, defaultTransactionFilters, positionCounts, transactionQuery, type Brokerage, type Position} from './manualTrade';
+import {heldShares, isSellDateNear, chartBuyDay, chartSellDay, editSales, newQuarterlyStrategy, quarterlyConditions, quarterlyTotals, tradeCards, quarterlySummary, validSellRule, validStopLoss, sellPayload, priceChange, sellTarget, copyTradeDates, groupPositions, positionTotals, balance, recoveryRate, conditionsFor, valuation, defaultTransactionFilters, positionCounts, transactionQuery, type Brokerage, type Position} from './manualTrade';
 
 const account = {feeRate: 0.015, ordAbleAmt: 5000, outAbleAmt: 4500, allowedAmt: 3000,
     balEvalAmt: 50000, fixedDepositAmt: 60000, fixedWithdrawalAmt: 15000} as Brokerage;
@@ -7,6 +7,12 @@ const account = {feeRate: 0.015, ordAbleAmt: 5000, outAbleAmt: 4500, allowedAmt:
 it('uses cash before reservations for total assets and subtracts reservations only for real orders', () => {
     expect(balance(account)).toEqual({available: 2000, total: 55000, deposit: 45000, profit: 10000});
     expect(balance({...account, isTest: 'Y'}).available).toBe(5000);
+});
+
+it('reports shares remaining after sales and zero for finished positions', () => {
+    const row = {status: 'RUN', buyTtVol: 47, sellTtVol: 12};
+    expect(heldShares(row)).toBe(35);
+    expect(heldShares({...row, status: 'FINISH'})).toBe(0);
 });
 
 it('includes partial sales, remaining shares and separate rounded fees', () => {

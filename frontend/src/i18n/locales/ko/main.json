@@ -2682,7 +2682,7 @@
       "newConversation": "새 대화",
       "historyEmpty": "저장된 대화가 없습니다.",
       "historyError": "대화 히스토리를 불러오지 못했습니다.",
-      "tradePrices": "매수가·종가",
+      "tradePrices": "매수가·종가·보유수량",
       "basicMode": "간편 모드",
       "basicOnly": "종목명·코드와 현재 질문에 직접 선택한 자료만 추가합니다. 일봉과 이전 대화는 자동으로 보내지 않습니다.",
       "includeFinancials": "재무정보",
