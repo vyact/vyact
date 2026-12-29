@@ -1957,7 +1957,6 @@
       "UP_RATE_OP_ON_BUY_DATE": "買付日始値からの上昇率",
       "step100000000": "1億",
       "quarterly": "四半期取引",
-      "stopStrategy": "戦略を停止",
       "confirmStrategyStop": "戦略を停止しますか？",
       "strategyBudget": "予算",
       "actualPurchase": "買付額",

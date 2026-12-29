@@ -1959,7 +1959,6 @@
       "UP_RATE_OP_ON_BUY_DATE": "Gain from opening price on purchase day",
       "step100000000": "100M",
       "quarterly": "Quarterly trading",
-      "stopStrategy": "Stop strategy",
       "confirmStrategyStop": "Stop this strategy?",
       "strategyBudget": "Budget",
       "actualPurchase": "Purchased",

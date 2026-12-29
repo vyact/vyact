@@ -104,7 +104,7 @@ function AccountCard({onCopy, updatingAssets, mode, account, strategy, open, req
         <button type="button" className="modal-action-cancel trade-stop" onClick={() => request({
             title: tr(summary ? 'confirmStrategyStop' : 'confirmStop'),
             details: [account.accountName, ...(summary ? [summary.label + ' · ' + tr('psId') + ' ' + strategy.psId] : [])], path: `stop/${strategy.psId}`,
-        })}>{tr(summary ? 'stopStrategy' : 'stopSession')}</button>;
+        })}>{tr('stopSession')}</button>;
     return <article className="trade-card trade-account" data-mode={mode} data-finished={summary && strategy?.status === 'FINISH'}>
         <div className="trade-identity">
             <div className="trade-line"><strong>{summary && summary.label + ' · '}{account.accountName}</strong>
@@ -653,7 +653,7 @@ export default function TradeWorkspace({mode, visible, favorites, onStocks}: {on
     }, [selected, portfolio, mode, accountId, publishPositions]);
     const cards = portfolio ? tradeCards(portfolio, mode, accountId) : [];
     const firstFinished = quarterly ? cards.findIndex(card => card.strategy?.status === 'FINISH') : -1;
-    const stopLabel = tr(quarterly ? 'stopStrategy' : 'stopSession');
+    const stopLabel = tr('stopSession');
     return <section className="manual-trade trade-stack stock-market-colors" data-market="KR">
         <header className="stock-history-heading">
             <h2>{selected || registration ? <TradeBackButton disabled={saving} onBack={returnToAccounts}/> : quarterly ? <QuarterlyTradeIcon size={18}/> : <ManualTradeIcon size={18}/>}

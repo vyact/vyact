@@ -1957,7 +1957,6 @@
       "UP_RATE_OP_ON_BUY_DATE": "相对买入日开盘价的涨幅",
       "step100000000": "1亿",
       "quarterly": "季度交易",
-      "stopStrategy": "停止策略",
       "confirmStrategyStop": "停止此策略？",
       "strategyBudget": "预算",
       "actualPurchase": "已买入",
