@@ -23,7 +23,10 @@ function IndexHelp({type}: {type: IndexType}) {
     const label = (key: string) => t('stockAnalysis.forecast.' + key);
     const title = type === 'MSCI' ? 'MSCI' : label('marketCap');
     const sections = type === 'MSCI'
-        ? [[title, label('msciPeriod')], [label('exclusion'), label('msciOut')], [label('inclusion'), label('msciIn')]]
+        ? [
+            [title, label('msciPeriod')], [label('msciBasis'), label('msciBasisHelp')],
+            [label('inclusion'), label('msciIn')], [label('exclusion'), label('msciOut')],
+        ]
         : [[title, label('capPeriod')], [label('avgMc'), label('capRanks')], [label('thChangeGroup'), label('capChange')]];
     return <span className="forecast-help">
         <Tooltip placement="below" align="start" multiline size="medium" content={

@@ -2114,6 +2114,8 @@
     "forecast": {
       "screening": "Tiêu chí",
       "turnover": "Vòng quay",
+      "msciBasis": "Cách ước tính ngưỡng",
+      "msciBasisHelp": "Xếp doanh nghiệp theo vốn hóa giảm dần và cộng vốn hóa tự do đến 85% tổng trong nước. Điều chỉnh vốn hóa doanh nghiệp cuối theo khung toàn cầu.",
       "msciPeriod": "Kỳ tháng 2, 5, 8 và 11 xét 10 phiên cuối tháng trước hoặc mới nhất. 7/10 là 7 phiên có tín hiệu, không phải xác suất.",
       "msciOut": "Ngưỡng duy trì thấp hơn. Thiếu vốn hóa, cổ phiếu tự do, thanh khoản hoặc room ngoại có thể dẫn đến bị loại.",
       "msciIn": "Cần đạt quy mô và thanh khoản. Ưu tiên nếu vốn hóa vượt 1,5 lần ngưỡng.",

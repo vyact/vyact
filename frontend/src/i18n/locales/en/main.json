@@ -2116,6 +2116,8 @@
     "forecast": {
       "screening": "Screening",
       "turnover": "Turnover",
+      "msciBasis": "How is the cutoff estimated?",
+      "msciBasisHelp": "We rank companies by full market cap and add their free-float values until we reach 85% of the domestic total. The last company’s full cap is adjusted to the global range.",
       "msciPeriod": "For Feb, May, Aug and Nov reviews, we test the last 10 sessions through the prior month or latest available date. 7/10 means seven signals, not a probability.",
       "msciOut": "Members have lower thresholds. Insufficient company size, float value, trading activity or foreign room can flag an exit.",
       "msciIn": "Entrants must pass size and liquidity tests. Above 1.5× the cutoff gives priority. Small Cap membership and float are estimates. Missing foreign room is skipped.",

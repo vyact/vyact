@@ -2116,6 +2116,8 @@
     "forecast": {
       "screening": "Criterios",
       "turnover": "Rotación",
+      "msciBasis": "¿Cómo se estima el umbral?",
+      "msciBasisHelp": "Se suman los valores flotantes por orden de capitalización total hasta cubrir el 85 % nacional. La capitalización de la última empresa se ajusta al rango global.",
       "msciPeriod": "Para febrero, mayo, agosto y noviembre se evalúan las últimas 10 sesiones hasta el fin del mes anterior o la fecha disponible. 7/10 indica siete señales, no una probabilidad.",
       "msciOut": "Los miembros tienen umbrales menores. Una capitalización, flotante, liquidez o cuota extranjera insuficiente puede indicar salida.",
       "msciIn": "Las entradas deben cumplir tamaño y liquidez. Por encima de 1,5 veces el umbral tienen prioridad.",

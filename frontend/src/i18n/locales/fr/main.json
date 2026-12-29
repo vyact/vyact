@@ -2117,6 +2117,8 @@
     "forecast": {
       "screening": "Critères",
       "turnover": "Rotation",
+      "msciBasis": "Comment estime-t-on le seuil ?",
+      "msciBasisHelp": "On cumule le flottant par capitalisation décroissante jusqu’à 85 % du flottant national. La capitalisation de la dernière société est ajustée à la fourchette mondiale.",
       "msciPeriod": "En février, mai, août et novembre, les 10 dernières séances disponibles ou celles de fin du mois précédent sont évaluées. 7/10 signifie sept signaux, pas une probabilité.",
       "msciOut": "Les seuils de maintien sont plus bas. Une taille, un flottant, une liquidité ou une marge étrangère insuffisante peut signaler une sortie.",
       "msciIn": "Les entrées doivent respecter les critères de taille et de liquidité. Priorité au-delà de 1,5 fois le seuil.",
