@@ -153,7 +153,7 @@ function MetricHelp({metric, label}: {metric: keyof typeof metricLabels; label: 
         title: key.endsWith('%') ? key : label(key), text: lines[i],
         tone: ['inclusion', '+10%'].includes(key) ? 'inclusion' : ['exclusion', '−5%'].includes(key) ? 'exclusion' : 'buffer',
     }));
-    const note = lines.at(-1);
+    const note = lines[lines.length - 1];
     return <ForecastHelp title={label(metric)} text={[...rows.map(r => r.title + ' ' + r.text), note].join('\n')}>
         <span className="forecast-legend">
             {rows.map(row => <span className="forecast-legend-row" key={row.title}>
