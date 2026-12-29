@@ -1113,7 +1113,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({isOpen, onClose, initialTa
                                                                disabled={isBackupExporting}
                                                                onChange={() => toggleIndex(s.index)}
                                                                onClick={e => e.stopPropagation()}/>
-                                                        <Tooltip interactive={false} content={getBackupIndexHelp(s.index)} multiline>
+                                                        <Tooltip content={getBackupIndexHelp(s.index)} multiline>
                                                             <span className="settings-tooltip" tabIndex={0}
                                                                   onClick={e => e.stopPropagation()}>?</span>
                                                         </Tooltip>
@@ -1635,7 +1635,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({isOpen, onClose, initialTa
                                         {section.fields.map(key => {
                                             return <label className="settings-runtime-row" key={key}>
                                                 <span className="settings-runtime-label">
-                                                    <Tooltip interactive={false} content={t(`runtime.fields.${key}.help`)} multiline size="medium">
+                                                    <Tooltip content={t(`runtime.fields.${key}.help`)} multiline size="medium">
                                                         <span className="settings-tooltip" tabIndex={0} aria-label={t('runtime.help')}>?</span>
                                                     </Tooltip>
                                                     {t(`runtime.fields.${key}.label`)}
@@ -1935,7 +1935,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({isOpen, onClose, initialTa
                                     const isSettings = BACKUP_SETTINGS_INDICES.has(name);
                                     return <label key={name} className={`restore-preview-item ${restoreIndices.includes(name) ? 'checked' : ''}`}>
                                         <input type="checkbox" checked={restoreIndices.includes(name)} disabled={importing} onChange={() => toggleRestoreIndex(name)}/>
-                                        <Tooltip interactive={false} content={getBackupIndexHelp(name)} multiline>
+                                        <Tooltip content={getBackupIndexHelp(name)} multiline>
                                             <span className="settings-tooltip" tabIndex={0} onClick={e => e.preventDefault()}>?</span>
                                         </Tooltip>
                                         <span className="restore-preview-item-main"><strong>{name}</strong>{isSettings && <small>{t('backup.settingsOverwrite')}</small>}</span>

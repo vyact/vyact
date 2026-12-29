@@ -482,7 +482,7 @@ const ChatArea: React.FC<ChatAreaProps> = ({selectedModel = '',
             {conversationTurns.length > 1 && (
                 <nav className="conversation-navigator" aria-label={t('conversationNavigator.label')}>
                     {conversationTurns.map((turn, turnIndex) => (
-                        <Tooltip content={<span className="conversation-navigator-tooltip-content"><strong>{turn.question || t('conversationNavigator.question')}</strong>{turn.answer && <span>{turn.answer}</span>}</span>} multiline size="medium" key={turn.messageIndex}>
+                        <Tooltip interactive content={<span className="conversation-navigator-tooltip-content"><strong>{turn.question || t('conversationNavigator.question')}</strong>{turn.answer && <span>{turn.answer}</span>}</span>} multiline size="medium" key={turn.messageIndex}>
                         <button
                             key={turn.messageIndex}
                             type="button"

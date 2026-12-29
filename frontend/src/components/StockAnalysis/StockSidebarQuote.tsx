@@ -33,7 +33,7 @@ export function StockSidebarIdentity({stock, market}: {stock: StockSymbol; marke
             {market === 'KR' && <StockIndexBadges indices={stock.indices} compact/>}
         </strong>
         <span className="stock-sidebar-name">
-            <OverflowTooltipText as="span" text={stock.name} focusable={false} interactive={false}/>
+            <OverflowTooltipText as="span" text={stock.name} focusable={false}/>
             {stock.preferred &&
                 <small className="stock-symbol-preferred">{t('stockAnalysis.preferredShare')}</small>}
         </span>

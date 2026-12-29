@@ -223,7 +223,7 @@ export default function StockComparison({chart, bars, interval, revision, direct
             const valid = draft.trim() !== '' && Number.isInteger(value) && Math.abs(value) < bars.length;
             const setDraft = (value: string) => setDraftShifts(previous => ({...previous, [item.symbol]: value}));
             return <div className="stock-comparison-row" key={item.symbol}>
-                <Tooltip interactive={false} multiline size="medium" hoverOnly content={<div className="rich-tooltip-content stock-comparison-help">
+                <Tooltip multiline size="medium" hoverOnly content={<div className="rich-tooltip-content stock-comparison-help">
                     <section className="stock-comparison-help-section">
                     <strong className="rich-tooltip-title">{tr(displayReturns ? 'chartActions.returns' : 'chartActions.price')}</strong>
                     <p className="rich-tooltip-description">{tr(displayReturns ? 'chartActions.returnBasis' : 'compareHelpChart')}</p>

@@ -13,7 +13,7 @@ export function showCopiedTooltip(target: HTMLElement, content: string) {
     });
 }
 
-export function Tooltip({content, multiline, size = 'small', hoverOnly = false, placement = 'above', align = 'center', anchorWithinParent, interactive = true, children}: TooltipProps) {
+export function Tooltip({content, multiline, size = 'small', hoverOnly = false, placement = 'above', align = 'center', anchorWithinParent, interactive = false, children}: TooltipProps) {
     const tooltipId = useId();
     useEffect(() => {
         tooltipContentRegistry.set(tooltipId, content);

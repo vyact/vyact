@@ -740,7 +740,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                         </div>
                         <div className="sidebar-section sidebar-model-section">
                             <div className="sec-label sidebar-decision-label">
-                                <Tooltip interactive={false} placement="below" content={<div className="sidebar-decision-help"><HelpCard title={t('decisionModels.jev')} items={[t('decisionModels.tooltipIntro'), t('decisionModels.tooltipBehavior')]} note={t('decisionModels.tooltipWarning')}/></div>} multiline>
+                                <Tooltip placement="below" content={<div className="sidebar-decision-help"><HelpCard title={t('decisionModels.jev')} items={[t('decisionModels.tooltipIntro'), t('decisionModels.tooltipBehavior')]} note={t('decisionModels.tooltipWarning')}/></div>} multiline>
                                     <button type="button" className="help-icon-button" aria-label={t('decisionModels.jev')}>?</button>
                                 </Tooltip>
                                 <span>{t('decisionModels.jev')}</span>

@@ -13,7 +13,7 @@ interface SettingLabelProps {
 
 export default function SettingLabel({label, help, description, helpHoverOnly = false, helpPlacement = 'above'}: SettingLabelProps) {
     return <span className="setting-label">
-        <Tooltip interactive={false} placement={helpPlacement} hoverOnly={helpHoverOnly} content={help} multiline size="medium">
+        <Tooltip placement={helpPlacement} hoverOnly={helpHoverOnly} content={help} multiline size="medium">
             <button type="button" className="setting-label-help" aria-label={typeof help === 'string' ? `${label}: ${help}` : label}>
                 <CircleQuestionMark size={15}/>
             </button>

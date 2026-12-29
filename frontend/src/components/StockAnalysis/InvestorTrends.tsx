@@ -97,7 +97,7 @@ function TrendTable({result, onOpen, watchlist}: {watchlist: WatchlistActions; r
                         <small>{item.lastCp.toLocaleString(locale)} {!byRate && change}</small></td>
                     {!rank && <td>{item.rs200 == null ? history('unavailable') :
                         <strong data-direction={direction(item.rs200)}>{percent.format(item.rs200 / 100)}</strong>}
-                        <Tooltip content={volumeDetails} size="medium" hoverOnly interactive={false}>
+                        <Tooltip content={volumeDetails} size="medium" hoverOnly>
                             <small className="trend-volume"
                                 data-level={ratio == null ? undefined : ratio >= 300 ? 'peak' : ratio >= 200 ? 'high'
                                     : ratio >= 150 ? 'above' : ratio >= 100 ? 'normal' : ratio < 50 ? 'low' : undefined}>

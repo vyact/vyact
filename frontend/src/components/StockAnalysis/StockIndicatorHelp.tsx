@@ -4,7 +4,7 @@ import '../common/HelpIcon.css';
 
 export default function StockIndicatorHelp({title, translationKey}: {title: string; translationKey: string}) {
     const {t} = useTranslation('main');
-    return <Tooltip interactive={false} multiline size="medium" placement="below" content={<span className="rich-tooltip-content">
+    return <Tooltip multiline size="medium" placement="below" content={<span className="rich-tooltip-content">
         <strong className="rich-tooltip-title">{title}</strong>
         <span className="rich-tooltip-description">{t(`${translationKey}.description`)}</span>
         <span className="rich-tooltip-description"><strong>↑</strong> {t(`${translationKey}.up`)}</span>

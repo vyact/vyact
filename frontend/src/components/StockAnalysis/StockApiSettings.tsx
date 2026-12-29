@@ -53,7 +53,7 @@ export default function StockApiSettings({market, onClose, onSaved}: {market: St
             {error && <p className="stock-api-settings-error" role="alert">{tr(error)}</p>}
             <div className="stock-api-settings-content">
                 <div className="stock-api-summary">
-                    <Tooltip interactive={false} hoverOnly multiline size="medium" placement="below" content={<div className="rich-tooltip-content stock-api-guide-tooltip">
+                    <Tooltip hoverOnly multiline size="medium" placement="below" content={<div className="rich-tooltip-content stock-api-guide-tooltip">
                         <strong className="rich-tooltip-title">{tr('guide')}</strong>
                         <ul className="stock-api-guide-points">{['helpSource', 'helpFormat', 'helpVariables'].map(key => <li key={key}>{tr(key)}</li>)}</ul>
                     </div>}>

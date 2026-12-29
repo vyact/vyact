@@ -293,7 +293,7 @@ export default function McpServersSection({scope = 'mcp', initialServerId}: {sco
                                         <span className="mcp-slider"/>
                                     </label>
                                     {srv.type === 'browser' && (
-                                        <Tooltip interactive={false} content={
+                                        <Tooltip content={
                                             <div className="mcp-browser-help">
                                                 <p className="mcp-browser-help-intro">{t('mcp.browserHelp.intro')}</p>
                                                 <dl className="mcp-browser-help-features">

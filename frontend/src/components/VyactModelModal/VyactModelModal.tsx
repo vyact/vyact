@@ -429,7 +429,7 @@ export default function VyactModelModal({onClose, onSelected, activeModelPath, i
                     <section className="provider-editor-section vyact-model-controls">
                         <label className="provider-editor-field">
                             <span>
-                                <Tooltip interactive={false} content={t('modelSelector.huggingFaceTokenHelp')} multiline size="medium">
+                                <Tooltip content={t('modelSelector.huggingFaceTokenHelp')} multiline size="medium">
                                     <span className="vyact-token-help" tabIndex={0}>?</span>
                                 </Tooltip>
                                 <KeyRound size={14}/>{t('customProvider.apiKey')} <small>{t('customProvider.optional')}</small>

@@ -71,7 +71,7 @@ export default function AppUpdateNotice({update, compact = false}: AppUpdateNoti
                         </span>}
                     </span>
                 }
-                placement="below" align="start" multiline interactive={false}
+                placement="below" align="start" multiline
             >
                 <button type="button" className="titlebar-btn titlebar-app-update"
                         onClick={handleClick} disabled={disabled} aria-label={label}>

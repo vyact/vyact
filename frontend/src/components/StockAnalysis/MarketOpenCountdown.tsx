@@ -18,7 +18,7 @@ const COUNTDOWN_LABELS = {
 export function UsMarketHoursHelp() {
     const {t} = useTranslation('main');
     const heading = t('stockAnalysis.usMarketHours.title');
-    return <Tooltip multiline size="medium" placement="below" interactive={false} content={<div className="stock-market-hours-card">
+    return <Tooltip multiline size="medium" placement="below" content={<div className="stock-market-hours-card">
         <strong className="stock-market-hours-title"><Clock3 size={14} aria-hidden="true"/>{heading}</strong>
         <dl className="stock-market-hours-list">
             {US_SESSION_HOURS.map(([session, hours]) => <div key={session} data-session={session}>

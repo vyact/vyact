@@ -2441,7 +2441,7 @@ function MailPanel({accountId, selectedMessageId, onAttachFilesToChat, navigatio
                         {userLabels.map(item => <div className="gwp-user-label-row" key={item.id}>
                             <button className={`gwp-user-label-select${!isOpeningNotification && label === item.id ? ' active' : ''}`} onClick={() => selectLabel(item.id)}>
                                 {provider === 'microsoft' ? <Folder aria-hidden="true" size={18}/> : <Tag aria-hidden="true" size={18}/>}
-                                <OverflowTooltipText as="span" text={item.name} align="start" anchorWithinParent=":scope > svg" interactive={false} focusable={false}/>
+                                <OverflowTooltipText as="span" text={item.name} align="start" anchorWithinParent=":scope > svg" focusable={false}/>
                                 {item.unreadCount > 0 && <strong className="gwp-label-unread-count" aria-label={String(item.unreadCount)}>{item.unreadCount}</strong>}
                             </button>
                             <ActionMenu className="gwp-label-menu" triggerClassName="gwp-label-menu-button" menuClassName="hist-menu-popup"
