@@ -1,3 +1,4 @@
+import type {Translator} from '../../types/translation';
 import {useEffect, useState} from 'react';
 import {ArrowLeft, BookOpen, FileText, FilePlus2, Mail, Pencil, StickyNote, Trash2, X} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
@@ -22,7 +23,7 @@ interface Props {
 }
 
 type CollectionSourceType = KnowledgeCollection['items'][number]['source_type'];
-const sourceLabel = (t: (key: string, options?: Record<string, unknown>) => string, type: CollectionSourceType) => t(`knowledgeCollectionSources.${type}`);
+const sourceLabel = (t: Translator, type: CollectionSourceType) => t(`knowledgeCollectionSources.${type}`);
 
 const KnowledgeCollectionsModal = ({isOpen, collections, onClose, onCreate, onUpdate, onDelete, onReorder}: Props) => {
     const {t} = useTranslation('main');

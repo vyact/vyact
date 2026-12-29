@@ -1,3 +1,4 @@
+import type {Translator} from '../../types/translation';
 import SettingsSaveButton from './SettingsSaveButton';
 import {useSettingsSaveFeedback} from './useSettingsSaveFeedback';
 import {hasSeparateMcpSettings} from '../../utils/mcpOrder';
@@ -59,7 +60,7 @@ const cleanGoogleWorkspaceConfig = (config: Record<string, any>) => ({
 });
 
 const getLocalizedDefaultPrompt = (
-    t: (key: string, options?: Record<string, unknown>) => string,
+    t: Translator,
     serverType: string,
     catalogDefaultPrompt = '',
 ) => t(`mcpDefaultPrompts.${serverType}`, {defaultValue: catalogDefaultPrompt});

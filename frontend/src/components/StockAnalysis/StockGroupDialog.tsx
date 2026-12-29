@@ -13,7 +13,7 @@ export default function StockGroupDialog({group, market, directory, existingGrou
     group?: StockGroup; market: StockMarket; directory: StockSymbol[]; existingGroups: StockGroup[]; onSave: (group: StockGroup) => void; onClose: () => void;
 }) {
     const {t} = useTranslation('main');
-    const tr = (key: string, options?: Record<string, unknown>) => t(`stockAnalysis.groups.${key}`, options);
+    const tr = (key: string, options: Record<string, unknown> = {}) => t(`stockAnalysis.groups.${key}`, options);
     const [query, setQuery] = useState('');
     const [name, setName] = useState(group?.name ?? '');
     const [symbols, setSymbols] = useState(group?.symbols ?? []);

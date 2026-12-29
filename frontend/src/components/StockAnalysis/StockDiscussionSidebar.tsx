@@ -250,7 +250,7 @@ export default function StockDiscussionSidebar({stock, tradePrices, onRequestDat
                         const activity: ToolActivity = {
                             id: existing >= 0 ? log[existing].id : crypto.randomUUID(), name: event.name,
                             phase: completed ? 'completed' : 'running', group: 'tool',
-                            label: getToolActivityLabel(event.name, (key, options) => t(key, options)),
+                            label: getToolActivityLabel(event.name, t),
                             detail: getToolActivityDetail(event.args), startedAt: existing >= 0 ? log[existing].startedAt : Date.now(),
                             ...(completed ? {completedAt: Date.now(), outcome: isToolActivityResultFailed(event.result) ? 'failed' as const : 'success' as const} : {}),
                         };

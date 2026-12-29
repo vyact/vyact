@@ -105,7 +105,7 @@ export default function StockAnalysis({onClose}: {onClose: () => void}) {
 function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApiSaved: () => void}) {
     const {quotes: globalQuotes, failed: globalQuotesFailed} = useGlobalMarketIndicators();
     const {t, i18n} = useTranslation('main');
-    const tr = (key: string, options?: Record<string, unknown>) => t(`stockAnalysis.${key}`, options);
+    const tr = (key: string, options: Record<string, unknown> = {}) => t(`stockAnalysis.${key}`, options);
     const [sidebarWidth, setSidebarWidth] = useState(readSidebarWidth);
     const sidebarLayout = useRef<HTMLElement | null>(null);
     const previewSidebarWidth = useCallback((width: number) => {

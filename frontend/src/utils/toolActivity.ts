@@ -1,4 +1,5 @@
-export type ToolActivityTranslator = (key: string, options?: Record<string, unknown>) => string;
+import type {Translator} from '../types/translation';
+export type ToolActivityTranslator = Translator;
 
 const MAX_VISIBLE_TOOL_PATHS = 3;
 const MAX_TOOL_SNIPPET_LENGTH = 80;

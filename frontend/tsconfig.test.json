@@ -1,5 +1,6 @@
 {
   "extends": "./tsconfig.json",
+  "compilerOptions": {"lib": ["ES2021", "ES2022.Array", "DOM", "DOM.Iterable"]},
   "include": [
     "src/**/*.test.ts",
     "src/**/*.test.tsx",

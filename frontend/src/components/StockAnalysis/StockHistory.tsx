@@ -14,7 +14,7 @@ const PRICE_FIELDS = ['open', 'high', 'low', 'close', 'volume'] as const;
 
 export default function StockHistory({rows, market}: {rows: DailyPrice[]; market: StockMarket}) {
     const {t, i18n} = useTranslation('main');
-    const tr = (key: string, options?: Record<string, unknown>) => t(`stockAnalysis.history.${key}`, options);
+    const tr = (key: string, options: Record<string, unknown> = {}) => t(`stockAnalysis.history.${key}`, options);
     const [preferences, setPreferences] = useState(readHistoryPreferences);
     const {period, investors} = preferences;
     const [visibleCount, setVisibleCount] = useState(HISTORY_PAGE_SIZE);
