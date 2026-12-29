@@ -21,10 +21,19 @@ class RecipientGroupTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([call.args[0] for call in read.call_args_list], ['google_recipient_groups:A', 'google_recipient_groups:B'])
 
     async def test_microsoft_accounts_use_separate_documents(self):
-        with patch.object(microsoft.auth, 'account', AsyncMock()), patch.object(microsoft, 'read_groups', AsyncMock(return_value={'groups': []})) as read:
-            await microsoft.get_recipient_groups('a')
-            await microsoft.get_recipient_groups('b')
-        self.assertEqual([call.args[0] for call in read.call_args_list], ['microsoft_recipient_groups:a', 'microsoft_recipient_groups:b'])
+        emails = {'a': 'alice@example.com', 'b': 'bob@example.com'}
+        with (
+            patch.object(microsoft.auth, 'account', side_effect=lambda key: ({}, {'id': key})),
+            patch.object(microsoft.auth, 'read_token', side_effect=lambda key: {'email': emails[key]}),
+            patch.object(microsoft.auth, 'migrate_legacy_settings'),
+            patch.object(microsoft, 'read_groups', return_value={'groups': []}) as read,
+        ):
+            for account_id in emails:
+                await microsoft.get_recipient_groups(account_id)
+
+        keys = [call.args[0] for call in read.await_args_list]
+        self.assertEqual(keys, [microsoft.auth.document_id('recipient_groups', email) for email in emails.values()])
+        self.assertNotEqual(keys[0], keys[1])
 
     async def test_save_and_read_round_trip_isolated(self):
         documents = {}

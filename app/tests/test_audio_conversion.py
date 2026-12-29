@@ -12,7 +12,7 @@ def test_m4a_aac_is_converted_to_pcm_wav():
     encoded = io.BytesIO()
     with av.open(encoded, 'w', format='mp4') as container:
         stream = container.add_stream('aac', rate=48000)
-        stream.layout = 'mono'
+        stream.cctx.layout = 'mono'
         samples = np.sin(np.arange(4800) * 2 * np.pi * 440 / 48000).astype(np.float32)
         frame = av.AudioFrame.from_ndarray(samples.reshape(1, -1), format='fltp', layout='mono')
         frame.sample_rate = 48000

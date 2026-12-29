@@ -47,7 +47,7 @@ def test_story_preserves_per_action_guidance_and_legacy_defaults():
 async def test_generation_includes_continuity_and_uses_configured_model_without_tools():
     body = NovelGenerationRequest(title="Library", bible="Seo is the librarian", previous="The door closed", manuscript="A knock", instruction="Continue", language="ko")
     with patch("routers.novel_studio.query_llm", new=AsyncMock(return_value=" New scene ")) as model:
-        assert await generate_novel(body) == {"text": "New scene"}
+        assert await generate_novel(body) == {"text": "New scene", "sources": []}
     prompt = model.call_args.args[0]
     assert all(value in prompt for value in [body.bible, body.previous, body.manuscript, body.instruction, body.language])
     assert model.call_args.kwargs["use_tools"] is False
@@ -73,7 +73,7 @@ def test_context_limits_reject_oversized_requests():
 async def test_story_settings_request_generates_notes_instead_of_manuscript():
     body = NovelGenerationRequest(title="Library", bible="The librarian is Seo", previous="", manuscript="", instruction="Develop characters", target="bible")
     with patch("routers.novel_studio.query_llm", new=AsyncMock(return_value="Character: Seo")) as model:
-        assert await generate_novel(body) == {"text": "Character: Seo"}
+        assert await generate_novel(body) == {"text": "Character: Seo", "sources": []}
     assert "Develop story settings, not manuscript prose" in model.call_args.args[2]
     assert "The librarian is Seo" in model.call_args.args[0]
 
@@ -81,14 +81,16 @@ async def test_story_settings_request_generates_notes_instead_of_manuscript():
 @pytest.mark.asyncio
 async def test_story_save_targets_dedicated_index_and_preserves_creation_time():
 
-    story = NovelStory(id=uuid4(), title="밤의 도서관", bible="서윤은 사서다", chapters=[NovelChapter(id=uuid4(), title="제1화", text="문이 열렸다")])
+    story = NovelStory(id=uuid4(), title="밤의 도서관", bible="서윤은 사서다", chapters=[NovelChapter(id=uuid4(), title="제1화", text="문이 열렸다")], selectedMcpIds=["news", "browser"])
     es = AsyncMock()
     with patch("routers.novel_studio.get_es", return_value=es), patch("routers.novel_studio.ensure_novel_stories_index", new=AsyncMock()):
         assert await save_novel_story(story.id, story) == {"ok": True}
     call = es.update.call_args.kwargs
     assert call["index"] == NOVEL_STORIES_INDEX == "novel_stories"
     assert call["id"] == str(story.id)
-    assert call["script"]["params"]["story"]["chapters"][0]["text"] == "문이 열렸다"
+    saved = call["script"]["params"]["story"]
+    assert saved["chapters"][0]["text"] == "문이 열렸다"
+    assert saved["selectedMcpIds"] == ["news", "browser"]
     assert "created_at" in call["script"]["source"]
     assert call["refresh"] == "wait_for"
     es.close.assert_awaited_once()
@@ -172,10 +174,11 @@ def test_saved_candidate_selection_and_content_survive_story_validation():
     assert restored.settingsCandidates[0].authorDirection == "Use third person."
 
 
-@pytest.mark.parametrize("category", ["createDirection", "createPremise", "createCharacters", "createWorld", "createPlot", "createStyle"])
-def test_six_recommended_categories_support_saved_candidates_and_generation(category):
-    request = NovelGenerationRequest(title="Library", bible="", previous="", manuscript="", instruction="Develop", target="bible", settings_stage=category, selected_settings=[{"category": "createDirection", "title": "Mystery", "content": "Adult readers, quiet suspense"}])
-    assert request.settings_stage == category
+SETTINGS_CATEGORIES = ("createDirection", "createPremise", "createCharacters", "createWorld", "createPlot", "createStyle")
+
+
+@pytest.mark.parametrize("category", SETTINGS_CATEGORIES)
+def test_saved_candidates_support_each_settings_category(category):
     story = NovelStory(id=uuid4(), title="Library", bible="", chapters=[NovelChapter(id=uuid4(), title="One", text="")], settingsCandidates=[{"id": uuid4(), "category": category, "title": "Idea", "content": "Notes", "selected": True}])
     assert story.settingsCandidates[0].category == category
 
@@ -185,7 +188,7 @@ async def test_candidate_generation_returns_a_suggested_title_and_full_content()
     request = NovelGenerationRequest(title="Library", bible="", previous="", manuscript="", instruction="Develop direction", target="bible", settings_stage="createDirection")
     with patch("routers.novel_studio.query_llm", new=AsyncMock(return_value='{"title":" 기억을 빌리는 미스터리 ","text":"# 작품 방향\\n\\n전체 제안 내용"}')) as model:
         response = await generate_novel(request)
-    assert response == {"title": "기억을 빌리는 미스터리", "text": "# 작품 방향\n\n전체 제안 내용"}
+    assert response == {"title": "기억을 빌리는 미스터리", "text": "# 작품 방향\n\n전체 제안 내용", "sources": []}
     assert 'keys "title" and "text"' in model.call_args.args[2]
     model.assert_awaited_once()
 
@@ -195,7 +198,7 @@ async def test_manuscript_generation_returns_chapter_title_with_prose():
     request = NovelGenerationRequest(title="The library", chapter_title="Chapter 2", bible="", previous="", manuscript="", instruction="Write the opening", target="text")
     with patch("routers.novel_studio.query_llm", new=AsyncMock(return_value='{"title":"The door at midnight","text":"The last light went out."}')) as model:
         response = await generate_novel(request)
-    assert response == {"title": "The door at midnight", "text": "The last light went out."}
+    assert response == {"title": "The door at midnight", "text": "The last light went out.", "sources": []}
     assert "Current chapter title: Chapter 2" in model.call_args.args[0]
     assert "CURRENT CHAPTER" in model.call_args.args[2]
     model.assert_awaited_once()
@@ -217,7 +220,7 @@ async def test_candidate_context_only_includes_earlier_categories(stage, expecte
 async def test_revision_includes_current_proposal_and_latest_instruction():
     body = NovelGenerationRequest(title="Story", bible="", previous="", manuscript="", instruction="Change motivation", target="bible", settings_stage="createCharacters", proposal="Current character draft", original_instruction="Create a detective")
     with patch("routers.novel_studio.query_llm", new=AsyncMock(return_value='{"title":"Revised detective","text":"Updated character"}')) as model:
-        assert await generate_novel(body) == {"title": "Revised detective", "text": "Updated character"}
+        assert await generate_novel(body) == {"title": "Revised detective", "text": "Updated character", "sources": []}
     assert "Current character draft" in model.call_args.args[0]
     assert "Change motivation" in model.call_args.args[0]
     assert "Create a detective" in model.call_args.args[0]
@@ -228,7 +231,7 @@ async def test_revision_includes_current_proposal_and_latest_instruction():
 async def test_synthesis_revision_can_turn_off_all_additional_candidates():
     body = NovelGenerationRequest(title="Story", bible="", previous="", manuscript="", instruction="Refine the tone", target="bible", settings_stage="synthesis", proposal="Existing synthesis", selected_settings=[])
     with patch("routers.novel_studio.query_llm", new=AsyncMock(return_value="Revised synthesis")) as model:
-        assert await generate_novel(body) == {"text": "Revised synthesis"}
+        assert await generate_novel(body) == {"text": "Revised synthesis", "sources": []}
     assert "Existing synthesis" in model.call_args.args[0]
 
 
@@ -294,7 +297,7 @@ async def test_manuscript_revision_sends_full_original_and_requests_full_replace
     manuscript = "Opening passage\n" + "x" * 31000 + "\nClosing passage"
     body = NovelGenerationRequest(title="Story", bible="", previous="", manuscript=manuscript, instruction="Change the closing scene", target="text")
     with patch("routers.novel_studio.query_llm", new=AsyncMock(return_value='{"title":"Revised chapter","text":"Complete revised chapter"}')) as model:
-        assert await generate_novel(body) == {"title": "Revised chapter", "text": "Complete revised chapter"}
+        assert await generate_novel(body) == {"title": "Revised chapter", "text": "Complete revised chapter", "sources": []}
     assert manuscript in model.call_args.args[0]
     assert "COMPLETE updated manuscript" in model.call_args.args[2]
     assert "only new prose" not in model.call_args.args[2]
@@ -314,7 +317,7 @@ async def test_selected_research_tools_are_scoped_and_released(model_fails):
             with pytest.raises(RuntimeError):
                 await generate_novel(body)
         else:
-            assert await generate_novel(body) == {'text': 'Scene'}
+            assert await generate_novel(body) == {'text': 'Scene', 'sources': []}
         enable.assert_awaited_once_with(['news'], client_scope=True, explicit=True)
         assert model.call_args.kwargs['use_tools'] is True
         reset.assert_called_once_with(scope)
@@ -323,13 +326,14 @@ async def test_selected_research_tools_are_scoped_and_released(model_fails):
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize('stage', ['createDirection', 'createPremise', 'createCharacters', 'createWorld', 'createPlot', 'createStyle', 'synthesis'])
+@pytest.mark.parametrize('stage', (*SETTINGS_CATEGORIES, 'synthesis'))
 async def test_initial_settings_generation_ignores_enabled_tools(stage):
     body = NovelGenerationRequest(
         title='Story', bible='', previous='', manuscript='', instruction='Develop settings',
         target='bible', settings_stage=stage, selected_mcp_ids=['news'],
         selected_settings=[{'category': 'createDirection', 'title': 'Direction', 'content': 'Mystery'}],
     )
+    assert body.settings_stage == stage
     with patch('routers.novel_studio.mcp_manager.enable_request_scope', new=AsyncMock()) as enable, \
          patch('routers.novel_studio.query_llm', new=AsyncMock(return_value='{"title":"Idea","text":"Notes"}')) as model:
         result = await generate_novel(body)
@@ -343,7 +347,6 @@ def test_tool_selection_is_saved_per_story_and_defaults_to_disabled():
     first = NovelStory(id=uuid4(), title='First', chapters=[NovelChapter(id=uuid4(), title='One', text='')], selectedMcpIds=['news'])
     second = NovelStory(id=uuid4(), title='Second', chapters=[NovelChapter(id=uuid4(), title='One', text='')])
     restored = NovelStory.model_validate(first.model_dump(mode='json'))
-    assert restored.selectedMcpIds == ['news']
     assert second.selectedMcpIds == []
     first.selectedMcpIds.clear()
     assert restored.selectedMcpIds == ['news']
@@ -357,12 +360,3 @@ async def test_existing_story_index_adds_tool_selection_mapping_without_reset():
     assert es.indices.put_mapping.call_args.kwargs['properties']['selectedMcpIds'] == {'type': 'keyword'}
     es.indices.create.assert_not_awaited()
     es.indices.delete.assert_not_awaited()
-
-
-@pytest.mark.asyncio
-async def test_story_save_persists_selected_tools():
-    story = NovelStory(id=uuid4(), title='Story', chapters=[NovelChapter(id=uuid4(), title='One', text='')], selectedMcpIds=['news', 'browser'])
-    es = AsyncMock()
-    with patch('routers.novel_studio.get_es', return_value=es), patch('routers.novel_studio.ensure_novel_stories_index', new=AsyncMock()):
-        await save_novel_story(story.id, story)
-    assert es.update.call_args.kwargs['script']['params']['story']['selectedMcpIds'] == ['news', 'browser']
