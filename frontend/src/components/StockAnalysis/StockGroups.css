@@ -35,12 +35,9 @@
 .stock-group-dialog-title small {font-size: 11px; color: var(--text-muted); font-weight: 400;}
 
 .stock-group-members {list-style: none; display: grid; gap: 2px; margin: 4px 0 8px 8px; padding: 0;}
-.stock-group-members > li {display: flex; align-items: center; gap: 0; min-width: 0;}
+.stock-group-members > li {display: flex; align-items: center; gap: 6px; min-width: 0;}
 .stock-group-member-open {display: grid; gap: 3px; flex: 1; min-width: 0; text-align: start; padding: 8px 0; border: 0; border-radius: 6px; background: transparent; color: var(--text); cursor: pointer;}
 .stock-group-member-open:hover, .stock-group-member-open[aria-pressed="true"] {background: var(--surface2);}
-.stock-group-member-remove {margin-inline-start: 8px; display: grid; place-items: center; flex: 0 0 22px; width: 22px; height: 26px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--text-muted); cursor: pointer;}
-.stock-group-members > li > .stock-watchlist-star {flex: 0 0 24px; width: 24px; height: 26px;}
-.stock-group-member-remove:hover {background: var(--surface2); color: var(--action-delete);}
 .stock-group-members-empty {padding: 8px 6px; font-size: 12px; color: var(--text-muted);}
 
 .stock-group-list-row > .stock-group-toggle {display: flex; align-items: center; justify-content: flex-start; gap: 8px;}
@@ -61,28 +58,27 @@
 .stock-group-list-row > button[aria-pressed="true"], .stock-group-list-row > button:first-child:hover,
 .stock-group-member-open:hover, .stock-group-member-open[aria-pressed="true"] {background: transparent;}
 .stock-group-list-row > button:not(:first-child) {opacity: 0; pointer-events: none; transition: color 160ms ease;}
-.stock-group-member-remove {opacity: 0; pointer-events: none; transform: translateX(3px); transition: opacity 160ms ease, transform 160ms ease, color 160ms ease;}
+.stock-analysis-sidebar [data-has-memo="false"] {opacity: 0; pointer-events: none; transform: translateX(3px); transition: opacity 160ms ease, transform 160ms ease, color 160ms ease;}
 .stock-group-list-row:is(:hover, :has(> button:focus-visible)) > button:not(:first-child),
 .stock-group-list-row > .stock-group-map-toggle[aria-pressed="true"] {
     flex-basis: var(--stock-group-action-width); width: var(--stock-group-action-width);
     opacity: 1; pointer-events: auto;
 }
-.stock-group-members > li:hover .stock-group-member-remove {opacity: 1; pointer-events: auto; transform: translateX(0);}
+:is(.stock-group-members, .stock-analysis-symbols) > li:hover [data-has-memo="false"] {opacity: 1; pointer-events: auto; transform: translateX(0);}
 @media (hover: none) {
     .stock-group-list-row > button:not(:first-child) {flex-basis: var(--stock-group-action-width); width: var(--stock-group-action-width);}
-    .stock-group-list-row > button:not(:first-child), .stock-group-member-remove {opacity: 1; pointer-events: auto; transform: none;}
+    .stock-group-list-row > button:not(:first-child), .stock-analysis-sidebar [data-has-memo="false"] {opacity: 1; pointer-events: auto; transform: none;}
 }
 @media (prefers-reduced-motion: reduce) {
-    .stock-group-list-row, .stock-group-members > li, .stock-group-list-row > button:not(:first-child), .stock-group-member-remove {transition: none;}
+    .stock-group-list-row, .stock-group-members > li, .stock-group-list-row > button:not(:first-child), .stock-analysis-sidebar [data-has-memo="false"] {transition: none;}
 }
 
-.stock-group-list-row > button:not(:first-child):focus-visible, .stock-group-member-remove:focus-visible {opacity: 1; pointer-events: auto; transform: none; outline: 2px solid var(--accent); outline-offset: 1px;}
+.stock-group-list-row > button:not(:first-child):focus-visible, .stock-analysis-sidebar [data-has-memo="false"]:focus-visible {opacity: 1; pointer-events: auto; transform: none; outline: 2px solid var(--accent); outline-offset: 1px;}
 
 .stock-group-list-row > .stock-group-map-toggle[aria-pressed="true"] {color: var(--accent);}
 .stock-group-list-row > button.stock-group-map-toggle:hover {background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent);}
 .stock-group-list-row > button.stock-group-edit:hover {background: color-mix(in srgb, var(--info) 12%, transparent); color: var(--info);}
 .stock-group-list-row > button.stock-group-delete:hover,
-.stock-group-member-remove:hover {background: color-mix(in srgb, var(--action-delete) 12%, transparent); color: var(--action-delete);}
 
 .stock-group-list-row[draggable="true"], .stock-group-members > li[draggable="true"] {cursor: grab;}
 :is(.stock-group-list-row, .stock-group-members > li, .stock-analysis-symbols > li)[data-dragging="true"] {opacity: .45;}

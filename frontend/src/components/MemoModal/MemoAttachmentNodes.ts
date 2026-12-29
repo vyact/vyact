@@ -96,10 +96,11 @@ export const MemoImage = Node.create({
             wrapper.contentEditable = 'false';
 
             const image = document.createElement('img');
-            image.loading = 'lazy';
+            image.loading = node.attrs.src?.startsWith('/api/memo/') && !editor.isEditable ? 'eager' : 'lazy';
             let frame: HTMLSpanElement | null = null;
             const render = (currentNode: typeof node) => {
-                image.src = currentNode.attrs.src || '';
+                const src = currentNode.attrs.src || '';
+                if (image.getAttribute('src') !== src) image.src = src;
                 image.alt = currentNode.attrs.alt || '';
                 image.style.cssText = currentNode.attrs.imageStyle || '';
                 const width = currentNode.attrs.width ? `${currentNode.attrs.width}px` : '';

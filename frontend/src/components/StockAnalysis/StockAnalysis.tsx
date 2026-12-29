@@ -32,7 +32,7 @@ import useStockSearchNavigation from './useStockSearchNavigation';
 import '../common/WorkspaceLayout/WorkspaceBrand.css';
 import useSidebarHover from '../common/WorkspaceLayout/useSidebarHover';
 import {WorkspaceSidebarContext} from '../../contexts/WorkspaceSidebarContext';
-import './StockSymbolLabel.css';
+import StockInstrumentTitle from './StockInstrumentTitle';
 import type {ChartSnapshot} from './chartSnapshot';
 import {useCallback, useContext, useEffect, useId, useMemo, useRef, useState} from 'react';
 import {localizeStockName} from '../../utils/stockDisplayName';
@@ -72,6 +72,7 @@ import useStockWatchlist from './useStockWatchlist';
 import '../common/SettingsIconButton/SettingsIconButton.css';
 import './StockMarketColors.css';
 import './StockAnalysis.css';
+import {InstrumentMemoProvider} from './InstrumentMemoProvider';
 import StockWatchlistButton from './StockWatchlistButton';
 
 const VISIBLE_SYMBOLS = 100;
@@ -96,9 +97,11 @@ export default function StockAnalysis({onClose}: {onClose: () => void}) {
     const [apiVersion, setApiVersion] = useState(0);
     const chartPreferences = useChartPreferenceStore();
     return <ChartPreferenceContext.Provider value={chartPreferences}>
-        <StockAnalysisContent key={apiVersion} onClose={onClose} onApiSaved={() => {
-            setApiVersion(version => version + 1);
-        }}/>
+        <InstrumentMemoProvider>
+            <StockAnalysisContent key={apiVersion} onClose={onClose} onApiSaved={() => {
+                setApiVersion(version => version + 1);
+            }}/>
+        </InstrumentMemoProvider>
     </ChartPreferenceContext.Provider>;
 }
 
@@ -461,9 +464,8 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                                         ? <StockSidebarQuote stock={stock} market={market} quote={sidebarQuotes.get(stockSymbolCode(symbol))}/>
                                         : <StockSidebarIdentity stock={stock} market={market}/>}
                                 </button>
-                                <button type="button" className="stock-group-member-remove" aria-label={tr('groups.removeStock', {name: stock.name})}
-                                    onClick={() => stockGroups.removeStock(group.id, symbol)}><Trash2 size={13} aria-hidden="true"/></button>
-                                <StockWatchlistButton watchlist={watchlist} market={market} symbol={symbol} name={stock.name}/>
+                                <StockWatchlistButton watchlist={watchlist} market={market} symbol={symbol} name={stock.name}
+                                    onRemoveFromGroup={() => stockGroups.removeStock(group.id, symbol)}/>
                             </li>;
                         })}
                         {!group.symbols.length && <li className="stock-group-members-empty">{tr('groups.stocks', {count: 0})}</li>}
@@ -549,7 +551,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
             <StockDetailContext.Provider value={openDetail}>
             {forecastOpen && <div hidden={!!active} className="trend-workspace"><IndexForecast watchlist={watchlist} onStocks={updateForecastStocks}/></div>}
             {backtestOpen && <div hidden={!!active} className="trend-workspace"><Backtest/></div>}
-            {tradeOpen && <div hidden={!!active} className="trend-workspace"><TradeWorkspace onStocks={setTradeStocks} key={stockView} mode={stockView} favorites={watchlist.entries} visible={!active}/></div>}
+            {tradeOpen && <div hidden={!!active} className="trend-workspace"><TradeWorkspace onStocks={setTradeStocks} key={stockView} mode={stockView} watchlist={watchlist} visible={!active}/></div>}
             {trendsOpen && <div hidden={!!active} className="trend-workspace">
                 <InvestorTrends key={stockView} ranking={ranking} watchlist={watchlist} result={trendResult} onResult={setTrendResult}/>
             </div>}
@@ -562,7 +564,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
             </StockDirectoryContext.Provider>
             {active && <div className="stock-analysis-heading">
                 <div className="stock-analysis-chart-title"><button type="button" className="stock-analysis-back" aria-label={tr(forecastOpen ? 'forecast.title' : backtestOpen ? 'backtest.backTest' : accountsOpen ? 'trade.accounts' : trendsOpen ? analysisTitle : tradeOpen ? stockView === 'quarterly' ? 'trade.quarterly' : 'trade.title' : 'sectorMap')} aria-keyshortcuts="Meta+ArrowLeft Control+ArrowLeft" onClick={returnToOverview}><ArrowLeft size={16} aria-hidden="true"/></button>
-                    <p className="stock-symbol-label">{active.symbol}</p><h1>{active.name}</h1>
+                    <h1><StockInstrumentTitle symbol={active.symbol} name={active.name}/></h1>
                     {instrumentMarket === 'KR' && <>
                         {activeExchange && <StockExchangeBadge exchange={activeExchange} full/>}
                         <StockIndexBadges indices={activeListing?.indices ?? active.indices}/>

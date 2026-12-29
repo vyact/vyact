@@ -45,16 +45,18 @@
 }
 .trend-trading-days > span > * {color: color-mix(in srgb, currentColor 68%, var(--text));}
 .trend-trading-days strong {font-weight: 750;}
-.trend-instrument {display: grid; min-width: 205px; grid-template-columns: 25px minmax(0, 1fr) auto; align-items: center; row-gap: 5px;}
-.trend-instrument > .stock-watchlist-star {grid-area: 1 / 3 / 3 / 4; margin-inline-start: 6px;}
+.trend-instrument {display: grid; min-width: 205px; grid-template-columns: 25px minmax(0, 1fr); align-items: center; row-gap: 5px;}
+.trend-instrument-meta {display: flex; align-items: flex-start; justify-content: space-between; gap: 6px; min-width: 0;}
+.trend-instrument-meta > .trend-code {min-width: 0; min-height: 22px;}
 .trend-rank {grid-row: span 2; color: var(--muted); font-weight: 400;}
 .trend-name, .trend-code {display: flex; align-items: center; gap: 7px;}
 .trend-stock {max-width: clamp(90px, 18cqi, 175px); text-overflow: ellipsis; overflow: hidden; white-space: nowrap; padding: 0; background: none; border: 0; color: inherit; font: inherit; font-weight: 700; cursor: pointer;}
 .trend-stock:hover {color: var(--accent);}
-.trend-code {flex-wrap: wrap; gap: 4px 6px; font-variant-numeric: tabular-nums; color: var(--text-muted); font-size: 11px; font-weight: 450;}
-.trend-sector {font-size: 11px; color: var(--muted); overflow-wrap: anywhere; white-space: normal;}
-.trend-copy-code {display: inline-flex; align-items: center; gap: 4px; border: 0; border-inline-start: 1px solid var(--border); background: none; padding: 0 0 0 6px; font: inherit; color: inherit; cursor: pointer;}
+.trend-code {gap: 4px; font-variant-numeric: tabular-nums; color: var(--text-muted); font-size: 11px; font-weight: 450;}
+.trend-sector {min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted);}
+.trend-copy-code {position: relative; flex: none; display: inline-flex; align-items: center; white-space: nowrap; border: 0; border-inline-start: 1px solid var(--border); background: none; padding: 0 0 0 6px; font: inherit; color: inherit; cursor: pointer;}
 .trend-copy-code:is(:hover, :focus-visible) {color: var(--accent);}
+.trend-copy-code > svg {position: absolute; bottom: calc(100% + 3px); inset-inline-end: 0; pointer-events: none;}
 .trend-copy-code:not(:hover, :focus-visible) .lucide-copy {opacity: 0;}
 .trend-name .stock-external-links {gap: 4px;}
 .trend-name .stock-external-link {width: 18px; height: 16px; font-size: 11px; border-radius: 4px;}

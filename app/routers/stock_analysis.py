@@ -2,15 +2,18 @@ import asyncio
 import json
 import re
 from datetime import date, datetime, timezone
+from html import escape
 from typing import Annotated, Literal
-from uuid import UUID
+from uuid import NAMESPACE_URL, UUID, uuid5
 
 from fastapi.responses import StreamingResponse
-from fastapi import APIRouter, HTTPException, Path, Query, Response
+from fastapi import APIRouter, HTTPException, Path, Query, Response, UploadFile
 from elasticsearch import NotFoundError
 from pydantic import BaseModel, StringConstraints, Field, model_validator
 from yfinance.exceptions import YFPricesMissingError, YFRateLimitError, YFTzMissingError
 
+from routers.memo import MemoBody, store_memo_attachment, _cleanup_unreferenced_attachments
+from services.shutdown_guard import protected
 from routers.chart_drawings import router as chart_drawings_router
 from routers.stock_preferences import router as stock_preferences_router
 from logger import get_logger
@@ -294,6 +297,85 @@ async def _builtin_prices(symbol: str):
 class StockMemoDraft(BaseModel):
     title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
     content: Annotated[str, StringConstraints(strip_whitespace=True, max_length=10000)]
+
+
+# Undated memos use market-qualified symbols so chart queries only match dated entries.
+def instrument_key(market: Market, symbol: str) -> str:
+    return f"{market}:{public_symbol(symbol) if market == 'KR' else symbol}"
+
+
+class InstrumentMemoDraft(BaseModel):
+    content: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100000)]
+
+
+def instrument_attachment_id(key: str) -> str:
+    return str(uuid5(NAMESPACE_URL, f"vyact:instrument-memo:{key}"))
+
+
+@router.post("/instrument-memos/{market}/{symbol}/attachments")
+@protected("saving")
+async def upload_instrument_attachment(market: Market, symbol: Symbol, file: UploadFile):
+    return await store_memo_attachment(instrument_attachment_id(instrument_key(market, symbol)), file)
+
+
+@router.post("/instrument-memos/{market}/{symbol}/attachments/cleanup")
+@protected("saving")
+async def cleanup_instrument_attachments(market: Market, symbol: Symbol, body: MemoBody):
+    _cleanup_unreferenced_attachments(instrument_attachment_id(instrument_key(market, symbol)), body.content_html)
+    return {"ok": True}
+
+
+def instrument_html(memo: dict) -> str:
+    if "title" not in memo:
+        return memo["content"]
+    # Legacy titles and bodies were plain text.
+    body = escape(memo["content"]).replace("\n", "<br>")
+    return f"<p><strong>{escape(memo['title'])}</strong></p><p>{body}</p>"
+
+
+@router.get("/instrument-memos")
+async def list_instrument_memos(response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    es = get_es()
+    result = {}
+    after = None
+    while True:
+        try:
+            page = await es.search(
+                index=STOCK_CHART_MEMOS_INDEX,
+                query={"bool": {"must_not": [{"exists": {"field": "day"}}]}},
+                sort=[{"symbol": "asc"}], size=500, search_after=after,
+            )
+        except NotFoundError:
+            return {}
+        hits = page["hits"]["hits"]
+        for hit in hits:
+            memo = hit["_source"]
+            result[memo["symbol"]] = {"content": instrument_html(memo)}
+        if len(hits) < 500:
+            return result
+        after = hits[-1]["sort"]
+
+
+@router.put("/instrument-memos/{market}/{symbol}")
+async def save_instrument_memo(market: Market, symbol: Symbol, draft: InstrumentMemoDraft):
+    es = get_es()
+    await ensure_stock_chart_memos_index(es)
+    key = instrument_key(market, symbol)
+    await es.index(index=STOCK_CHART_MEMOS_INDEX, id=key,
+                   document={"symbol": key, **draft.model_dump()}, refresh="wait_for")
+    _cleanup_unreferenced_attachments(instrument_attachment_id(key), draft.content)
+    return draft
+
+
+@router.delete("/instrument-memos/{market}/{symbol}")
+async def delete_instrument_memo(market: Market, symbol: Symbol):
+    try:
+        await get_es().delete(index=STOCK_CHART_MEMOS_INDEX, id=instrument_key(market, symbol), refresh="wait_for")
+    except NotFoundError:
+        pass
+    _cleanup_unreferenced_attachments(instrument_attachment_id(instrument_key(market, symbol)), "")
+    return {"deleted": True}
 
 
 @router.get("/memos/{symbol}")

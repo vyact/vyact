@@ -1950,15 +1950,15 @@ export const createWorkspaceApi = (workspace = 'google-workspace', accountId = '
         const res = await fetch(`${API_BASE}/memo/${id}`, {method: 'DELETE'});
         return res.json();
     },
-    async uploadMemoAttachment(memoId: string, file: File): Promise<{ filename: string; mime_type: string; url: string }> {
+    async uploadMemoAttachment(memoId: MemoTarget, file: File): Promise<{ filename: string; mime_type: string; url: string }> {
         const formData = new FormData();
         formData.append('file', file);
-        const res = await fetch(`${API_BASE}/memo/${memoId}/attachments`, { method: 'POST', body: formData });
+        const res = await fetch(memoAttachmentPath(memoId), { method: 'POST', body: formData });
         if (!res.ok) throw new Error((await res.json().catch(() => null))?.detail || i18n.t('main:uiAuditSecond.attachmentUploadFailed'));
         return res.json();
     },
-    async cleanupMemoAttachments(memoId: string, contentHtml: string): Promise<void> {
-        const res = await fetch(`${API_BASE}/memo/${memoId}/attachments/cleanup`, {
+    async cleanupMemoAttachments(memoId: MemoTarget, contentHtml: string): Promise<void> {
+        const res = await fetch(`${memoAttachmentPath(memoId)}/cleanup`, {
             method: 'POST',
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify({content_html: contentHtml}),
@@ -2000,6 +2000,14 @@ export const createWorkspaceApi = (workspace = 'google-workspace', accountId = '
     },
 });
 };
+
+export type MemoTarget = string | {market: string; symbol: string};
+
+function memoAttachmentPath(target: MemoTarget) {
+    const path = typeof target === 'string' ? `memo/${target}`
+        : `stock-analysis/instrument-memos/${target.market}/${encodeURIComponent(target.symbol)}`;
+    return `${API_BASE}/${path}/attachments`;
+}
 
 export const api = createWorkspaceApi();
 export const microsoftApi = createWorkspaceApi('microsoft-workspace');

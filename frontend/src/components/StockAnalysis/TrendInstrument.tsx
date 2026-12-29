@@ -14,15 +14,17 @@ export default function TrendInstrument({rank, name, symbol, type, sector, watch
             <button type="button" className="trend-stock" title={showNameTooltip ? name : undefined}>{name}</button>
             <StockExternalLinks market="KR" symbol={symbol}/>
         </div>
-        <div className="trend-code">
-            <StockListingBadges symbol={symbol} type={type}/>
-            {sector && <span className="trend-sector">{sector}</span>}
-            <CopyIconButton text={symbol} className="trend-copy-code" inlineLabels={{
-                copy: t('stockAnalysis.trends.copyCode', {code: symbol}),
-                copied: t('stockAnalysis.trends.codeCopied', {code: symbol}),
-                failed: t('stockAnalysis.trends.copyFailed'),
-            }}/>
+        <div className="trend-instrument-meta">
+            <div className="trend-code">
+                <StockListingBadges symbol={symbol} type={type}/>
+                {sector && <span className="trend-sector" title={sector}>{sector}</span>}
+                <CopyIconButton text={symbol} className="trend-copy-code" inlineLabels={{
+                    copy: t('stockAnalysis.trends.copyCode', {code: symbol}),
+                    copied: t('stockAnalysis.trends.codeCopied', {code: symbol}),
+                    failed: t('stockAnalysis.trends.copyFailed'),
+                }}/>
+            </div>
+            <StockWatchlistButton watchlist={watchlist} market="KR" symbol={symbol} name={name}/>
         </div>
-        <StockWatchlistButton watchlist={watchlist} market="KR" symbol={symbol} name={name}/>
     </div>;
 }

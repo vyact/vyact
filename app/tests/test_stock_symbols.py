@@ -1,10 +1,13 @@
 import unittest
 from datetime import date
+from io import BytesIO
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import AsyncMock, patch
 
 import httpx
 import pandas as pd
-from fastapi import Response
+from fastapi import Response, UploadFile
 
 from routers import stock_analysis as router
 from services.stock_analysis import api_settings, prices, symbols
@@ -73,6 +76,42 @@ class StockSymbolRouteTests(unittest.IsolatedAsyncioTestCase):
             factory.return_value.__aenter__.return_value = client
             result = await api_settings.custom_data('KR', 'symbols')
             self.assertEqual([(stock['symbol'], stock['exchange']) for stock in result], [('005930', 'KOSPI'), ('0001A0', 'KOSDAQ')])
+
+    async def test_instrument_attachments_follow_saved_content(self):
+        with TemporaryDirectory() as root, patch('routers.memo.MEMO_ATTACHMENTS_DIR', Path(root)), \
+                patch.object(router, 'get_es', return_value=AsyncMock()), patch.object(router, 'ensure_stock_chart_memos_index', AsyncMock()):
+            async def upload():
+                file = UploadFile(filename='note.txt', file=BytesIO(b'hello'))
+                return await router.upload_instrument_attachment('KR', '005930', file)
+
+            saved = await upload()
+            html = f'<a href="{saved["url"]}">note</a>'
+            await router.save_instrument_memo('KR', '005930', router.InstrumentMemoDraft(content=html))
+            await upload()
+            self.assertEqual(len(list(Path(root).rglob('*.txt'))), 2)
+            await router.cleanup_instrument_attachments('KR', '005930', router.MemoBody(content_html=html))
+            self.assertEqual([p.name for p in Path(root).rglob('*.txt')], [Path(saved['url']).name])
+            await router.delete_instrument_memo('KR', '005930')
+            self.assertFalse(list(Path(root).rglob('*.txt')))
+
+    def test_legacy_instrument_text_is_escaped(self):
+        self.assertEqual(router.instrument_html({'title': '<A>', 'content': 'A&B\nC'}),
+                         '<p><strong>&lt;A&gt;</strong></p><p>A&amp;B<br>C</p>')
+
+    @patch.object(router, '_cleanup_unreferenced_attachments')
+    async def test_instrument_memos_are_market_specific_and_undated(self, cleanup):
+        es = AsyncMock()
+        draft = router.InstrumentMemoDraft(content='<p>memo</p>')
+        with patch.object(router, 'get_es', return_value=es), patch.object(router, 'ensure_stock_chart_memos_index', AsyncMock()):
+            await router.save_instrument_memo('KR', '005930.KS', draft)
+            document = es.index.call_args.kwargs['document']
+            self.assertEqual(document, {'symbol': 'KR:005930', **draft.model_dump()})
+            self.assertNotEqual(router.instrument_key('US', '005930'), document['symbol'])
+            es.search.return_value = {'hits': {'hits': [{'_source': document}]}}
+            self.assertEqual(await router.list_instrument_memos(Response()), {'KR:005930': draft.model_dump()})
+            self.assertEqual(es.search.call_args.kwargs['query']['bool']['must_not'], [{'exists': {'field': 'day'}}])
+            await router.delete_instrument_memo('KR', '005930')
+            self.assertEqual(es.delete.call_args.kwargs['id'], es.index.call_args.kwargs['id'])
 
     async def test_legacy_memos_remain_readable(self):
         es = AsyncMock()

@@ -19,7 +19,7 @@ import { AlignCenter, AlignLeft, AlignRight, Ellipsis, FileText, ImagePlus, Link
 
 import {getTopmostModalOverlay} from '../common/ModalOverlay/modalStack';
 import {toast} from '../common/ToastNotifications/ToastNotifications';
-import { api } from '../../services/api';
+import { api, type MemoTarget } from '../../services/api';
 import ModalOverlay from '../common/ModalOverlay/ModalOverlay';
 import ConfirmModal from '../common/ConfirmModal/ConfirmModal';
 import ActionMenu from '../common/ActionMenu/ActionMenu';
@@ -50,8 +50,9 @@ export const MemoEditor: React.FC<{
     onSave: (html: string) => void | Promise<void>;
     onCancel: () => void;
     maxHtmlLength?: number;
-    onEnsureMemoId?: () => Promise<string>;
-}> = ({ initialHtml, onSave, onCancel, onEnsureMemoId, stateRef, maxHtmlLength }) => {
+    requireContent?: boolean;
+    onEnsureMemoId?: () => Promise<MemoTarget>;
+}> = ({ initialHtml, onSave, onCancel, onEnsureMemoId, stateRef, maxHtmlLength, requireContent }) => {
     const baselineHtml = React.useRef('');
     const { t } = useTranslation('main');
     const slashItems = [
@@ -83,9 +84,11 @@ export const MemoEditor: React.FC<{
     const [linkDialog, setLinkDialog] = React.useState<{ url: string; text: string; from: number; to: number } | null>(null);
 
     const editor = useEditor({
+        immediatelyRender: false,
         extensions: [
             StarterKit.configure({
                 codeBlock: false,
+                link: false,
             }),
             Placeholder.configure({
                 placeholder: t('memoModal.editorPlaceholder'),
@@ -145,6 +148,7 @@ export const MemoEditor: React.FC<{
 
     // editor 준비 후 initialHtml 세팅 (마크다운 파싱 없이 HTML 직접)
     useEffect(() => {
+        if (editor?.isDestroyed) return;
         if (editor && initialHtml) {
             // 서버에서 불러온 초깃값은 undo 이력에 넣지 않는다.
             editor.chain()
@@ -195,8 +199,9 @@ export const MemoEditor: React.FC<{
     // 저장 실행 (버튼 연타 / Cmd+S 중복 입력이 겹쳐도 한 번만 저장되도록 가드)
     const htmlLength = maxHtmlLength && editor ? editor.getHTML().length : 0;
     const overLimit = maxHtmlLength !== undefined && htmlLength > maxHtmlLength;
+    const saveDisabled = overLimit || uploadCount > 0 || !!(requireContent && editor?.isEmpty);
     const triggerSave = useCallback(async () => {
-        if (isSavingRef.current || !editor || overLimit) return;
+        if (isSavingRef.current || !editor || saveDisabled) return;
         isSavingRef.current = true;
         setIsSaving(true);
         try {
@@ -205,9 +210,9 @@ export const MemoEditor: React.FC<{
             isSavingRef.current = false;
             setIsSaving(false);
         }
-    }, [editor, onSave, overLimit, maxHtmlLength]);
+    }, [editor, onSave, saveDisabled, maxHtmlLength]);
 
-    const uploadAttachment = useCallback(async (file: File, isImage: boolean, memoId?: string) => {
+    const uploadAttachment = useCallback(async (file: File, isImage: boolean, memoId?: MemoTarget) => {
         if (!editor || !onEnsureMemoId) return;
         setUploadError('');
         setUploadCount(count => count + 1);
@@ -791,11 +796,11 @@ export const MemoEditor: React.FC<{
                 </div>
             )}
             <div className="memo-editor-footer">
-                {maxHtmlLength && <span className="memo-hint" role={overLimit ? 'alert' : undefined}>{htmlLength} / {maxHtmlLength}</span>}
+                {maxHtmlLength && <span className="memo-hint" role={overLimit ? 'alert' : undefined}>{htmlLength.toLocaleString('en-US')} / {maxHtmlLength.toLocaleString('en-US')}</span>}
                 <span className="memo-hint">{t('memoModal.saveShortcut', { shortcut: `${saveShortcutModifier}+S` })}</span>
                 <div style={{ display: 'flex', gap: '8px' }}>
                     <button className="memo-btn-cancel" onClick={onCancel} disabled={isSaving}>{t('memoModal.cancel')}</button>
-                    <button className="memo-btn-save" onClick={triggerSave} disabled={isSaving || overLimit}>
+                    <button className="memo-btn-save" onClick={triggerSave} disabled={isSaving || saveDisabled}>
                         {isSaving ? t('memoModal.saving') : t('memoModal.save')}
                     </button>
                 </div>
@@ -1168,8 +1173,9 @@ export function MemoContentViewer({initialHtml, attachments = false}: {initialHt
     const viewerRef2 = React.useRef<HTMLDivElement>(null);
 
     const viewerEditor = useEditor({
+        immediatelyRender: false,
         extensions: [
-            StarterKit.configure({ codeBlock: false }),
+            StarterKit.configure({ codeBlock: false, link: false }),
             CodeBlockLowlight.configure({ lowlight }),
             Details.configure({
                 persist: true,
@@ -1189,32 +1195,9 @@ export function MemoContentViewer({initialHtml, attachments = false}: {initialHt
             Color,
             ...(attachments ? [RichTextImage, MemoAttachment] : []),
         ],
-        content: '',
+        content: initialHtml ?? '',
         editable: false,
-        onUpdate: () => {
-            // DOM 업데이트 후 summary 클릭 이벤트 재등록
-            setTimeout(() => {
-                if (!viewerRef2.current) return;
-                viewerRef2.current.querySelectorAll<HTMLElement>('summary').forEach(summary => {
-                    if ((summary as any)._clickBound) return;
-                    (summary as any)._clickBound = true;
-                    summary.style.cursor = 'pointer';
-                    summary.addEventListener('click', () => {
-                        const details = summary.closest('[data-type="details"]');
-                        if (!details) return;
-                        const btn = details.querySelector<HTMLButtonElement>(':scope > button');
-                        if (btn) btn.click();
-                    });
-                });
-            }, 50);
-        },
-    });
-
-    useEffect(() => {
-        if (viewerEditor && initialHtml !== null) {
-            viewerEditor.commands.setContent(initialHtml);
-        }
-    }, [viewerEditor, initialHtml]);
+    }, [initialHtml, attachments]);
 
     const memoImages = React.useMemo(() => {
         if (!attachments || !initialHtml) return [];
@@ -1224,8 +1207,14 @@ export function MemoContentViewer({initialHtml, attachments = false}: {initialHt
             .filter(image => image.src);
     }, [initialHtml, attachments]);
 
-    const handleImageClick = useCallback((event: React.MouseEvent<HTMLDivElement>) => {
-        const image = (event.target as HTMLElement).closest('img');
+    const handleViewerClick = useCallback((event: React.MouseEvent<HTMLDivElement>) => {
+        const target = event.target as HTMLElement;
+        const summary = target.closest('summary');
+        if (summary) {
+            summary.closest('[data-type="details"]')?.querySelector<HTMLButtonElement>(':scope > button')?.click();
+            return;
+        }
+        const image = target.closest('img');
         if (!image) return;
         const index = memoImages.findIndex(item => item.src === image.getAttribute('src'));
         if (index < 0) return;
@@ -1251,11 +1240,11 @@ export function MemoContentViewer({initialHtml, attachments = false}: {initialHt
             pre.style.position = 'relative';
             pre.appendChild(btn);
         });
-    }, [t]);
+    }, [t, viewerEditor, initialHtml]);
 
     return (
         <div className="memo-viewer">
-            <div ref={viewerRef2} className="memo-viewer-content" onClickCapture={handleImageClick}>
+            <div ref={viewerRef2} className="memo-viewer-content" onClickCapture={handleViewerClick}>
                 <EditorContent editor={viewerEditor} />
             </div>
             {viewerIndex !== null && memoImages.length > 0 && (

@@ -55,6 +55,7 @@ export interface DailyPrice {
     investors?: Partial<Record<StockInvestorGroup, StockInvestorTrade>>;
 }
 
+export type InstrumentMemoDraft = {content: string};
 export type StockMemoDraft = {title: string; content: string};
 export type StockMemo = StockMemoDraft & {symbol: string; day: string};
 
@@ -84,6 +85,13 @@ export const stockAnalysis = {
     groupQuotes: (symbols: string[], signal: AbortSignal) => request<StockQuote[]>('group-quotes', signal, {
         method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({symbols: symbols.map(stockSymbolCode)}),
     }),
+    instrumentMemos: (signal: AbortSignal) => request<Record<string, InstrumentMemoDraft>>('instrument-memos', signal),
+    saveInstrumentMemo: (market: StockMarket, symbol: string, draft: InstrumentMemoDraft) =>
+        request<InstrumentMemoDraft>(`instrument-memos/${market}/${encodeURIComponent(symbol)}`, undefined, {
+            method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(draft),
+        }),
+    deleteInstrumentMemo: (market: StockMarket, symbol: string) =>
+        request<{deleted: boolean}>(`instrument-memos/${market}/${encodeURIComponent(symbol)}`, undefined, {method: 'DELETE'}),
     memos: (symbol: string, signal: AbortSignal) => request<StockMemo[]>(`memos/${encodeURIComponent(stockSymbolCode(symbol))}`, signal),
     deleteMemo: (symbol: string, day: string) => request<{deleted: boolean}>(`memos/${encodeURIComponent(stockSymbolCode(symbol))}/${day}`, undefined, {method: 'DELETE'}),
     saveMemo: (symbol: string, day: string, draft: StockMemoDraft) => request<StockMemo>(`memos/${encodeURIComponent(stockSymbolCode(symbol))}/${day}`, undefined, {

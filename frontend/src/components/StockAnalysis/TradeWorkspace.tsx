@@ -17,6 +17,7 @@ import TradePriceViews from './TradePriceViews';
 import useStockBackShortcut from './useStockBackShortcut';
 import {Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {CopyIdentifier, StockDetails, TradeHelp, TradeStatus} from './TradeStockDetails';
+import StockWatchlistButton, {type WatchlistActions} from './StockWatchlistButton';
 import StockExternalLinks from './StockExternalLinks';
 import ManualTransactions from './ManualTransactions';
 import {formatTradeTimestamp} from './tradeTimestamp';
@@ -239,7 +240,9 @@ function AccountSummary({account}: {account: Brokerage}) {
     </>;
 }
 
-function TradeDetails({onPositions, reload, mode, schedules, favorites, selection, request, syncedId, saving, onCancel}: {onPositions: (rows: Position[]) => void; reload: () => void; mode: TradeMode; schedules: Portfolio['schedules']; favorites: string[]; saving: boolean; onCancel: () => void; selection: Selection; syncedId?: number; request: (change: Change) => void}) {
+type TradeWatchlist = WatchlistActions & {entries: string[]};
+
+function TradeDetails({onPositions, reload, mode, schedules, watchlist, selection, request, syncedId, saving, onCancel}: {onPositions: (rows: Position[]) => void; reload: () => void; mode: TradeMode; schedules: Portfolio['schedules']; watchlist: TradeWatchlist; saving: boolean; onCancel: () => void; selection: Selection; syncedId?: number; request: (change: Change) => void}) {
     const {account, strategy, view} = selection;
     const {tr, t, format, profit, name} = useTradeLabels();
     const [stocks, setStocks] = useState<Instrument[]>([]);
@@ -335,7 +338,7 @@ function TradeDetails({onPositions, reload, mode, schedules, favorites, selectio
                 {view === 'stocks' && <>
                     {manual && state === 'ready' && <details ref={editor} className="trade-editor">
                         <summary><ChevronRight size={16}/>{tr('tradeConditions')}</summary>
-                        <ManualTradeForm favorites={favorites} key={formVersion} {...draft} instruments={stocks} positions={positions} onApply={apply}
+                        <ManualTradeForm favorites={watchlist.entries} key={formVersion} {...draft} instruments={stocks} positions={positions} onApply={apply}
                             onReset={() => {
                                 setDraft({initial: emptyConditions});
                                 setFormVersion(v => v + 1);
@@ -408,6 +411,7 @@ function TradeDetails({onPositions, reload, mode, schedules, favorites, selectio
                             <header className="trade-line">
                                 <TradePriceViews showName row={row} buyDay={chartBuyDay(row, initial?.buyDate)}
                                     sellDay={chartSellDay(row, initial?.sellDate)}/>
+                                <StockWatchlistButton watchlist={watchlist} market="KR" symbol={row.stocksNo} name={name(row)}/>
                                 <StockExternalLinks market="KR" symbol={row.stocksNo}/>
                                 <StockDetails row={row}/>
                                 {profit(gain, row.buyTtP)}
@@ -489,7 +493,7 @@ function TradeDetails({onPositions, reload, mode, schedules, favorites, selectio
     </>;
 }
 
-export default function TradeWorkspace({mode, visible, favorites, onStocks}: {onStocks: (stocks: (StockSymbol & TradePrice)[]) => void; mode: TradeMode; favorites: string[]; visible: boolean}) {
+export default function TradeWorkspace({mode, visible, watchlist, onStocks}: {onStocks: (stocks: (StockSymbol & TradePrice)[]) => void; mode: TradeMode; watchlist: TradeWatchlist; visible: boolean}) {
     const {t, tr} = useTradeLabels();
     const quarterly = mode === 'quarterly';
     const title = tr(quarterly ? 'quarterly' : 'title');
@@ -689,7 +693,7 @@ export default function TradeWorkspace({mode, visible, favorites, onStocks}: {on
         {portfolio && !filtersPending && (registration ? <div className="trade-stack trade-scroll">
                 <QuarterlyForm strategy={registration} schedules={portfolio.schedules} accounts={portfolio.accounts}
                     request={setChange} saving={saving} onCancel={returnToAccounts}/>
-            </div> : selected ? <TradeDetails onPositions={publishPositions} reload={refresh} mode={mode} schedules={portfolio.schedules} favorites={favorites} onCancel={returnToAccounts} syncedId={syncedId} selection={selected}
+            </div> : selected ? <TradeDetails onPositions={publishPositions} reload={refresh} mode={mode} schedules={portfolio.schedules} watchlist={watchlist} onCancel={returnToAccounts} syncedId={syncedId} selection={selected}
             saving={saving} request={next => next.path === 'memo' ? save(next) : setChange(next)}/> :
             cards.length ? <div className="trade-stack trade-scroll">{cards.map(({account, strategy}, index) =>
                 <Fragment key={quarterly ? strategy?.psId : account.id}>

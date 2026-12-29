@@ -174,7 +174,6 @@ async def get_memo(memo_id: str):
 @protected("saving")
 async def upload_memo_attachment(memo_id: str, file: UploadFile = File(...)):
     """메모 전용 첨부를 저장하고 본문 삽입에 사용할 URL을 반환한다."""
-    attachment_dir = _attachment_dir(memo_id)
     es = get_es()
     try:
         if not await find_document_index(es, MEMO_INDEX, memo_id):
@@ -182,6 +181,11 @@ async def upload_memo_attachment(memo_id: str, file: UploadFile = File(...)):
     finally:
         await es.close()
 
+    return await store_memo_attachment(memo_id, file)
+
+
+async def store_memo_attachment(memo_id: str, file: UploadFile):
+    attachment_dir = _attachment_dir(memo_id)
     # macOS 파일 선택기는 한글 파일명을 NFD(자소 분리)로 보낼 수 있어 채팅 첨부와 동일하게 NFC로 정규화한다.
     original_name = Path(unicodedata.normalize("NFC", file.filename or "attachment")).name
     content = await file.read()
@@ -206,7 +210,9 @@ async def get_memo_attachment(memo_id: str, stored_name: str):
     path = attachment_dir / Path(stored_name).name
     if not path.is_file():
         raise HTTPException(status_code=404, detail="첨부 파일을 찾을 수 없습니다.")
-    return FileResponse(path, filename=path.name.split("_", 1)[-1])
+    # Each upload has a unique filename and is never overwritten.
+    return FileResponse(path, filename=path.name.split("_", 1)[-1],
+                        headers={"Cache-Control": "private, max-age=300"})
 
 
 @router.post("/memo/{memo_id}/attachments/cleanup")

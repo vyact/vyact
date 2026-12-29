@@ -2,6 +2,7 @@ import {renderToStaticMarkup} from 'react-dom/server';
 import {expect, it, vi} from 'vitest';
 import type {StockSymbol} from '../../services/stockAnalysis';
 import {StockDirectoryContext} from './StockDetailContext';
+import {MemoContext, type Memos} from './InstrumentMemo';
 import TrendInstrument from './TrendInstrument';
 
 vi.mock('react-i18next', () => ({useTranslation: () => ({t: (key: string) => key})}));
@@ -25,4 +26,13 @@ it('shows memberships from the directory alongside the exchange', () => {
 it('keeps the exchange while the directory is loading', () => {
     expect(renderRow()).toContain('data-exchange="kospi"');
     expect(renderRow()).not.toContain('data-index=');
+});
+
+it.each([false, true])('shows the memo and star together on the second line (saved: %s)', saved => {
+    const memos: Memos = saved ? {'KR:005930': {content: '<p>memo</p>'}} : {};
+    const row = renderToStaticMarkup(<MemoContext.Provider value={{memos, failed: false, retry: vi.fn(), open: vi.fn()}}>
+        <TrendInstrument rank={1} symbol="005930" name="삼성전자" watchlist={{contains: () => false, toggle: vi.fn()}}/>
+    </MemoContext.Provider>);
+    expect(row).toMatch(/trend-instrument-meta.*trend-code.*stock-actions.*data-has-memo=.*aria-pressed=/);
+    expect(row).toContain(saved ? 'stockAnalysis.viewMemo' : 'stockAnalysis.writeMemo');
 });

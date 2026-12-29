@@ -80,3 +80,13 @@
     padding: 7px 14px;
     font-size: 12px;
 }
+
+.stock-memo-dialog.instrument-memo-dialog {
+    width: min(840px, 96vw); height: min(720px, 86dvh); padding: 0; gap: 0; background: var(--surface);
+}
+.instrument-memo-dialog > .stock-memo-heading {
+    padding: 14px 18px; align-items: center; border-bottom: 1px solid var(--border);
+}
+.instrument-memo-dialog > :is(.memo-editor-wrap, .memo-viewer) {flex: 1; min-height: 0; height: auto;}
+.instrument-memo-dialog > footer {padding: 12px 16px;}
+.instrument-memo-dialog > [role="alert"] {padding: 8px 16px;}
