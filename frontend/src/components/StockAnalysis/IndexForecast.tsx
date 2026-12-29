@@ -1,6 +1,7 @@
 import {ArrowDown, CalendarDays, CircleHelp, RefreshCw, SearchX} from 'lucide-react';
-import {useEffect, useMemo, useState} from 'react';
+import {type ReactNode, useEffect, useMemo, useState} from 'react';
 import {useTranslation} from 'react-i18next';
+import {TREND_INVESTORS} from '../../services/investorTrends';
 import {forecastIndex, nextPeriod, periods, type ForecastQuery, type IndexType, type MsciSignal, type MsciOutlook} from '../../services/indexForecast';
 import type {StockSymbol} from '../../services/stockAnalysis';
 import {cachedExpiry, expiryDeadline, loadExpiry} from '../../services/futuresExpiry';
@@ -18,12 +19,12 @@ import './IndexForecast.css';
 type Result = Awaited<ReturnType<typeof forecastIndex>>;
 const direction = (value: number | null) => !value ? undefined : value > 0 ? 'up' : 'down';
 
-function ForecastHelp({title, text, caption}: {title: string; text: string; caption?: string}) {
+function ForecastHelp({title, text, caption, children}: {title: string; text: string; caption?: string; children?: ReactNode}) {
     return <span className="forecast-help">
         <Tooltip placement="below" interactive multiline size="medium" content={
             <span className="forecast-guide">
                 <strong>{title}</strong>
-                {text.split('\n').map(line => <span key={line} className={/^(7\/10|200\s*%|0%)/.test(line) ? 'rich-tooltip-callout' : undefined}>{line}</span>)}
+                {children ?? text.split('\n').map(line => <span key={line} className={/^(7\/10|200\s*%|0%)/.test(line) ? 'rich-tooltip-callout' : undefined}>{line}</span>)}
                 {caption && <span className="rich-tooltip-callout">{caption}</span>}
             </span>
         }>
@@ -31,6 +32,26 @@ function ForecastHelp({title, text, caption}: {title: string; text: string; capt
         </Tooltip>
         {title}
     </span>;
+}
+
+const gradeGroups = {
+    strongEntry: 'inclusion', possibleEntry: 'inclusion', nearEntry: 'buffer', exitRisk: 'exclusion',
+    past: 'past', reentry: 'note', limitedData: 'note',
+};
+
+function StatusHelp({label}: {label: (key: string) => string}) {
+    const rows = Object.entries(gradeGroups).map(([grade, group]) => ({
+        grade, group, title: label(grade), description: label(grade + 'Help'),
+    }));
+    return <ForecastHelp title={label('forecastStatus')} text={rows.map(r => r.title + ' ' + r.description).join('\n')}>
+        <span className="forecast-legend">
+            {rows.map(({grade, group, title, description}) =>
+                <span key={grade} className="forecast-legend-row" data-kind={group}>
+                    <span className="forecast-status" data-status={group} data-grade={grade}>{title}</span>
+                    <span>{description}</span>
+                </span>)}
+        </span>
+    </ForecastHelp>;
 }
 
 function IndexHelp({type}: {type: IndexType}) {
@@ -106,9 +127,10 @@ function FuturesExpiry() {
     </div>;
 }
 
-const flows = [
-    ['ind', 'sumIndInvWon'], ['for', 'sumForInvWon'], ['ins', 'sumInsInvWon'], ['pen', 'sumPenInvWon'],
-] as const;
+const flowFields = {
+    for: 'sumForInvWon', ind: 'sumIndInvWon', ins: 'sumInsInvWon', itc: 'sumItcInvWon', pen: 'sumPenInvWon',
+} as const;
+const capInvestors = ['ind', 'for', 'ins', 'pen'] as const;
 
 type ForecastProps = {watchlist: WatchlistActions; onStocks: (stocks: StockSymbol[]) => void};
 
@@ -118,6 +140,31 @@ const msciColumns = [
     ['floatRatio', 'room'], ['turnover', 'ATVR · 12M'],
 ] as const;
 
+const metricLabels = {
+    thresholdPrice: ['inclusion', 'exclusion', 'requiredRise', 'capMet'],
+    companyMargin: ['companyMargin', 'floatMargin', '+10%', '−5%'],
+} as const;
+
+function MetricHelp({metric, label}: {metric: keyof typeof metricLabels; label: (key: string) => string}) {
+    const help = label(metric + 'Help');
+    const lines = help.split('\n');
+    if (lines.length !== 5) return <ForecastHelp title={label(metric)} text={help}/>;
+    const rows = metricLabels[metric].map((key, i) => ({
+        title: key.endsWith('%') ? key : label(key), text: lines[i],
+        tone: ['inclusion', '+10%'].includes(key) ? 'inclusion' : ['exclusion', '−5%'].includes(key) ? 'exclusion' : 'buffer',
+    }));
+    const note = lines.at(-1);
+    return <ForecastHelp title={label(metric)} text={[...rows.map(r => r.title + ' ' + r.text), note].join('\n')}>
+        <span className="forecast-legend">
+            {rows.map(row => <span className="forecast-legend-row" key={row.title}>
+                <span className="forecast-status" data-status={row.tone}>{row.title}</span>
+                <span>{row.text}</span>
+            </span>)}
+        </span>
+        <span className="rich-tooltip-callout">{note}</span>
+    </ForecastHelp>;
+}
+
 function MsciHeaders() {
     const {t} = useTranslation('main');
     const label = (key: string) => t('stockAnalysis.forecast.' + key);
@@ -125,7 +172,9 @@ function MsciHeaders() {
         const help = label(key + 'Help');
         const subtitle = detail === 'ATVR · 12M' ? detail : detail && label(detail);
         return <th key={key} scope="col">
-            <ForecastHelp title={label(key)} text={help}/>
+            {key === 'thresholdPrice' || key === 'companyMargin'
+                ? <MetricHelp metric={key} label={label}/>
+                : <ForecastHelp title={label(key)} text={help}/>}
             {subtitle && <small>{subtitle}</small>}
         </th>;
     })}</>;
@@ -204,6 +253,7 @@ export function ForecastTable({result, watchlist, onStocks}: ForecastProps & {re
     useEffect(() => () => onStocks([]), [onStocks]);
 
     const msci = result.msci;
+    const investors = result.mc ? capInvestors : TREND_INVESTORS;
     const screening = !!msci?.cutoff && !showFlows;
     const summary = !!msci?.cutoff && <div className="msci-summary">
         <span>{label('cutoff')} <b>{amount(msci.cutoff)}</b></span>
@@ -239,7 +289,7 @@ export function ForecastTable({result, watchlist, onStocks}: ForecastProps & {re
             <table className="stock-history-table">
                 <thead><tr>
                     <th>{label('thStock')}</th>
-                    <th>{result.mc ? label('thChangeGroup') : <ForecastHelp title={label('forecastStatus')} text={label('forecastStatusHelp')}/>}</th>
+                    <th>{result.mc ? label('thChangeGroup') : <StatusHelp label={label}/>}</th>
                     {screening && <>
                         <MsciHeaders/>
                     </>}
@@ -249,9 +299,11 @@ export function ForecastTable({result, watchlist, onStocks}: ForecastProps & {re
                         <small>{t('stockAnalysis.forecast.periodReturn', {days: result.totalDays})}</small>
                     </th>
                     {!screening && <>
-                        {flows.map(([key]) => <th key={key}>{t('stockAnalysis.history.groups.' + key)}</th>)}
-                        <th>{label('thEx')} · {label('now')}<small>{label('avgMc')}</small></th>
-                        <th>{label('thEx')} · {label('max')}<small>{label('min')}</small></th>
+                        {investors.map(key => <th className="forecast-investor" key={key}>{t('stockAnalysis.history.groups.' + key)}</th>)}
+                        {result.mc && <>
+                            <th>{label('thEx')} · {label('now')}<small>{label('avgMc')}</small></th>
+                            <th>{label('thEx')} · {label('max')}<small>{label('min')}</small></th>
+                        </>}
                     </>}
                 </tr></thead>
                 <tbody>{visible.map(({item, stock, status, previous, rank}) => {
@@ -285,9 +337,16 @@ export function ForecastTable({result, watchlist, onStocks}: ForecastProps & {re
                             </small>
                         </td>
                         {!screening && <>
-                            {flows.map(([, key]) => <td key={key} data-direction={direction(item[key])}>{amount(item[key])}</td>)}
-                            <td>{amount(item.marketCap)}<small>{amount(item.avgMarketCap)}</small></td>
-                            <td>{amount(item.maxMarketCap)}<small>{amount(item.minMarketCap)}</small></td>
+                            {investors.map(key => {
+                                const value = item[flowFields[key]] ?? null;
+                                return <td key={key} className="forecast-investor">
+                                    <strong data-direction={direction(value)}>{value != null && value > 0 ? '+' : ''}{amount(value)}</strong>
+                                </td>;
+                            })}
+                            {result.mc && <>
+                                <td>{amount(item.marketCap)}<small>{amount(item.avgMarketCap)}</small></td>
+                                <td>{amount(item.maxMarketCap)}<small>{amount(item.minMarketCap)}</small></td>
+                            </>}
                         </>}
                     </tr>;
                 })}</tbody>

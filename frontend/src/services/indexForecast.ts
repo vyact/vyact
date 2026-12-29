@@ -28,7 +28,7 @@ type Item = {
     stocksId: string; stocksNo: string; stocksName: string; stocksNameEn?: string; type: 'KOSPI' | 'KOSDAQ';
     startCp: number; endCp: number;
     marketCap: number; avgMarketCap: number; minMarketCap: number; maxMarketCap: number;
-    sumIndInvWon: number | null; sumForInvWon: number | null; sumInsInvWon: number | null; sumPenInvWon: number | null;
+    sumIndInvWon: number | null; sumForInvWon: number | null; sumInsInvWon: number | null; sumItcInvWon?: number | null; sumPenInvWon: number | null;
 };
 type Forecast = {
     beforeStartDate?: string; startDate: string; endDate: string; totalDays: number;

@@ -7,15 +7,15 @@ import {ForecastTable} from './IndexForecast';
 vi.mock('react-i18next', () => ({useTranslation: () => ({t: (key: string) => key, i18n: {resolvedLanguage: 'ko'}})}));
 vi.mock('../../hooks/useVyvowTokenStatus', () => ({default: () => false}));
 
-function render(room: number | null, lastHit: string, outlook?: MsciOutlook) {
+function render(room: number | null, lastHit: string, outlook?: MsciOutlook, cutoff = 100) {
     const item = {
         stocksId: '1', type: 'KOSPI' as const, stocksName: 'A', stocksNo: '000001', startCp: 1, endCp: 2,
         marketCap: 1, avgMarketCap: 1, minMarketCap: 1, maxMarketCap: 1,
-        sumIndInvWon: null, sumForInvWon: null, sumInsInvWon: null, sumPenInvWon: null,
+        sumIndInvWon: 20, sumForInvWon: -10, sumInsInvWon: -11, sumItcInvWon: -2, sumPenInvWon: null,
         outlook,
         signal: {hits: 7, days: 10, lastHit, companyCap: 100, floatCap: 20, fraction: .2, atvr: .45, room, reasons: ['floatCap']},
     };
-    const data = {mc: null, msci: {cutoff: 100, referenceMonth: '2026-11', referenceUsd: 8687000000,
+    const data = {mc: null, msci: {cutoff, referenceMonth: '2026-11', referenceUsd: 8687000000,
         msciOutItems: outlook ? [] : [item], msciInItems: [], watchItems: outlook ? [item] : []}};
     return renderToStaticMarkup(<StockDetailContext.Provider value={vi.fn()}>
         <ForecastTable result={{...data, rows: forecastRows(data), startDate: '2026-11-16', endDate: '2026-11-27', totalDays: 10}}
@@ -49,4 +49,14 @@ it('shows the price threshold, signed margins and re-entry caution for a watch c
     for (const text of ['209,521', '+24.94%', '-19.96%', '+90.4%', 'forecast.reentry', 'forecast.nearEntry']) {
         expect(html).toContain(text);
     }
+});
+
+it('orders investor net amounts and omits market cap statistics in the MSCI flow view', () => {
+    const html = render(0, '2026-11-27', undefined, 0);
+    expect([...html.matchAll(/stockAnalysis.history.groups.(\w+)/g)].map(match => match[1]))
+        .toEqual(['for', 'ind', 'ins', 'itc', 'pen']);
+    expect(html).toContain('data-direction="up">+20</strong>');
+    expect(html).toContain('data-direction="down">-2</strong>');
+    expect(html).not.toContain('stockAnalysis.forecast.avgMc');
+    expect(html).not.toContain('stockAnalysis.forecast.max');
 });

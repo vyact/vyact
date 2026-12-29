@@ -15,7 +15,7 @@
 .index-forecast .stock-history-table :is(th, td) {min-width: 78px; padding: 10px 9px; box-sizing: border-box;}
 .index-forecast .stock-history-table thead th {white-space: normal; overflow-wrap: anywhere;}
 .index-forecast .stock-history-table tr > :first-child {width: 22%;}
-.index-forecast .stock-history-table tr > :is(:nth-child(4), :nth-child(8)) {border-inline-start: 1px solid var(--border);}
+.index-forecast .stock-history-table tr > :is(:nth-child(4), :nth-child(8):not(:last-child)) {border-inline-start: 1px solid var(--border);}
 .index-forecast tbody tr {cursor: pointer;}
 .index-forecast td {font-weight: 600;}
 .index-forecast td:nth-child(2) {text-align: center;}
@@ -90,3 +90,18 @@
 .index-forecast .stock-history-table:has(.msci-price) tr > :is(:nth-child(6), :nth-child(10)) {border-inline-start: 1px solid var(--border);}
 .forecast-transition .msci-caution {color: var(--accent); font-weight: 600;}
 .forecast-status[data-grade="strongEntry"] {background: var(--badge); color: white;}
+
+.instant-tooltip.multiline.size-medium:has(.forecast-legend) {width: min(420px, calc(100vw - 24px));}
+.forecast-legend {display: grid; grid-template-columns: fit-content(36%) 1fr; gap: 8px 12px;}
+.forecast-legend-row {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: baseline;
+}
+.forecast-legend-row .forecast-status {font-size: 11px; line-height: 1.45; font-weight: 700; text-align: center; padding: 3px 8px;}
+.forecast-legend-row[data-kind="note"] {color: var(--text-secondary);}
+.forecast-legend-row:not([data-kind="note"]) + [data-kind="note"] {border-top: 1px solid var(--border); padding-top: 9px;}
+.forecast-legend-row[data-kind="note"] .forecast-status {color: var(--accent); background: none; border-color: transparent; padding-inline: 0;}
+
+.index-forecast .stock-history-table .forecast-investor {text-align: center; min-width: 98px; font-variant-numeric: tabular-nums;}
