@@ -357,9 +357,14 @@ export default function StockDiscussionSidebar({stock, tradePrices, onRequestDat
                         <Message disableActionTooltips isError={message.isError} errorMessage={message.isError ? message.content : undefined} role={message.role} content={message.content} timestamp={message.timestamp ?? ''}
                             isStreaming={busy && index === messages.length - 1 && message.role === 'assistant'}
                             attachments={message.attachments} articleSources={message.articleSources} model={message.model} stats={message.stats} activityLog={message.activityLog} toolStatus={message.toolStatus}
-                            userFooterAction={message.role === 'user' && message.content.trim() && <button type="button" className="stock-discussion-save-question"
-                            onClick={() => {setSavedQuestionDraft(message.content); setSavedQuestionsOpen(true);}}>
-                            <Bookmark size={12} aria-hidden="true"/>{t('stockAnalysis.savedQuestions.saveQuestion')}</button>}/>
+                            userFooterAction={message.role === 'user' && message.content.trim() && (
+                                <button type="button" className="stock-discussion-save-question"
+                                    title={t('stockAnalysis.savedQuestions.saveQuestion')}
+                                    aria-label={t('stockAnalysis.savedQuestions.saveQuestion')}
+                                    onClick={() => {setSavedQuestionDraft(message.content); setSavedQuestionsOpen(true);}}>
+                                    <Bookmark size={15} aria-hidden="true"/>
+                                </button>
+                            )}/>
 
                     </div>)}
                 </div>

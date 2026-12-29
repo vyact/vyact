@@ -136,8 +136,32 @@
 .stock-discussion-container.is-resizing {transition: none;}
 
 .stock-discussion-message-row.user {flex-direction: column; align-items: flex-end; gap: 6px;}
-.stock-discussion-save-question {display: inline-flex; align-items: center; gap: 5px; padding: 4px 6px; border: 0; border-radius: 6px; background: transparent; color: var(--text-muted); font: inherit; font-size: 11px; cursor: pointer;}
-.stock-discussion-save-question:hover {color: var(--accent); background: var(--surface2);}
+.stock-discussion-message-row .msg-meta.user:has(.stock-discussion-save-question) {
+    gap: 2px;
+    margin-top: 0;
+    flex-wrap: wrap;
+}
+.stock-discussion-save-question + .msg-time {margin-inline-start: 6px;}
+.stock-discussion-save-question {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transition: color .15s, background-color .15s;
+}
+.stock-discussion-save-question:is(:hover, :focus-visible) {
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.stock-discussion-save-question:focus-visible {outline: 2px solid var(--accent);}
+.stock-discussion-save-question:active svg {fill: currentColor;}
+.stock-discussion-message-row .msg-copy-btn:focus-visible {opacity: 1;}
 
 .stock-discussion.is-dragging-files {position: relative; outline: 2px dashed var(--accent); outline-offset: -4px;}
 .stock-discussion-file-drop-hint {position: absolute; inset: 8px 8px auto; z-index: 10; padding: 16px; border: 1px dashed var(--accent); border-radius: 10px; background: var(--surface); color: var(--accent); text-align: center; pointer-events: none;}
