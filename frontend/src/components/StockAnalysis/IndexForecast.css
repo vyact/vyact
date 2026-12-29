@@ -83,3 +83,10 @@
 .index-forecast .stock-history-table .msci-reason {text-align: start; white-space: normal; min-width: 106px; font-size: 12px;}
 .index-forecast .stock-history-table .msci-hits {min-width: 96px; text-align: center;}
 .forecast-tabs.msci-view {margin-inline-end: 0; padding-inline-start: 10px; border-inline-start: 1px solid var(--border);}
+
+.index-forecast .stock-history-table :is(.msci-price, .msci-margin) {min-width: 104px; font-variant-numeric: tabular-nums;}
+.index-forecast .stock-history-table:has(.msci-price) tr > :first-child {width: 18%;}
+.index-forecast .stock-history-table:has(.msci-price) tr > :nth-child(8) {border-inline-start: 0;}
+.index-forecast .stock-history-table:has(.msci-price) tr > :is(:nth-child(6), :nth-child(10)) {border-inline-start: 1px solid var(--border);}
+.forecast-transition .msci-caution {color: var(--accent); font-weight: 600;}
+.forecast-status[data-grade="strongEntry"] {background: var(--badge); color: white;}

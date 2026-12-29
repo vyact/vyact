@@ -12,7 +12,18 @@ export type MsciSignal = {
     hits: number; days: number; lastHit: string; companyCap: number; floatCap: number | null;
     fraction: number | null; room: number | null; atvr: number | null; reasons: string[];
 };
+export type MsciOutlook = {
+    grade: 'strongEntry' | 'possibleEntry' | 'nearEntry' | 'exitRisk';
+    price: number | null;
+    requiredChange: number | null;
+    companyMargin: number;
+    floatMargin: number | null;
+    recentMember: boolean;
+    incomplete: boolean;
+};
+
 type Item = {
+    outlook?: MsciOutlook;
     signal?: MsciSignal;
     stocksId: string; stocksNo: string; stocksName: string; stocksNameEn?: string; type: 'KOSPI' | 'KOSDAQ';
     startCp: number; endCp: number;

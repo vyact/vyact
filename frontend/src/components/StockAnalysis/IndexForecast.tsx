@@ -1,7 +1,7 @@
 import {ArrowDown, CalendarDays, CircleHelp, RefreshCw, SearchX} from 'lucide-react';
 import {useEffect, useMemo, useState} from 'react';
 import {useTranslation} from 'react-i18next';
-import {forecastIndex, nextPeriod, periods, type ForecastQuery, type IndexType, type MsciSignal} from '../../services/indexForecast';
+import {forecastIndex, nextPeriod, periods, type ForecastQuery, type IndexType, type MsciSignal, type MsciOutlook} from '../../services/indexForecast';
 import type {StockSymbol} from '../../services/stockAnalysis';
 import {cachedExpiry, expiryDeadline, loadExpiry} from '../../services/futuresExpiry';
 import {Tooltip} from '../common/Tooltip/Tooltip';
@@ -113,7 +113,8 @@ const flows = [
 type ForecastProps = {watchlist: WatchlistActions; onStocks: (stocks: StockSymbol[]) => void};
 
 const msciColumns = [
-    ['hits', 'lastHit'], ['reason'], ['companyCap', 'floatCap'],
+    ['hits', 'lastHit'], ['thresholdPrice', 'requiredRise'], ['companyMargin', 'floatMargin'],
+    ['reason'], ['companyCap', 'floatCap'],
     ['floatRatio', 'room'], ['turnover', 'ATVR · 12M'],
 ] as const;
 
@@ -130,10 +131,30 @@ function MsciHeaders() {
     })}</>;
 }
 
-function MsciCells({signal, amount, end}: {signal?: MsciSignal; end: string; amount: (n: number | null) => string}) {
+function MsciMargins({outlook}: {outlook?: MsciOutlook}) {
+    const {t, i18n} = useTranslation('main');
+    const locale = i18n.resolvedLanguage;
+    if (!outlook) return <><td>–</td><td>–</td></>;
+    const signed = (n: number | null) => n == null ? '–' : n.toLocaleString(locale, {
+        style: 'percent', signDisplay: 'exceptZero', maximumFractionDigits: 2,
+    });
+    const {price, requiredChange, companyMargin, floatMargin} = outlook;
+    return <>
+        <td className="msci-price">
+            {price == null ? '–' : price.toLocaleString(locale)}
+            <small>{requiredChange === 0 ? t('stockAnalysis.forecast.capMet') : signed(requiredChange)}</small>
+        </td>
+        <td className="msci-margin">
+            <span data-direction={direction(companyMargin)}>{signed(companyMargin)}</span>
+            <small data-direction={direction(floatMargin)}>{signed(floatMargin)}</small>
+        </td>
+    </>;
+}
+
+function MsciCells({signal, outlook, amount, end}: {signal?: MsciSignal; outlook?: MsciOutlook; end: string; amount: (n: number | null) => string}) {
     const {t, i18n} = useTranslation('main');
     const label = (key: string) => t('stockAnalysis.forecast.' + key);
-    if (!signal) return <td colSpan={5}>{label('unknown')}</td>;
+    if (!signal) return <td colSpan={msciColumns.length}>{label('unknown')}</td>;
     const pct = (n: number | null, divisor = 1) => n == null ? label('unknown') :
         (n / divisor).toLocaleString(i18n.resolvedLanguage, {style: 'percent', maximumFractionDigits: 2});
     return <>
@@ -141,6 +162,7 @@ function MsciCells({signal, amount, end}: {signal?: MsciSignal; end: string; amo
             {signal.priorityHits != null && signal.group !== 'exclusion' &&
                 <small>{label('priority')} {signal.priorityHits} / {signal.days}</small>}
         </td>
+        <MsciMargins outlook={outlook}/>
         <td className="msci-reason">{signal.reasons.map(key => <div key={key}>{label(key)}</div>)}
             {signal.lastHit !== end && signal.lastHitCutoff != null &&
                 <small>{label('cutoffAtHit')} {amount(signal.lastHitCutoff)}</small>}
@@ -187,7 +209,7 @@ export function ForecastTable({result, watchlist, onStocks}: ForecastProps & {re
         <span>{label('cutoff')} <b>{amount(msci.cutoff)}</b></span>
         <span>{msci.fxMissing ? label('noFx') : 'EM · ' + msci.referenceMonth + ' · $' + amount(msci.referenceUsd ?? null)}</span>
         {msci.referenceFallback && !msci.fxMissing && <span>{label('referenceFallback')}</span>}
-        <span>{label('estimate')}</span>
+        <span>{label('estimate')} · {label('estimatedFif')}</span>
         {msci.liquidityMonth && <span>ATVR · {msci.liquidityMonth}</span>}
         {!!msci.missingFloat && <span>{label('floatCap')} · {label('unknown')} {msci.missingFloat}/{msci.universe}</span>}
         {!!msci.missingRoom && <span>{label('room')} · {label('unknown')} {msci.missingRoom}/{msci.universe}</span>}
@@ -235,7 +257,7 @@ export function ForecastTable({result, watchlist, onStocks}: ForecastProps & {re
                 <tbody>{visible.map(({item, stock, status, previous, rank}) => {
                     const badge = status === 'past' && item.signal?.group
                         ? {exclusion: 'pastExclusion', inclusion: 'pastInclusion', buffer: 'pastBuffer'}[item.signal.group]
-                        : status;
+                        : item.outlook?.grade ?? status;
                     const changed = previous && previous !== status;
                     return <tr key={item.stocksId} onClick={event => {
                         if (!(event.target instanceof Element && event.target.closest('a'))) {
@@ -248,13 +270,15 @@ export function ForecastTable({result, watchlist, onStocks}: ForecastProps & {re
                             <Tooltip content={stock.name + ' · ' + (previous ? label(previous) + ' → ' : '') + label(badge)}>
                                 <span className="forecast-transition">
                                     {changed && <span>{label(previous)} <ArrowDown size={12} aria-hidden="true"/></span>}
-                                    <strong className="forecast-status" data-status={status} data-unchanged={previous === status}>
+                                    <strong className="forecast-status" data-grade={item.outlook?.grade} data-status={status} data-unchanged={previous === status}>
                                         {label(badge)}
                                     </strong>
+                                    {item.outlook?.recentMember && <span className="msci-caution">{label('reentry')}</span>}
+                                    {item.outlook?.incomplete && <span className="msci-caution">{label('limitedData')}</span>}
                                 </span>
                             </Tooltip>
                         </td>
-                        {screening && <MsciCells end={result.endDate} signal={item.signal} amount={amount}/>}
+                        {screening && <MsciCells outlook={item.outlook} end={result.endDate} signal={item.signal} amount={amount}/>}
                         <td>{item.endCp.toLocaleString(locale)}
                             <small data-direction={direction(item.endCp - item.startCp)}>
                                 {item.startCp > 0 ? percent.format(item.endCp / item.startCp - 1) : '–'}
