@@ -254,6 +254,7 @@
 }
 .trade-allocation + .trade-allocation {border-top: 1px solid var(--border);}
 .trade-allocation b {margin-inline-start: 4px;}
+.trade-allocation-counts {display: contents;}
 .trade-allocation .trade-counts {justify-content: start;}
 .trade-position[data-finished=true] {background: color-mix(in srgb, var(--surface) 40%, var(--bg));}
 .trade-position[data-running=true] {box-shadow: inset 3px 0 var(--accent);}
@@ -268,7 +269,13 @@
 .trade-finished-divider::after {content: ''; flex: 1; height: 1px; background: var(--border);}
 @container (max-width: 1000px) {
     .trade-allocation {grid-template-columns: repeat(2, minmax(0, 1fr)) auto;}
-    .trade-allocation .trade-totals {grid-column: span 2;}
+    .trade-allocation-counts {
+        grid-column: 1 / -1;
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px 16px;
+    }
 }
 @container (max-width: 640px) {
     .trade-allocation {display: flex; flex-wrap: wrap;}

@@ -219,11 +219,13 @@ function AllocationRow({rows, funds}: {
         <span>{tr(funds ? 'totalProfit' : 'profit')} {funds ? profit(funds.profit, funds.deposit)
             : totals.bought ? profit(totals.profit, totals.bought) : '–'}</span>
         <span>{tr('fee')} <b>{format(totals.fee)}</b></span>
-        <TradeCounts positions={rows.map(item => item.row)}/>
-        <span className="trade-counts">
-            {totals.up > 0 && <b data-direction="up">↑ {totals.up}</b>}
-            {totals.down > 0 && <b data-direction="down">↓ {totals.down}</b>}
-        </span>
+        <div className="trade-allocation-counts">
+            <TradeCounts positions={rows.map(item => item.row)}/>
+            <span className="trade-counts">
+                {totals.up > 0 && <b data-direction="up">↑ {totals.up}</b>}
+                {totals.down > 0 && <b data-direction="down">↓ {totals.down}</b>}
+            </span>
+        </div>
     </div>;
 }
 
