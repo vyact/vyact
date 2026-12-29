@@ -5,7 +5,7 @@ from uuid import UUID, uuid4
 from elasticsearch import NotFoundError
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field, field_validator
-from services.db import SETTINGS_INDEX, get_es
+from services.db import WEALTH_LAB_INDEX, get_es
 
 router = APIRouter()
 DOCUMENT_ID = "wealth_lab"
@@ -43,7 +43,7 @@ class WealthLabSnapshot(BaseModel):
 async def get_wealth_lab():
     es = get_es()
     try:
-        result = await es.get(index=SETTINGS_INDEX, id=DOCUMENT_ID)
+        result = await es.get(index=WEALTH_LAB_INDEX, id=DOCUMENT_ID)
         return {"snapshot": result["_source"]["value"]}
     except NotFoundError:
         return {"snapshot": None}
@@ -55,7 +55,7 @@ async def get_wealth_lab():
 async def save_wealth_lab(body: WealthLabSnapshot):
     es = get_es()
     try:
-        await es.index(index=SETTINGS_INDEX, id=DOCUMENT_ID,
+        await es.index(index=WEALTH_LAB_INDEX, id=DOCUMENT_ID,
                        document={"key": DOCUMENT_ID, "value": body.model_dump()}, refresh="wait_for")
         return {"ok": True}
     finally:
@@ -67,7 +67,7 @@ async def delete_wealth_lab():
     es = get_es()
     try:
         try:
-            await es.delete(index=SETTINGS_INDEX, id=DOCUMENT_ID, refresh="wait_for")
+            await es.delete(index=WEALTH_LAB_INDEX, id=DOCUMENT_ID, refresh="wait_for")
         except NotFoundError:
             pass
         return {"ok": True}
@@ -94,7 +94,7 @@ async def list_plans():
     es = get_es()
     try:
         try:
-            response = await es.search(index=SETTINGS_INDEX, query={"prefix": {"key": PLAN_PREFIX}}, size=1000)
+            response = await es.search(index=WEALTH_LAB_INDEX, query={"prefix": {"key": PLAN_PREFIX}}, size=1000)
         except NotFoundError:
             return {"plans": []}
         plans = [dict(hit["_source"]["value"], id=hit["_id"].removeprefix(PLAN_PREFIX)) for hit in response["hits"]["hits"]]
@@ -114,7 +114,7 @@ async def put_plan(plan_id: UUID, body: SavedPlan):
     try:
         key = PLAN_PREFIX + str(plan_id)
         value = {**body.model_dump(), "updatedAt": datetime.now(timezone.utc).isoformat()}
-        await es.index(index=SETTINGS_INDEX, id=key, document={"key": key, "value": value}, refresh="wait_for")
+        await es.index(index=WEALTH_LAB_INDEX, id=key, document={"key": key, "value": value}, refresh="wait_for")
         return {"plan": {**value, "id": str(plan_id)}}
     finally:
         await es.close()
@@ -125,7 +125,7 @@ async def remove_plan(plan_id: UUID):
     es = get_es()
     try:
         try:
-            await es.delete(index=SETTINGS_INDEX, id=PLAN_PREFIX + str(plan_id), refresh="wait_for")
+            await es.delete(index=WEALTH_LAB_INDEX, id=PLAN_PREFIX + str(plan_id), refresh="wait_for")
         except NotFoundError:
             raise HTTPException(status_code=404, detail="Plan not found")
         return {"ok": True}

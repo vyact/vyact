@@ -6,7 +6,7 @@ from elasticsearch import NotFoundError
 from fastapi import FastAPI, Response
 
 from routers import stock_preferences as preferences
-from services.db import SETTINGS_INDEX
+from services.db import SETTINGS_INDEX, STOCK_GROUPS_INDEX, STOCK_WATCHLIST_INDEX, STOCK_QUESTIONS_INDEX
 
 
 @pytest.mark.asyncio
@@ -27,7 +27,9 @@ async def test_preferences_roundtrip_and_empty_list(endpoint, items, key):
             assert response.json() == {'items': items}
             assert response.headers['cache-control'] == 'no-store'
             assert (await client.put('/' + endpoint, json={'items': items})).status_code == 200
-            es.index.assert_awaited_with(index=SETTINGS_INDEX, id=key,
+            target = {'groups': STOCK_GROUPS_INDEX, 'watchlist': STOCK_WATCHLIST_INDEX}.get(endpoint, STOCK_QUESTIONS_INDEX)
+            es.get.assert_awaited_with(index=target, id=key)
+            es.index.assert_awaited_with(index=target, id=key,
                                         document={'key': key, 'value': {'items': items}}, refresh='wait_for')
             assert (await client.put('/' + endpoint, json={'items': []})).status_code == 200
             es.get.return_value = {'_source': {'value': {'items': []}}}

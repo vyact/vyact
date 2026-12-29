@@ -23,7 +23,7 @@ from services.llm.config import get_provider_config
 from services.llm.core import chat_stream_with_tools, query_llm
 from services.mcp_client import mcp_manager
 from services.mcp_config import build_servers_config
-from services.db import SETTINGS_INDEX, STOCK_CHART_MEMOS_INDEX, ensure_stock_chart_memos_index, get_es
+from services.db import STOCK_PINNED_INDICES_INDEX, STOCK_CHART_MEMOS_INDEX, ensure_stock_chart_memos_index, get_es
 from services.stock_analysis.api_settings import (CHART_LIMIT, MAX_CHART_LIMIT, ChartInterval, ApiValidationRequest, EndpointKind, MarketApiSettings, STOCK_SYMBOL_PATTERN, validate_api_settings, custom_data, load_api_settings, public_settings, save_api_settings, delete_api_key, symbol_market)
 from services.stock_analysis.catalog import Market, get_symbols
 from services.stock_analysis.global_indicators import GLOBAL_INDICATOR_SYMBOLS, get_global_indicators
@@ -82,7 +82,7 @@ async def get_pinned_indices():
     es = get_es()
     try:
         try:
-            result = await es.get(index=SETTINGS_INDEX, id=PINNED_INDICES_DOCUMENT_ID)
+            result = await es.get(index=STOCK_PINNED_INDICES_INDEX, id=PINNED_INDICES_DOCUMENT_ID)
         except NotFoundError:
             return {'items': None}
         return PinnedIndexPreferences(items=result['_source']['value']['items'][:MAX_PINNED_INDICES]).model_dump()
@@ -94,7 +94,7 @@ async def get_pinned_indices():
 async def save_pinned_indices(body: PinnedIndexPreferences):
     es = get_es()
     try:
-        await es.index(index=SETTINGS_INDEX, id=PINNED_INDICES_DOCUMENT_ID,
+        await es.index(index=STOCK_PINNED_INDICES_INDEX, id=PINNED_INDICES_DOCUMENT_ID,
                        document={'key': PINNED_INDICES_DOCUMENT_ID, 'value': body.model_dump()}, refresh='wait_for')
         return {'ok': True}
     finally:

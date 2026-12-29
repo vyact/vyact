@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from pydantic import ValidationError
 
 from routers import stock_analysis as router
-from services.db import SETTINGS_INDEX
+from services.db import STOCK_PINNED_INDICES_INDEX
 from routers.backup import _BACKUP_EXCLUDED_INDICES, _UPSERT_INDICES, _preserve_machine_local_config
 
 ITEMS = [{'market': 'TW', 'symbol': 'TWII'}, {'market': 'US', 'symbol': 'GSPC'}]
@@ -20,7 +20,7 @@ async def test_es_roundtrip_preserves_order_and_explicit_empty_list():
     with patch.object(router, 'get_es', return_value=es):
         assert await router.get_pinned_indices() == {'items': ITEMS}
         await router.save_pinned_indices(router.PinnedIndexPreferences(items=ITEMS))
-        es.index.assert_awaited_with(index=SETTINGS_INDEX, id=router.PINNED_INDICES_DOCUMENT_ID,
+        es.index.assert_awaited_with(index=STOCK_PINNED_INDICES_INDEX, id=router.PINNED_INDICES_DOCUMENT_ID,
                                     document={'key': router.PINNED_INDICES_DOCUMENT_ID, 'value': {'items': ITEMS}}, refresh='wait_for')
         es.get.return_value = {'_source': {'value': {'items': []}}}
         assert await router.get_pinned_indices() == {'items': []}
@@ -52,15 +52,15 @@ async def test_invalid_preferences_never_reach_es(items):
     es.assert_not_called()
 
 
-def test_settings_backup_restore_retains_pinned_order():
-    assert SETTINGS_INDEX not in _BACKUP_EXCLUDED_INDICES
-    assert SETTINGS_INDEX in _UPSERT_INDICES
-    backup = {'indices': {SETTINGS_INDEX: {'docs': [{
+def test_data_backup_restore_retains_pinned_order():
+    assert STOCK_PINNED_INDICES_INDEX not in _BACKUP_EXCLUDED_INDICES
+    assert STOCK_PINNED_INDICES_INDEX not in _UPSERT_INDICES
+    backup = {'indices': {STOCK_PINNED_INDICES_INDEX: {'docs': [{
         '_id': router.PINNED_INDICES_DOCUMENT_ID,
         '_source': {'key': router.PINNED_INDICES_DOCUMENT_ID, 'value': {'items': ITEMS}},
     }]}}}
     _preserve_machine_local_config(backup, {})
-    restored = backup['indices'][SETTINGS_INDEX]['docs'][0]['_source']['value']
+    restored = backup['indices'][STOCK_PINNED_INDICES_INDEX]['docs'][0]['_source']['value']
     assert router.PinnedIndexPreferences.model_validate(restored).model_dump() == {'items': ITEMS}
 
 

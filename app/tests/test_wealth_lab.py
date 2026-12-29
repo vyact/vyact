@@ -9,18 +9,18 @@ from routers.wealth_lab import (
     DOCUMENT_ID, WealthLabSnapshot, delete_wealth_lab, get_wealth_lab, save_wealth_lab,
     SavedPlan, PLAN_PREFIX, create_plan, put_plan, list_plans, remove_plan,
 )
-from services.db import SETTINGS_INDEX
+from services.db import WEALTH_LAB_INDEX
 
 
 @pytest.mark.asyncio
-async def test_snapshot_round_trip_in_backed_up_settings_index():
+async def test_snapshot_round_trip_in_wealth_lab_index():
     body = WealthLabSnapshot(inputs={"monthlyIncome": "100", "incomeStartAge": "65"}, profileNameOverridden=True)
     es = AsyncMock()
     es.get.return_value = {"_source": {"value": body.model_dump()}}
     with patch("routers.wealth_lab.get_es", return_value=es):
         await save_wealth_lab(body)
         assert await get_wealth_lab() == {"snapshot": body.model_dump()}
-    es.index.assert_awaited_once_with(index=SETTINGS_INDEX, id=DOCUMENT_ID,
+    es.index.assert_awaited_once_with(index=WEALTH_LAB_INDEX, id=DOCUMENT_ID,
                                      document={"key": DOCUMENT_ID, "value": body.model_dump()}, refresh="wait_for")
     assert es.close.await_count == 2
 
@@ -59,8 +59,8 @@ async def test_named_plans_use_separate_backup_documents_and_support_overwrite()
         assert (await list_plans())["plans"] == [updated]
         await remove_plan(plan_id)
     assert es.index.await_args.kwargs["id"] == PLAN_PREFIX + str(plan_id)
-    assert es.index.await_args.kwargs["index"] == SETTINGS_INDEX
-    es.delete.assert_awaited_once_with(index=SETTINGS_INDEX, id=PLAN_PREFIX + str(plan_id), refresh="wait_for")
+    assert es.index.await_args.kwargs["index"] == WEALTH_LAB_INDEX
+    es.delete.assert_awaited_once_with(index=WEALTH_LAB_INDEX, id=PLAN_PREFIX + str(plan_id), refresh="wait_for")
 
 
 def test_named_plan_requires_a_nonblank_bounded_name():

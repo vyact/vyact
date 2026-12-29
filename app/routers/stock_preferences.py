@@ -5,7 +5,8 @@ from elasticsearch import NotFoundError
 from fastapi import APIRouter, Response
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
-from services.db import SETTINGS_INDEX, get_es
+from services.db import get_es
+from services.settings_data import STOCK_INDICES
 from services.stock_analysis.catalog import Market
 from services.stock_analysis.global_indicators import GLOBAL_INDICATOR_SYMBOLS
 from services.stock_analysis.symbols import public_symbol
@@ -72,7 +73,7 @@ async def load_preferences(key, model):
     es = get_es()
     try:
         try:
-            result = await es.get(index=SETTINGS_INDEX, id=key)
+            result = await es.get(index=STOCK_INDICES[key], id=key)
         except NotFoundError:
             return {'items': None}
         value = result['_source']['value']
@@ -86,7 +87,7 @@ async def load_preferences(key, model):
 async def store_preferences(key, body):
     es = get_es()
     try:
-        await es.index(index=SETTINGS_INDEX, id=key, document={'key': key, 'value': body.model_dump()}, refresh='wait_for')
+        await es.index(index=STOCK_INDICES[key], id=key, document={'key': key, 'value': body.model_dump()}, refresh='wait_for')
         return {'ok': True}
     finally:
         await es.close()

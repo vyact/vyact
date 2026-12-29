@@ -44,6 +44,11 @@ EMAIL_THREADS_INDEX = "knowledge_email_threads_all"
 USER_PROFILE_INDEX = "user_profile"
 USER_MEMORIES_INDEX = "user_memories"
 NOVEL_STORIES_INDEX = "novel_stories"
+STOCK_WATCHLIST_INDEX = "stock_watchlist"
+STOCK_GROUPS_INDEX = "stock_groups"
+STOCK_QUESTIONS_INDEX = "stock_saved_questions"
+STOCK_PINNED_INDICES_INDEX = "stock_pinned_indices"
+WEALTH_LAB_INDEX = "wealth_lab"
 STOCK_CHART_MEMOS_INDEX = "stock_chart_memos"
 MARKET_INDEX_PRICES_INDEX = "market_index_prices"
 VOCAB_INDEX = "vocab_words"
@@ -364,7 +369,10 @@ async def ensure_index():
             )
             logger.info("system_settings index created")
 
-        separated_settings_indices = {
+        from services.settings_data import USER_DATA_INDICES, migrate_settings_data
+
+        key_value_indices = {
+            **dict.fromkeys(USER_DATA_INDICES, {}),
             INTEGRATION_SETTINGS_INDEX: {},
             GOOGLE_WORKSPACE_SETTINGS_INDEX: {},
             EXTERNAL_DATA_SETTINGS_INDEX: {},
@@ -381,7 +389,7 @@ async def ensure_index():
                 },
             },
         }
-        for index_name, extra_properties in separated_settings_indices.items():
+        for index_name, extra_properties in key_value_indices.items():
             if not await es.indices.exists(index=index_name):
                 await es.indices.create(
                     index=index_name,
@@ -393,6 +401,8 @@ async def ensure_index():
                     }},
                 )
                 logger.info("%s index created", index_name)
+
+        await migrate_settings_data(es)
 
         # ── chat_file_chunks ───────────────────────────────────────
         # 채팅 중 첨부한 zip/파일 청크 전용 (doc_chunks와 분리 — 대화방 종속, 방 삭제 시 cascade 삭제)
