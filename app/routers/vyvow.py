@@ -137,6 +137,7 @@ async def refresh_assets(brokerage_id: int = Path(gt=0)):
 @router.get("/stock/monthly/{symbol}")
 async def monthly_trend(symbol: str):
     stocks_id = {"KS11": 3429, "KQ11": 3430}.get(symbol)
+    is_index = stocks_id is not None
     if stocks_id is None:
         stocks_id = next((item.get("id") for item in await manual_trade.stocks()
                           if item.get("stocksNo") == symbol), None)
@@ -149,7 +150,14 @@ async def monthly_trend(symbol: str):
         or not isinstance(row.get("cp"), (int, float)) for row in rows
     ):
         raise HTTPException(502)
-    return [{"day": row["createdAt"], "close": row["cp"]} for row in rows]
+    prices = []
+    for row in rows:
+        price = {"day": row["createdAt"], "close": row["cp"]}
+        if is_index:
+            price.update({key: row[key] for key in ("pbr", "minPbr", "maxPbr", "avgPbr")
+                          if isinstance(row.get(key), (int, float)) and row[key] > 0})
+        prices.append(price)
+    return prices
 
 
 @router.get("/stock/manual/stocks")

@@ -15,3 +15,6 @@
 @container (max-height: 630px) {
     .trade-months tbody small {display: inline-block; margin: 0 0 0 6px;}
 }
+
+.trade-months .trend-year {display: flex; align-items: center; justify-content: center; gap: 10px;}
+.trade-months .annual-pbr {display: grid; text-align: left; font-size: .72rem; line-height: 1.2;}

@@ -22,7 +22,17 @@ function Frequency({value}: {value: ReturnType<typeof frequency>}) {
     return <small data-majority={Math.sign(2 * up - total)}>{percent}% ({up}/{total})</small>;
 }
 
-type MonthlyClose = Pick<DailyPrice, 'day' | 'close'>;
+type PbrSummary = {minPbr?: number; maxPbr?: number; avgPbr?: number};
+type MonthlyClose = Pick<DailyPrice, 'day' | 'close'> & PbrSummary & {pbr?: number};
+
+function AnnualPbr({value}: {value?: PbrSummary}) {
+    if (!value) return null;
+    return <span className="annual-pbr">
+        <span>Min {value.minPbr ?? '–'}</span>
+        <span>Max {value.maxPbr ?? '–'}</span>
+        <span>Avg {value.avgPbr ?? '–'}</span>
+    </span>;
+}
 
 export function useMonthlyTrend(symbol: string | undefined, refresh: number) {
     const [result, setResult] = useState<{symbol: string; refresh: number; rows?: MonthlyClose[]}>();
@@ -41,20 +51,28 @@ export function useMonthlyTrend(symbol: string | undefined, refresh: number) {
     return result && result.symbol === symbol && result.refresh === refresh ? result : undefined;
 }
 
-function monthlyTrend(bars: MonthlyClose[]) {
-    const years = [...new Set(bars.map(bar => bar.day.slice(0, 4)))].reverse();
-    const byMonth = new Map(bars.map(({day, close}, index) => {
+export function monthlyTrend(bars: MonthlyClose[]) {
+    const annualPbr: Record<string, PbrSummary> = {};
+    const byMonth = new Map(bars.map(({day, close, pbr, minPbr, maxPbr, avgPbr}, index) => {
         const previous = bars[index - 1]?.close;
-        return [day.slice(0, 7), {close, change: previous > 0 ? (close / previous - 1) * 100 : undefined}];
+        if (minPbr || maxPbr || avgPbr) annualPbr[day.slice(0, 4)] = {minPbr, maxPbr, avgPbr};
+        return [day.slice(0, 7), {close, pbr, change: previous > 0 ? (close / previous - 1) * 100 : undefined}];
     }));
+    // Vyvow includes the preceding December to calculate January's return.
+    const first = bars[0]?.day.slice(0, 7);
+    if (first?.endsWith('-12') && bars.length > 1) {
+        byMonth.delete(first);
+        delete annualPbr[first.slice(0, 4)];
+    }
+    const years = [...new Set(Array.from(byMonth.keys(), key => key.slice(0, 4)))].reverse();
     const months = Array.from({length: 12}, (_, i) => String(i + 1).padStart(2, '0'));
     const cell = (year: string, month: string) => byMonth.get(year + '-' + month);
     const yearly = Object.fromEntries(years.map(year => [year, frequency(months.map(month => cell(year, month)?.change))]));
     const monthly = Object.fromEntries(months.map(month => [month, frequency(years.map(year => cell(year, month)?.change))]));
-    const prices = Array.from(byMonth, ([month, {close, change}]) => ({
-        month, close, changePercent: change === undefined ? null : Number(change.toFixed(2)),
+    const prices = Array.from(byMonth, ([month, {close, pbr, change}]) => ({
+        month, close, pbr, changePercent: change === undefined ? null : Number(change.toFixed(2)),
     }));
-    return {years, months, cell, data: {prices, upFrequency: {yearly, monthly}}};
+    return {years, months, cell, data: {prices, annualPbr, upFrequency: {yearly, monthly}}};
 }
 
 export default function MonthlyTrend({rows, symbol, name}: {rows: MonthlyClose[]; symbol: string; name: string}) {
@@ -69,8 +87,11 @@ export default function MonthlyTrend({rows, symbol, name}: {rows: MonthlyClose[]
             <CopyIconButton className="stock-summary-copy" text={JSON.stringify({symbol, name, ...data}, null, 2)}/>
         </div>
         <div className="trade-months stock-market-colors" data-market="KR"><table>
-        <thead><tr><th>{t('stockAnalysis.interval.month')}</th>
-            {years.map(year => <th key={year}>{year}<Frequency value={data.upFrequency.yearly[year]}/></th>)}
+        <thead><tr><th>{t('stockAnalysis.interval.month')}{Object.keys(data.annualPbr).length > 0 && ' / PBR'}</th>
+            {years.map(year => <th key={year}><div className="trend-year">
+                <span>{year}<Frequency value={data.upFrequency.yearly[year]}/></span>
+                <AnnualPbr value={data.annualPbr[year]}/>
+            </div></th>)}
         </tr></thead>
         <tbody>{months.map(month => <tr key={month}>
             <th scope="row">{monthLabel.format(new Date(2000, Number(month) - 1, 1))}<Frequency value={data.upFrequency.monthly[month]}/></th>
@@ -78,7 +99,7 @@ export default function MonthlyTrend({rows, symbol, name}: {rows: MonthlyClose[]
                 const item = cell(year, month);
                 const change = item?.change;
                 return <td key={year} data-sign={Math.sign(change ?? 0)}>{format(item?.close)}
-                    {change !== undefined && ' (' + change.toFixed(2) + '%)'}</td>;
+                    {change !== undefined && ' (' + change.toFixed(2) + '%)'}{item?.pbr != null && ' / ' + item.pbr}</td>;
             })}
         </tr>)}</tbody>
     </table></div></>;
