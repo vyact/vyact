@@ -23,7 +23,8 @@ describe('market summary instrument labels', () => {
         expect(html).toContain('stockAnalysis.indexNasdaq100Futures');
         expect(html).toContain('stockAnalysis.indexRussell2000Futures');
         expect(html).toContain('27,000.00');
-        expect(html.match(/title="stockAnalysis.globalIndicators.error"/g)).toHaveLength(1);
+        expect(html).not.toContain('stockAnalysis.globalIndicators.error');
+        expect(html).toContain('2,700.00');
         expect(html).toContain('<strong data-direction="down">-0.42%</strong>');
         expect(html).toContain('<strong data-direction="flat">0.00%</strong>');
         expect(html.match(/<strong data-direction=/g)).toHaveLength(2);

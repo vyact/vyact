@@ -1,6 +1,6 @@
 import KoreaMarketSummary from './KoreaMarketSummary';
 import {useEffect} from 'react';
-import {ArrowUpRight, Clock3} from 'lucide-react';
+import {ArrowUpRight} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import {type StockSymbol, type StockMarket, type MarketIndex, type KoreaSummary} from '../../services/stockAnalysis';
 import {INDEX_DRAG_TYPE} from './pinnedIndexPreferences';
@@ -37,11 +37,7 @@ export default function MarketIndexSummary({market, indices, koreaSummary, onOpe
                 <button type="button" className="stock-market-index" data-direction={direction}
                 onClick={() => onOpen({symbol: displaySymbol, name: t(`stockAnalysis.${displayKey}`)})}>
                 <span className="stock-market-index-values">
-                    <strong className="stock-market-index-name">{t(`stockAnalysis.${displayKey}`)}
-                        {index?.stale && <span title={t('stockAnalysis.globalIndicators.error')}>
-                            <Clock3 size={13} aria-label={t('stockAnalysis.globalIndicators.error')}/>
-                        </span>}
-                    </strong>
+                    <strong className="stock-market-index-name">{t(`stockAnalysis.${displayKey}`)}</strong>
                     <span className="stock-market-index-quote">
                         <span className="stock-market-index-price">{index?.price == null ? '—' : price.format(index.price)}</span>
                         <span className="stock-market-index-change">
