@@ -1,0 +1,28 @@
+.stock-analysis-heading .sector-button {
+    min-width: 0;
+    max-width: 100%;
+    padding: 3px 5px 3px 9px;
+    gap: 5px;
+    border: 1px solid color-mix(in srgb, var(--accent) 32%, transparent);
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+    color: var(--text);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color .15s, border-color .15s;
+}
+.sector-button svg {flex: none; color: var(--accent);}
+.sector-button-label {white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
+.sector-button-count {
+    padding: 1px 6px;
+    border-radius: 10px;
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+}
+.stock-analysis-heading .sector-button:hover {
+    background: color-mix(in srgb, var(--accent) 17%, var(--surface));
+    border-color: var(--accent);
+}
+.sector-button:focus-visible {outline: 2px solid var(--accent); outline-offset: 2px;}

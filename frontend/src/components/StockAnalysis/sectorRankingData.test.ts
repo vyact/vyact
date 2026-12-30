@@ -1,5 +1,5 @@
 import {expect, it} from 'vitest';
-import {sectorSearchStocks, sectorMemberPeriod, sectorMemberQuery, rankedSectors} from './sectorRankingData';
+import {sectorMemberStocks, sectorSearchStocks, sectorMemberPeriod, sectorMemberQuery, rankedSectors} from './sectorRankingData';
 
 const base = {name: 'A', day: '2026-12-29', cp: 1000, rate1: 0, rate5: 0, rate20: 0, rate60: 0,
     tradingValue: 0, rs200: null, upCnt: 0, downCnt: 0, flatCnt: 0};
@@ -37,4 +37,15 @@ it('finds stocks without directory sector metadata through the map and keeps loc
     const localized = {symbol: stock.symbol, name: '삼성전자'};
     expect(sectorSearchStocks([localized], rows, [sector])).toEqual([{...localized, sectorId: 7}]);
     expect(sectorSearchStocks([], rows, [{...sector, sectorId: 9}])).toEqual([]);
+});
+
+it('shows ranked software stocks even without a directory or sector map', () => {
+    const rows = [{stocksNo: '053800', name: '안랩', nameEn: 'AhnLab', type: 'KOSDAQ'},
+        {stocksNo: '263860', name: '지니언스', type: 'KOSDAQ'}];
+    const stocks = sectorMemberStocks(rows, [], 7, '소프트웨어', 'ko');
+    expect(stocks.map(stock => stock.name)).toEqual(['안랩', '지니언스']);
+    expect(stocks[0]).toMatchObject({symbol: '053800', sectorId: 7, exchange: 'KOSDAQ'});
+    expect(sectorMemberStocks(rows, stocks.slice(0, 1), 7, 'Software', 'en').map(stock => stock.name))
+        .toEqual(['AhnLab', '지니언스']);
+    expect(sectorMemberStocks([], stocks, 7, '소프트웨어', 'ko')).toEqual(stocks);
 });

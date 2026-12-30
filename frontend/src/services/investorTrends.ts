@@ -67,7 +67,7 @@ export function volumeRatio(row: Partial<TrendRow>, period: number) {
 export const RANK_OPTIONS = ['MCAP', 'UP_RATE', 'DOWN_RATE', 'GO_PUB'] as const;
 export type RankQuery = Pick<TrendQuery, 'market' | 'marketCap' | 'groupDay' | 'sectors'> & {rank: string};
 export type SectorOption = {id: number; name: string; nameEn?: string | null};
-export type TrendResult = {startDate: string; endDate: string; trendItems: TrendRow[]; query: TrendQuery | RankQuery};
+export type TrendResult = {sectors?: SectorOption[]; startDate: string; endDate: string; trendItems: TrendRow[]; query: TrendQuery | RankQuery};
 
 export type SectorRankRow = {
     sectorId: number; name: string; nameEn?: string | null; day: string; cp: number;

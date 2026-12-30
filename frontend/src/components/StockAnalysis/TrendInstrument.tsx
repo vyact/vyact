@@ -1,3 +1,4 @@
+import SectorChartLink from './SectorChartLink';
 import {useTranslation} from 'react-i18next';
 import CopyIconButton from '../common/CopyIconButton/CopyIconButton';
 import StockListingBadges from './StockListingBadges';
@@ -17,7 +18,7 @@ export default function TrendInstrument({rank, name, symbol, type, sector, watch
         </div>
         <div className="trend-code">
             <StockListingBadges symbol={symbol} type={type}/>
-            {sector && <span className="trend-sector" title={sector}>{sector}</span>}
+            {sector && <SectorChartLink className="trend-sector" symbol={symbol} name={sector}/>}
             <CopyIconButton text={symbol} className="trend-copy-code" inlineLabels={{
                 copy: t('stockAnalysis.trends.copyCode', {code: symbol}),
                 copied: t('stockAnalysis.trends.codeCopied', {code: symbol}),

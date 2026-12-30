@@ -382,3 +382,8 @@
     display: inline-grid; place-items: center; box-sizing: border-box; width: 17px; height: 18px;
     font-size: 10px; line-height: 1; padding: 0; border-radius: 4px;
 }
+
+button:is(.trade-sector, .trend-sector) {border: 0; font-family: inherit; font-size: inherit; cursor: pointer;}
+button.trend-sector {background: transparent; padding: 0;}
+button.trend-sector:hover {color: var(--accent);}
+button:is(.trade-sector, .trend-sector):focus-visible {outline: 2px solid var(--accent); outline-offset: 2px;}

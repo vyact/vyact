@@ -5,13 +5,13 @@ import {useOpenStockDetail} from './StockDetailContext';
 import type {StockDetailTab} from './StockDetailTabs';
 import './TradePriceViews.css';
 
-type Props = {row: Pick<Position, 'stocksNo' | 'stocksName' | 'stocksNameEn' | 'stocksType'>; buyDay?: string; sellDay?: string};
+type Props = {row: Pick<Position, 'stocksNo' | 'stocksName' | 'stocksNameEn' | 'stocksType' | 'sectorName'>; buyDay?: string; sellDay?: string};
 
 export default function TradePriceViews({row, buyDay, sellDay, showName}: Props & {showName?: boolean}) {
     const {t, tr, name} = useTradeLabels();
     const openDetail = useOpenStockDetail();
     const open = (tab: StockDetailTab) => openDetail({
-        symbol: row.stocksNo, name: name(row), trade: true, buyDay, sellDay,
+        symbol: row.stocksNo, name: name(row), sectorName: row.sectorName, trade: true, buyDay, sellDay,
         exchange: row.stocksType === 'KOSPI' || row.stocksType === 'KOSDAQ' ? row.stocksType : undefined,
     }, tab);
     const actions = [

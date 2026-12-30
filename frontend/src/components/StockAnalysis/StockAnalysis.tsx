@@ -1,3 +1,4 @@
+import SectorButton from './SectorButton';
 import SectorWeightSelect from './SectorWeightSelect';
 import StockExchangeBadge from './StockExchangeBadge';
 import StockIndexBadges from './StockIndexBadges';
@@ -27,7 +28,7 @@ import PinnedIndexBar from './PinnedIndexBar';
 import StockSidebarQuote, {StockSidebarIdentity, useSidebarQuotes} from './StockSidebarQuote';
 import StockExternalLinks from './StockExternalLinks';
 import SectorMembers from './SectorMembers';
-import {directorySector, matchesStock, withMarketIndices} from './stockDirectory';
+import {directorySector, mergeStockListing, matchesStock, withMarketIndices, withSectorMappings} from './stockDirectory';
 import useStockAnalysisShortcut from './useStockAnalysisShortcut';
 import useStockMarketShortcuts from './useStockMarketShortcuts';
 import useStockBackShortcut from './useStockBackShortcut';
@@ -280,7 +281,21 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     const directoryByWatchlistKey = new Map(directory.map(item => [stockWatchlistKey(market, item.symbol), item]));
     const activeListing = active && directoryByWatchlistKey.get(stockWatchlistKey(market, active.symbol));
     const language = i18n.resolvedLanguage ?? i18n.language;
-    const activeSector = canViewVyvow && activeListing ? directorySector(activeListing, language) : undefined;
+    const sectorDirectory = useMemo(() => canViewVyvow && sectorScope.market === market
+        ? withSectorMappings(symbols, sectorScope.sectors) : symbols, [canViewVyvow, market, symbols, sectorScope]);
+    const sectorListing = canViewVyvow && active && !isSector
+        ? sectorDirectory.find(stock => stock.symbol === (activeListing ?? active).symbol) : undefined;
+    const activeSector = canViewVyvow && active && !isSector
+        ? directorySector(mergeStockListing(active, sectorListing), language) : undefined;
+    const needsSectorMap = canViewVyvow && supportsFinancials && !activeSector && !marketSectors.length;
+    useEffect(() => {
+        if (!needsSectorMap) return;
+        const controller = new AbortController();
+        void stockAnalysis.sectorMap('KR', controller.signal, language).then(map => {
+            if (!controller.signal.aborted) updateMarketSectors(map.sectors);
+        }).catch(() => { /* Stock charts remain usable without sector data. */ });
+        return () => controller.abort();
+    }, [needsSectorMap, language, updateMarketSectors]);
     const activeExchange = activeListing?.exchange ?? active?.exchange;
     const favoriteStocks = watchlist.entries.flatMap(entry => {
         const item = directoryByWatchlistKey.get(entry);
@@ -375,7 +390,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     // Keep the context stable when the detail panel opens or closes.
     const openDetail = useCallback((item: StockDetail, tab?: StockDetailTab) => {
         const listed = symbols.find(stock => stock.symbol === item.symbol);
-        showDetail({...item, ...listed}, tab);
+        showDetail(mergeStockListing(item, listed), tab);
     }, [symbols, showDetail]);
 
     const sidebarToggle = <>
@@ -588,7 +603,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                 <div className="stock-analysis-chart-title"><button type="button" className="stock-analysis-back" aria-label={tr(sectorRanking ? 'sectorRankTitle' : forecastOpen ? 'forecast.title' : backtestOpen ? 'backtest.backTest' : accountsOpen ? 'trade.accounts' : trendsOpen ? analysisTitle : tradeOpen ? stockView === 'quarterly' ? 'trade.quarterly' : 'trade.title' : 'sectorMap')} aria-keyshortcuts="Meta+ArrowLeft Control+ArrowLeft" onClick={returnToOverview}><ArrowLeft size={16} aria-hidden="true"/></button>
                     {sector ? <>
                         <h1>{active.name}</h1>
-                        <SectorMembers key={sector.id} id={sector.id} name={active.name} directory={symbols} onOpen={openSymbol}/>
+                        <SectorMembers key={sector.id} id={sector.id} name={active.name} directory={sectorDirectory} loading={directoryState === 'loading'} onOpen={openSymbol}/>
                         <SectorWeightSelect value={sector.weight}
                             onChange={weight => openSymbol({...active, symbol: sectorIndexSymbol(sector.id, weight)}, detailTab)}/>
                     </> : <>
@@ -596,9 +611,9 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                     {instrumentMarket === 'KR' && <>
                         {activeExchange && <StockExchangeBadge exchange={activeExchange} full/>}
                         <StockIndexBadges indices={activeListing?.indices ?? active.indices}/>
-                        {activeSector && <button type="button" className="modal-action-cancel stock-sector-link"
-                            aria-label={t('stockAnalysis.openIndexChart', {name: activeSector.name})}
-                            onClick={() => openSymbol(activeSector)}><LayoutGrid size={14}/>{activeSector.name}</button>}
+                        {activeSector && <SectorButton label={activeSector.name}
+                            ariaLabel={t('stockAnalysis.openIndexChart', {name: activeSector.name})}
+                            onClick={() => openSymbol(activeSector)}/>}
                     </>}
                     {!globalIndicator && <StockWatchlistButton watchlist={watchlist} market={market} symbol={active.symbol} name={active.name}/>}
                     <GlobalMarketRiskBadge quote={globalQuotes.find(quote => quote.symbol === active.symbol)}/>

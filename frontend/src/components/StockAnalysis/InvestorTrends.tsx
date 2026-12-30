@@ -1,3 +1,4 @@
+import {SectorLinks} from './SectorChartLink';
 import TrendInstrument from './TrendInstrument';
 import type {WatchlistActions} from './StockWatchlistButton';
 import {InvestorTrendsIcon, StockRankingIcon} from './stockMenuIcons';
@@ -19,7 +20,13 @@ import './InvestorTrends.css';
 
 const direction = (value: number | null) => !value ? undefined : value > 0 ? 'up' : 'down';
 
-export function TrendTable({result, watchlist, target}: {target?: {symbol: string}; watchlist: WatchlistActions; result: TrendResult}) {
+type TrendTableProps = {target?: {symbol: string}; watchlist: WatchlistActions; result: TrendResult};
+
+export function TrendTable(props: TrendTableProps) {
+    return <SectorLinks sectors={props.result.sectors ?? []}><TrendTableRows {...props}/></SectorLinks>;
+}
+
+function TrendTableRows({result, watchlist, target}: TrendTableProps) {
     const openDetail = useOpenStockDetail();
     const {t, i18n} = useTranslation('main');
     const rank = 'rank' in result.query ? result.query.rank : undefined;
@@ -103,7 +110,7 @@ export function TrendTable({result, watchlist, target}: {target?: {symbol: strin
                 const name = korean ? item.name : item.nameEn || item.name;
                 const sector = korean ? item.sectorName || item.sectorNameEn : item.sectorNameEn || item.sectorName;
                 const open = () => openDetail({
-                    symbol: item.stocksNo, name,
+                    symbol: item.stocksNo, name, sectorName: item.sectorName, sectorNameEn: item.sectorNameEn,
                     exchange: item.type === 'KOSPI' || item.type === 'KOSDAQ' ? item.type : undefined,
                 });
                 return <tr key={item.stocksNo} data-index={index} aria-rowindex={index + 2} ref={rows.measureElement} onClick={event => {
@@ -179,7 +186,7 @@ export default function InvestorTrends({initialSector, ranking, result, onResult
                     : await investorTrends.search(applied, signal);
                 if (signal.aborted) return;
                 setSectors(sectors);
-                onResult(data);
+                onResult({...data, sectors});
             } catch (reason) {
                 if (!signal.aborted) setError(reason instanceof Error && reason.message === '409' ? 'settings'
                     : reason instanceof Error && reason.message === '401' ? 'auth' : 'failed');

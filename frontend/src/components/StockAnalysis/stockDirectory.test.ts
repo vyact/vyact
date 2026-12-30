@@ -1,6 +1,6 @@
 
 import {describe, expect, it} from 'vitest';
-import {directorySector, directorySectors, matchesStock} from './stockDirectory';
+import {mergeStockListing, directorySector, directorySectors, matchesStock, withSectorMappings} from './stockDirectory';
 
 describe('optional Korean sector metadata', () => {
     const bank = {symbol: '123456', name: 'Example', sectorId: 7, sectorName: '은행', sectorNameEn: 'Banks'};
@@ -21,4 +21,22 @@ describe('optional Korean sector metadata', () => {
         expect(directorySector({...bank, sectorNameEn: null}, 'en')?.name).toBe('은행');
         expect(directorySector({...legacy, sectorId: 2}, 'ko')).toBeUndefined();
     });
+});
+
+it('fills missing sector memberships from the map without overriding directory data', () => {
+    const member = {symbol: '000020', name: 'Map', weight: 1, price: null, change: null};
+    const sectors = [{sectorId: 7, name: 'Banks', weight: 1, change: null, stocks: [member]}];
+    expect(withSectorMappings([], sectors)[0].sectorId).toBe(7);
+    const listing = {symbol: member.symbol, name: 'Local'};
+    expect(withSectorMappings([listing], sectors)).toEqual([{...listing, sectorId: 7, sectorName: 'Banks'}]);
+    const mapped = {...listing, sectorId: 8};
+    expect(withSectorMappings([mapped], sectors)).toEqual([mapped]);
+});
+
+it.each(['189300', '170790'])('preserves the source sector when opening %s with incomplete listing data', symbol => {
+    const stock = {symbol, name: 'Test', sectorId: 9, sectorName: '통신장비', buyDay: '2026-11-17'};
+    const listing = {symbol, name: 'Listed', sectorName: null, sectorId: null};
+    const detail = mergeStockListing(stock, listing);
+    expect(detail.buyDay).toBe(stock.buyDay);
+    expect(directorySector(detail, 'ko')).toEqual({symbol: 'KRSEC-M-9', name: '통신장비'});
 });

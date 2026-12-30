@@ -1,7 +1,8 @@
+import useSectorMembers from './useSectorMembers';
 import {Fragment, useEffect, useMemo, useRef, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {ChevronDown} from 'lucide-react';
-import {investorTrends, type SectorRankRow, type TrendResult} from '../../services/investorTrends';
+import {investorTrends, type SectorRankRow} from '../../services/investorTrends';
 import {sectorIndexSymbol, type SectorWeight} from '../../utils/stockSymbols';
 import {formatHistoryQuantity} from './historyNumberFormat';
 import {useOpenStockDetail} from './StockDetailContext';
@@ -13,7 +14,7 @@ import CustomSelect from '../CustomSelect/CustomSelect';
 import TradeMultiSelect from './TradeMultiSelect';
 import type {WatchlistActions} from './StockWatchlistButton';
 import {TrendTable} from './InvestorTrends';
-import {sectorSearchStocks, sectorMemberPeriod, sectorMemberQuery, periods, rankedSectors, type Metric, type Sort} from './sectorRankingData';
+import {sectorSearchStocks, sectorMemberPeriod, periods, rankedSectors, type Metric, type Sort} from './sectorRankingData';
 import {stockAnalysis, type StockSymbol, type MarketSector} from '../../services/stockAnalysis';
 import {stockSnapshotCache} from '../../services/stockSnapshotCache';
 import StockFindDialog from './StockFindDialog';
@@ -26,16 +27,7 @@ function InlineMembers({id, groupDay, expanded, colSpan, watchlist, target}: {
     id: number; groupDay: typeof periods[number]; expanded: boolean; colSpan: number; watchlist: WatchlistActions;
 }) {
     const {t} = useTranslation('main');
-    const [result, setResult] = useState<TrendResult | null>();
-    useEffect(() => {
-        if (!expanded || result !== undefined) return;
-        const controller = new AbortController();
-        const {signal} = controller;
-        void investorTrends.rankings(sectorMemberQuery(id, groupDay), signal)
-            .then(data => {if (!signal.aborted) setResult(data);})
-            .catch(() => {if (!signal.aborted) setResult(null);});
-        return () => controller.abort();
-    }, [id, groupDay, expanded, result]);
+    const {result, retry} = useSectorMembers(id, groupDay, expanded);
     const panel = useRef<HTMLTableRowElement>(null);
     useEffect(() => {
         if (target) panel.current?.scrollIntoView({block: 'center', inline: 'nearest'});
@@ -45,7 +37,7 @@ function InlineMembers({id, groupDay, expanded, colSpan, watchlist, target}: {
     return <tr ref={panel} className="sector-rank-members"><td colSpan={colSpan}>
         <div className="investor-trends ranking">
             {result === null ? <div role="alert">{t('stockAnalysis.connection.failed')}
-                <button type="button" className="modal-action-cancel" onClick={() => setResult(undefined)}>
+                <button type="button" className="modal-action-cancel" onClick={retry}>
                     {t('stockAnalysis.retry')}
                 </button>
             </div> : !result ? <StockLoadingIndicator title={t('stockAnalysis.symbols')} iconOnly/>

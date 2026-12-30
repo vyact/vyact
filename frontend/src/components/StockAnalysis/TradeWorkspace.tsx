@@ -1,3 +1,4 @@
+import {TradeSectorLinks} from './SectorChartLink';
 import StockDateRange, {StockDate} from './StockDateRange';
 import type {TradePrice} from '../../services/manualTrade';
 import AccountRecovery from './AccountRecovery';
@@ -693,8 +694,8 @@ export default function TradeWorkspace({mode, visible, watchlist, onStocks}: {on
         {portfolio && !filtersPending && (registration ? <div className="trade-stack trade-scroll">
                 <QuarterlyForm strategy={registration} schedules={portfolio.schedules} accounts={portfolio.accounts}
                     request={setChange} saving={saving} onCancel={returnToAccounts}/>
-            </div> : selected ? <TradeDetails onPositions={publishPositions} reload={refresh} mode={mode} schedules={portfolio.schedules} watchlist={watchlist} onCancel={returnToAccounts} syncedId={syncedId} selection={selected}
-            saving={saving} request={next => next.path === 'memo' ? save(next) : setChange(next)}/> :
+            </div> : selected ? <TradeSectorLinks><TradeDetails onPositions={publishPositions} reload={refresh} mode={mode} schedules={portfolio.schedules} watchlist={watchlist} onCancel={returnToAccounts} syncedId={syncedId} selection={selected}
+            saving={saving} request={next => next.path === 'memo' ? save(next) : setChange(next)}/></TradeSectorLinks> :
             cards.length ? <div className="trade-stack trade-scroll">{cards.map(({account, strategy}, index) =>
                 <Fragment key={quarterly ? strategy?.psId : account.id}>
                     {index === firstFinished && <div className="trade-finished-divider">

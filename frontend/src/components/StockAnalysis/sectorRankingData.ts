@@ -1,5 +1,5 @@
 import type {MarketSector, StockSymbol} from '../../services/stockAnalysis';
-import type {RankQuery, SectorRankRow} from '../../services/investorTrends';
+import type {RankQuery, SectorRankRow, TrendRow} from '../../services/investorTrends';
 
 export const periods = [1, 5, 20, 60] as const;
 export type Metric = 'cp' | `rate${typeof periods[number]}` | 'rs200' | 'tradingValue' | 'upCnt' | 'downCnt' | 'flatCnt';
@@ -36,4 +36,18 @@ export function sectorSearchStocks(directory: StockSymbol[], rows: SectorRankRow
         if (sectorId && ids.has(sectorId)) stocks.set(stock.symbol, {...stock, sectorId});
     }
     return [...stocks.values()].sort((a, b) => a.symbol.localeCompare(b.symbol));
+}
+
+export function sectorMemberStocks(rows: Pick<TrendRow, 'stocksNo' | 'name' | 'nameEn' | 'type'>[],
+    directory: StockSymbol[], id: number, sectorName: string, language: string): StockSymbol[] {
+    if (!rows.length) return directory.filter(stock => stock.sectorId === id);
+    const listings = new Map(directory.map(stock => [stock.symbol, stock]));
+    return rows.map(row => {
+        const listing = listings.get(row.stocksNo);
+        return {
+            ...listing, symbol: row.stocksNo, sectorId: id, sectorName,
+            name: language.startsWith('ko') ? row.name : row.nameEn || row.name,
+            exchange: row.type === 'KOSPI' || row.type === 'KOSDAQ' ? row.type : listing?.exchange,
+        };
+    });
 }

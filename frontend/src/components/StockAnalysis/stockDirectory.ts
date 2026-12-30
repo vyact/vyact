@@ -1,5 +1,5 @@
 import {sectorIndexSymbol} from '../../utils/stockSymbols';
-import type {StockMarket, StockSymbol} from '../../services/stockAnalysis';
+import type {MarketSector, StockMarket, StockSymbol} from '../../services/stockAnalysis';
 import {MARKET_INDEX_LABELS} from './marketIndexLabels';
 
 export function withMarketIndices(market: StockMarket, symbols: StockSymbol[], translate: (key: string) => string): StockSymbol[] {
@@ -27,4 +27,26 @@ export function matchesStock(stock: StockSymbol, query: string, includeSector = 
     const term = query.trim().toLowerCase();
     if (!term || `${stock.symbol} ${stock.name}`.toLowerCase().includes(term)) return true;
     return includeSector && !!stock.sectorId && [stock.sectorName, stock.sectorNameEn].some(name => name?.toLowerCase().includes(term));
+}
+
+export function withSectorMappings(stocks: StockSymbol[], sectors: MarketSector[]): StockSymbol[] {
+    const listings = new Map(stocks.map(stock => [stock.symbol, stock]));
+    for (const {sectorId, name, stocks: members} of sectors) {
+        if (!sectorId) continue;
+        for (const member of members) {
+            const listing = listings.get(member.symbol);
+            if (listing?.sectorId) continue;
+            listings.set(member.symbol, {...(listing ?? member), sectorId, sectorName: name});
+        }
+    }
+    return [...listings.values()];
+}
+
+export function mergeStockListing<T extends StockSymbol>(stock: T, listing?: StockSymbol): T {
+    if (!listing) return stock;
+    const merged = {...stock, ...listing};
+    if (stock.sectorId && (stock.sectorName || stock.sectorNameEn)) {
+        return {...merged, sectorId: stock.sectorId, sectorName: stock.sectorName, sectorNameEn: stock.sectorNameEn};
+    }
+    return merged;
 }

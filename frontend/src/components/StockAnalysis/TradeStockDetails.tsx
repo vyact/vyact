@@ -1,3 +1,4 @@
+import SectorChartLink from './SectorChartLink';
 import HelpIcon from '../common/HelpIcon';
 import {levels, type Position} from '../../services/manualTrade';
 import CopyIconButton from '../common/CopyIconButton/CopyIconButton';
@@ -42,7 +43,7 @@ export function StockDetails({row, transactionId}: {row?: Position; transactionI
             <small className="tx-inline">
                 <StockListingBadges symbol={row.stocksNo} type={row.stocksType} showTooltip={false}/>
                 {tr('stockCode')} <CopyIdentifier value={row.stocksNo}/>
-                {row.sectorName?.trim() && <span className="trade-sector">{row.sectorName}</span>}
+                {row.sectorName?.trim() && <SectorChartLink className="trade-sector" symbol={row.stocksNo} name={row.sectorName}/>}
                 <TradeStatus status={row.status}/>
             </small>
             <small className="tx-inline">
