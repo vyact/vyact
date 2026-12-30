@@ -160,3 +160,23 @@ async def test_market_summary_details_use_saved_korean_key(monkeypatch, credenti
     assert "heatmap" not in flows
     assert await market_deciles() == [{"baseDate": "2026-12-24"}]
     connection.load_api_settings.assert_awaited_with("KR")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize('weight', ['MARKET_CAP', 'EQUAL'])
+async def test_sector_ranks_preserve_missing_history(monkeypatch, weight):
+    request = AsyncMock(return_value={'result': [dict(sectorId=17, name='은행', day='2026-12-29',
+        cp=1080, rate1=0, upCnt=0, downCnt=0, flatCnt=2, tradingValue=0)]})
+    monkeypatch.setattr(trends, 'request_stock', request)
+    row, = await trends.sector_ranks(weight)
+    request.assert_awaited_once_with('/api/s/sectorRanks', {'weight': weight}, 'GET')
+    assert row.rs200 is None and row.rate60 is None
+    assert row.tradingValue == 0 and row.rate1 == 0
+
+
+@pytest.mark.asyncio
+async def test_sector_rank_requires_token(credentials):
+    connection.read_token.return_value = ''
+    with pytest.raises(HTTPException) as error:
+        await trends.sector_ranks('MARKET_CAP')
+    assert error.value.status_code == 401

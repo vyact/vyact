@@ -3,6 +3,7 @@ export {
     Store as MarketOverviewIcon,
     ChartPie as InvestorTrendsIcon,
     FlaskConical as BacktestIcon,
+    ChartColumn as SectorRankingIcon,
     ListOrdered as StockRankingIcon,
     CalendarClock as QuarterlyTradeIcon,
     MousePointerClick as ManualTradeIcon,

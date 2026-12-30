@@ -2,7 +2,7 @@
     display: inline-flex; flex: none; padding: 2px; gap: 2px;
     background: var(--surface2); border: 1px solid var(--border); border-radius: 9px;
 }
-.stock-analysis-heading .sector-weights button {
+:is(.stock-analysis-heading, .sector-ranking) .sector-weights button {
     min-height: 24px; padding: 3px 10px; background: transparent; border: 0;
     border-radius: 6px; color: var(--text-secondary); font-weight: 600; cursor: pointer;
 }

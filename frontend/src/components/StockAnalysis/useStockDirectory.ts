@@ -1,5 +1,6 @@
 import {sectorIndexSymbol} from '../../utils/stockSymbols';
-import {useEffect, useState} from 'react';
+import {directorySectors} from './stockDirectory';
+import {useEffect, useMemo, useState} from 'react';
 import {stockAnalysis, type StockMarket, type StockSymbol} from '../../services/stockAnalysis';
 import {stockSnapshotCache} from '../../services/stockSnapshotCache';
 
@@ -7,9 +8,15 @@ export default function useStockDirectory(market: StockMarket | 'sector', langua
     const [remote, setRemote] = useState<{market: StockMarket | 'sector'; language: string; rows: StockSymbol[]}>();
     const [error, setError] = useState(false);
     const [retry, setRetry] = useState(0);
-    const rows = market === localMarket ? localDirectory : remote?.market === market && remote.language === language ? remote.rows : market === 'sector' ? undefined : stockSnapshotCache.readSymbols(market, language);
+    const mapped = useMemo(() => {
+        if (market !== 'sector' || !enabled) return;
+        const stocks = localMarket === 'KR' ? localDirectory : stockSnapshotCache.readSymbols('KR', language);
+        const sectors = directorySectors(stocks ?? [], language);
+        return sectors.length ? sectors : undefined;
+    }, [market, enabled, localMarket, localDirectory, language]);
+    const rows = mapped ?? (market === localMarket ? localDirectory : remote?.market === market && remote.language === language ? remote.rows : market === 'sector' ? undefined : stockSnapshotCache.readSymbols(market, language));
     useEffect(() => {
-        if (!enabled || market === localMarket) return;
+        if (!enabled || mapped || market === localMarket) return;
         const controller = new AbortController();
         setError(false);
         const request = market === 'sector'
@@ -24,6 +31,6 @@ export default function useStockDirectory(market: StockMarket | 'sector', langua
             setRemote({market, language, rows: result});
         }).catch(() => {if (!controller.signal.aborted) setError(true);});
         return () => controller.abort();
-    }, [enabled, market, language, localMarket, retry]);
-    return {rows, error, reload: () => setRetry(value => value + 1)};
+    }, [enabled, market, language, localMarket, retry, mapped]);
+    return {rows, error: !mapped && error, reload: () => setRetry(value => value + 1)};
 }

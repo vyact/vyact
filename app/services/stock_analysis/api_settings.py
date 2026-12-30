@@ -88,7 +88,24 @@ class StockSymbolResponse(BaseModel):
 
 
 class ListedStockResponse(StockSymbolResponse):
+    sectorId: int | None = Field(default=None, exclude_if=lambda v: v is None)
+    sectorName: str | None = Field(default=None, exclude_if=lambda v: v is None)
+    sectorNameEn: str | None = Field(default=None, exclude_if=lambda v: v is None)
     indices: list[Literal['KOSPI200', 'KOSDAQ150', 'MSCI']] = Field(default_factory=list)
+
+
+    @model_validator(mode='before')
+    @classmethod
+    def optional_sector(cls, row):
+        # Older providers can use unrelated fields with the same names.
+        if not isinstance(row, dict) or not ('sectorId' in row or 'sectorName' in row or 'sectorNameEn' in row):
+            return row
+        sector_id = row.get('sectorId')
+        names = {key: value.strip() for key in ('sectorName', 'sectorNameEn')
+                 if isinstance(value := row.get(key), str) and value.strip()}
+        if type(sector_id) is int and 0 < sector_id < 100_000_000 and names:
+            return {**row, 'sectorName': None, 'sectorNameEn': None, **names}
+        return {k: v for k, v in row.items() if k not in ('sectorId', 'sectorName', 'sectorNameEn')}
 
 
 InvestorGroup = Literal['ind', 'for', 'ins', 'pen', 'itc', 'pef', 'fin', 'sur', 'bng', 'etc', 'cor', 'eor']

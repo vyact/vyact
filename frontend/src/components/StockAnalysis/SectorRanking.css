@@ -1,0 +1,13 @@
+.sector-ranking {height: 100%; grid-template-rows: auto minmax(0, 1fr);}
+.sector-ranking .stock-history-heading {justify-content: flex-start; gap: 8px;}
+.sector-ranking h2 {display: flex; align-items: center; gap: 8px; margin: 0;}
+.sector-ranking h2 svg, .sector-ranking th[aria-sort]:not([aria-sort=none]) {color: var(--accent);}
+.sector-ranking .stock-history-heading .sector-weights {display: flex; gap: 2px;}
+.sector-ranking label {margin-inline-start: auto;}
+.sector-ranking .custom-select-wrap {width: 138px;}
+.sector-ranking .stock-history-table-scroll {max-height: none;}
+.sector-ranking .stock-history-table :is(th, td) {min-width: 0; padding: 10px 8px;}
+.sector-ranking table button {border: 0; background: transparent; color: inherit; cursor: pointer; font: inherit; padding: 2px;}
+.sector-ranking table button:hover, .sector-ranking table button:focus-visible {color: var(--accent); text-decoration: underline;}
+.sector-ranking tbody th span {display: inline-block; width: 2.5em; color: var(--muted); font-weight: 400;}
+.sector-ranking td:last-child {color: var(--text-secondary);}

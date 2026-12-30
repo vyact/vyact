@@ -1877,6 +1877,7 @@
     "manuscriptApplyHelp": "적용하면 현재 회차의 제목과 본문을 이 결과로 교체합니다."
   },
   "stockAnalysis": {
+    "sectorRankTitle": "섹터순위", "sectorUp": "상승", "sectorDown": "하락", "sectorFlat": "보합",
     "weightHelp": "섹터 지수 가중 방식의 차이",
     "capWeightedHelp": "전일 시가총액이 큰 종목일수록 지수에 더 큰 영향을 줍니다.",
     "equalWeightedHelp": "기업 규모와 관계없이 모든 종목의 등락률을 같은 비중으로 반영합니다.",
@@ -2255,7 +2256,8 @@
       "capRank": "{{rank}}위",
       "decileTitle": "시총 {{range}} 종목 리스트",
       "decileHelp": "시총 10분위 분포{br}D{{rank}}: 시총 {{range}}% 구간{br}상종률: 해당 구간 전체 종목 중 상승 종목 비율{br}{br}D{{rank}}: 시총 등락율/동일 가중치 투자시 등락율{br}바탕색: 시총 등락율이 코스피 등락율 보다 높으면 빨간색{br}",
-      "weightHelp": "시총 가중/동일비중 투자시 등락율{br}실제 1억 투자 기준 매수/매도 금액으로 계산",
+      "sectorRankTitle": "섹터순위", "sectorUp": "상승", "sectorDown": "하락", "sectorFlat": "보합",
+    "weightHelp": "시총 가중/동일비중 투자시 등락율{br}실제 1억 투자 기준 매수/매도 금액으로 계산",
       "txTax": "적용 증권거래세", "execute": "실행",
       "startPrice": "이전가",
       "endPrice": "현재가",

@@ -1867,6 +1867,7 @@
     "manuscriptApplyHelp": "Áp dụng sẽ thay thế tiêu đề và nội dung chương hiện tại."
   },
   "stockAnalysis": {
+    "sectorRankTitle": "Xếp hạng ngành", "sectorUp": "Tăng", "sectorDown": "Giảm", "sectorFlat": "Đứng giá",
     "weightHelp": "Cách tính trọng số ngành",
     "capWeightedHelp": "Cổ phiếu có vốn hóa lớn hơn vào cuối phiên trước ảnh hưởng nhiều hơn đến chỉ số.",
     "equalWeightedHelp": "Tính trung bình biến động của các cổ phiếu với trọng số bằng nhau.",
@@ -2245,7 +2246,8 @@
       "capRank": "Hạng {{rank}}",
       "decileTitle": "Cổ phiếu theo vốn hóa {{range}}",
       "decileHelp": "D{{rank}} · {{range}}%{br}Số trong ngoặc là số mã được chọn. Tỷ lệ phần trăm là tỷ lệ mã tăng.{br}Bên trái là lợi suất theo vốn hóa, bên phải là lợi suất với tỷ trọng bằng nhau.",
-      "weightHelp": "Bên trái là lợi suất theo vốn hóa, bên phải là lợi suất với tỷ trọng bằng nhau.",
+      "sectorRankTitle": "Xếp hạng ngành", "sectorUp": "Tăng", "sectorDown": "Giảm", "sectorFlat": "Đứng giá",
+    "weightHelp": "Bên trái là lợi suất theo vốn hóa, bên phải là lợi suất với tỷ trọng bằng nhau.",
       "txTax": "Thuế bán", "execute": "Chạy",
       "startPrice": "Giá đầu",
       "endPrice": "Giá cuối",

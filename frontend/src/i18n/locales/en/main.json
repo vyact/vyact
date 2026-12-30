@@ -1869,6 +1869,7 @@
     "manuscriptApplyHelp": "Applying replaces the current chapter title and manuscript with this result."
   },
   "stockAnalysis": {
+    "sectorRankTitle": "Sector rankings", "sectorUp": "Up", "sectorDown": "Down", "sectorFlat": "Flat",
     "weightHelp": "Sector weighting methods",
     "capWeightedHelp": "Stocks with a larger market cap at the previous close have more influence on the index.",
     "equalWeightedHelp": "The index averages all constituent returns with equal weight.",
@@ -2247,7 +2248,8 @@
       "capRank": "Rank {{rank}}",
       "decileTitle": "Market cap {{range}} stocks",
       "decileHelp": "D{{rank}} · {{range}}%{br}Parentheses show selected stocks. The percentage is the share of stocks that rose.{br}The left return is weighted by market cap. The right return uses equal amounts per stock.",
-      "weightHelp": "The left return is weighted by market cap. The right return uses equal amounts per stock.",
+      "sectorRankTitle": "Sector rankings", "sectorUp": "Up", "sectorDown": "Down", "sectorFlat": "Flat",
+    "weightHelp": "The left return is weighted by market cap. The right return uses equal amounts per stock.",
       "txTax": "Sale tax", "execute": "Run",
       "startPrice": "Start price",
       "endPrice": "End price",

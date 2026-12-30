@@ -125,8 +125,8 @@ function TrendTable({result, onOpen, watchlist}: {watchlist: WatchlistActions; r
 
 const rankDefaults = {...DEFAULT_TREND_QUERY, rank: 'MCAP'};
 
-export default function InvestorTrends({ranking, result, onResult, watchlist}: {
-    ranking: boolean; watchlist: WatchlistActions;
+export default function InvestorTrends({initialSector, ranking, result, onResult, watchlist}: {
+    initialSector?: number; ranking: boolean; watchlist: WatchlistActions;
     result: TrendResult | null; onResult: (result: TrendResult | null) => void;
 }) {
     const {t, i18n} = useTranslation('main');
@@ -136,7 +136,7 @@ export default function InvestorTrends({ranking, result, onResult, watchlist}: {
     const title = ranking ? rankLabel('title') : tr('title');
     const open = useOpenStockDetail();
     const [sectors, setSectors] = useState<SectorOption[]>([]);
-    const [filters, setFilters] = useState<TrendQuery & {rank?: string}>(() => ranking ? rankDefaults : loadTrendFilters());
+    const [filters, setFilters] = useState<TrendQuery & {rank?: string}>(() => ranking ? {...rankDefaults, sectors: initialSector ? [initialSector] : []} : loadTrendFilters());
     const byRate = filters.rank === 'UP_RATE' || filters.rank === 'DOWN_RATE';
     const query = (): RankQuery | TrendQuery => ranking ? {
         market: filters.market, marketCap: filters.marketCap, groupDay: byRate ? filters.groupDay : 1,

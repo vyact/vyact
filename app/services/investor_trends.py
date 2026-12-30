@@ -2,7 +2,7 @@ from datetime import date
 from typing import Literal
 
 from fastapi import HTTPException
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, TypeAdapter, model_validator
 
 from services.vyvow_stock import QUERY_PATH, request_stock
 
@@ -109,3 +109,28 @@ async def search(query: TrendQuery) -> TrendResult:
 
 async def rankings(query: RankQuery) -> RankResult:
     return await _search("/api/s/searchRank", query, RankResult)
+
+
+class SectorRankRow(BaseModel):
+    sectorId: int = Field(gt=0)
+    name: str
+    nameEn: str | None = None
+    day: date
+    cp: float = Field(gt=0)
+    rate1: float
+    rate5: float | None = None
+    rate20: float | None = None
+    rate60: float | None = None
+    tradingValue: int | None = None
+    rs200: float | None = None
+    upCnt: int
+    downCnt: int
+    flatCnt: int
+
+
+async def sector_ranks(weight: Literal["MARKET_CAP", "EQUAL"]) -> list[SectorRankRow]:
+    payload = await request_stock("/api/s/sectorRanks", {"weight": weight}, "GET")
+    try:
+        return TypeAdapter(list[SectorRankRow]).validate_python(payload["result"])
+    except (KeyError, ValueError, TypeError):
+        raise HTTPException(502) from None

@@ -1870,6 +1870,7 @@
     "manuscriptApplyHelp": "L’application remplace le titre et le texte du chapitre actuel."
   },
   "stockAnalysis": {
+    "sectorRankTitle": "Classement des secteurs", "sectorUp": "Hausse", "sectorDown": "Baisse", "sectorFlat": "Stable",
     "weightHelp": "Pondération des secteurs",
     "capWeightedHelp": "Les titres à forte capitalisation à la clôture précédente influencent davantage l’indice.",
     "equalWeightedHelp": "Chaque titre a le même poids dans la moyenne des variations.",
@@ -2248,7 +2249,8 @@
       "capRank": "Rang {{rank}}",
       "decileTitle": "Titres par capitalisation · {{range}}",
       "decileHelp": "D{{rank}} · {{range}}%{br}Les parenthèses indiquent le nombre de titres retenus et le pourcentage indique la part en hausse.{br}À gauche, rendement pondéré par la capitalisation. À droite, rendement équipondéré.",
-      "weightHelp": "À gauche, rendement pondéré par la capitalisation. À droite, rendement équipondéré.",
+      "sectorRankTitle": "Classement des secteurs", "sectorUp": "Hausse", "sectorDown": "Baisse", "sectorFlat": "Stable",
+    "weightHelp": "À gauche, rendement pondéré par la capitalisation. À droite, rendement équipondéré.",
       "txTax": "Taxe de vente", "execute": "Exécuter",
       "startPrice": "Prix initial",
       "endPrice": "Prix final",

@@ -107,3 +107,25 @@ describe('stock snapshot cache', () => {
         expect(cache.readMap('US')).toEqual(map);
     });
 });
+
+it('reuses sector mappings across reloads for 24 hours alongside legacy symbols', async () => {
+    const rows = [{symbol: '005930', name: 'Samsung', sectorId: 12, sectorName: '반도체', sectorNameEn: 'Chips'},
+        {symbol: '000020', name: 'Legacy'}];
+    const fetch = vi.fn(async () => Response.json(rows));
+    vi.stubGlobal('fetch', fetch);
+    const now = vi.spyOn(Date, 'now').mockReturnValue(100000000);
+    try {
+        const load = async () => (await import('./stockAnalysis')).stockAnalysis.symbols('KR', new AbortController().signal, 'ko');
+        expect(await load()).toEqual(rows);
+        vi.resetModules();
+        now.mockReturnValue(100000000 + 23 * 3600000);
+        expect(await load()).toEqual(rows);
+        expect(fetch).toHaveBeenCalledTimes(1);
+        now.mockReturnValue(100000000 + 24 * 3600000);
+        await load();
+        expect(fetch).toHaveBeenCalledTimes(2);
+    } finally {
+        now.mockRestore();
+        vi.unstubAllGlobals();
+    }
+});

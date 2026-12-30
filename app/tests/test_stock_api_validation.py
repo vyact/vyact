@@ -22,8 +22,8 @@ class StockApiValidationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result['endpoints']['quotes']['url'], 'https://example.com/quotes')
 
     async def test_symbol_index_memberships(self):
-        payload = [{'symbol': '005930.KS', 'name': 'Samsung', 'indices': ['KOSPI200', 'MSCI']},
-                   {'symbol': '196170', 'name': 'Alteogen', 'indices': ['KOSDAQ150']},
+        payload = [{'symbol': '005930.KS', 'name': 'Samsung', 'sectorId': 10, 'sectorName': '반도체', 'sectorNameEn': 'Chips', 'indices': ['KOSPI200', 'MSCI']},
+                   {'symbol': '196170', 'name': 'Alteogen', 'sectorId': 'custom', 'indices': ['KOSDAQ150']},
                    {'symbol': '000020', 'name': 'Legacy'}]
         settings = api.MarketApiSettings(endpoints={'symbols': api.ApiEndpoint(url='https://example.com/symbols')})
         with patch.object(api.httpx, 'AsyncClient') as factory:
@@ -31,6 +31,11 @@ class StockApiValidationTests(unittest.IsolatedAsyncioTestCase):
             client.request.return_value = httpx.Response(200, json=payload, request=httpx.Request('GET', 'https://example.com/symbols'))
             result = await api.execute_api_request(settings, 'KR', 'symbols')
         self.assertEqual(result.data[0]['symbol'], '005930')
+        self.assertEqual(result.data[0]['sectorId'], 10)
+        self.assertEqual(result.data[0]['sectorName'], '반도체')
+        self.assertEqual(result.data[0]['sectorNameEn'], 'Chips')
+        for row in result.data[1:]:
+            self.assertTrue({'sectorId', 'sectorName', 'sectorNameEn'}.isdisjoint(row))
         self.assertEqual([row['indices'] for row in result.data], [['KOSPI200', 'MSCI'], ['KOSDAQ150'], []])
 
     async def test_quote_request_and_market_cap_response_contract(self):

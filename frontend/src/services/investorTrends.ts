@@ -69,7 +69,15 @@ export type RankQuery = Pick<TrendQuery, 'market' | 'marketCap' | 'groupDay' | '
 export type SectorOption = {id: number; name: string; nameEn?: string | null};
 export type TrendResult = {startDate: string; endDate: string; trendItems: TrendRow[]; query: TrendQuery | RankQuery};
 
+export type SectorRankRow = {
+    sectorId: number; name: string; nameEn?: string | null; day: string; cp: number;
+    rate1: number; rate5: number | null; rate20: number | null; rate60: number | null;
+    tradingValue: number | null; rs200: number | null; upCnt: number; downCnt: number; flatCnt: number;
+};
+
 export const investorTrends = {
+    sectorRanks: (weight: 'MARKET_CAP' | 'EQUAL', signal: AbortSignal) =>
+        stockRequest<SectorRankRow[]>(`stock/sector-ranks?weight=${weight}`, 'GET', signal),
     rankings: async (query: RankQuery, signal: AbortSignal) => {
         const {rankItems, sectors, startDate, endDate} = await stockRequest<{
             rankItems: TrendRow[]; sectors: SectorOption[]; startDate: string; endDate: string;

@@ -1867,6 +1867,7 @@
     "manuscriptApplyHelp": "適用すると現在の話のタイトルと本文をこの結果で置き換えます。"
   },
   "stockAnalysis": {
+    "sectorRankTitle": "セクター順位", "sectorUp": "上昇", "sectorDown": "下落", "sectorFlat": "横ばい",
     "weightHelp": "セクター指数の加重方式",
     "capWeightedHelp": "前日の時価総額が大きい銘柄ほど指数への影響が大きくなります。",
     "equalWeightedHelp": "全構成銘柄の騰落率を同じ比率で平均します。",
@@ -2245,7 +2246,8 @@
       "capRank": "{{rank}}位",
       "decileTitle": "時価総額{{range}} 銘柄一覧",
       "decileHelp": "D{{rank}} · {{range}}%{br}括弧は選定銘柄数、割合は上昇銘柄の比率です。{br}左は時価総額加重、右は均等配分の収益率です。",
-      "weightHelp": "左は時価総額加重、右は均等配分の収益率です。",
+      "sectorRankTitle": "セクター順位", "sectorUp": "上昇", "sectorDown": "下落", "sectorFlat": "横ばい",
+    "weightHelp": "左は時価総額加重、右は均等配分の収益率です。",
       "txTax": "取引税", "execute": "実行",
       "startPrice": "開始価格",
       "endPrice": "終了価格",

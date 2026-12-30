@@ -90,6 +90,11 @@ async def stock_backtest(query: backtest.BacktestQuery, defaults: bool = False,
     return await backtest.simulate(query, defaults, refresh)
 
 
+@router.get("/stock/sector-ranks")
+async def sector_ranks(weight: Literal["MARKET_CAP", "EQUAL"]):
+    return await investor_trends.sector_ranks(weight)
+
+
 @router.post("/stock/rank")
 async def stock_rank(query: investor_trends.RankQuery):
     return await investor_trends.rankings(query)

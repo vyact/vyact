@@ -1869,6 +1869,7 @@
     "manuscriptApplyHelp": "Al aplicar, se sustituyen el título y el texto del capítulo actual."
   },
   "stockAnalysis": {
+    "sectorRankTitle": "Clasificación sectorial", "sectorUp": "Suben", "sectorDown": "Bajan", "sectorFlat": "Sin cambios",
     "weightHelp": "Ponderación sectorial",
     "capWeightedHelp": "Las acciones con mayor capitalización al cierre anterior influyen más en el índice.",
     "equalWeightedHelp": "Se promedian las variaciones de todas las acciones con el mismo peso.",
@@ -2247,7 +2248,8 @@
       "capRank": "Puesto {{rank}}",
       "decileTitle": "Acciones por capitalización · {{range}}",
       "decileHelp": "D{{rank}} · {{range}}%{br}Entre paréntesis se muestra la cantidad seleccionada. El porcentaje indica la proporción al alza.{br}Izquierda, rentabilidad por capitalización. Derecha, rentabilidad con igual ponderación.",
-      "weightHelp": "Izquierda, rentabilidad por capitalización. Derecha, rentabilidad con igual ponderación.",
+      "sectorRankTitle": "Clasificación sectorial", "sectorUp": "Suben", "sectorDown": "Bajan", "sectorFlat": "Sin cambios",
+    "weightHelp": "Izquierda, rentabilidad por capitalización. Derecha, rentabilidad con igual ponderación.",
       "txTax": "Impuesto de venta", "execute": "Ejecutar",
       "startPrice": "Precio inicial",
       "endPrice": "Precio final",

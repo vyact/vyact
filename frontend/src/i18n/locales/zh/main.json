@@ -1867,6 +1867,7 @@
     "manuscriptApplyHelp": "应用后将用此结果替换当前章节标题和正文。"
   },
   "stockAnalysis": {
+    "sectorRankTitle": "板块排名", "sectorUp": "上涨", "sectorDown": "下跌", "sectorFlat": "平盘",
     "weightHelp": "板块指数加权方式",
     "capWeightedHelp": "前一交易日收盘时市值越大的股票，对指数的影响越大。",
     "equalWeightedHelp": "所有成分股的涨跌幅按相同权重取平均值。",
@@ -2245,7 +2246,8 @@
       "capRank": "第{{rank}}名",
       "decileTitle": "市值{{range}}股票列表",
       "decileHelp": "D{{rank}} · {{range}}%{br}括号内为入选数量，百分比为上涨股票占比。{br}左侧为市值加权收益率，右侧为等权收益率。",
-      "weightHelp": "左侧为市值加权收益率，右侧为等权收益率。",
+      "sectorRankTitle": "板块排名", "sectorUp": "上涨", "sectorDown": "下跌", "sectorFlat": "平盘",
+    "weightHelp": "左侧为市值加权收益率，右侧为等权收益率。",
       "txTax": "交易税", "execute": "执行",
       "startPrice": "期初价",
       "endPrice": "期末价",

@@ -10,7 +10,7 @@ const memory = new Map<string, CachedSnapshot<unknown>>();
 
 function symbolSnapshotKey(market: StockMarket, language: string): string {
     const localizedChinese = ['TW', 'HK', 'CN'].includes(market) && language.toLowerCase().startsWith('zh');
-    return `symbols:${market}:${language}${market === 'KR' ? ':indices-v1' : ''}${localizedChinese ? ':names-v2' : ''}`;
+    return `symbols:${market}:${language}${market === 'KR' ? ':indices-sectors-v2' : ''}${localizedChinese ? ':names-v2' : ''}`;
 }
 
 function readSnapshot<T>(key: string, validate: (data: unknown) => data is T): T | undefined {

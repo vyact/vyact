@@ -8,7 +8,7 @@ import StockSearchResults from './StockSearchResults';
 import useStockDirectory from './useStockDirectory';
 import {SECTOR_WEIGHTS, GLOBAL_INDICATOR_KEYS, isGlobalIndicator, isSectorIndex, parseSectorIndex, sectorIndexSymbol} from '../../utils/stockSymbols';
 import {GLOBAL_CARDS} from './globalIndicatorLayout';
-import {withMarketIndices} from './stockDirectory';
+import {matchesStock, withMarketIndices} from './stockDirectory';
 import {useEffect, useRef, useState, type ReactNode, type RefObject} from 'react';
 import {LineSeries, type IChartApi} from 'lightweight-charts';
 import {createPortal} from 'react-dom';
@@ -190,7 +190,7 @@ export default function StockComparison({chart, bars, interval, revision, direct
     }) : selectedMarket ? withMarketIndices(selectedMarket, searchDirectory ?? [], tr)
         : GLOBAL_CARDS.map(id => ({symbol: id, name: tr(`globalIndicators.${GLOBAL_INDICATOR_KEYS[id]}`)}));
     const matches = candidates.filter(item => item.symbol !== mainSymbol && !items.some(selected => selected.symbol === item.symbol)
-        && `${item.symbol} ${item.name}`.toLowerCase().includes(query.trim().toLowerCase())).slice(0, sectors ? candidates.length : 50);
+        && matchesStock(item, query, selectedMarket === 'KR' && !!hasToken)).slice(0, sectors ? candidates.length : 50);
     const number = new Intl.NumberFormat(i18n.resolvedLanguage, {maximumFractionDigits: 2});
     const percent = new Intl.NumberFormat(i18n.resolvedLanguage, {minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero'});
     const date = new Intl.DateTimeFormat(i18n.resolvedLanguage, {dateStyle: 'medium', timeZone: 'UTC'});
