@@ -59,3 +59,8 @@
 }
 .sector-rank-members .investor-trends {height: auto; display: block; contain: inline-size;}
 .sector-rank-members .investor-trends .stock-history-table-scroll {max-height: min(46vh, 460px); background: var(--bg);}
+.sector-rank-members .investor-trends > .stock-loading {padding: 18px 0;}
+.sector-rank-members .stock-history-table:lang(ko):has(.trend-trading-days) {min-width: 1100px;}
+.sector-rank-members td:lang(ko):has(> .trend-trading-days) {padding-inline: 4px;}
+.sector-rank-members .trend-trading-days:lang(ko) {flex-wrap: nowrap; gap: 3px; font-size: 10px;}
+.sector-rank-members .trend-trading-days:lang(ko) > span {padding-inline: 4px;}

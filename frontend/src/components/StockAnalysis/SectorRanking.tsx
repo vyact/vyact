@@ -37,7 +37,7 @@ function InlineMembers({id, groupDay, expanded, colSpan, watchlist}: {
                 <button type="button" className="modal-action-cancel" onClick={() => setResult(undefined)}>
                     {t('stockAnalysis.retry')}
                 </button>
-            </div> : !result ? <span role="status">{t('stockAnalysis.loading')}</span>
+            </div> : !result ? <StockLoadingIndicator title={t('stockAnalysis.symbols')} iconOnly/>
                 : result.trendItems.length ? <TrendTable result={result} watchlist={watchlist}/>
                 : <span>{t('stockAnalysis.radarNoResults')}</span>}
         </div>
