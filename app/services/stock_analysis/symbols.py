@@ -22,7 +22,13 @@ def public_symbol(symbol: str) -> str:
     return symbol.removeprefix('^') if symbol.removeprefix('^') in PUBLIC_INDEX_CODES else symbol
 
 
+def is_sector_index(symbol: str) -> bool:
+    return bool(re.fullmatch(r"KRSEC-[ME]-[1-9][0-9]{0,7}", symbol))
+
+
 def symbol_market(symbol: str) -> str:
+    if is_sector_index(symbol):
+        return "KR"
     code = public_symbol(symbol)
     for market, suffixes in {'TW': ('.TW', '.TWO'), 'HK': ('.HK',), 'CN': ('.SS', '.SZ')}.items():
         if code.endswith(suffixes) or code in {item.removeprefix('^') for item in MARKET_INDEX_SYMBOLS[market]}:

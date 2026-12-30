@@ -1,3 +1,4 @@
+import {stockDateWithWeekday} from './formatStockDate';
 import CopyIconButton from '../common/CopyIconButton/CopyIconButton';
 import {useMemo, useState} from 'react';
 import {useTranslation} from 'react-i18next';
@@ -12,7 +13,7 @@ import './StockHistory.css';
 const SCROLL_LOAD_THRESHOLD = 120;
 const PRICE_FIELDS = ['open', 'high', 'low', 'close', 'volume'] as const;
 
-export default function StockHistory({rows, market}: {rows: DailyPrice[]; market: StockMarket}) {
+export default function StockHistory({rows, market, separateTradingValue = false}: {separateTradingValue?: boolean; rows: DailyPrice[]; market: StockMarket}) {
     const {t, i18n} = useTranslation('main');
     const tr = (key: string, options: Record<string, unknown> = {}) => t(`stockAnalysis.history.${key}`, options);
     const [preferences, setPreferences] = useState(readHistoryPreferences);
@@ -28,7 +29,7 @@ export default function StockHistory({rows, market}: {rows: DailyPrice[]; market
     const hasInvestors = groups.length > 0;
     const hasMarketCap = sorted.some(row => isFiniteValue(row.marketCap));
     const hasLoanBalance = sorted.some(row => isFiniteValue(row.loanBalanceVolume) || isFiniteValue(row.loanBalanceAmount));
-    const hasVolume = sorted.some(row => (row.volume ?? 0) > 0 || (row.tradingValue ?? 0) > 0);
+    const hasVolume = separateTradingValue || sorted.some(row => (row.volume ?? 0) > 0 || (row.tradingValue ?? 0) > 0);
     const availablePriceFields = hasInvestors
         ? closeOnly ? PRICE_FIELDS.filter(field => field === 'close' || field === 'volume') : PRICE_FIELDS
         : ['close', 'changePercent', 'volume'] as const;
@@ -39,7 +40,7 @@ export default function StockHistory({rows, market}: {rows: DailyPrice[]; market
     const format = (value: unknown) => isFiniteValue(value) ? number.format(value) : tr('unavailable');
     const formatQuantity = (value: unknown) => isFiniteValue(value)
         ? formatHistoryQuantity(value, i18n.resolvedLanguage ?? i18n.language, key => tr(`numberUnits.${key}`)) : tr('unavailable');
-    const date = (day: string) => new Intl.DateTimeFormat(i18n.resolvedLanguage, {timeZone: 'UTC'}).format(new Date(`${day}T00:00:00Z`));
+    const dateFormat = useMemo(() => stockDateWithWeekday(i18n.resolvedLanguage), [i18n.resolvedLanguage]);
     const previousByDay = new Map(sorted.map((row, index) => [row.day, sorted[index - 1]]));
     const summaryPeriods = INVESTOR_SUMMARY_PERIODS.filter(value => value <= period && value <= sorted.length);
     const headers = ['aggregatePeriod', 'investor', 'netVolume', 'netAmount', 'periodAverage'].map(key => tr(key));
@@ -113,14 +114,15 @@ export default function StockHistory({rows, market}: {rows: DailyPrice[]; market
             }
         }} tabIndex={0} role="region" aria-label={tr('daily')}>
             <table className="stock-history-table" aria-label={tr('daily')}><thead><tr>
-                <th scope="col">{t('stockAnalysis.day')}</th>{priceFields.map(field => <th scope="col" key={field}>{hasInvestors ? <span className="stock-history-pair"><span>{t(`stockAnalysis.${field}`)}</span><span>{tr(field === 'volume' ? 'tradingValue' : 'changePercent')}</span></span> : field === 'changePercent' ? tr('changePercent') : t(`stockAnalysis.${field}`)}</th>)}
+                <th scope="col">{t('stockAnalysis.day')}</th>{priceFields.map(field => <th scope="col" key={field}>{hasInvestors && !(separateTradingValue && field === 'volume') ? <span className="stock-history-pair"><span>{t(`stockAnalysis.${field}`)}</span><span>{tr(field === 'volume' ? 'tradingValue' : 'changePercent')}</span></span> : field === 'changePercent' ? tr('changePercent') : t(`stockAnalysis.${field}`)}</th>)}
+                {separateTradingValue && <th scope="col">{tr('tradingValue')}</th>}
                 {hasMarketCap && <th scope="col">{tr('marketCap')}</th>}
                 {groups.map(group => <th scope="col" key={group}><span className="stock-history-pair">
                     <span>{tr('investorNetVolume', {name: tr(`groups.${group}`)})}</span><span>{tr('netAmount')}</span>
                 </span></th>)}
                 {hasLoanBalance && <th scope="col"><span className="stock-history-pair"><span>{tr('loanBalanceVolume')}</span><span>{tr('loanBalanceAmount')}</span></span></th>}
             </tr></thead><tbody>{visibleRows.map(row => <tr key={row.day}>
-                <th scope="row">{date(row.day)}</th>{priceFields.map(field => {
+                <th scope="row">{dateFormat.format(new Date(row.day))}</th>{priceFields.map(field => {
                     if (!hasInvestors) {
                         const change = historyChangePercent(row, previousByDay.get(row.day));
                         const value = field === 'changePercent' ? change : row[field];
@@ -128,11 +130,13 @@ export default function StockHistory({rows, market}: {rows: DailyPrice[]; market
                             ? isFiniteValue(value) ? `${number.format(value)}%` : tr('unavailable')
                             : field === 'volume' ? formatQuantity(value) : format(value)}</td>;
                     }
+                    if (field === 'volume' && separateTradingValue) return <td key={field}>{formatQuantity(row.volume)}</td>;
                     if (field === 'volume') return <td key={field}><span className="stock-history-pair"><span>{formatQuantity(row.volume)}</span><span>{formatQuantity(row.tradingValue)}</span></span></td>;
                     if (field === 'changePercent') return null;
                     const change = historyChangePercent(row, previousByDay.get(row.day), field);
                     return <td key={field} data-direction={direction(change)}><span className="stock-history-pair"><span>{format(row[field])}</span><span>{change === null ? tr('unavailable') : `${number.format(change)}%`}</span></span></td>;
                 })}
+                {separateTradingValue && <td>{formatQuantity(row.tradingValue)}</td>}
                 {hasMarketCap && <td>{formatQuantity(row.marketCap)}</td>}
 
                 {groups.map(group => <td key={group}><span className="stock-history-pair">

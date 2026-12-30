@@ -1,3 +1,4 @@
+import HelpIcon from '../common/HelpIcon';
 import type {TradePrice} from '../../services/manualTrade';
 import type {selectedTrendContext} from '../../services/investorTrends';
 import vyactLogo from '../../assets/vyact-icon.png';
@@ -37,7 +38,6 @@ import McpPromptInput from '../common/McpPromptInput';
 import useSelectedMcpTools from '../common/useSelectedMcpTools';
 import useImagePaste from '../common/useImagePaste';
 import useAutoSizeTextarea from '../common/useAutoSizeTextarea';
-import '../common/HelpIcon.css';
 import './StockDiscussionSidebar.css';
 
 const EMPTY_DROP_FILES: File[] = [];
@@ -314,7 +314,7 @@ export default function StockDiscussionSidebar({stock, tradePrices, onRequestDat
         </header>
         {!groups && !basicOnly && <section className="stock-discussion-references" aria-label={tr('references')}>
             <div className="stock-discussion-reference-picker">
-            <Tooltip content={tr('referenceHint')} multiline><button type="button" className="help-icon-button" aria-label={tr('referenceHint')}>?</button></Tooltip>
+            <Tooltip content={tr('referenceHint')} multiline><HelpIcon aria-label={tr('referenceHint')}/></Tooltip>
             <CustomSelect optionsPageSize={100} value="" searchable portal disabled={busy || referenceStocks.length >= MAX_REFERENCE_STOCKS}
                 ariaLabel={tr('addReference')} placeholder={tr('addReference')}
                 header={<div className="stock-reference-market"><StockReferenceScopeSelect value={referenceMarket} onChange={setReferenceMarket}/></div>}

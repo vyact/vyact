@@ -1,7 +1,8 @@
+import HelpIcon from '../common/HelpIcon';
 import useVyvowTokenStatus from '../../hooks/useVyvowTokenStatus';
 import {useState} from 'react';
 import {useTranslation} from 'react-i18next';
-import {ChartNoAxesCombined, Globe2, Check, CircleHelp, Clock3, Plus, Trash2} from 'lucide-react';
+import {ChartNoAxesCombined, Globe2, Check, Clock3, Plus, Trash2} from 'lucide-react';
 import ModalOverlay from '../common/ModalOverlay/ModalOverlay';
 import ModalCloseButton from '../common/ModalOverlay/ModalCloseButton';
 import ConfirmModal from '../common/ConfirmModal/ConfirmModal';
@@ -57,7 +58,7 @@ export default function StockApiSettings({market, onClose, onSaved}: {market: St
                         <strong className="rich-tooltip-title">{tr('guide')}</strong>
                         <ul className="stock-api-guide-points">{['helpSource', 'helpFormat', 'helpVariables'].map(key => <li key={key}>{tr(key)}</li>)}</ul>
                     </div>}>
-                        <button type="button" className="stock-api-help-button" aria-label={tr('guide')}><CircleHelp size={16} aria-hidden="true"/></button>
+                        <HelpIcon aria-label={tr('guide')}/>
                     </Tooltip>
                     <p>{tr('summary')}</p>
                 </div>

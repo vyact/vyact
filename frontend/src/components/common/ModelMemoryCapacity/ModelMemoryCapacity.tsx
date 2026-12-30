@@ -1,3 +1,4 @@
+import HelpIcon from '../HelpIcon';
 import {useTranslation} from 'react-i18next';
 import type {VyactHardwareInfo} from '../../../services/api';
 import {formatModelBytes} from '../../../utils/vyactModelDisplay';
@@ -26,7 +27,7 @@ export default function ModelMemoryCapacity({hardware}: {hardware: VyactHardware
         {isMac && <span className="vyact-metal-memory">
             <small>{t('modelSelector.metalRecommendedMemory')}
                 <Tooltip content={<MetalMemoryHelp/>} multiline size="medium">
-                    <i className="vyact-memory-help" tabIndex={0} aria-label={t('modelSelector.metalRecommendedMemory')}>?</i>
+                    <HelpIcon as="span" aria-label={t('modelSelector.metalRecommendedMemory')}/>
                 </Tooltip>
             </small>
             <strong>{metalBytes && metalBytes > 0 ? formatModelBytes(metalBytes) : t('modelSelector.memoryUnavailable')}</strong>
@@ -47,7 +48,7 @@ function ModelMetadataHelp({helpKey}: {helpKey: 'maxContextHelp' | 'layersHelp'}
     const {t} = useTranslation('main');
     const explanation = t(`modelSelector.${helpKey}`);
     return <Tooltip content={explanation} multiline size="medium">
-        <i className="vyact-memory-help" tabIndex={0} aria-label={explanation}>?</i>
+        <HelpIcon as="span" aria-label={explanation}/>
     </Tooltip>;
 }
 

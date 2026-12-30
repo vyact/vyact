@@ -15,3 +15,8 @@ it('uses the baseline December only for January returns', () => {
 it('keeps an initial partial year with multiple months', () => {
     expect(monthlyTrend([{day: '2020-11-30', close: 10}, {day: '2020-12-30', close: 12}]).years).toEqual(['2020']);
 });
+
+it('keeps the first sector close even when the sector began in December', () => {
+    const {data} = monthlyTrend([{day: '2025-12-30', close: 1000}, {day: '2026-01-30', close: 1050}], false);
+    expect(data.prices.map(row => row.changePercent)).toEqual([null, 5]);
+});

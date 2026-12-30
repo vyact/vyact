@@ -11,6 +11,14 @@ const row: DailyPrice = {day: '2026-11-13', open: 100, high: 110, low: 90, close
 const render = (fields: Partial<DailyPrice>) => renderToStaticMarkup(<StockHistory market="KR" rows={[{...row, ...fields}]}/>);
 
 describe('optional history columns', () => {
+    it('shows sector volume and trading value in separate columns even on zero-volume days', () => {
+        const html = renderToStaticMarkup(<StockHistory market="KR" separateTradingValue
+            rows={[{...row, volume: 0, tradingValue: 456}]}/>);
+        expect(html).toContain('stockAnalysis.volume</th><th scope="col">stockAnalysis.history.tradingValue</th>');
+        expect(html).toContain('<td>0</td><td>456</td>');
+        expect(render({tradingValue: 456})).not.toContain('stockAnalysis.history.tradingValue');
+    });
+
     it('places loan balances after all investor columns', () => {
         const html = render({loanBalanceVolume: 568, loanBalanceAmount: 656000000, investors: {ind: {netVolume: 13}, eor: {netVolume: 17}}});
         const header = html.slice(html.lastIndexOf('<thead>'), html.lastIndexOf('</thead>'));
@@ -34,4 +42,8 @@ describe('optional history columns', () => {
         expect(render({sharesOutstanding: 10000, loanBalanceVolume: 568})).toContain('(5.68%)');
         expect(render({sharesOutstanding: null, loanBalanceVolume: 568})).not.toContain('(5.68%)');
     });
+});
+
+it('includes the localized weekday for the trading date', () => {
+    expect(render({day: '2026-12-29'})).toContain('Tue, 12/29/2026');
 });

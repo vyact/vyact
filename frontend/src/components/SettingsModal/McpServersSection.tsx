@@ -1,3 +1,4 @@
+import HelpIcon from '../common/HelpIcon';
 import type {Translator} from '../../types/translation';
 import SettingsSaveButton from './SettingsSaveButton';
 import {useSettingsSaveFeedback} from './useSettingsSaveFeedback';
@@ -311,8 +312,8 @@ export default function McpServersSection({scope = 'mcp', initialServerId}: {sco
                                                 </div>
                                             </div>
                                         } multiline size="medium">
-                                            <span className="settings-tooltip" tabIndex={0}
-                                                  aria-label={t('mcp.browserHelp.intro')}>?</span>
+                                            <HelpIcon as="span"
+                                                  aria-label={t('mcp.browserHelp.intro')}/>
                                         </Tooltip>
                                     )}
                                     <span className="mcp-item-label">{displayName}</span>

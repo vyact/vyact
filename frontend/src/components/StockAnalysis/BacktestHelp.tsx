@@ -1,4 +1,4 @@
-import {CircleHelp} from 'lucide-react';
+import HelpIcon from '../common/HelpIcon';
 import {Tooltip} from '../common/Tooltip/Tooltip';
 
 // Render the paired Vyvow translation tags as text and spans only.
@@ -19,7 +19,7 @@ export default function BacktestHelp({label, help, iconOnly}: {label: string; he
     const description = help.replace(/\{(title|content|sub|br)\}/g, ' ').replace(/\s+/g, ' ').trim();
     return <span className="tx-help">
         <Tooltip hoverOnly multiline size="medium" content={<BacktestTipText help={help}/>}>
-            <button type="button" aria-label={label} aria-description={description}><CircleHelp size={14}/></button>
+            <HelpIcon aria-label={label} aria-description={description}/>
         </Tooltip>
         {!iconOnly && label}
     </span>;

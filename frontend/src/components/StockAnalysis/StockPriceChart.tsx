@@ -1,3 +1,4 @@
+import {stockDateWithWeekday} from './formatStockDate';
 import PatternHelp from './PatternHelp';
 import {analyzePatterns} from './levelStrength';
 import LevelDetails from './LevelDetails';
@@ -44,6 +45,7 @@ import MovingAverageLegend from './MovingAverageLegend';
 import ChartActions from './ChartActions';
 
 interface Props {
+    closeOnly?: boolean;
     backtest?: boolean;
     fitBacktest?: boolean;
     targetDay?: string;
@@ -84,7 +86,7 @@ const INDICATOR_STORAGE_KEY = 'vyact:stock-analysis:indicators';
 
 
 
-export default function StockPriceChart({backtest, fitBacktest, targetDay, targetPrice, buyDay, sellDay, symbol, name, rows, exchange, history, requestHistory, interval, onIntervalChange, loadOlder, market, colorMarket = market, label, directory, directoryMarket, comparisonTarget, refreshSeconds, manualRefreshVersion, autoRefreshEnabled, captureChart}: Props) {
+export default function StockPriceChart({closeOnly = false, backtest, fitBacktest, targetDay, targetPrice, buyDay, sellDay, symbol, name, rows, exchange, history, requestHistory, interval, onIntervalChange, loadOlder, market, colorMarket = market, label, directory, directoryMarket, comparisonTarget, refreshSeconds, manualRefreshVersion, autoRefreshEnabled, captureChart}: Props) {
     const {t, i18n} = useTranslation('main');
     const container = useRef<HTMLDivElement>(null);
     const drawings = useRef<ReturnType<typeof attachChartDrawings> | null>(null);
@@ -136,7 +138,7 @@ export default function StockPriceChart({backtest, fitBacktest, targetDay, targe
     const [memoRequest, setMemoRequest] = useState(0);
     const [memoDialog, setMemoDialog] = useState<{day: string; editing: boolean}>();
     const locale = i18n.resolvedLanguage;
-    const precision = market === 'KR' ? 0 : 2;
+    const precision = market === 'KR' && !closeOnly ? 0 : 2;
     const formatCrosshair = useMemo(() => crosshairPriceFormatter(locale, precision), [locale, precision]);
     const {rise, fall} = MARKET_COLORS[colorMarket];
     const benchmark = rsBenchmark(market, symbol, exchange ?? (market === 'KR' ? directory.find(item => item.symbol === symbol)?.exchange : undefined));
@@ -205,14 +207,16 @@ export default function StockPriceChart({backtest, fitBacktest, targetDay, targe
             }};
         };
         setChartInstance(instance);
-        const series: ISeriesApi<'Candlestick' | 'Line'> = instance.addSeries(CandlestickSeries, {
+        const series: ISeriesApi<'Candlestick' | 'Line'> = closeOnly ? instance.addSeries(LineSeries, {
+            visible: !returnMode, color: '#5495ed', lineWidth: 2, priceFormat: chartPriceFormat(locale, precision),
+        }) : instance.addSeries(CandlestickSeries, {
             visible: !returnMode, upColor: rise, downColor: fall,
             borderVisible: false, wickUpColor: rise, wickDownColor: fall,
             priceFormat: chartPriceFormat(locale, precision),
         });
         priceSeries.current = series;
         const updatePrices = (rows: DailyPrice[]) => series.setData(rows.map(({day, open, high, low, close}) =>
-            ({time: day, open, high, low, close})));
+            closeOnly ? {time: day, value: close} : {time: day, open, high, low, close}));
         updatePrices(bars);
         dataUpdates.push(updatePrices);
         if (hasActivity) {
@@ -470,7 +474,7 @@ export default function StockPriceChart({backtest, fitBacktest, targetDay, targe
             priceSeries.current = null;
             averages.current = [];
         };
-    }, [backtest, fitBacktest, buyDay, sellDay, hitDay, interval, market, precision, locale, t, rise, fall, indicators, indicatorSettings, captureChart, activityField, hasActivity, symbol, returnMode]);
+    }, [closeOnly, backtest, fitBacktest, buyDay, sellDay, hitDay, interval, market, precision, locale, t, rise, fall, indicators, indicatorSettings, captureChart, activityField, hasActivity, symbol, returnMode]);
 
     const analysis = useMemo(() => !returnMode && patterns.length ? analyzePatterns(bars, patterns) : null,
         [bars, patterns, returnMode]);
@@ -548,7 +552,7 @@ export default function StockPriceChart({backtest, fitBacktest, targetDay, targe
 
     const markers = useStockMemoMarkers(chart, priceSeries, bars, interval, memos, chartRevision);
     const selectedMemo = memos.find(memo => memo.day === memoDialog?.day);
-    const formatMemoDay = new Intl.DateTimeFormat(locale, {year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short', timeZone: 'UTC'});
+    const formatMemoDay = stockDateWithWeekday(locale);
     const saveMemo = async (draft: StockMemoDraft) => {
         if (!memoDialog) return;
         const memo = await stockAnalysis.saveMemo(symbol, memoDialog.day, draft);
@@ -639,7 +643,7 @@ export default function StockPriceChart({backtest, fitBacktest, targetDay, targe
             }}/>
         </div>
         {!returnMode && quote && <div className="stock-snapshot-quote" hidden={quoteMode !== 'header'}>
-            <ChartQuoteDetails lines={averageLines} quoteIndex={quoteIndex} quote={quote} previous={previousQuote}
+            <ChartQuoteDetails closeOnly={closeOnly} lines={averageLines} quoteIndex={quoteIndex} quote={quote} previous={previousQuote}
                 market={market} colorMarket={colorMarket} showActivity={hasActivity}/>
         </div>}
         {memoLoadFailed && <div className="stock-memo-error" role="alert">
@@ -669,7 +673,7 @@ export default function StockPriceChart({backtest, fitBacktest, targetDay, targe
                 {!returnMode && <div className="stock-chart-quote-heading">
                     <strong>{name}</strong><time dateTime={quote.day}>{quote.day}</time>
                 </div>}
-                {!returnMode && <ChartQuoteDetails lines={averageLines} quoteIndex={quoteIndex} quote={quote} previous={previousQuote} market={market} colorMarket={colorMarket} showActivity={hasActivity} detailed/>}
+                {!returnMode && <ChartQuoteDetails closeOnly={closeOnly} lines={averageLines} quoteIndex={quoteIndex} quote={quote} previous={previousQuote} market={market} colorMarket={colorMarket} showActivity={hasActivity} detailed/>}
                 <div ref={setComparisonQuoteTarget}/>
             </ChartQuoteTooltip>}
             <div className="stock-memo-markers">

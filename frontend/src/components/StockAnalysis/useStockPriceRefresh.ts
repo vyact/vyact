@@ -1,3 +1,4 @@
+import {isSectorIndex} from '../../utils/stockSymbols';
 import {useEffect, useRef} from 'react';
 import {stockAnalysis, type DailyPrice} from '../../services/stockAnalysis';
 
@@ -27,7 +28,7 @@ export function useMarketRefresh(symbol: string | undefined, seconds: number, en
     const tick = useRef(onTick);
     useEffect(() => {tick.current = onTick;}, [onTick]);
     useEffect(() => {
-        if (!symbol || !enabled) return;
+        if (!symbol || !enabled || isSectorIndex(symbol)) return;
         const controller = new AbortController();
         let pending = false;
         let wasOpen = false;

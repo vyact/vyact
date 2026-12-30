@@ -6,7 +6,7 @@ import useStockSearchNavigation from './useStockSearchNavigation';
 import './StockSearchDialog.css';
 
 export default function StockSearchResults<T extends StockSymbol>({results, query, onQueryChange, onSelect,
-    emptyMessage, disabled, inputId, selectedSymbols, limit, showAdd}: {
+    emptyMessage, disabled, inputId, selectedSymbols, limit, showAdd, hideSymbol}: {
     results: T[];
     query: string;
     onQueryChange: (value: string) => void;
@@ -17,6 +17,7 @@ export default function StockSearchResults<T extends StockSymbol>({results, quer
     selectedSymbols?: string[];
     limit?: number;
     showAdd?: boolean;
+    hideSymbol?: boolean;
 }) {
     const {t} = useTranslation('main');
     const listId = useId();
@@ -46,7 +47,7 @@ export default function StockSearchResults<T extends StockSymbol>({results, quer
                             aria-selected={selected ?? active} data-active={active} ref={active ? activeOption : undefined}
                             disabled={disabled || (atLimit && !selected)} onMouseDown={event => event.preventDefault()}
                             onClick={() => onSelect(stock)}>
-                            <strong>{stock.name}</strong><span>{stock.symbol}</span>
+                            <strong>{stock.name}</strong>{!hideSymbol && <span>{stock.symbol}</span>}
                             {selected ? <Check size={14} aria-hidden="true"/> : showAdd && <Plus size={14} aria-hidden="true"/>}
                         </button>
                     </li>;

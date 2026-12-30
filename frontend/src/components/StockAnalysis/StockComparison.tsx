@@ -1,16 +1,18 @@
+import HelpIcon from '../common/HelpIcon';
 import type {ChartSnapshotContext} from './chartSnapshot';
 import {Tooltip} from '../common/Tooltip/Tooltip';
-import StockMarketSelect from './StockMarketSelect';
+import useVyvowTokenStatus from '../../hooks/useVyvowTokenStatus';
+import StockMarketSelect, {type MarketSelection} from './StockMarketSelect';
 import StockLoadingIndicator from './StockLoadingIndicator';
 import StockSearchResults from './StockSearchResults';
 import useStockDirectory from './useStockDirectory';
-import {GLOBAL_INDICATOR_KEYS, isGlobalIndicator} from '../../utils/stockSymbols';
+import {SECTOR_WEIGHTS, GLOBAL_INDICATOR_KEYS, isGlobalIndicator, isSectorIndex, parseSectorIndex, sectorIndexSymbol} from '../../utils/stockSymbols';
 import {GLOBAL_CARDS} from './globalIndicatorLayout';
 import {withMarketIndices} from './stockDirectory';
 import {useEffect, useRef, useState, type ReactNode, type RefObject} from 'react';
 import {LineSeries, type IChartApi} from 'lightweight-charts';
 import {createPortal} from 'react-dom';
-import {ArrowLeft, ArrowRight, CircleHelp, Plus, RotateCcw} from 'lucide-react';
+import {ArrowLeft, ArrowRight, Plus, RotateCcw} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import {stockAnalysis, type DailyPrice, type StockSymbol, type StockMarket} from '../../services/stockAnalysis';
 import ModalOverlay from '../common/ModalOverlay/ModalOverlay';
@@ -57,9 +59,11 @@ export default function StockComparison({chart, bars, interval, revision, direct
     useEffect(() => {snapshotComparisons.current = items.map(({symbol, name, shift}) => ({symbol, name, shift}));}, [items, snapshotComparisons]);
     const [open, setOpen] = useState(false);
     const [query, setQuery] = useState('');
-    const [searchMarket, setSearchMarket] = useState<StockMarket | 'global'>(market);
+    const hasToken = useVyvowTokenStatus();
+    const [searchMarket, setSearchMarket] = useState<MarketSelection>(market);
+    const sectors = searchMarket === 'sector' && !!hasToken;
     const language = i18n.resolvedLanguage ?? i18n.language;
-    const selectedMarket = searchMarket === 'global' ? undefined : searchMarket;
+    const selectedMarket = searchMarket === 'global' || (searchMarket === 'sector' && !hasToken) ? undefined : searchMarket;
     const {rows: searchDirectory, error: directoryError, reload: retryDirectory} = useStockDirectory(
         selectedMarket ?? market, language, open && selectedMarket !== undefined, directoryMarket, directory,
     );
@@ -136,6 +140,20 @@ export default function StockComparison({chart, bars, interval, revision, direct
         };
     }, [chart, bars, interval, revision, items, language, displayReturns]);
 
+    useEffect(() => {
+        if (hasToken) return;
+        if (searchMarket === 'sector') {
+            request.current?.abort();
+            setLoading(false);
+            setSearchMarket(market);
+            setQuery('');
+        }
+        if (items.some(item => isSectorIndex(item.symbol))) {
+            setItems([]);
+            onReturnModeChange?.(false);
+        }
+    }, [hasToken, searchMarket, items, market, onReturnModeChange]);
+
     const add = async (symbol: Candidate) => {
         if (loading || items.some(item => item.symbol === symbol.symbol)) return;
         const controller = new AbortController();
@@ -163,10 +181,16 @@ export default function StockComparison({chart, bars, interval, revision, direct
             setItems(previous => previous.map(item => item.symbol === symbol ? {...item, shift} : item));
         }
     };
-    const candidates: Candidate[] = selectedMarket ? withMarketIndices(selectedMarket, searchDirectory ?? [], tr)
+    const candidates: Candidate[] = selectedMarket === 'sector' ? (searchDirectory ?? []).flatMap(item => {
+        const sector = parseSectorIndex(item.symbol);
+        return sector ? SECTOR_WEIGHTS.map(({key, label}) => ({
+            symbol: sectorIndexSymbol(sector.id, key),
+            name: `${item.name} · ${tr(label)}`,
+        })) : [];
+    }) : selectedMarket ? withMarketIndices(selectedMarket, searchDirectory ?? [], tr)
         : GLOBAL_CARDS.map(id => ({symbol: id, name: tr(`globalIndicators.${GLOBAL_INDICATOR_KEYS[id]}`)}));
     const matches = candidates.filter(item => item.symbol !== mainSymbol && !items.some(selected => selected.symbol === item.symbol)
-        && `${item.symbol} ${item.name}`.toLowerCase().includes(query.trim().toLowerCase())).slice(0, 50);
+        && `${item.symbol} ${item.name}`.toLowerCase().includes(query.trim().toLowerCase())).slice(0, sectors ? candidates.length : 50);
     const number = new Intl.NumberFormat(i18n.resolvedLanguage, {maximumFractionDigits: 2});
     const percent = new Intl.NumberFormat(i18n.resolvedLanguage, {minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero'});
     const date = new Intl.DateTimeFormat(i18n.resolvedLanguage, {dateStyle: 'medium', timeZone: 'UTC'});
@@ -237,7 +261,7 @@ export default function StockComparison({chart, bars, interval, revision, direct
                         <ul>{['compareHelpShift', 'compareHelpPositive'].map(key => <li key={key}>{tr(key)}</li>)}</ul>
                     </section>
                 </div>}>
-                    <button type="button" className="stock-comparison-help-button" aria-label={tr('compareHelpTitle')}><CircleHelp size={14} aria-hidden="true"/></button>
+                    <HelpIcon aria-label={tr('compareHelpTitle')}/>
                 </Tooltip>
                 {onReturnModeChange && <div className="stock-comparison-mode" role="group" aria-label={tr('chartActions.comparisonMode')}>
                     {[false, true].map(enabled => <button type="button" className="modal-action-cancel" key={String(enabled)} aria-pressed={displayReturns === enabled}
@@ -270,10 +294,10 @@ export default function StockComparison({chart, bars, interval, revision, direct
         {open && <ModalOverlay onClose={loading ? undefined : () => setOpen(false)} closeOnBackdrop captureEscape aria-labelledby="stock-comparison-title">
             <div className="stock-search-dialog stock-comparison-dialog" aria-busy={loading || directoryPending}>
                 <header><h2 id="stock-comparison-title">{tr('compareAdd')}</h2><ModalCloseButton disabled={loading} onClick={() => setOpen(false)}/></header>
-                <StockMarketSelect includeGlobal value={searchMarket} compact portal={false}
+                <StockMarketSelect includeGlobal includeSectors={!!hasToken} value={searchMarket} compact portal={false}
                     disabled={loading} onChange={value => {setSearchMarket(value); setQuery('');}}/>
                 <StockSearchResults key={searchMarket} results={matches} query={query} onQueryChange={setQuery}
-                    disabled={loading} showAdd onSelect={add} emptyMessage={directoryPending ? undefined : tr('radarNoResults')}/>
+                    disabled={loading} showAdd hideSymbol={sectors} onSelect={add} emptyMessage={directoryPending ? undefined : tr('radarNoResults')}/>
                 {(loading || directoryPending) && <StockLoadingIndicator title={tr('compareAdd')} overlay iconOnly/>}
                 <div className="stock-comparison-status">
                     {selectedMarket && directoryError && <div className="stock-comparison-directory-error"><p role="alert">{tr('directoryError')}</p><button type="button" className="modal-action-cancel" onClick={() => {retryDirectory();}}>{tr('retry')}</button></div>}

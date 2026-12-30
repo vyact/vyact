@@ -1,3 +1,4 @@
+import HelpIcon from '../common/HelpIcon';
 import {useId} from 'react';
 import {useTranslation} from 'react-i18next';
 import CustomSelect from '../CustomSelect/CustomSelect';
@@ -23,9 +24,9 @@ export default function WorkspaceMailSettingsFields({disabled = false, notificat
         <span className="mcp-field-label">{label(mailModeField)}</span>
         <label className="mcp-field-label mcp-notification-label" htmlFor={notificationInputId}>
             <Tooltip content={notificationHelp ?? t('mcpCatalog.fields.mail_notifications_help')} multiline size="medium">
-                <span className="mcp-notification-help" tabIndex={0} role="img"
+                <HelpIcon as="span" role="img"
                       aria-label={notificationHelp ?? t('mcpCatalog.fields.mail_notifications_help')}
-                      onClick={event => event.preventDefault()}>?</span>
+                      onClick={event => event.preventDefault()}/>
             </Tooltip>
             <span>{label(notificationField)}</span>
         </label>

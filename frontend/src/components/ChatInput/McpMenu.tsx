@@ -1,4 +1,4 @@
-import '../common/HelpIcon.css';
+import HelpIcon from '../common/HelpIcon';
 import {orderMcpServersForDisplay} from '../../utils/mcpOrder';
 import {getCustomMcpName} from '../../utils/mcpDisplayName';
 import React, {useEffect, useRef, useState, useCallback} from 'react';
@@ -179,7 +179,7 @@ const McpMenu: React.FC<McpMenuProps> = ({disabled = false, selection}) => {
                 <div className="mcp-menu-popover">
                     <div className="mcp-menu-header">
                         <Tooltip content={scopeHelp} multiline>
-                            <button type="button" className="help-icon-button" aria-label={scopeHelp}>?</button>
+                            <HelpIcon aria-label={scopeHelp}/>
                         </Tooltip>
                         <span>{t('mcpMenu.title')}</span>
                     </div>

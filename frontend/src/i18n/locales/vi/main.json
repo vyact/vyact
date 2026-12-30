@@ -1867,6 +1867,10 @@
     "manuscriptApplyHelp": "Áp dụng sẽ thay thế tiêu đề và nội dung chương hiện tại."
   },
   "stockAnalysis": {
+    "weightHelp": "Cách tính trọng số ngành",
+    "capWeightedHelp": "Cổ phiếu có vốn hóa lớn hơn vào cuối phiên trước ảnh hưởng nhiều hơn đến chỉ số.",
+    "equalWeightedHelp": "Tính trung bình biến động của các cổ phiếu với trọng số bằng nhau.",
+    "koreanSectors": "Ngành Hàn Quốc", "capWeighted": "Theo vốn hóa", "equalWeighted": "Tỷ trọng bằng nhau",
     "connection": {
       "settings": "Đặt tên miền mặc định của thị trường Hàn Quốc trong cài đặt API chứng khoán. Dùng HTTPS hoặc máy chủ cục bộ.",
       "domainHint": "Yêu cầu xu hướng, giao dịch và tài khoản gửi khóa API đến tên miền này. Khi lưu tài khoản, khóa và mã bí mật ứng dụng của công ty chứng khoán cũng được gửi.",

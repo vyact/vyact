@@ -3,7 +3,8 @@ import {useTranslation} from 'react-i18next';
 import type {DailyPrice} from '../../services/stockAnalysis';
 import {useEffect, useState} from 'react';
 import {stockRequest} from '../../services/vyvowStock';
-import {stockSymbolCode} from '../../utils/stockSymbols';
+import {sectorHistory} from '../../services/stockAnalysis';
+import {isSectorIndex, stockSymbolCode} from '../../utils/stockSymbols';
 import {useTradeLabels} from './useTradeLabels';
 import './StockMarketColors.css';
 import './MonthlyTrend.css';
@@ -41,7 +42,9 @@ export function useMonthlyTrend(symbol: string | undefined, refresh: number) {
         const controller = new AbortController();
         const {signal} = controller;
         const path = 'stock/monthly/' + encodeURIComponent(stockSymbolCode(symbol));
-        void stockRequest<MonthlyClose[]>(path, 'GET', signal).then(rows => {
+        const request = isSectorIndex(symbol) ? sectorHistory(symbol, signal, 'month')
+            : stockRequest<MonthlyClose[]>(path, 'GET', signal);
+        void request.then(rows => {
             if (!signal.aborted) setResult({symbol, refresh, rows});
         }).catch(() => {
             if (!signal.aborted) setResult({symbol, refresh});
@@ -51,7 +54,7 @@ export function useMonthlyTrend(symbol: string | undefined, refresh: number) {
     return result && result.symbol === symbol && result.refresh === refresh ? result : undefined;
 }
 
-export function monthlyTrend(bars: MonthlyClose[]) {
+export function monthlyTrend(bars: MonthlyClose[], hasBaselineDecember = true) {
     const annualPbr: Record<string, PbrSummary> = {};
     const byMonth = new Map(bars.map(({day, close, pbr, minPbr, maxPbr, avgPbr}, index) => {
         const previous = bars[index - 1]?.close;
@@ -60,7 +63,7 @@ export function monthlyTrend(bars: MonthlyClose[]) {
     }));
     // Vyvow includes the preceding December to calculate January's return.
     const first = bars[0]?.day.slice(0, 7);
-    if (first?.endsWith('-12') && bars.length > 1) {
+    if (hasBaselineDecember && first?.endsWith('-12') && bars.length > 1) {
         byMonth.delete(first);
         delete annualPbr[first.slice(0, 4)];
     }
@@ -76,7 +79,7 @@ export function monthlyTrend(bars: MonthlyClose[]) {
 }
 
 export default function MonthlyTrend({rows, symbol, name}: {rows: MonthlyClose[]; symbol: string; name: string}) {
-    const trend = monthlyTrend(rows);
+    const trend = monthlyTrend(rows, !isSectorIndex(symbol));
     const {years, months, cell, data} = trend;
     const {t, format} = useTradeLabels();
     const {i18n} = useTranslation();

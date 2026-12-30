@@ -1,5 +1,6 @@
+import HelpIcon from '../common/HelpIcon';
 import {Tooltip} from '../common/Tooltip/Tooltip';
-import {ChevronDown, CircleHelp, RotateCcw} from 'lucide-react';
+import {ChevronDown, RotateCcw} from 'lucide-react';
 import {useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import ModalOverlay from '../common/ModalOverlay/ModalOverlay';
@@ -32,7 +33,7 @@ export default function IndicatorSettingsDialog({settings, onSave, onClose}: {
                         <p className="rich-tooltip-description">{t(`stockAnalysis.indicatorHelp.${kind}.description`)}</p>
                         <ul className="stock-indicator-help-list">{t(`stockAnalysis.indicatorSettingHelp.${kind}`).split('\n').map(text => <li key={text}>{text}</li>)}</ul>
                     </div>}>
-                        <button type="button" className="stock-indicator-help-button" aria-label={t('stockAnalysis.indicatorHelp.label', {name: t(`stockAnalysis.indicators.${kind}`)})}><CircleHelp size={14} aria-hidden="true"/></button>
+                        <HelpIcon aria-label={t('stockAnalysis.indicatorHelp.label', {name: t(`stockAnalysis.indicators.${kind}`)})}/>
                     </Tooltip>
                     <h3><button type="button" aria-expanded={expanded === kind} aria-controls={`indicator-panel-${kind}`}
                         onClick={() => setExpanded(previous => previous === kind ? null : kind)}>

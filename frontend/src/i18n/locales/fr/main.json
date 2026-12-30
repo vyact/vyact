@@ -1870,6 +1870,10 @@
     "manuscriptApplyHelp": "L’application remplace le titre et le texte du chapitre actuel."
   },
   "stockAnalysis": {
+    "weightHelp": "Pondération des secteurs",
+    "capWeightedHelp": "Les titres à forte capitalisation à la clôture précédente influencent davantage l’indice.",
+    "equalWeightedHelp": "Chaque titre a le même poids dans la moyenne des variations.",
+    "koreanSectors": "Secteurs coréens", "capWeighted": "Par capitalisation", "equalWeighted": "Équipondéré",
     "connection": {
       "settings": "Définissez le domaine de base du marché coréen dans les paramètres API boursière. Utilisez HTTPS ou un serveur local.",
       "domainHint": "Les demandes de tendances, de transactions et de comptes envoient la clé API à ce domaine. Enregistrer un compte transmet aussi la clé et le secret de l’application du courtier.",

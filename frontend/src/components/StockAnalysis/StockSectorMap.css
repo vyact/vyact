@@ -171,8 +171,6 @@ button.stock-market-index:focus-visible {outline: 2px solid var(--accent); outli
     padding-inline-start: 12px;
 }
 
-.stock-market-hours-help {display: grid; place-items: center; width: 20px; height: 20px; margin-block: -2px; padding: 0; border: 0; border-radius: 4px; background: transparent; color: inherit; cursor: help;}
-.stock-market-hours-help:hover, .stock-market-hours-help:focus-visible {background: color-mix(in srgb, var(--accent) 16%, transparent);}
 .instant-tooltip.multiline.size-medium:has(.stock-market-hours-card) {width: max-content; padding: 10px;}
 .stock-market-hours-title {display: flex; align-items: center; gap: 7px; padding: 0 5px 8px; border-bottom: 1px solid var(--border); font-weight: 600;}
 .stock-market-hours-title svg {flex-shrink: 0; color: var(--accent);}
@@ -296,3 +294,13 @@ button.stock-market-index:focus-visible {outline: 2px solid var(--accent); outli
     .stock-korea-columns {flex-direction: column; gap: 6px;}
     .stock-korea-quotes + .stock-korea-flows {border-inline-start: 0; border-top: 1px solid var(--border); padding-top: 6px;}
 }
+
+.stock-sector-map-group, .stock-sector-map-selection {display: flex; align-items: center;}
+.stock-sector-map-selection h2 {min-width: 0;}
+.stock-sector-map-group {padding: 0;}
+.sector-zoom, .sector-chart-open {
+    background: transparent; color: inherit; border: 0; cursor: pointer; font: inherit; padding: 0 4px;
+}
+.sector-zoom {flex: 1; min-width: 0; text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; height: 100%;}
+.sector-chart-open {display: grid; place-items: center; height: 24px; color: var(--text-secondary);}
+.sector-chart-open:hover, .sector-chart-open:focus-visible {color: var(--accent); background: var(--bg-secondary);}

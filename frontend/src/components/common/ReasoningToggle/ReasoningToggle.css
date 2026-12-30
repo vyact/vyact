@@ -83,21 +83,6 @@
 }
 
 /* ── 물음표 + 툴팁 ── */
-.reasoning-help {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--text-secondary);
-    cursor: help;
-    transition: color 0.2s;
-}
-
-.reasoning-help:hover,
-.reasoning-help:focus-visible {
-    color: var(--accent);
-}
-
 .reasoning-tooltip-section {
     display: flex;
     flex-direction: column;

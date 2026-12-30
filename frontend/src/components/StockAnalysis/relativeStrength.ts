@@ -1,11 +1,12 @@
 import type {DailyPrice, IndexClose, StockMarket, StockSymbol} from '../../services/stockAnalysis';
-import {stockSymbolCode, supportsStockFinancials} from '../../utils/stockSymbols';
+import {isSectorIndex, stockSymbolCode, supportsStockFinancials} from '../../utils/stockSymbols';
 import {periodKey, type ChartInterval} from './chartData';
 import {MARKET_INDEX_LABELS} from './marketIndexLabels';
 
 type Close = Pick<DailyPrice, 'day' | 'close'>;
 
 export function rsBenchmark(market: StockMarket, symbol: string, exchange?: StockSymbol['exchange']) {
+    if (market === 'KR' && isSectorIndex(symbol)) return MARKET_INDEX_LABELS.KR[0];
     if (!supportsStockFinancials(symbol) || symbol.endsWith('=F')) return;
     const indices = MARKET_INDEX_LABELS[market];
     if (market === 'KR') {

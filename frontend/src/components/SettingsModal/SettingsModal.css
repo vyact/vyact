@@ -345,8 +345,6 @@
     cursor: pointer;
 }
 
-.settings-index-item .settings-tooltip,
-.mcp-item-row .settings-tooltip { flex-shrink: 0; width: 15px; height: 15px; font-size: 10px; }
 
 .settings-index-info {
     flex: 1;
@@ -689,7 +687,6 @@
     border-radius: 10px;
 }
 .restore-preview-item { display: flex; align-items: center; gap: 12px; min-height: 57px; padding: 9px 13px; border-bottom: 1px solid var(--border); cursor: pointer; position: relative; }
-.restore-preview-item .settings-tooltip { flex-shrink: 0; width: 15px; height: 15px; font-size: 10px; }
 .restore-preview-item:last-child { border-bottom: 0; }
 .restore-preview-item.checked { background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .restore-preview-item input, .restore-preview-files input { accent-color: var(--accent); width: 17px; height: 17px; flex: 0 0 auto; }
@@ -1341,7 +1338,6 @@
 .settings-runtime-input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 .settings-runtime-input:hover { border-color: var(--text-secondary); background: var(--surface2); }
 .settings-runtime-input:focus { outline: none; border-color: var(--accent); background: var(--bg); }
-.settings-tooltip { position: relative; width: 17px; height: 17px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--muted); border-radius: 50%; color: var(--muted); font-size: 11px; font-weight: 700; cursor: help; }
 
 /* ── AI 프로필 탭 ── */
 .settings-profile-preferences-card {

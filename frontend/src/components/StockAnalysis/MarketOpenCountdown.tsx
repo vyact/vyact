@@ -1,7 +1,8 @@
+import HelpIcon from '../common/HelpIcon';
 import {useEffect, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {marketOpeningCountdown} from './marketOpeningCountdown';
-import {CircleHelp, Clock3} from 'lucide-react';
+import {Clock3} from 'lucide-react';
 import {Tooltip} from '../common/Tooltip/Tooltip';
 
 const US_SESSION_HOURS = [
@@ -27,9 +28,7 @@ export function UsMarketHoursHelp() {
             </div>)}
         </dl>
     </div>}>
-        <button type="button" className="stock-market-hours-help" aria-label={heading}>
-            <CircleHelp size={14} aria-hidden="true"/>
-        </button>
+        <HelpIcon className="stock-market-hours-help" aria-label={heading}/>
     </Tooltip>;
 }
 

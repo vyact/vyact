@@ -42,7 +42,8 @@ from services.stock_analysis.news import fetch_news
 from services.stock_analysis.url_context import build_url_chat_context
 from services.stock_analysis.prices import fetch_prices, fetch_sparkline
 from services.stock_analysis.sector_map import get_sector_map, get_stock_quotes, get_visible_sector_map
-from services.stock_analysis.symbols import is_market_index, memo_symbol_aliases, normalize_market_indices, normalize_stock, normalize_sector_map, public_symbol
+from services.vyvow_stock import require_token
+from services.stock_analysis.symbols import is_sector_index, is_market_index, memo_symbol_aliases, normalize_market_indices, normalize_stock, normalize_sector_map, public_symbol
 
 router = APIRouter(prefix="/stock-analysis")
 router.include_router(stock_preferences_router)
@@ -253,12 +254,16 @@ async def chart_prices(symbol: Symbol, response: Response, interval: ChartInterv
     response.headers["Cache-Control"] = "no-store"
     custom = None
     if symbol not in GLOBAL_INDICATOR_SYMBOLS:
+        if is_sector_index(symbol):
+            await require_token()
         market = symbol_market(symbol)
         settings = await load_api_settings(market)
         page = await custom_data(market, 'chart', symbol=symbol, interval=interval, before=before,
                                  limit=limit, settings=settings)
         if page is not None:
             return {**page, 'paged': True}
+        if is_sector_index(symbol):
+            raise HTTPException(503, "sector_chart_unavailable")
         custom = await custom_data(market, 'prices', symbol=symbol, settings=settings)
     rows = custom if custom is not None else await _builtin_prices(symbol)
     return {'items': rows, 'paged': False, 'hasMore': False}

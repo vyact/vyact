@@ -1,4 +1,4 @@
-import {CircleHelp} from 'lucide-react';
+import HelpIcon from '../common/HelpIcon';
 import {levels, type Position} from '../../services/manualTrade';
 import CopyIconButton from '../common/CopyIconButton/CopyIconButton';
 import {Tooltip} from '../common/Tooltip/Tooltip';
@@ -14,7 +14,7 @@ export function TradeHelp({field, label, iconOnly, help}: {field: 'available' | 
             <strong>{label ?? tr(field ?? '')}</strong>
             {sell ? levels.map(level => <span key={level}><b>{tr(level)}</b>{tr(level + 'Help')}</span>) : description}
         </span>}>
-            <button type="button" aria-label={label ?? tr(field ?? '')} aria-description={description}><CircleHelp size={14}/></button>
+            <HelpIcon aria-label={label ?? tr(field ?? '')} aria-description={description}/>
         </Tooltip>
         {!iconOnly && (label ?? tr(field ?? ''))}
     </span>;

@@ -1,5 +1,6 @@
+import HelpIcon from '../common/HelpIcon';
 import {useEffect, useRef, useState} from 'react';
-import {Check, CircleHelp, Shield, ShieldAlert, ShieldCheck} from 'lucide-react';
+import {Check, Shield, ShieldAlert, ShieldCheck} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import {resolveApprovalMode, saveApprovalMode, type ApprovalMode} from '../../services/approvalPolicy';
 import {Tooltip} from '../common/Tooltip/Tooltip';
@@ -44,9 +45,7 @@ const ApprovalControl = () => {
             {open && <div className="approval-control__popover">
                 <div className="approval-control__modes">{MODE_OPTIONS.map(option => <div className="approval-control__mode" key={option}>
                     <Tooltip content={t(`approval.modes.${option}.description`)} multiline size="medium">
-                        <span className="approval-control__help" tabIndex={0} aria-label={t(`approval.modes.${option}.description`)}>
-                            <CircleHelp size={16}/>
-                        </span>
+                        <HelpIcon as="span" className="approval-control__help" aria-label={t(`approval.modes.${option}.description`)}/>
                     </Tooltip>
                     <button type="button" onClick={() => selectMode(option)} className={mode === option ? 'selected' : ''}>
                         <strong>{t(`approval.modes.${option}.title`)}</strong>

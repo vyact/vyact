@@ -1867,6 +1867,10 @@
     "manuscriptApplyHelp": "应用后将用此结果替换当前章节标题和正文。"
   },
   "stockAnalysis": {
+    "weightHelp": "板块指数加权方式",
+    "capWeightedHelp": "前一交易日收盘时市值越大的股票，对指数的影响越大。",
+    "equalWeightedHelp": "所有成分股的涨跌幅按相同权重取平均值。",
+    "koreanSectors": "韩国板块", "capWeighted": "市值加权", "equalWeighted": "等权",
     "connection": {
       "settings": "请在股市数据 API 设置中设置韩国股市的默认域名。请使用 HTTPS 或本地服务器。",
       "domainHint": "投资者动向、交易和账户管理请求会向此域名发送认证密钥。保存账户时还会发送券商应用的密钥 ID 和密钥。",

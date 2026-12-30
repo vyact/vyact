@@ -1869,6 +1869,10 @@
     "manuscriptApplyHelp": "Applying replaces the current chapter title and manuscript with this result."
   },
   "stockAnalysis": {
+    "weightHelp": "Sector weighting methods",
+    "capWeightedHelp": "Stocks with a larger market cap at the previous close have more influence on the index.",
+    "equalWeightedHelp": "The index averages all constituent returns with equal weight.",
+    "koreanSectors": "Korean sectors", "capWeighted": "Market cap weighted", "equalWeighted": "Equal weighted",
     "connection": {
       "settings": "Set the Korean market base domain in Stock Data API Settings. Use HTTPS or a local server.",
       "domainHint": "Investor trends, trading and account requests send your API key to this domain. Saving accounts also sends the broker app key and secret.",

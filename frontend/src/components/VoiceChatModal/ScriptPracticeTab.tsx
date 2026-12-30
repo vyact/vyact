@@ -1,5 +1,6 @@
+import HelpIcon from '../common/HelpIcon';
 import React, {useState} from 'react';
-import {CircleHelp, Trash2} from 'lucide-react';
+import {Trash2} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import {api} from '../../services/api';
 import {Tooltip} from '../common/Tooltip/Tooltip';
@@ -110,9 +111,7 @@ const ScriptPracticeTab: React.FC = () => {
             <div className="sp-prompt-box sp-prompt-box--compact">
                 <div className="sp-prompt-label">
                     <Tooltip content={t('voiceChat.scriptPromptHelp')} multiline size="medium">
-                        <button type="button" className="sp-prompt-help" aria-label={t('voiceChat.scriptPromptHelp')}>
-                            <CircleHelp size={15} aria-hidden/>
-                        </button>
+                        <HelpIcon className="sp-prompt-help" aria-label={t('voiceChat.scriptPromptHelp')}/>
                     </Tooltip> {t('voiceChat.scriptPrompt')}
                 </div>
                 <PromptCopyBtn text={getPromptTemplate(selectedLang)}/>

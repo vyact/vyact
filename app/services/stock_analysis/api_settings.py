@@ -193,6 +193,7 @@ class SectorStockResponse(StockSymbolResponse):
 
 
 class SectorResponse(BaseModel):
+    sectorId: int | None = Field(default=None, gt=0)
     stockCount: int | None = Field(default=None, ge=0)
     model_config = ConfigDict(allow_inf_nan=False)
     name: str
@@ -201,7 +202,13 @@ class SectorResponse(BaseModel):
     stocks: list[SectorStockResponse]
 
 
+class SectorIndexResponse(BaseModel):
+    sectorId: int = Field(gt=0)
+    name: str
+
+
 class SectorMapResponse(BaseModel):
+    sectorIndices: list[SectorIndexResponse] = Field(default_factory=list)
     session: Literal['regular', 'premarket'] | None = None
     quoteTime: str | None = None
     date: date

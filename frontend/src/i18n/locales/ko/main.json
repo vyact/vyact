@@ -1877,6 +1877,10 @@
     "manuscriptApplyHelp": "적용하면 현재 회차의 제목과 본문을 이 결과로 교체합니다."
   },
   "stockAnalysis": {
+    "weightHelp": "섹터 지수 가중 방식의 차이",
+    "capWeightedHelp": "전일 시가총액이 큰 종목일수록 지수에 더 큰 영향을 줍니다.",
+    "equalWeightedHelp": "기업 규모와 관계없이 모든 종목의 등락률을 같은 비중으로 반영합니다.",
+    "koreanSectors": "한국 섹터", "capWeighted": "시가총액 가중", "equalWeighted": "동일 가중",
     "connection": {
       "settings": "증시 데이터 API 설정 → 한국 증시에서 기본 도메인을 설정하세요. HTTPS 또는 로컬 서버 주소를 사용하세요.",
       "domainHint": "투자자 동향, 매매, 계좌 관리 요청 시 이 도메인으로 인증 키를 전송합니다. 계좌 저장 시 증권사 앱 키와 시크릿도 전송합니다.",

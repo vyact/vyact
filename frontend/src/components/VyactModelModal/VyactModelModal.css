@@ -22,8 +22,6 @@
 .vyact-mlx-switch.is-on > span { background: var(--accent); }
 .vyact-mlx-switch.is-on i { transform: translateX(12px); background: #fff; }
 .vyact-mlx-switch:disabled { cursor: not-allowed; opacity: .55; }
-.vyact-token-help { display: inline-grid; place-items: center; width: 17px; height: 17px; border: 1px solid var(--border); border-radius: 50%; color: var(--muted); cursor: help; font-size: 11px; font-weight: 800; line-height: 1; }
-.vyact-token-help:hover, .vyact-token-help:focus-visible { border-color: var(--accent); outline: none; color: var(--accent); }
 .vyact-model-results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: max-content; align-content: start; align-items: start; gap: 10px; min-height: 160px; padding-right: 4px; overflow-y: auto; overscroll-behavior: contain; }
 .vyact-model-results > :not(.vyact-model-card.is-compact) { grid-column: 1 / -1; }
 .vyact-memory-summary { position: relative; display: grid; gap: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--modal-bg); color: var(--muted); font-size: var(--modal-sub); }
@@ -78,8 +76,6 @@
 .vyact-model-metadata { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; padding-top: 2px; }
 .vyact-model-metadata > span { display: grid; gap: 3px; min-width: 0; padding: 8px 9px; border-radius: 8px; background: var(--bg); }
 .vyact-model-metadata small { display: flex; align-items: center; gap: 5px; overflow: hidden; color: var(--muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
-.vyact-memory-help { display: inline-grid; flex: 0 0 auto; place-items: center; width: 14px; height: 14px; border: 1px solid var(--border); border-radius: 50%; color: var(--muted); cursor: help; font-size: 9px; font-style: normal; font-weight: 800; line-height: 1; }
-.vyact-memory-help:hover, .vyact-memory-help:focus-visible { border-color: var(--accent); outline: none; color: var(--accent); }
 .vyact-model-metadata strong { overflow: hidden; color: var(--text); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .vyact-memory-details { flex: 1 0 100%; padding-top: 0; }
 @media (max-width: 720px) {

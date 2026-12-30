@@ -58,9 +58,6 @@
 .calc-studio-help-label { font-size: 12px; line-height: 18px; color: var(--text-secondary); }
 .calc-studio-help-label .setting-label { align-items: center; }
 .calc-studio-help-label .setting-label strong { font-weight: 400; }
-.calc-studio-help-label .setting-label-help { display: grid; place-items: center; flex: 0 0 18px; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: help; }
-.calc-studio-help-label .setting-label-help:hover,
-.calc-studio-help-label .setting-label-help:focus-visible { color: var(--accent); }
 
 .calc-studio-inflation-help {
     display: flex;

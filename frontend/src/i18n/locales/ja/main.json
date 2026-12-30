@@ -1867,6 +1867,10 @@
     "manuscriptApplyHelp": "適用すると現在の話のタイトルと本文をこの結果で置き換えます。"
   },
   "stockAnalysis": {
+    "weightHelp": "セクター指数の加重方式",
+    "capWeightedHelp": "前日の時価総額が大きい銘柄ほど指数への影響が大きくなります。",
+    "equalWeightedHelp": "全構成銘柄の騰落率を同じ比率で平均します。",
+    "koreanSectors": "韓国セクター", "capWeighted": "時価総額加重", "equalWeighted": "均等加重",
     "connection": {
       "settings": "株価データAPI設定で韓国市場の基本ドメインを設定してください。HTTPSまたはローカルサーバーを使用してください。",
       "domainHint": "投資家動向、売買、口座管理のリクエストでこのドメインに認証キーを送信します。口座保存時は証券会社のアプリキーとシークレットも送信します。",

@@ -56,9 +56,6 @@
 .stock-indicator-legend span {font-variant-numeric: tabular-nums;}
 
 .stock-indicator-legend > * {flex-shrink: 0;}
-.stock-indicator-help-button {display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--info); cursor: help;}
-.stock-indicator-help-button:hover {background: color-mix(in srgb, var(--info) 14%, transparent);}
-.stock-indicator-help-button:focus-visible {outline: 2px solid var(--accent); outline-offset: 2px;}
 .stock-indicator-help p {margin: 0; white-space: normal;}
 .stock-indicator-help-heading {color: var(--accent); font-size: 12px;}
 .stock-indicator-help-list {display: grid; gap: 8px; margin: 0; padding-inline-start: 16px; color: var(--text-secondary); font-size: 12px; line-height: 1.6; white-space: normal;}
@@ -71,7 +68,6 @@
 
 .stock-indicator-accordion-heading {display: flex; align-items: center; gap: 4px; padding-inline-start: 8px;}
 .stock-indicator-accordion-heading h3 {flex: 1; min-width: 0;}
-.stock-indicator-accordion-heading > .stock-indicator-help-button {flex-shrink: 0;}
 @media (prefers-reduced-motion: reduce) {
     .stock-indicator-panel, .stock-indicator-accordion, .stock-indicator-accordion h3 button svg {transition: none;}
 }
@@ -85,7 +81,6 @@
 .stock-level-distance {display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px; border-top: 1px solid var(--border); margin-top: 8px; padding-top: 8px; font-size: 12px;}
 .stock-level-distance strong {margin-inline-start: auto; display: flex; align-items: center; gap: 6px;}
 .stock-pattern-dropdown {min-width: min(190px, calc(100vw - 24px));}
-.stock-pattern-dropdown .stock-indicator-help-button {flex-shrink: 0;}
 .stock-pattern-dropdown .custom-select-item-label {white-space: normal;}
 .stock-indicator-help .stock-pattern-term {color: var(--term-dark);}
 [data-theme="light"] .stock-indicator-help .stock-pattern-term {color: var(--term-light);}

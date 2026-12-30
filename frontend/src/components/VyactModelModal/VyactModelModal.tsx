@@ -1,3 +1,4 @@
+import HelpIcon from '../common/HelpIcon';
 import {type ModelRole} from '../common/ModelRoleTabs/ModelRoleTabs';
 import DecisionModelSettingsModal from '../DecisionModelSettingsModal/DecisionModelSettingsModal';
 import ModelStorageLocation from '../common/ModelStorageLocation/ModelStorageLocation';
@@ -430,7 +431,7 @@ export default function VyactModelModal({onClose, onSelected, activeModelPath, i
                         <label className="provider-editor-field">
                             <span>
                                 <Tooltip content={t('modelSelector.huggingFaceTokenHelp')} multiline size="medium">
-                                    <span className="vyact-token-help" tabIndex={0}>?</span>
+                                    <HelpIcon as="span"/>
                                 </Tooltip>
                                 <KeyRound size={14}/>{t('customProvider.apiKey')} <small>{t('customProvider.optional')}</small>
                                 {tokenConfigured && !token.trim() && (

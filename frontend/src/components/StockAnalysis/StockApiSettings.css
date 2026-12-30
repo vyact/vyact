@@ -53,8 +53,6 @@
     .stock-api-headers .provider-headers-heading {flex-wrap: wrap;}
 }
 .stock-api-summary {display: flex; align-items: center; gap: 8px;}
-.stock-api-help-button {display: grid; place-items: center; flex: 0 0 20px; width: 20px; height: 20px; margin: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--accent); cursor: help;}
-.stock-api-help-button:focus-visible {outline: 2px solid var(--accent); outline-offset: 2px;}
 .stock-api-guide-tooltip p {margin: 0;}
 .stock-api-guide-points {display: grid; gap: 6px; padding-inline-start: 16px; margin: 0; color: var(--text-secondary); font-size: 12px; line-height: 1.5;}
 .stock-api-variables {border: 1px solid var(--border); border-radius: 8px; overflow: hidden;}

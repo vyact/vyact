@@ -1,4 +1,5 @@
-import {ArrowDown, CalendarDays, CircleHelp, RefreshCw, SearchX} from 'lucide-react';
+import HelpIcon from '../common/HelpIcon';
+import {ArrowDown, CalendarDays, RefreshCw, SearchX} from 'lucide-react';
 import {type ReactNode, useEffect, useMemo, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {TREND_INVESTORS} from '../../services/investorTrends';
@@ -28,7 +29,7 @@ function ForecastHelp({title, text, caption, children}: {title: string; text: st
                 {caption && <span className="rich-tooltip-callout">{caption}</span>}
             </span>
         }>
-            <button type="button" aria-label={title} aria-description={text}><CircleHelp size={14}/></button>
+            <HelpIcon aria-label={title} aria-description={text}/>
         </Tooltip>
         {title}
     </span>;
@@ -69,8 +70,8 @@ function IndexHelp({type}: {type: IndexType}) {
             <span className="forecast-guide">{sections.map(([heading, text]) =>
                 <span key={heading}><strong>{heading}</strong>{text}</span>)}</span>
         }>
-            <button type="button" aria-label={label('indexType') + ' · ' + title}
-                aria-description={sections.flat().join(' ')}><CircleHelp size={15}/></button>
+            <HelpIcon aria-label={label('indexType') + ' · ' + title}
+                aria-description={sections.flat().join(' ')}/>
         </Tooltip>
         {label('indexType')}
     </span>;

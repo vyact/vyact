@@ -15,11 +15,6 @@
     gap: 10px;
 }
 
-.input-menu-reasoning .reasoning-help {
-    width: 16px;
-    flex-shrink: 0;
-}
-
 .input-menu-reasoning .reasoning-toggle-control {
     flex: 1;
 }

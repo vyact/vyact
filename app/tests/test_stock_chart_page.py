@@ -3,7 +3,7 @@ from unittest import IsolatedAsyncioTestCase
 from unittest.mock import patch
 
 import httpx
-from fastapi import Response
+from fastapi import HTTPException, Response
 
 from routers.stock_analysis import chart_prices
 from services.stock_analysis.api_settings import ApiValidationFailure, MarketApiSettings, execute_api_request
@@ -12,6 +12,24 @@ from services.stock_analysis.api_settings import ApiValidationFailure, MarketApi
 class ChartPageTests(IsolatedAsyncioTestCase):
     settings = MarketApiSettings(endpoints={'chart': {'url': 'https://example.org/chart'}})
     bar = dict(day='2026-02-02', open=10, high=11, low=9, close=10)
+
+    @patch('routers.stock_analysis.load_api_settings')
+    @patch('services.vyvow_stock.read_token', return_value='')
+    async def test_sector_chart_requires_general_token(self, token, load):
+        with self.assertRaises(HTTPException) as caught:
+            await chart_prices('KRSEC-M-79', Response())
+        self.assertEqual(caught.exception.status_code, 401)
+        load.assert_not_awaited()
+
+    @patch('services.stock_analysis.api_settings.httpx.AsyncClient.request')
+    @patch('services.vyvow_stock.read_token', return_value='configured')
+    async def test_sector_chart_uses_korean_chart_endpoint(self, token, request):
+        request.return_value = httpx.Response(200, json=dict(items=[self.bar], hasMore=False),
+                                              request=httpx.Request('GET', 'https://example.org/chart'))
+        with patch('routers.stock_analysis.load_api_settings', return_value=self.settings) as load:
+            await chart_prices('KRSEC-E-79', Response(), interval='1wk')
+        load.assert_awaited_once_with('KR')
+        self.assertIn('symbol=KRSEC-E-79&interval=1wk', request.call_args.args[1])
 
     @patch('services.stock_analysis.api_settings.httpx.AsyncClient.request')
     async def test_large_initial_page_and_legacy_limit(self, request):

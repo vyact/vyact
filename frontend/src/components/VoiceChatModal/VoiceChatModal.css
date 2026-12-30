@@ -1158,31 +1158,7 @@
     flex: 1;
 }
 
-.sp-prompt-help {
-    display: inline-flex;
-    vertical-align: middle;
-    align-items: center;
-    justify-content: center;
-    width: 15px;
-    height: 15px;
-    margin-right: 6px;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    color: var(--muted);
-    cursor: help;
-}
-
-.sp-prompt-help:hover,
-.sp-prompt-help:focus-visible {
-    color: var(--accent);
-}
-
-.sp-prompt-help:focus-visible {
-    outline: 2px solid var(--accent);
-    outline-offset: 2px;
-    border-radius: 50%;
-}
+.sp-prompt-help {margin-right: 6px;}
 
 /* ── 대화 편집 영역 높이 확장 ─────────────────── */
 .sp-pairs-editor {

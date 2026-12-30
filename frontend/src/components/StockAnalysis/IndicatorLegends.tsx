@@ -1,4 +1,4 @@
-import {CircleHelp} from 'lucide-react';
+import HelpIcon from '../common/HelpIcon';
 import {Tooltip} from '../common/Tooltip/Tooltip';
 import {OVERLAY_INDICATORS, type OverlayIndicator} from './overlayIndicators';
 import {createPortal} from 'react-dom';
@@ -35,8 +35,8 @@ export default function IndicatorLegends({interval, benchmark, rise, fall, bread
             <strong className="rich-tooltip-title">{title}</strong>
             {content}
         </div>}>
-            <button type="button" className="stock-indicator-help-button" aria-label={t('stockAnalysis.indicatorHelp.label', {name: title})}
-                onPointerDown={event => event.stopPropagation()}><CircleHelp size={14} aria-hidden="true"/></button>
+            <HelpIcon aria-label={t('stockAnalysis.indicatorHelp.label', {name: title})}
+                onPointerDown={event => event.stopPropagation()}/>
         </Tooltip>
     );
     const breadthPeriod = t('stockAnalysis.rsTradingDays', {value: BREADTH_SESSIONS});

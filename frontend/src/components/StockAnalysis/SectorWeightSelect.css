@@ -1,0 +1,23 @@
+.sector-weights {
+    display: inline-flex; flex: none; padding: 2px; gap: 2px;
+    background: var(--surface2); border: 1px solid var(--border); border-radius: 9px;
+}
+.stock-analysis-heading .sector-weights button {
+    min-height: 24px; padding: 3px 10px; background: transparent; border: 0;
+    border-radius: 6px; color: var(--text-secondary); font-weight: 600; cursor: pointer;
+}
+.sector-weights button:hover {color: var(--text); background: color-mix(in srgb, var(--text) 6%, transparent);}
+.sector-weights button[aria-pressed=true] {
+    background: color-mix(in srgb, var(--accent) 15%, var(--surface));
+    color: var(--accent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+.sector-weights button:focus-visible {outline: 2px solid var(--accent); outline-offset: 1px;}
+.sector-weight-guide {padding: 4px; white-space: normal; word-break: keep-all;}
+.sector-weight-guide > div {display: grid; grid-template-columns: 26px 1fr; gap: 3px 10px;}
+.sector-weight-guide > div + div {border-top: 1px solid var(--border); margin-top: 10px; padding-top: 10px;}
+.sector-weight-guide p {grid-column: 2; margin: 0; color: var(--text-secondary); font-size: 12px; line-height: 1.55;}
+.sector-weight-bars {display: flex; align-items: end; justify-content: center; gap: 2px; height: 17px;}
+.sector-weight-bars i {width: 5px; height: 12px; background: var(--info); border-radius: 1.5px;}
+.sector-weight-bars[data-weight=M] i {background: var(--accent);}
+.sector-weight-bars[data-weight=M] i:first-child {height: 17px;}
+.sector-weight-bars[data-weight=M] i:last-child {height: 7px;}

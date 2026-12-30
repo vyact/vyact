@@ -1,5 +1,5 @@
+import HelpIcon from '../common/HelpIcon';
 import {MAX_EXTENSION, RANGE_MARGIN_PERCENT, type Pattern} from './chartPatterns';
-import {CircleHelp} from 'lucide-react';
 import {patternColors} from './patternColors';
 import type {CSSProperties} from 'react';
 import {Trans, useTranslation} from 'react-i18next';
@@ -38,8 +38,6 @@ export default function PatternHelp({title, pattern}: {title: string; pattern: P
             {label('medium')} {LEVEL_STYLE.medium.min}–{LEVEL_STYLE.strong.min - 1} · {label('strong')} {LEVEL_STYLE.strong.min}–100</> : help('note')}
         </div>
     </div>}>
-        <button type="button" className="stock-indicator-help-button" onClick={event => event.stopPropagation()} aria-label={t('stockAnalysis.indicatorHelp.label', {name: title})}>
-            <CircleHelp size={14} aria-hidden="true"/>
-        </button>
+        <HelpIcon onClick={event => event.stopPropagation()} aria-label={t('stockAnalysis.indicatorHelp.label', {name: title})}/>
     </Tooltip>;
 }

@@ -1,3 +1,4 @@
+import SectorWeightSelect from './SectorWeightSelect';
 import StockExchangeBadge from './StockExchangeBadge';
 import StockIndexBadges from './StockIndexBadges';
 import type {TradePrice} from '../../services/manualTrade';
@@ -15,7 +16,7 @@ import StockSelectionDiscussion from './StockSelectionDiscussion';
 import InvestorTrends from './InvestorTrends';
 import {toast} from '../common/ToastNotifications/ToastNotifications';
 import type {MarketSummaryAttachmentAction} from '../common/CommunityChat/CommunityChat';
-import {isGlobalIndicator, stockSymbolCode, stockWatchlistKey, supportsStockFinancials} from '../../utils/stockSymbols';
+import {parseSectorIndex, sectorIndexSymbol, isGlobalIndicator, stockSymbolCode, stockWatchlistKey, supportsStockFinancials} from '../../utils/stockSymbols';
 import {captureMarketSummary} from './marketSummarySnapshot';
 import {captureFinancialStatement} from './financialStatementSnapshot';
 import GlobalMarketIndicators from './GlobalMarketIndicators';
@@ -259,6 +260,11 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
         saveChartRefreshSeconds(seconds);
     };
     const activeSymbol = active?.symbol;
+    const sector = parseSectorIndex(activeSymbol ?? '');
+    const isSector = !!sector;
+    useEffect(() => {
+        if (isSector && !canViewVyvow) returnToOverview();
+    }, [isSector, canViewVyvow, returnToOverview]);
     const globalIndicator = !!activeSymbol && isGlobalIndicator(activeSymbol);
     const supportsFinancials = !!activeSymbol && supportsStockFinancials(activeSymbol);
     const instrumentMarket = globalIndicator ? 'US' : market;
@@ -558,12 +564,17 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
             {overview && (showEmptyGroups
                 ? <div className="stock-watchlist-empty"><strong>{tr('groups.empty')}</strong><p>{tr('groups.emptyHint')}</p>
                     <button type="button" className="modal-action-cancel" onClick={() => setEditingGroup(marketGroups.length === 1 ? marketGroups[0] : 'new')}>{tr(marketGroups.length === 1 ? 'groups.edit' : 'groups.create')}</button></div>
-                : <StockSectorMap refreshSeconds={mapRefreshSeconds} onRefreshChange={changeMapRefreshSeconds}
+                : <StockSectorMap canViewVyvow={canViewVyvow} refreshSeconds={mapRefreshSeconds} onRefreshChange={changeMapRefreshSeconds}
                     key={`${market}:${i18n.resolvedLanguage}:${listView === 'groups' ? 'groups' : 'market'}`} market={market} onOpen={openSymbol} directory={symbols} onCaptureChange={registerMapCapture} onAttachMarketSummary={attachMarketSummary} onSectorsChange={listView === 'groups' ? updateGroupSectors : updateMarketSectors} stockGroups={listView === 'groups' ? marketGroups : undefined} selectedGroupId={mapGroupId} onSelectedGroupChange={setMapGroupId}/>)}
             </StockDetailContext.Provider>
             </StockDirectoryContext.Provider>
             {active && <div className="stock-analysis-heading">
                 <div className="stock-analysis-chart-title"><button type="button" className="stock-analysis-back" aria-label={tr(forecastOpen ? 'forecast.title' : backtestOpen ? 'backtest.backTest' : accountsOpen ? 'trade.accounts' : trendsOpen ? analysisTitle : tradeOpen ? stockView === 'quarterly' ? 'trade.quarterly' : 'trade.title' : 'sectorMap')} aria-keyshortcuts="Meta+ArrowLeft Control+ArrowLeft" onClick={returnToOverview}><ArrowLeft size={16} aria-hidden="true"/></button>
+                    {sector ? <>
+                        <h1>{active.name}</h1>
+                        <SectorWeightSelect value={sector.weight}
+                            onChange={weight => openSymbol({...active, symbol: sectorIndexSymbol(sector.id, weight)}, detailTab)}/>
+                    </> : <>
                     <h1><StockInstrumentTitle symbol={active.symbol} name={active.name}/></h1>
                     {instrumentMarket === 'KR' && <>
                         {activeExchange && <StockExchangeBadge exchange={activeExchange} full/>}
@@ -571,22 +582,23 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                     </>}
                     {!globalIndicator && <StockWatchlistButton watchlist={watchlist} market={market} symbol={active.symbol} name={active.name}/>}
                     <GlobalMarketRiskBadge quote={globalQuotes.find(quote => quote.symbol === active.symbol)}/>
-                    <StockExternalLinks market={market} symbol={active.symbol}/></div>
+                    <StockExternalLinks market={market} symbol={active.symbol}/>
+                    </>}</div>
                 <div className="stock-analysis-header-actions">
                 <div className="stock-analysis-comparison-action" hidden={detailTab !== 'chart'} ref={setComparisonTarget}/>
-                {detailTab === 'chart' && <StockRefreshInterval seconds={chartRefreshSeconds} onChange={changeChartRefreshSeconds}/>}
+                {!isSector && detailTab === 'chart' && <StockRefreshInterval seconds={chartRefreshSeconds} onChange={changeChartRefreshSeconds}/>}
                 {active && <button type="button" className="modal-action-cancel stock-analysis-refresh" aria-label={tr('refresh')} disabled={loading} onClick={() => {
                     setRefreshVersion(value => value + 1);
                 }}><RefreshCw size={16} aria-hidden="true"/></button>}
                 </div>
             </div>}
-            {active && <StockDetailTabs monthly={supportsMonthlyTrend} active={detailTab} onChange={setDetailTab} supportsFinancials={supportsFinancials}/>}
+            {active && <StockDetailTabs supportsNews={!isSector} monthly={supportsMonthlyTrend} active={detailTab} onChange={setDetailTab} supportsFinancials={supportsFinancials}/>}
             {active && <div className="stock-analysis-detail-panel" hidden={detailTab !== 'chart'}>
             <div className="stock-analysis-chart-stage" aria-busy={loading}>
             {loading && <StockLoadingIndicator title={active.name} overlay={!!rows?.length} iconOnly/>}
             {priceError && <p role="alert">{tr('historyError')}</p>}
             {rows?.length === 0 && !loading && !priceError && <p>{tr('noPrices')}</p>}
-            {active && !!rows?.length && <StockPriceChart backtest={backtestOpen && !!active.buyDay} fitBacktest={!!chartWindow} targetDay={active.targetDay} targetPrice={active.targetPrice} buyDay={active.buyDay} sellDay={active.sellDay} exchange={active.exchange} history={historyRows} requestHistory={requestContext} interval={interval} onIntervalChange={changeInterval} loadOlder={loadOlder} captureChart={captureChart} key={backtestOpen ? `backtest:${active.symbol}:${active.buyDay}:${active.sellDay}` : active.symbol} symbol={active.symbol} name={active.name} rows={rows} market={instrumentMarket} colorMarket={market} directory={symbols} directoryMarket={market} comparisonTarget={comparisonTarget} autoRefreshEnabled={chartVisible && !loading} refreshSeconds={chartRefreshSeconds} manualRefreshVersion={refreshVersion} label={tr('dailyPrices')}/>}
+            {active && !!rows?.length && <StockPriceChart closeOnly={isSector} backtest={backtestOpen && !!active.buyDay} fitBacktest={!!chartWindow} targetDay={active.targetDay} targetPrice={active.targetPrice} buyDay={active.buyDay} sellDay={active.sellDay} exchange={active.exchange} history={historyRows} requestHistory={requestContext} interval={interval} onIntervalChange={changeInterval} loadOlder={loadOlder} captureChart={captureChart} key={backtestOpen ? `backtest:${active.symbol}:${active.buyDay}:${active.sellDay}` : active.symbol} symbol={active.symbol} name={active.name} rows={rows} market={instrumentMarket} colorMarket={market} directory={symbols} directoryMarket={market} comparisonTarget={comparisonTarget} autoRefreshEnabled={!isSector && chartVisible && !loading} refreshSeconds={chartRefreshSeconds} manualRefreshVersion={refreshVersion} label={tr('dailyPrices')}/>}
             </div>
             <footer className="stock-chart-attribution stock-analysis-caption">
                 <span>{globalIndicator ? tr('globalIndicators.source') : tr('source')}</span>
@@ -597,7 +609,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                 {panelError && <p role="alert">{tr('historyError')}</p>}
                 {panelRows?.length === 0 && !historyLoading && !panelError && <p>{tr('noPrices')}</p>}
                 {monthly ? !!trend?.rows?.length && <MonthlyTrend rows={trend.rows} name={active.name} symbol={active.symbol}/>
-                    : !!historyRows?.length && <StockHistory key={active.symbol} rows={historyRows} market={market}/>}
+                    : !!historyRows?.length && <StockHistory separateTradingValue={isSector} key={active.symbol} rows={historyRows} market={market}/>}
             </div>}
             {active && supportsFinancials && detailTab === 'financials' && <div className="stock-analysis-detail-panel">
                 <StockFinancials key={`${active.symbol}:${refreshVersion}`} symbol={active.symbol} market={market} attachment={attachMarketSummary}/>

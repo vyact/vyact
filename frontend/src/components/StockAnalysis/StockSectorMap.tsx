@@ -3,7 +3,8 @@ import {formatStockDate} from './formatStockDate';
 import type {MarketSummaryAttachmentAction} from '../common/CommunityChat/CommunityChat';
 import {useEffect, useLayoutEffect, useId, useMemo, useRef, useState, type CSSProperties} from 'react';
 import {hierarchy, treemap, type HierarchyRectangularNode} from 'd3-hierarchy';
-import {ArrowLeft, ChevronDown, Folders, LayoutGrid} from 'lucide-react';
+import {sectorIndexSymbol} from '../../utils/stockSymbols';
+import {ChartNoAxesCombined, ArrowLeft, ChevronDown, Folders, LayoutGrid} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import {stockSnapshotCache} from '../../services/stockSnapshotCache';
 import {stockAnalysis, type MarketSector, type MarketSectorMap, type SectorStock, type StockMarket, type StockSymbol} from '../../services/stockAnalysis';
@@ -102,7 +103,7 @@ export function SectorPreview({sector, focused, market, day, premarket = false, 
     </div>;
 }
 
-export default function StockSectorMap({refreshSeconds, onRefreshChange, market, onOpen, directory = [], stockGroups, selectedGroupId, onSelectedGroupChange, onSectorsChange, onCaptureChange, onAttachMarketSummary}: {refreshSeconds: number; onRefreshChange: (seconds: number) => void; onAttachMarketSummary?: MarketSummaryAttachmentAction | null; onCaptureChange?: (capture: (() => HTMLCanvasElement | null) | null) => void; onSectorsChange?: (sectors: MarketSector[]) => void;market: StockMarket; onOpen: (item: StockSymbol) => void; directory?: StockSymbol[]; stockGroups?: StockGroup[]; selectedGroupId?: string; onSelectedGroupChange: (id: string | undefined) => void}) {
+export default function StockSectorMap({canViewVyvow, refreshSeconds, onRefreshChange, market, onOpen, directory = [], stockGroups, selectedGroupId, onSelectedGroupChange, onSectorsChange, onCaptureChange, onAttachMarketSummary}: {canViewVyvow?: boolean; refreshSeconds: number; onRefreshChange: (seconds: number) => void; onAttachMarketSummary?: MarketSummaryAttachmentAction | null; onCaptureChange?: (capture: (() => HTMLCanvasElement | null) | null) => void; onSectorsChange?: (sectors: MarketSector[]) => void;market: StockMarket; onOpen: (item: StockSymbol) => void; directory?: StockSymbol[]; stockGroups?: StockGroup[]; selectedGroupId?: string; onSelectedGroupChange: (id: string | undefined) => void}) {
     const {t, i18n} = useTranslation('main');
     const [snapshot, setSnapshot] = useState<MarketSectorMap | undefined>(() => stockSnapshotCache.readMap(market, i18n.resolvedLanguage));
     const [dailyLayout, setDailyLayout] = useState(snapshot);
@@ -186,6 +187,12 @@ export default function StockSectorMap({refreshSeconds, onRefreshChange, market,
         setSelectedScope(stockGroups ? stockGroups.find(group => group.name === sector.name)?.id : sector.name);
         setSelectedIndustry(industry);
     };
+    const chartsEnabled = canViewVyvow && !stockGroups;
+    const chartButton = (sector: MarketSector) => chartsEnabled && sector.sectorId ?
+        <button type="button" className="sector-chart-open" aria-label={t('stockAnalysis.openIndexChart', {name: sector.name})}
+            onClick={() => {clearTimeout(previewTimer.current); setPreview(undefined); onOpen({symbol: sectorIndexSymbol(sector.sectorId!), name: sectorName(sector.name)});}}>
+            <ChartNoAxesCombined size={14} aria-hidden="true"/>
+        </button> : null;
     const sectorName = (name: string) => stockGroups ? name : t(`stockAnalysis.sectorNames.${name}`, {defaultValue: name, ...(market === 'US' ? {lng: 'en'} : {})});
     const dailySymbols = useMemo(() => {
         if (!dailyLayout?.layoutVersion) return '';
@@ -418,6 +425,7 @@ export default function StockSectorMap({refreshSeconds, onRefreshChange, market,
                     <span>{selectionTitle}</span>
                 </button>
             </h2>
+            {chartButton(selectedSector)}
         </header>}
         <div className="stock-sector-map-surface" ref={surface} tabIndex={-1} {...pointerPosition} onMouseMove={event => {pointerPosition.onMouseMove(event); trackSortModifier(event);}} onMouseLeave={() => {clearTimeout(previewTimer.current); setPreview(undefined);}}
              onKeyDown={event => {if (event.key === 'Escape' && preview) {event.stopPropagation(); setPreview(undefined);}}}
@@ -436,11 +444,14 @@ export default function StockSectorMap({refreshSeconds, onRefreshChange, market,
             {layout?.children?.map(node => {
                 const sector = node.data.sector;
                 if (!sector || node.y1 - node.y0 < 34) return null;
-                return <button key={sector.name} type="button" className="stock-sector-map-group" style={{...tileStyle(node, width, height), height: SECTOR_HEADER_HEIGHT}}
+                return <div key={sector.name} className="stock-sector-map-group" style={{...tileStyle(node, width, height), height: SECTOR_HEADER_HEIGHT}}>
+                    <button type="button" className="sector-zoom"
                             onMouseEnter={() => showPreview(sector, undefined, undefined, node.data.remainder)}
                             onFocus={() => showPreview(sector, undefined, undefined, node.data.remainder)}
                             onBlur={() => {clearTimeout(previewTimer.current); setPreview(undefined);}}
-                            onClick={() => zoomToSector(sector)}>{sectorName(sector.name)}</button>;
+                            onClick={() => zoomToSector(sector)}>{sectorName(sector.name)}</button>
+                    {chartButton(sector)}
+                </div>;
             })}
             {layout?.descendants().filter(node => node.data.industry).map(node => {
                 const industry = node.data.industry!;

@@ -1,5 +1,5 @@
 import type {DrawingSet, DrawingSummary} from '../components/StockAnalysis/chartDrawingSet';
-import {isGlobalIndicator, normalizeStockSectorMap, normalizeStockSymbol, stockSymbolCode} from '../utils/stockSymbols';
+import {isSectorIndex, isGlobalIndicator, normalizeStockSectorMap, normalizeStockSymbol, stockSymbolCode} from '../utils/stockSymbols';
 import {assertOk} from '../utils/apiError';
 import {localizeStockName} from '../utils/stockDisplayName';
 import {stockSnapshotCache} from './stockSnapshotCache';
@@ -14,7 +14,7 @@ export type PinnedMarketIndex = {market: StockMarket; symbol: string};
 export type KoreanIndex = 'KOSPI200' | 'KOSDAQ150' | 'MSCI';
 export interface StockSymbol {indices?: KoreanIndex[]; symbol: string; name: string; preferred?: boolean; exchange?: 'KOSPI' | 'KOSDAQ'}
 export interface SectorStock extends StockSymbol {industry?: string | null; weight: number; change: number | null; price: number | null; regularPrice?: number | null; regularChange?: number | null; quoteTime?: string | null}
-export interface MarketSector {stockCount?: number | null; name: string; weight: number; change: number | null; stocks: SectorStock[]}
+export interface MarketSector {sectorId?: number | null; stockCount?: number | null; name: string; weight: number; change: number | null; stocks: SectorStock[]}
 export interface StockQuote {symbol: string; date: string; price: number | null; change: number | null; marketCap: number; session?: 'regular' | 'premarket'; regularPrice?: number | null; regularChange?: number | null; quoteTime?: string | null}
 type IndexQuote = {price: number; changePercent: number};
 export interface KoreaSummary {
@@ -24,7 +24,7 @@ export interface KoreaSummary {
     reports: {year: number; quarter: number; count: number}[];
 }
 export interface MarketIndex {koreaSummary?: KoreaSummary; nextRefreshAt?: number; stale?: boolean;symbol: string; indexSymbol?: string; indexChangePercent?: number | null; quoteTime?: number; nextRegularOpen?: number; price: number | null; change: number | null; changePercent: number | null; date: string | null; closes: number[]}
-export interface MarketSectorMap {layoutVersion?: string; date: string; quoteDate: string; sectors: MarketSector[]; session?: 'regular' | 'premarket' | null; quoteTime?: string | null}
+export interface MarketSectorMap {sectorIndices?: {sectorId: number; name: string}[]; layoutVersion?: string; date: string; quoteDate: string; sectors: MarketSector[]; session?: 'regular' | 'premarket' | null; quoteTime?: string | null}
 
 export type StockInvestorGroup = 'ind' | 'for' | 'ins' | 'pen' | 'itc' | 'pef' | 'fin' | 'sur' | 'bng' | 'etc' | 'cor' | 'eor';
 export interface StockInvestorTrade {
@@ -66,6 +66,15 @@ async function request<T>(path: string, signal?: AbortSignal, options?: RequestI
 }
 
 const drawingsPath = (symbol: string) => `drawings/${encodeURIComponent(stockSymbolCode(symbol))}`;
+
+export async function sectorHistory(symbol: string, signal: AbortSignal, interval: 'day' | 'month') {
+    const rows: DailyPrice[] = [];
+    while (true) {
+        const page = await stockAnalysis.chart(symbol, signal, interval === 'day' ? '1d' : '1mo', rows[0]?.day, 2000);
+        rows.unshift(...page.items);
+        if (!page.hasMore || !page.items.length) return rows;
+    }
+}
 
 export const stockAnalysis = {
     listDrawings: (symbol: string, signal: AbortSignal) => request<DrawingSummary[]>(drawingsPath(symbol), signal, {cache: 'no-store'}),
@@ -121,7 +130,8 @@ export const stockAnalysis = {
     },
     indexCloses: (symbol: string, start: string, signal: AbortSignal, breadth = false) => request<IndexClose[]>(
         `index-closes/${encodeURIComponent(symbol)}?start=${start}${breadth ? '&breadth=true' : ''}`, signal, {cache: 'no-store'}),
-    prices: (symbol: string, signal: AbortSignal) => request<DailyPrice[]>(
+    prices: (symbol: string, signal: AbortSignal): Promise<DailyPrice[]> => isSectorIndex(symbol)
+        ? sectorHistory(symbol, signal, 'day') : request<DailyPrice[]>(
         `${isGlobalIndicator(symbol) ? 'global-indicators/prices' : 'prices'}/${encodeURIComponent(stockSymbolCode(symbol))}`, signal, {cache: 'no-store'},
     ),
 };

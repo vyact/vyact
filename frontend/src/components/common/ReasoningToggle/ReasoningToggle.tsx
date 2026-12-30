@@ -1,3 +1,4 @@
+import HelpIcon from '../HelpIcon';
 import React from 'react';
 import { useTranslation } from 'react-i18next';
 import CustomSelect from '../../CustomSelect/CustomSelect';
@@ -58,14 +59,7 @@ const ReasoningToggle: React.FC<ReasoningToggleProps> = ({disabled, capability})
         <div className={`reasoning-toggle${enabled ? ' on' : ''}${disabled ? ' disabled' : ''}`}>
             {/* 좌측 물음표 — hover 시 툴팁만 표시(토글 아님) */}
             <Tooltip content={tooltipContent} multiline size="medium">
-                <span className="reasoning-help" tabIndex={0} aria-label={t('reasoning.label')}>
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-                         strokeLinecap="round" strokeLinejoin="round">
-                        <circle cx="12" cy="12" r="10" />
-                        <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
-                        <line x1="12" y1="17" x2="12.01" y2="17" />
-                    </svg>
-                </span>
+                <HelpIcon as="span" aria-label={t('reasoning.label')}/>
             </Tooltip>
 
             {capability.control === 'effort' ? <div className="reasoning-effort-control">

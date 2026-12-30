@@ -1,5 +1,5 @@
 import {describe, expect, it, vi, afterEach} from 'vitest';
-import {stockAnalysis, type ChartPage} from '../../services/stockAnalysis';
+import {sectorHistory, stockAnalysis, type ChartPage} from '../../services/stockAnalysis';
 import {chartPageSize, loadChartSeries, mergeLatest} from './useChartPages';
 
 afterEach(() => vi.unstubAllGlobals());
@@ -52,4 +52,14 @@ describe('chart pages', () => {
             ['/api/stock-analysis/chart/KQ11?interval=1wk&before=2026-01-05', {signal, cache: 'no-store'}],
         ]);
     });
+});
+
+it.each([['day', '1d'], ['month', '1mo']] as const)('loads all sector %s pages in chronological order', async (interval, api) => {
+    const fetch = vi.fn()
+        .mockResolvedValueOnce(Response.json(page(['2026-02-27'], true)))
+        .mockResolvedValueOnce(Response.json(page(['2026-01-30'], false)));
+    vi.stubGlobal('fetch', fetch);
+    const rows = await sectorHistory('KRSEC-E-79', new AbortController().signal, interval);
+    expect(rows.map(row => row.day)).toEqual(['2026-01-30', '2026-02-27']);
+    expect(fetch.mock.calls[1][0]).toContain(`chart/KRSEC-E-79?interval=${api}&before=2026-02-27`);
 });

@@ -1,3 +1,4 @@
+import HelpIcon from '../common/HelpIcon';
 import useVyvowTokenStatus from '../../hooks/useVyvowTokenStatus';
 import {restoreProjectionCache} from '../CalcStudio/projectionPersistence';
 import {getKokoroVoiceLanguage, KOKORO_LANGUAGE_DEFAULTS, resolveConfiguredKokoroVoice} from '../../services/tts/kokoroVoice';
@@ -1114,8 +1115,8 @@ const SettingsModal: React.FC<SettingsModalProps> = ({isOpen, onClose, initialTa
                                                                onChange={() => toggleIndex(s.index)}
                                                                onClick={e => e.stopPropagation()}/>
                                                         <Tooltip content={getBackupIndexHelp(s.index)} multiline>
-                                                            <span className="settings-tooltip" tabIndex={0}
-                                                                  onClick={e => e.stopPropagation()}>?</span>
+                                                            <HelpIcon as="span"
+                                                                  onClick={e => e.stopPropagation()}/>
                                                         </Tooltip>
                                                         <div className="settings-index-info">
                                                             <span className="settings-index-name">{s.index}</span>
@@ -1636,7 +1637,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({isOpen, onClose, initialTa
                                             return <label className="settings-runtime-row" key={key}>
                                                 <span className="settings-runtime-label">
                                                     <Tooltip content={t(`runtime.fields.${key}.help`)} multiline size="medium">
-                                                        <span className="settings-tooltip" tabIndex={0} aria-label={t('runtime.help')}>?</span>
+                                                        <HelpIcon as="span" aria-label={t('runtime.help')}/>
                                                     </Tooltip>
                                                     {t(`runtime.fields.${key}.label`)}
                                                 </span>
@@ -1936,7 +1937,7 @@ const SettingsModal: React.FC<SettingsModalProps> = ({isOpen, onClose, initialTa
                                     return <label key={name} className={`restore-preview-item ${restoreIndices.includes(name) ? 'checked' : ''}`}>
                                         <input type="checkbox" checked={restoreIndices.includes(name)} disabled={importing} onChange={() => toggleRestoreIndex(name)}/>
                                         <Tooltip content={getBackupIndexHelp(name)} multiline>
-                                            <span className="settings-tooltip" tabIndex={0} onClick={e => e.preventDefault()}>?</span>
+                                            <HelpIcon as="span" onClick={e => e.preventDefault()}/>
                                         </Tooltip>
                                         <span className="restore-preview-item-main"><strong>{name}</strong>{isSettings && <small>{t('backup.settingsOverwrite')}</small>}</span>
                                         <span>{t('backup.documentCount', {count})}</span>

@@ -32,8 +32,24 @@ export function isGlobalIndicator(symbol: string): boolean {
     return GLOBAL_INDICATOR_SYMBOLS.some(item => item === symbol);
 }
 
+export const SECTOR_WEIGHTS = [{key: 'M', label: 'capWeighted'}, {key: 'E', label: 'equalWeighted'}] as const;
+export type SectorWeight = typeof SECTOR_WEIGHTS[number]['key'];
+
+export function sectorIndexSymbol(id: number, weight: SectorWeight = 'M') {
+    return `KRSEC-${weight}-${id}`;
+}
+
+export function parseSectorIndex(symbol: string) {
+    const match = /^KRSEC-([ME])-([1-9][0-9]{0,7})$/.exec(symbol);
+    return match ? {id: Number(match[2]), weight: match[1] as SectorWeight} : undefined;
+}
+
+export function isSectorIndex(symbol: string) {
+    return !!parseSectorIndex(symbol);
+}
+
 export function supportsStockFinancials(symbol: string): boolean {
-    return !isMarketIndexSymbol(symbol) && !isGlobalIndicator(symbol);
+    return !isSectorIndex(symbol) && !isMarketIndexSymbol(symbol) && !isGlobalIndicator(symbol);
 }
 
 export const GLOBAL_INDICATOR_KEYS = {

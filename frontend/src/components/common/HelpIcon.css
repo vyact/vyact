@@ -1,2 +1,15 @@
-.help-icon-button { display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; padding:0; flex-shrink:0; border:1px solid var(--border); border-radius:50%; background:transparent; color:var(--muted); font-size:11px; font-weight:700; line-height:1; cursor:help; }
-.help-icon-button:hover, .help-icon-button:focus-visible { color:var(--accent); border-color:var(--accent); outline:none; box-shadow:none; background:transparent; }
+:is(button, span).help-icon-button {
+    display: inline-flex; align-items: center; justify-content: center; flex: none;
+    padding: 0; border: 0; background: transparent; border-radius: 50%;
+    vertical-align: middle; cursor: help;
+}
+.help-icon-button > .help-icon-mark {
+    box-sizing: border-box; display: inline-grid; place-items: center; flex: none;
+    width: 18px; height: 18px; padding: 0; border: 1px solid var(--border); border-radius: 50%;
+    color: var(--muted);
+    font-family: inherit; font-size: 11px; font-style: normal; font-weight: 700; line-height: 1;
+    pointer-events: none;
+}
+.help-icon-button:is(:hover, :focus-visible) > .help-icon-mark {
+    color: var(--accent); border-color: var(--accent);
+}

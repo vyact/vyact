@@ -17,17 +17,17 @@ export function ChartQuoteChange({rate}: {rate: number | null}) {
     return <span className="stock-quote-change" data-direction={rate === 0 ? 'flat' : rate > 0 ? 'up' : 'down'}>({percent.format(rate)}%)</span>;
 }
 
-export default function ChartQuoteDetails({quote, previous, lines, quoteIndex, market, colorMarket = market, detailed = false, showActivity = true}: {
-    lines: AverageLine[]; quoteIndex: number;
+export default function ChartQuoteDetails({closeOnly, quote, previous, lines, quoteIndex, market, colorMarket = market, detailed = false, showActivity = true}: {
+    closeOnly?: boolean; lines: AverageLine[]; quoteIndex: number;
     quote: DailyPrice; previous?: DailyPrice; market: StockMarket; colorMarket?: StockMarket; detailed?: boolean; showActivity?: boolean;
 }) {
     const {t, i18n} = useTranslation('main');
     const formatDay = chartDateFormatter(i18n.resolvedLanguage);
-    const number = new Intl.NumberFormat(i18n.resolvedLanguage, {maximumFractionDigits: market === 'KR' ? 0 : 2});
+    const number = new Intl.NumberFormat(i18n.resolvedLanguage, {maximumFractionDigits: market === 'KR' && !closeOnly ? 0 : 2});
     const activityNumber = chartActivityFormatter(market);
     return <dl className={`stock-price-chart-quote${detailed ? ' stock-price-chart-quote-detailed' : ''}`} data-market={colorMarket}>
         {!detailed && <div><dt>{t('stockAnalysis.day')}</dt><dd>{formatDay(quote.day)}</dd></div>}
-        {(['open', 'high', 'low', 'close'] as const).map(key => <div key={key}>
+        {(['open', 'high', 'low', 'close'] as const).filter(key => !closeOnly || key === 'close').map(key => <div key={key}>
             <dt>{t(`stockAnalysis.${key}`)}</dt><dd>{number.format(quote[key])}
                 {(detailed || key === 'close') && <ChartQuoteChange rate={quoteChange(quote[key], previous?.close)}/>}
             </dd>
