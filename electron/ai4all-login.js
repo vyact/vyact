@@ -4,6 +4,7 @@ const providers = new Map([
     ["Kakao", {title: "Kakao", origin: "https://ai4all.kakao.com", home: "/#menu/settings",
         endpoint: "/api/v1/users/me", hosts: /(^|\.)kakao\.com$/}],
     ["KT", {title: "KT EeumCube", origin: "https://eeumcube.daum.net", home: "/moai?w=ai",
+        loginUrl: "https://logins.daum.net/accounts/loginform.do",
         endpoint: "/ai/moai/stream", hosts: /(^|\.)(daum\.net|kakao\.com)$/}],
     ["SKT", {title: "SKT A. all", origin: "https://all.adot.ai", home: "/modu/home",
         endpoint: "/api/v1/conversations", hosts: /(^|\.)(adot\.ai|skt-id\.co\.kr|tworld\.co\.kr|kakao\.com)$/}],
@@ -45,7 +46,7 @@ async function readLoginValue(isolated, model, url) {
 
 async function login(parent, {model, hint, done}) {
     if (!providers.has(model)) throw new Error("Unsupported provider");
-    const {origin, home, endpoint, title, hosts} = providers.get(model);
+    const {origin, home, loginUrl, endpoint, title, hosts} = providers.get(model);
     if (active) throw new Error("Login already open");
     active = true;
     let win, page;
@@ -98,7 +99,9 @@ async function login(parent, {model, hint, done}) {
                 }, reject);
             });
             win.loadURL("data:text/html;charset=utf-8," + encodeURIComponent(bar)).catch(reject);
-            page.webContents.loadURL(origin + home).catch(error => {
+            const start = new URL(loginUrl ?? home, origin);
+            if (loginUrl) start.searchParams.set("url", origin + home);
+            page.webContents.loadURL(start.href).catch(error => {
                 if (error.code !== "ERR_ABORTED") reject(error);
             });
         });
