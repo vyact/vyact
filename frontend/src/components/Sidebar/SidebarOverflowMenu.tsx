@@ -1,10 +1,11 @@
+import {useTranslation} from 'react-i18next';
+import {MoreHorizontal} from 'lucide-react';
 import type {ReactNode} from 'react';
 import ActionMenu from '../common/ActionMenu/ActionMenu';
 
 interface SidebarOverflowMenuProps {
     isOpen: boolean;
     onOpenChange: (isOpen: boolean) => void;
-    trigger: ReactNode;
     children: ReactNode;
     title?: string;
     disabled?: boolean;
@@ -14,13 +15,13 @@ interface SidebarOverflowMenuProps {
 const SidebarOverflowMenu = ({
     isOpen,
     onOpenChange,
-    trigger,
     children,
     title,
     disabled = false,
     className = '',
 }: SidebarOverflowMenuProps) => {
-    return <ActionMenu isOpen={isOpen} onOpenChange={onOpenChange} trigger={trigger} title={title} disabled={disabled} className={`sidebar-overflow-menu${className ? ` ${className}` : ''}`} triggerClassName="hist-menu-btn" menuClassName="hist-menu-popup">{children}</ActionMenu>;
+    const {t} = useTranslation();
+    return <ActionMenu isOpen={isOpen} onOpenChange={onOpenChange} trigger={<MoreHorizontal size={16}/>} ariaLabel={title ?? t('common:more')} title={title} disabled={disabled} className={`sidebar-overflow-menu${className ? ` ${className}` : ''}`} triggerClassName="hist-menu-btn" menuClassName="hist-menu-popup">{children}</ActionMenu>;
 };
 
 export default SidebarOverflowMenu;

@@ -4,7 +4,7 @@
 .stock-group-list-row {--stock-group-action-width: 22px; display: flex; min-width: 0; align-items: center; gap: 0;}
 .stock-group-list-row > button:first-child {flex: 1; min-width: 0; text-align: start; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 8px;}
 .stock-group-list-row > button {border: 0; border-radius: 7px; background: transparent; color: var(--text-muted); cursor: pointer;}
-.stock-group-list-row > button[aria-pressed="true"], .stock-group-list-row > button:hover {background: var(--surface2); color: var(--text);}
+.stock-group-list-row > button[aria-pressed="true"], .stock-group-list-row > button:hover {color: var(--text);}
 .stock-group-list-row > button:not(:first-child) {display: grid; place-items: center; flex: 0 0 0; width: 0; min-width: 0; height: 26px; padding: 0;}
 .stock-group-list > .stock-group-create {display: inline-flex; align-items: center; justify-content: center; justify-self: stretch; gap: 5px; width: 100%; box-sizing: border-box; min-height: 34px; padding: 5px 9px; border: 0; border-radius: 6px; background: transparent; color: var(--text-muted); font-size: 13px; font-weight: 500; line-height: 1.4; cursor: pointer; transition: color .15s ease, background .15s ease;}
 .stock-group-list > .stock-group-create svg {width: 12px; height: 12px; flex-shrink: 0; color: currentColor; stroke-width: 1.75;}
@@ -55,16 +55,15 @@
 .stock-group-list-row[data-selected="true"], .stock-group-members > li[data-selected="true"] {background: color-mix(in srgb, var(--accent) 12%, var(--surface));}
 .stock-group-list-row:hover, .stock-group-members > li:hover {background: var(--surface2);}
 .stock-group-list-row[data-selected="true"]:hover, .stock-group-members > li[data-selected="true"]:hover {background: color-mix(in srgb, var(--accent) 16%, var(--surface));}
-.stock-group-list-row > button[aria-pressed="true"], .stock-group-list-row > button:first-child:hover,
 .stock-group-member-open:hover, .stock-group-member-open[aria-pressed="true"] {background: transparent;}
 .stock-group-list-row > button:not(:first-child) {opacity: 0; pointer-events: none; transition: color 160ms ease;}
-.stock-analysis-sidebar [data-has-memo="false"] {opacity: 0; pointer-events: none; transform: translateX(3px); transition: opacity 160ms ease, transform 160ms ease, color 160ms ease;}
+.stock-analysis-sidebar [data-has-memo="false"] {opacity: 0; pointer-events: none; transition: opacity 160ms ease, color 160ms ease;}
 .stock-group-list-row:is(:hover, :has(> button:focus-visible)) > button:not(:first-child),
 .stock-group-list-row > .stock-group-map-toggle[aria-pressed="true"] {
     flex-basis: var(--stock-group-action-width); width: var(--stock-group-action-width);
     opacity: 1; pointer-events: auto;
 }
-:is(.stock-group-members, .stock-analysis-symbols) > li:hover [data-has-memo="false"] {opacity: 1; pointer-events: auto; transform: translateX(0);}
+:is(.stock-group-members, .stock-analysis-symbols) > li:hover [data-has-memo="false"] {opacity: 1; pointer-events: auto;}
 @media (hover: none) {
     .stock-group-list-row > button:not(:first-child) {flex-basis: var(--stock-group-action-width); width: var(--stock-group-action-width);}
     .stock-group-list-row > button:not(:first-child), .stock-analysis-sidebar [data-has-memo="false"] {opacity: 1; pointer-events: auto; transform: none;}
@@ -76,9 +75,9 @@
 .stock-group-list-row > button:not(:first-child):focus-visible, .stock-analysis-sidebar [data-has-memo="false"]:focus-visible {opacity: 1; pointer-events: auto; transform: none; outline: 2px solid var(--accent); outline-offset: 1px;}
 
 .stock-group-list-row > .stock-group-map-toggle[aria-pressed="true"] {color: var(--accent);}
-.stock-group-list-row > button.stock-group-map-toggle:hover {background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent);}
-.stock-group-list-row > button.stock-group-edit:hover {background: color-mix(in srgb, var(--info) 12%, transparent); color: var(--info);}
-.stock-group-list-row > button.stock-group-delete:hover,
+.stock-group-list-row > button.stock-group-map-toggle:is(:hover, :focus-visible) {color: var(--accent);}
+.stock-group-list-row > button.stock-group-edit:is(:hover, :focus-visible) {color: var(--info);}
+.stock-group-list-row > button.stock-group-delete:is(:hover, :focus-visible) {color: var(--action-delete);}
 
 .stock-group-list-row[draggable="true"], .stock-group-members > li[draggable="true"] {cursor: grab;}
 :is(.stock-group-list-row, .stock-group-members > li, .stock-analysis-symbols > li)[data-dragging="true"] {opacity: .45;}

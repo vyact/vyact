@@ -1,5 +1,5 @@
 import type {CSSProperties, ReactNode} from 'react';
-import {BookOpen, Folder, FolderOpen, MoreHorizontal, Pencil, ScrollText, SquarePen, Trash2} from 'lucide-react';
+import {BookOpen, Folder, FolderOpen, Pencil, ScrollText, SquarePen, Trash2} from 'lucide-react';
 import type {Project} from '../../types';
 import SidebarOverflowMenu from './SidebarOverflowMenu';
 import {getProjectDisplayColor} from './projectColors';
@@ -87,19 +87,6 @@ const ProjectHistoryRow = ({
                     </button>
                 )}
                 {!isRenaming && <div className={`project-row-actions${isMenuOpen ? ' open' : ''}`}>
-                    <SidebarOverflowMenu
-                        isOpen={isMenuOpen}
-                        onOpenChange={onMenuOpenChange}
-                        trigger={<MoreHorizontal size={17}/>}
-                        className="project-menu-anchor"
-                    >
-                        <button className="hist-menu-item" onClick={onEditProject}><SquarePen size={13}/>{projectEditLabel}</button>
-                        <button className="hist-menu-item" onClick={onRename}><Pencil size={13}/>{renameLabel}</button>
-                        <button className="hist-menu-item" onClick={onEditInstructions}><ScrollText size={13}/>{projectInstructionsLabel}</button>
-                        <button className="hist-menu-item" onClick={onOpenMemory}><BookOpen size={13}/>{projectMemoryLabel}</button>
-                        <button className="hist-menu-item danger" onClick={onDeleteHistory}><Trash2 size={13}/>{deleteHistoryLabel}</button>
-                        <button className="hist-menu-item danger" onClick={onDelete}><Trash2 size={13}/>{deleteLabel}</button>
-                    </SidebarOverflowMenu>
                     <button
                         aria-label={newChatLabel}
                         onClick={event => {
@@ -109,6 +96,18 @@ const ProjectHistoryRow = ({
                     >
                         <SquarePen size={14}/>
                     </button>
+                    <SidebarOverflowMenu
+                        isOpen={isMenuOpen}
+                        onOpenChange={onMenuOpenChange}
+                        className="project-menu-anchor"
+                    >
+                        <button className="hist-menu-item" onClick={onEditProject}><SquarePen size={13}/>{projectEditLabel}</button>
+                        <button className="hist-menu-item" onClick={onRename}><Pencil size={13}/>{renameLabel}</button>
+                        <button className="hist-menu-item" onClick={onEditInstructions}><ScrollText size={13}/>{projectInstructionsLabel}</button>
+                        <button className="hist-menu-item" onClick={onOpenMemory}><BookOpen size={13}/>{projectMemoryLabel}</button>
+                        <button className="hist-menu-item danger" onClick={onDeleteHistory}><Trash2 size={13}/>{deleteHistoryLabel}</button>
+                        <button className="hist-menu-item danger" onClick={onDelete}><Trash2 size={13}/>{deleteLabel}</button>
+                    </SidebarOverflowMenu>
                 </div>
                 }
             </div>

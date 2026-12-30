@@ -1,5 +1,5 @@
 import {createContext, useContext} from 'react';
-import {NotebookText, Pencil, RefreshCw} from 'lucide-react';
+import {FileText, RefreshCw} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import type {StockMarket, InstrumentMemoDraft} from '../../services/stockAnalysis';
 import {stockWatchlistKey} from '../../utils/stockSymbols';
@@ -30,7 +30,7 @@ export function InstrumentMemoButton(stock: Instrument) {
     if (!context) return null;
     const {memos, failed, retry, open} = context;
     const memo = memos?.[stockWatchlistKey(stock.market, stock.symbol)];
-    const Icon = failed ? RefreshCw : memo ? NotebookText : Pencil;
+    const Icon = failed ? RefreshCw : FileText;
     const label = t(failed ? 'stockAnalysis.memoLoadError' : memo ? 'stockAnalysis.viewMemo' : 'stockAnalysis.writeMemo');
     return <button type="button" className="stock-watchlist-star" data-has-memo={!!memo}
         disabled={!memos && !failed} title={failed ? label : undefined} aria-label={`${stock.name} ${label}`}

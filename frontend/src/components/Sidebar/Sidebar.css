@@ -178,9 +178,7 @@
 .project-row-actions.open { visibility:visible; }
 .project-row-actions > button, .project-collapse-btn { border:0; background:transparent; color:var(--muted); cursor:pointer; padding:4px; display:flex; align-items:center; justify-content:center; border-radius:5px; transition:color .15s, background .15s; }
 .project-row-actions > button { padding: 2px; }
-.project-row-actions .hist-menu-btn { display:grid; place-items:center; width:26px; height:26px; opacity:1; padding:0; letter-spacing:0; line-height:0; }
-.project-row-actions .hist-menu-btn:hover,
-.project-row-actions.open .hist-menu-btn { background:transparent; color:var(--accent); }
+.project-row-actions .hist-menu-btn { opacity:1; }
 .sidebar-overflow-menu { position:relative; display:flex; }
 .project-menu-anchor .hist-menu-popup { right:0; left:auto; }
 .project-row-actions > button:hover { color:var(--accent); background:color-mix(in srgb,var(--text) 8%,transparent); }
@@ -618,6 +616,21 @@
 .hist-menu-btn[aria-expanded='true'] {
     background: transparent;
     color: var(--accent);
+}
+
+.sidebar-overflow-menu .hist-menu-btn {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    transition: opacity .15s, color .15s;
+}
+
+.sidebar-overflow-menu .hist-menu-btn:is(:hover, :focus-visible, [aria-expanded='true']) {
+    opacity: 1;
+    background: transparent;
+    color: var(--text);
 }
 
 /* 대화 맥락 요약은 자동 갱신 전용이다. 수동 조회 메뉴는 노출하지 않는다. */
