@@ -1,5 +1,6 @@
 import {getReasoningRequestValue, REASONING_CHANGED_EVENT} from '../../utils/reasoning';
 import {WorkspaceRightSidebarContext, WorkspaceSidebarContext, type WorkspaceRightSidebarControl, type WorkspaceSidebarControl} from '../../contexts/WorkspaceSidebarContext';
+import Gov24DataModal from '../Gov24DataModal';
 import MainWorkspace from './MainWorkspace';
 import {DocumentPreviewProvider} from '../../contexts/DocumentPreviewContext';
 import {getGoogleWorkspaceStatus} from '../../services/googleWorkspaceStatus';
@@ -48,7 +49,6 @@ const SystemPromptModal = React.lazy(() => import('../SystemPromptModal/SystemPr
 const CommandPalette = React.lazy(() => import('./CommandPalette'));
 const SupportModal = React.lazy(() => import('../common/SupportModal/SupportModal'));
 const RagContextModal = React.lazy(() => import('./RagContextModal'));
-const Gov24DataModal = React.lazy(() => import('../Gov24DataModal'));
 const DownloadModal = React.lazy(() => import('./DownloadModal'));
 
 const EXTERNAL_SOURCE_NAMES: Record<string, string> = {

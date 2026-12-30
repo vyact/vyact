@@ -4,6 +4,7 @@ import type {MarketIndex} from '../../services/stockAnalysis';
 import MarketIndexSummary from './MarketIndexSummary';
 
 const state = vi.hoisted(() => ({indices: [] as MarketIndex[]}));
+vi.mock('../../i18n', () => ({default: {language: 'en'}}));
 vi.mock('react-i18next', () => ({useTranslation: () => ({
     t: (key: string) => key,
     i18n: {resolvedLanguage: 'en'},

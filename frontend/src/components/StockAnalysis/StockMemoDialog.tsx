@@ -10,7 +10,8 @@ import ModalOverlay from '../common/ModalOverlay/ModalOverlay';
 import ModalCloseButton from '../common/ModalOverlay/ModalCloseButton';
 import './StockMemoDialog.css';
 
-import {MemoContentViewer, MemoEditor} from '../MemoModal/MemoModal';
+import {MemoContentViewer} from '../MemoModal/MemoContentViewer';
+import MemoEditor from '../MemoModal/LazyMemoEditor';
 
 type Props = {
     name: string;

@@ -1,4 +1,5 @@
-import {lazy, Suspense, useState} from 'react';
+import MemoEditor from '../MemoModal/LazyMemoEditor';
+import {useState} from 'react';
 import CustomSelect from '../CustomSelect/CustomSelect';
 import ToggleSwitch from '../common/ToggleSwitch/ToggleSwitch';
 import {brokerSites, type AccountView} from './brokerages';
@@ -6,7 +7,6 @@ import {localTradeDay} from '../../services/manualTrade';
 import {tradeMemoHtml} from './tradeMemoText';
 import {useTradeLabels} from './useTradeLabels';
 
-const MemoEditor = lazy(() => import('../MemoModal/MemoModal').then(module => ({default: module.MemoEditor})));
 
 export default function AccountEditor({view, cancel, save, busy}: {
     view: AccountView; cancel: () => void; save: (path: 'save' | 'memo', body: Record<string, unknown>) => void; busy: boolean;
@@ -17,8 +17,8 @@ export default function AccountEditor({view, cancel, save, busy}: {
     const [flags, setFlags] = useState({isActive: row?.isActive === 'Y', isTest: row?.isTest === 'Y'});
     const [initialHtml] = useState(() => tradeMemoHtml(row?.memo ?? ''));
     if (view.mode === 'memo') return <div className="trade-stack trade-memo-editor" inert={busy}>
-        <Suspense><MemoEditor initialHtml={initialHtml} maxHtmlLength={10000} onCancel={cancel}
-            onSave={memo => save('memo', {id: view.account.id, memo})}/></Suspense>
+        <MemoEditor initialHtml={initialHtml} maxHtmlLength={10000} onCancel={cancel}
+            onSave={memo => save('memo', {id: view.account.id, memo})}/>
     </div>;
     return <form className="trade-form trade-scroll" inert={busy} autoComplete="off" onSubmit={event => {
         event.preventDefault();

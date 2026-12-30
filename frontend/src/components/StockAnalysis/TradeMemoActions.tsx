@@ -2,7 +2,7 @@ import {useState} from 'react';
 import {Eye} from 'lucide-react';
 import ConfirmModal from '../common/ConfirmModal/ConfirmModal';
 import {Tooltip} from '../common/Tooltip/Tooltip';
-import {MemoContentViewer} from '../MemoModal/MemoModal';
+import {MemoContentViewer} from '../MemoModal/MemoContentViewer';
 import {tradeMemoHtml, hasTradeMemo} from './tradeMemoText';
 import {useTradeLabels} from './useTradeLabels';
 

@@ -1,3 +1,4 @@
+import MemoEditor from '../MemoModal/LazyMemoEditor';
 import {TradeSectorLinks} from './SectorChartLink';
 import StockDateRange, {StockDate} from './StockDateRange';
 import type {TradePrice} from '../../services/manualTrade';
@@ -16,7 +17,7 @@ import StockContextDateInput from './StockContextDateInput';
 import QuarterlyIndices from './QuarterlyIndices';
 import TradePriceViews from './TradePriceViews';
 import useStockBackShortcut from './useStockBackShortcut';
-import {Fragment, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {Fragment, useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {CopyIdentifier, StockDetails, TradeHelp, TradeStatus} from './TradeStockDetails';
 import StockWatchlistButton, {type WatchlistActions} from './StockWatchlistButton';
 import StockExternalLinks from './StockExternalLinks';
@@ -36,7 +37,6 @@ import TradeReview from './TradeReview';
 import ManualTradeForm from './ManualTradeForm';
 import './ManualTrade.css';
 
-const MemoEditor = lazy(() => import('../MemoModal/MemoModal').then(module => ({default: module.MemoEditor})));
 const SYNC_FEEDBACK_MS = 3000;
 
 const quarterlyFilterKey = 'stockAnalysis.quarterly.filters';
@@ -325,11 +325,10 @@ function TradeDetails({onPositions, reload, mode, schedules, watchlist, selectio
         body: {...form, sellConditions: form.sellConditions.map(sellPayload), sellDate: form.sellDate || null, brokerageApiId: account.id, stocksId: stock.id, modify: draft.editing ? 'Y' : 'N'},
     });
     if (view === 'memo') return <div className="trade-stack trade-memo-editor">
-        <Suspense fallback={<StockLoadingIndicator title={tr('memo_btn')} iconOnly/>}>
-            <MemoEditor initialHtml={initialMemo} maxHtmlLength={10000} onCancel={onCancel}
+        <MemoEditor fallback={<StockLoadingIndicator title={tr('memo_btn')} iconOnly/>}
+            initialHtml={initialMemo} maxHtmlLength={10000} onCancel={onCancel}
                 onSave={memo => request({title: tr('memo_btn'), details: [account.accountName],
                     path: 'memo', body: {psId: strategy?.psId, memo}})}/>
-        </Suspense>
     </div>;
     return <>
         {view === 'transactions' && strategy ? <ManualTransactions account={account} strategy={strategy}/> :

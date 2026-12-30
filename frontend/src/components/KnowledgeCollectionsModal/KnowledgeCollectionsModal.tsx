@@ -4,7 +4,7 @@ import {ArrowLeft, BookOpen, FileText, FilePlus2, Mail, Pencil, StickyNote, Tras
 import {useTranslation} from 'react-i18next';
 import ModalOverlay from '../common/ModalOverlay/ModalOverlay';
 import ConfirmModal from '../common/ConfirmModal/ConfirmModal';
-import {MemoViewer} from '../MemoModal/MemoModal';
+import {MemoViewer} from '../MemoModal/MemoViewer';
 import type {KnowledgeCollection} from '../../types';
 import {api} from '../../services/api';
 import {updateCachedKnowledgeCollections} from '../../services/knowledgeCollectionsCache';
