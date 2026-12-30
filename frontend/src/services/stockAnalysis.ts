@@ -58,6 +58,29 @@ export interface DailyPrice {
     investors?: Partial<Record<StockInvestorGroup, StockInvestorTrade>>;
 }
 
+const priceKeys: Record<string, keyof IndexClose | keyof DailyPrice> = {
+    d: 'day', o: 'open', h: 'high', l: 'low', c: 'close', v: 'volume',
+    uc: 'upCnt', dc: 'downCnt', fc: 'flatCnt', tv: 'tradingValue', so: 'sharesOutstanding',
+    mc: 'marketCap', lv: 'loanBalanceVolume', la: 'loanBalanceAmount', cp: 'changePercent', i: 'investors',
+};
+const tradeKeys: Record<string, keyof StockInvestorTrade> = {
+    bv: 'buyVolume', ba: 'buyAmount', sv: 'sellVolume', sa: 'sellAmount',
+    nv: 'netVolume', na: 'netAmount', ap: 'averagePrice',
+};
+
+function expandKeys(row: object, keys: Record<string, string>) {
+    return Object.fromEntries(Object.entries(row).map(([key, value]) => [keys[key] ?? key, value]));
+}
+
+function decodePrice(row: object): DailyPrice {
+    const price = expandKeys(row, priceKeys);
+    if (price.investors) {
+        price.investors = Object.fromEntries(Object.entries(price.investors as Record<string, object>)
+            .map(([group, trade]) => [group, expandKeys(trade, tradeKeys)]));
+    }
+    return price as DailyPrice;
+}
+
 export type InstrumentMemoDraft = {content: string};
 export type StockMemoDraft = {title: string; content: string};
 export type StockMemo = StockMemoDraft & {symbol: string; day: string};
@@ -134,7 +157,7 @@ export const stockAnalysis = {
     indexCloses: (symbol: string, start: string, signal: AbortSignal, breadth = false) => request<IndexClose[]>(
         `index-closes/${encodeURIComponent(symbol)}?start=${start}${breadth ? '&breadth=true' : ''}`, signal, {cache: 'no-store'}),
     prices: (symbol: string, signal: AbortSignal): Promise<DailyPrice[]> => isSectorIndex(symbol)
-        ? sectorHistory(symbol, signal, 'day') : request<DailyPrice[]>(
+        ? sectorHistory(symbol, signal, 'day') : request<object[]>(
         `${isGlobalIndicator(symbol) ? 'global-indicators/prices' : 'prices'}/${encodeURIComponent(stockSymbolCode(symbol))}`, signal, {cache: 'no-store'},
-    ),
+    ).then(rows => rows.map(decodePrice)),
 };

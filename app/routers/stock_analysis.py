@@ -24,7 +24,7 @@ from services.llm.core import chat_stream_with_tools, query_llm
 from services.mcp_client import mcp_manager
 from services.mcp_config import build_servers_config
 from services.db import STOCK_PINNED_INDICES_INDEX, STOCK_CHART_MEMOS_INDEX, ensure_stock_chart_memos_index, get_es
-from services.stock_analysis.api_settings import (CHART_LIMIT, MAX_CHART_LIMIT, ChartInterval, ApiValidationRequest, EndpointKind, MarketApiSettings, STOCK_SYMBOL_PATTERN, validate_api_settings, custom_data, load_api_settings, public_settings, save_api_settings, delete_api_key, symbol_market)
+from services.stock_analysis.api_settings import (CHART_LIMIT, MAX_CHART_LIMIT, PriceResponse, ChartInterval, ApiValidationRequest, EndpointKind, MarketApiSettings, STOCK_SYMBOL_PATTERN, validate_api_settings, custom_data, load_api_settings, public_settings, save_api_settings, delete_api_key, symbol_market)
 from services.stock_analysis.catalog import Market, get_symbols
 from services.stock_analysis.global_indicators import GLOBAL_INDICATOR_SYMBOLS, get_global_indicators
 from services.stock_analysis.market_indices import MARKET_INDEX_SYMBOLS, get_market_indices
@@ -280,7 +280,7 @@ async def index_closes(symbol: Symbol, response: Response, start: date, breadth:
         raise HTTPException(502, "price_unavailable") from exc
 
 
-@router.get("/prices/{symbol}")
+@router.get("/prices/{symbol}", response_model=list[PriceResponse], response_model_exclude_unset=True)
 async def daily_prices(symbol: Symbol, response: Response):
     response.headers["Cache-Control"] = "no-store"
     custom = None if symbol in GLOBAL_INDICATOR_SYMBOLS else await custom_data(symbol_market(symbol), 'prices', symbol=symbol)

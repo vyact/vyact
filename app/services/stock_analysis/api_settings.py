@@ -112,6 +112,10 @@ InvestorGroup = Literal['ind', 'for', 'ins', 'pen', 'itc', 'pef', 'fin', 'sur', 
 
 
 class InvestorTradeResponse(BaseModel):
+    model_config = ConfigDict(populate_by_name=True, loc_by_alias=False, alias_generator={
+        'buyVolume': 'bv', 'buyAmount': 'ba', 'sellVolume': 'sv', 'sellAmount': 'sa',
+        'netVolume': 'nv', 'netAmount': 'na', 'averagePrice': 'ap',
+    }.__getitem__)
     buyVolume: int | None = None
     buyAmount: int | None = None
     sellVolume: int | None = None
@@ -122,7 +126,12 @@ class InvestorTradeResponse(BaseModel):
 
 
 class PriceResponse(BaseModel):
-    model_config = ConfigDict(allow_inf_nan=False)
+    model_config = ConfigDict(allow_inf_nan=False, populate_by_name=True, loc_by_alias=False, alias_generator={
+        'day': 'd', 'open': 'o', 'high': 'h', 'low': 'l', 'close': 'c', 'volume': 'v',
+        'upCnt': 'uc', 'downCnt': 'dc', 'flatCnt': 'fc', 'tradingValue': 'tv',
+        'sharesOutstanding': 'so', 'marketCap': 'mc', 'loanBalanceVolume': 'lv',
+        'loanBalanceAmount': 'la', 'changePercent': 'cp', 'investors': 'i',
+    }.__getitem__)
     day: date
     open: float = Field(gt=0)
     high: float = Field(gt=0)

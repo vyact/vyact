@@ -10,6 +10,20 @@ from services.stock_analysis import api_settings as api
 
 
 class StockApiValidationTests(unittest.IsolatedAsyncioTestCase):
+    async def test_daily_prices_compact_response_and_legacy_mapping(self):
+        row = dict(day='2026-11-09', open=100, high=110, low=95, close=105, volume=None,
+                   tradingValue=0, investors={'ind': {'buyAmount': 0, 'netVolume': -3, 'averagePrice': None}})
+        compact = dict(d='2026-11-09', o=100, h=110, l=95, c=105, v=None,
+                       tv=0, i={'ind': {'ba': 0, 'nv': -3, 'ap': None}})
+        application = FastAPI()
+        application.include_router(router.router, prefix="/api")
+        with patch.object(router, 'custom_data', AsyncMock(return_value=[row])):
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=application), base_url='http://test') as client:
+                response = await client.get('/api/stock-analysis/prices/050110')
+        self.assertEqual(response.json(), [compact])
+        for payload in (row, compact):
+            self.assertEqual(api.PriceResponse.model_validate(payload).model_dump(mode='json', exclude_unset=True), row)
+
     async def test_delete_saved_key_updates_only_the_key(self):
         es = AsyncMock()
         settings = api.MarketApiSettings(endpoints={'quotes': api.ApiEndpoint(url='https://example.com/quotes')})
