@@ -9,7 +9,7 @@ import {toast} from '../common/ToastNotifications/ToastNotifications';
 import {TradeApiError} from '../../services/vyvowStock';
 import {useTranslation} from 'react-i18next';
 import QuarterlyReturns from './QuarterlyReturns';
-import QuarterlyOverview, {QuarterlyForm, QuarterlyTotals} from './QuarterlyOverview';
+import {QuarterlyAdditionalBuy, QuarterlyForm, QuarterlyTotals} from './QuarterlyOverview';
 import TradeBackButton from './TradeBackButton';
 import TradeMemoActions from './TradeMemoActions';
 import {tradeMemoHtml} from './tradeMemoText';
@@ -330,6 +330,11 @@ function TradeDetails({onPositions, reload, mode, schedules, watchlist, selectio
                 onSave={memo => request({title: tr('memo_btn'), details: [account.accountName],
                     path: 'memo', body: {psId: strategy?.psId, memo}})}/>
     </div>;
+    const quarterly = !manual && strategy ? {strategy, saving, request, identity: [account.accountName, ...strategyDetails]} : null;
+    const showAdditionalBuy = quarterly && ['STOP', 'RUNNING'].includes(quarterly.strategy.status);
+    const orderSelect = finished && <CustomSelect portal className="trade-finished-order" ariaLabel={t('stockAnalysis.trends.rank')}
+        value={positionOrder} onChange={value => setPositionOrder(value === 'sellDate' ? 'sellDate' : 'rate')}
+        options={[{value: 'rate', label: tr(manual ? 'finishedRate' : 'orderRate')}, {value: 'sellDate', label: tr(manual ? 'finishedDate' : 'orderDate')}]}/>;
     return <>
         {view === 'transactions' && strategy ? <ManualTransactions account={account} strategy={strategy}/> :
         state === 'pending' ? <StockLoadingIndicator title={tr(manual ? 'title' : 'quarterly')} iconOnly/> :
@@ -345,19 +350,17 @@ function TradeDetails({onPositions, reload, mode, schedules, watchlist, selectio
                                 if (editor.current) editor.current.open = false;
                             }}/>
                     </details>}
-                    {!manual && strategy ? <QuarterlyOverview schedules={schedules} strategy={strategy} saving={saving}
-                        identity={[account.accountName, ...strategyDetails]} request={request}/> :
+                    {quarterly ? <QuarterlyForm schedules={schedules} {...quarterly}/> :
                     <div className="trade-card trade-allocations">
                         <AllocationRow rows={active}/>
                         {manual && finished && <AllocationRow rows={all} funds={funds}/>}
                     </div>}
-                    <div className="trade-line trade-toolbar">
+                    <div className="trade-line trade-toolbar" data-additional-buy={!!showAdditionalBuy}>
                         {manual && <div className="trade-line"><span>{tr('show_finished')}</span>
                             <ToggleSwitch checked={finished} onChange={setFinished} label={tr('show_finished')}/>
                         </div>}
-                        {finished && <CustomSelect portal className="trade-finished-order" ariaLabel={t('stockAnalysis.trends.rank')}
-                            value={positionOrder} onChange={value => setPositionOrder(value === 'sellDate' ? 'sellDate' : 'rate')}
-                            options={[{value: 'rate', label: tr(manual ? 'finishedRate' : 'orderRate')}, {value: 'sellDate', label: tr(manual ? 'finishedDate' : 'orderDate')}]}/>}
+                        {orderSelect}
+                        {showAdditionalBuy && <QuarterlyAdditionalBuy {...quarterly}/>}
                         {!manual && strategy && <div className="trade-line trade-batch quarterly-sales">
                             <span>{tr('DEPEND_ON_DATE')}</span>
                             <div className="trade-date">

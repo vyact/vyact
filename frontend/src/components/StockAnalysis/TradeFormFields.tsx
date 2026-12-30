@@ -59,11 +59,12 @@ export function RuleEditor({buy, rules, onChange, choices = buy ? buys : sells}:
 }
 
 export function TradeAmount({budget, label, disabled = false, help, onChange, steps}: {
-    disabled?: boolean; help?: 'minTradingValue'; budget: number; label: string; onChange: (amount: number) => void; steps?: number[];
+    disabled?: boolean; help?: 'minTradingValue' | 'additionalAmount'; budget: number; label: string; onChange: (amount: number) => void; steps?: number[];
 }) {
     return <>
             <div className="trade-date">
-                <span>{help ? <TradeHelp field={help}/> : label} · KRW</span>
+                <span>{help ? <TradeHelp field={help}/> : label}{help !== 'additionalAmount' && ' · KRW'}</span>
+                {help === 'additionalAmount' && <span className="trade-currency">KRW</span>}
                 <AmountInput aria-label={label} disabled={disabled} required value={budget ? String(budget) : ''}
                 onChange={value => {
                     if (/^\d*$/.test(value) && Number.isSafeInteger(Number(value))) onChange(Number(value));

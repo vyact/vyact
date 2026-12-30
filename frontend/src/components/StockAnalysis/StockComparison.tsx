@@ -76,7 +76,7 @@ export default function StockComparison({chart, bars, interval, revision, direct
     useEffect(() => () => {request.current?.abort();}, []);
     useEffect(() => {
         const instance = chart.current;
-        if (!instance || (!items.length && !instance.options().leftPriceScale.visible)) return;
+        if (!instance || instance !== revision || (!items.length && !instance.options().leftPriceScale.visible)) return;
         const range = instance.timeScale().getVisibleRange();
         let latestDay = bars[bars.length - 1]?.day;
         const returnBase = displayReturns && items.length ? instance.addSeries(LineSeries, {
@@ -117,7 +117,10 @@ export default function StockComparison({chart, bars, interval, revision, direct
         themeObserver.observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
         // Axis visibility is a chart-wide layout option. Updating only pane 0's
         // scale leaves volume/indicator axis widgets missing during resize.
-        instance.applyOptions({leftPriceScale: {visible: items.length > 0, borderVisible: false}});
+        instance.applyOptions({
+            leftPriceScale: {visible: items.length > 0, borderVisible: false},
+            timeScale: {lockVisibleTimeRangeOnResize: items.length > 0},
+        });
         const restoreRange = () => {
             if (chart.current !== instance) return;
             if (range) instance.timeScale().setVisibleRange({
@@ -126,11 +129,8 @@ export default function StockComparison({chart, bars, interval, revision, direct
             });
         };
         restoreRange();
-        // Showing the left axis changes the plot width on the next layout pass.
-        // Restore dates after that resize as well so the latest candles stay visible.
-        const restoreFrame = requestAnimationFrame(restoreRange);
+        // A deferred restore would overwrite the period shortcut after a mode switch.
         return () => {
-            cancelAnimationFrame(restoreFrame);
             themeObserver.disconnect();
             if (returnBase) instance.timeScale().unsubscribeVisibleTimeRangeChange(updateReturns);
             // The parent disposes and replaces this chart when its interval changes.

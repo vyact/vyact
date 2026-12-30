@@ -1,4 +1,4 @@
-import {chartPeriodRange} from './chartPeriodRange';
+import {chartPeriodRange, periodViewport} from './chartPeriodRange';
 import {useEffect, useRef} from 'react';
 import type {IChartApi} from 'lightweight-charts';
 import {useTranslation} from 'react-i18next';
@@ -21,7 +21,7 @@ export default function ChartPeriodShortcuts({selected, selectPeriod, chart, bar
             !(prepended && (!selected || lastSelection.needsOlder))) return;
         const {range, needsOlder} = chartPeriodRange(bars, selected, sellDay);
         previous.current = {chart, selected, resetVersion, first: bars[0].day, needsOlder};
-        const applyRange = () => chart.timeScale().setVisibleLogicalRange(range);
+        const applyRange = () => chart.timeScale().setVisibleLogicalRange(periodViewport(range));
         if (!prepended) return applyRange();
         // The parent installs the older bars and restores the scrolled range after this effect.
         const frame = requestAnimationFrame(applyRange);

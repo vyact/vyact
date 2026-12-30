@@ -23,3 +23,9 @@ export function chartPeriodRange(bars: readonly {day: string}[], months: ChartPe
     const from = Math.min(bars.findIndex(bar => bar.day >= start), to - 1);
     return {range: {from, to}, needsOlder: bars[0].day > start};
 }
+
+// lightweight-charts floors the left index after converting pixel spacing back to bars.
+// Stay just inside the first bar so floating-point error cannot include the prior session.
+export function periodViewport({from, to}: {from: number; to: number}) {
+    return {from: from < to ? from + 1e-7 : from, to};
+}

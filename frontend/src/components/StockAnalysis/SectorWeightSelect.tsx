@@ -8,7 +8,6 @@ export default function SectorWeightSelect({value, onChange, label}: {label?: st
     const {t} = useTranslation('main');
     const help = <Tooltip multiline hoverOnly placement="below" size="medium" content={<div className="sector-weight-guide">
             {SECTOR_WEIGHTS.map(({key, label}) => <div key={key}>
-                <span className="sector-weight-bars" data-weight={key} aria-hidden="true"><i/><i/><i/></span>
                 <strong>{t(`stockAnalysis.${label}`)}</strong>
                 <p>{t(`stockAnalysis.${label}Help`)}</p>
             </div>)}

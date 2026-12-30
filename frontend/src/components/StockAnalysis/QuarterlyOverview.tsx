@@ -141,26 +141,22 @@ export function QuarterlyForm({schedules = [], strategy, identity = [], accounts
         </details>;
 }
 
-export default function QuarterlyOverview({schedules = [], strategy, identity, request, saving}: {
-    schedules?: QuarterlySchedule[]; strategy: Strategy; identity: string[]; request: Request; saving: boolean;
+export function QuarterlyAdditionalBuy({strategy, identity, request, saving}: {
+    strategy: Strategy; identity: string[]; request: Request; saving: boolean;
 }) {
     const {tr, format, name} = useTradeLabels();
     const [amount, setAmount] = useState(0);
     const eligible = strategy.positions.filter(row => row.status === 'RUNNING' && row.endBuyDate && !row.startSellDate);
     const target = {psId: strategy.psId, brokerageApiId: strategy.brokerageApiId};
-    return <>
-        <QuarterlyForm strategy={strategy} schedules={schedules} identity={identity} request={request} saving={saving}/>
-        {['STOP', 'RUNNING'].includes(strategy.status) && <div className="trade-card trade-form quarterly-add">
-            <div className="trade-line trade-fields">
-                <TradeHelp field="additionalAmount" iconOnly/>
-                <TradeAmount label={tr('additionalAmount')} budget={amount} steps={[1000000, 100000]} onChange={setAmount}/>
-                <button type="button" disabled={saving || !amount || !eligible.length} className="modal-action-submit"
-                    onClick={() => request({path: 'additional-buy', title: tr('additionalBuy'),
-                        details: [...identity, format(amount) + ' KRW', tr('additionalAmountHelp'), ...eligible.map(name)],
-                        body: {...target, amount, positionIds: eligible.map(row => row.id)}})}>{tr('additionalBuy')}</button>
-            </div>
-        </div>}
-    </>;
+    return <div className="trade-card trade-form quarterly-add">
+        <div className="trade-line trade-fields">
+            <TradeAmount help="additionalAmount" label={tr('additionalAmount')} budget={amount} steps={[10_000_000, 1_000_000, 100_000]} onChange={setAmount}/>
+            <button type="button" disabled={saving || !amount || !eligible.length} className="modal-action-submit"
+                onClick={() => request({path: 'additional-buy', title: tr('additionalBuy'),
+                    details: [...identity, format(amount) + ' KRW', tr('additionalAmountHelp'), ...eligible.map(name)],
+                    body: {...target, amount, positionIds: eligible.map(row => row.id)}})}>{tr('additionalBuy')}</button>
+        </div>
+    </div>;
 }
 
 function normalizeRule(rule: Rule) {

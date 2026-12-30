@@ -396,8 +396,23 @@
     grid-column: 1/-1; border-top: 1px solid var(--border); padding: 6px 10px 0;
     justify-content: center; gap: 4px 18px;
 }
-.quarterly-add .trade-fields > label {max-width: 260px;}
-.quarterly-add .tx-help {margin-bottom: 9px;}
+.trade-toolbar[data-additional-buy=true] {gap: 8px 12px;}
+.trade-toolbar[data-additional-buy=true] .trade-finished-order {width: 100px;}
+.trade-toolbar[data-additional-buy=true] > .quarterly-sales {flex: 0 1 auto; gap: 6px;}
+.trade-toolbar[data-additional-buy=true] .quarterly-sales > .trade-date {width: 142px; flex-basis: auto;}
+.trade-toolbar[data-additional-buy=true] .quarterly-sales > .trade-level {width: 140px;}
+.trade-toolbar[data-additional-buy=true] .quarterly-sale-buttons {gap: 5px;}
+.trade-toolbar[data-additional-buy=true] .quarterly-sale-buttons > button {padding-inline: 8px;}
+.quarterly-add {box-sizing: border-box; max-width: 100%; margin-left: auto; padding: 5px 8px;}
+.quarterly-add .trade-amounts > button {padding-inline: 6px;}
+.quarterly-add .trade-fields {gap: 6px; justify-content: flex-end; align-items: center;}
+.quarterly-add .trade-date {
+    position: relative; width: 232px; max-width: 100%; flex: 0 1 auto; grid-template-columns: max-content minmax(0, 1fr);
+    align-items: center; gap: 6px;
+}
+.quarterly-add .tx-help {color: var(--text); font-weight: 600;}
+.quarterly-add input {padding-right: 50px; text-align: right; font-variant-numeric: tabular-nums;}
+.trade-currency {position: absolute; right: 12px; bottom: 0; line-height: 35px; font-size: 11px; font-weight: 600; pointer-events: none;}
 .quarterly-add .modal-action-submit {height: 35px;}
 @container (max-width: 850px) {
     .quarterly-totals {grid-template-columns: repeat(2, minmax(0, 1fr));}

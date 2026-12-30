@@ -5,7 +5,7 @@ import LevelDetails from './LevelDetails';
 import {PATTERNS, type Pattern} from './chartPatterns';
 import {patternOverlay} from './patternOverlay';
 import {chartLocalization} from './chartLocalization';
-import {chartPeriodRange} from './chartPeriodRange';
+import {chartPeriodRange, periodViewport} from './chartPeriodRange';
 import useChartPreferences from './useChartPreferences';
 import ChartDrawingLibrary from './ChartDrawingLibrary';
 import {chartMarkStore, type ChartMarks} from './chartDrawingSet';
@@ -184,6 +184,9 @@ export default function StockPriceChart({closeOnly = false, backtest, fitBacktes
         let restoringCrosshair = true;
         const instance = createChart(node, {
             autoSize: true,
+            leftPriceScale: {visible: returnMode, borderVisible: false},
+            rightPriceScale: {visible: !returnMode},
+            defaultVisiblePriceScaleId: returnMode ? 'left' : 'right',
             crosshair: {mode: CrosshairMode.Normal},
             layout: {attributionLogo: false},
             localization: chartLocalization(locale),
@@ -208,9 +211,9 @@ export default function StockPriceChart({closeOnly = false, backtest, fitBacktes
         };
         setChartInstance(instance);
         const series: ISeriesApi<'Candlestick' | 'Line'> = closeOnly ? instance.addSeries(LineSeries, {
-            visible: !returnMode, color: '#5495ed', lineWidth: 2, priceFormat: chartPriceFormat(locale, precision),
+            priceScaleId: 'right', visible: !returnMode, color: '#5495ed', lineWidth: 2, priceFormat: chartPriceFormat(locale, precision),
         }) : instance.addSeries(CandlestickSeries, {
-            visible: !returnMode, upColor: rise, downColor: fall,
+            priceScaleId: 'right', visible: !returnMode, upColor: rise, downColor: fall,
             borderVisible: false, wickUpColor: rise, wickDownColor: fall,
             priceFormat: chartPriceFormat(locale, precision),
         });
@@ -281,6 +284,7 @@ export default function StockPriceChart({closeOnly = false, backtest, fitBacktes
                 lines.forEach((definition, definitionIndex) => {
                     const options = {
                         color: definition.color, priceLineVisible: false, lastValueVisible: false,
+                        priceScaleId: overlay ? 'right' : undefined,
                         title: '', visible: !overlay || !returnMode,
                         crosshairMarkerVisible: !overlay,
                         ...(kind === 'rs' ? {autoscaleInfoProvider: includeZero} : {}),
@@ -417,7 +421,7 @@ export default function StockPriceChart({closeOnly = false, backtest, fitBacktes
             instance.timeScale().setVisibleLogicalRange(savedRange.current);
             savedRange.current = null;
         } else if (!fitBacktest && (!backtest || interval === 'day' || sellDay) && bars.length > 1) {
-            scale.setVisibleLogicalRange(chartPeriodRange(bars, period.selected, sellDay).range);
+            scale.setVisibleLogicalRange(periodViewport(chartPeriodRange(bars, period.selected, sellDay).range));
         } else {
             instance.timeScale().fitContent();
         }
