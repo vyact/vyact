@@ -248,7 +248,14 @@ async def global_indicator_prices(symbol: Symbol, response: Response):
     return await daily_prices(symbol, response)
 
 
-@router.get("/chart/{symbol}")
+class ChartResponse(BaseModel):
+    # Non-paged sources may return the entire history, exceeding MAX_CHART_LIMIT.
+    items: list[PriceResponse]
+    hasMore: bool
+    paged: bool
+
+
+@router.get("/chart/{symbol}", response_model=ChartResponse, response_model_exclude_unset=True)
 async def chart_prices(symbol: Symbol, response: Response, interval: ChartInterval = '1d',
                        before: date | None = None, limit: Annotated[int, Query(ge=1, le=MAX_CHART_LIMIT)] = CHART_LIMIT):
     response.headers["Cache-Control"] = "no-store"

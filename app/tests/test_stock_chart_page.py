@@ -3,15 +3,29 @@ from unittest import IsolatedAsyncioTestCase
 from unittest.mock import patch
 
 import httpx
-from fastapi import HTTPException, Response
+from fastapi import FastAPI, HTTPException, Response
 
-from routers.stock_analysis import chart_prices
+from routers.stock_analysis import chart_prices, router
 from services.stock_analysis.api_settings import ApiValidationFailure, MarketApiSettings, execute_api_request
 
 
 class ChartPageTests(IsolatedAsyncioTestCase):
     settings = MarketApiSettings(endpoints={'chart': {'url': 'https://example.org/chart'}})
     bar = dict(day='2026-02-02', open=10, high=11, low=9, close=10)
+
+    async def test_chart_compacts_legacy_and_short_bars(self):
+        app = FastAPI()
+        app.include_router(router, prefix='/api')
+        compact = dict(d=self.bar['day'], o=10, h=11, l=9, c=10, v=None, uc=0)
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url='http://test') as client:
+            for bar in (compact, dict(self.bar, volume=None, upCnt=0)):
+                upstream = httpx.Response(200, json=dict(items=[bar], hasMore=True),
+                                          request=httpx.Request('GET', 'https://example.org/chart'))
+                with patch('routers.stock_analysis.load_api_settings', return_value=self.settings), \
+                        patch('services.stock_analysis.api_settings.httpx.AsyncClient.request', return_value=upstream):
+                    response = await client.send(client.build_request('GET',
+                        '/api/stock-analysis/chart/402340?interval=1d&limit=500'))
+                self.assertEqual(response.json(), dict(items=[compact], hasMore=True, paged=True))
 
     @patch('routers.stock_analysis.load_api_settings')
     @patch('services.vyvow_stock.read_token', return_value='')

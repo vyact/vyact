@@ -152,7 +152,8 @@ export const stockAnalysis = {
         const params = new URLSearchParams({interval});
         if (before) params.set('before', before);
         if (limit) params.set('limit', String(limit));
-        return request<ChartPage>(`chart/${encodeURIComponent(stockSymbolCode(symbol))}?${params}`, signal, {cache: 'no-store'});
+        return request<ChartPage>(`chart/${encodeURIComponent(stockSymbolCode(symbol))}?${params}`, signal, {cache: 'no-store'})
+            .then(page => ({...page, items: page.items.map(decodePrice)}));
     },
     indexCloses: (symbol: string, start: string, signal: AbortSignal, breadth = false) => request<IndexClose[]>(
         `index-closes/${encodeURIComponent(symbol)}?start=${start}${breadth ? '&breadth=true' : ''}`, signal, {cache: 'no-store'}),

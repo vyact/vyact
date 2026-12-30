@@ -13,6 +13,15 @@ it('maps compact and legacy daily prices including investor trades', async () =>
     expect(await stockAnalysis.prices('050110', new AbortController().signal)).toEqual([row, row]);
 });
 
+it('decodes chart bars without changing pagination or legacy fields', async () => {
+    const row = {day: '2026-11-09', open: 100, high: 110, low: 95, close: 105, volume: null, upCnt: 0};
+    const compact = {d: row.day, o: 100, h: 110, l: 95, c: 105, v: null, uc: 0};
+    const page = {items: [compact, row], paged: true, hasMore: true};
+    vi.stubGlobal('fetch', async () => Response.json(page));
+    expect(await stockAnalysis.chart('402340', new AbortController().signal, '1d', undefined, 500))
+        .toEqual({...page, items: [row, row]});
+});
+
 describe('chart price freshness', () => {
     it.each(['AAPL', '005930', '7203.T', 'IXIC', 'KS11', 'N225', 'NQ=F'])(
         'requests current prices for %s on every chart load', async symbol => {
