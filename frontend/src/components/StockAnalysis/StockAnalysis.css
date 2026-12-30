@@ -266,6 +266,7 @@
 .stock-analysis > .workspace-layout-body:has(.stock-analysis-sidebar-resizer.panel-resizer--active) {transition: none;}
 
 .stock-analysis-sidebar > * {flex-shrink: 0;}
+.stock-analysis-sidebar > .stock-loading {position: static; background: none;}
 .stock-analysis-sidebar > :is(.stock-analysis-symbols, .stock-group-list) {
     flex: 1 1 0;
     min-height: 0;

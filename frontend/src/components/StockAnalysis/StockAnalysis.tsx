@@ -508,7 +508,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                 <X size={14} aria-hidden="true"/>
             </button>}
         </div>}
-        {directoryState === 'loading' && <p role="status">{tr('loading')}</p>}
+        {directoryState === 'loading' && <StockLoadingIndicator title={tr('loading')} iconOnly/>}
         {directoryState === 'error' && <>
             <p role="alert">{tr('directoryError')}</p>
             <button className="modal-action-cancel" onClick={() => {
