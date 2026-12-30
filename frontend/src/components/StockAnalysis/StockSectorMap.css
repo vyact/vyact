@@ -210,20 +210,21 @@ button.stock-market-index:focus-visible {outline: 2px solid var(--accent); outli
 .stock-market-index-cash {
     grid-area: 1 / 2; justify-self: end; z-index: 1; min-width: 0; max-width: min(176px, 54cqw);
     display: inline-flex; align-items: center; gap: 4px; padding: 3px 6px;
-    border: 1px solid color-mix(in srgb, var(--info) 35%, var(--border)); border-radius: 5px;
-    background: color-mix(in srgb, var(--info) 10%, var(--bg-secondary)); color: var(--info);
+    border: 1px solid var(--border); border-radius: 5px;
+    background: transparent; color: var(--text-secondary);
     font: inherit; font-size: 10px; font-weight: 500; line-height: 1.2; cursor: pointer;
     transition: color 150ms ease, border-color 150ms ease, background-color 150ms ease;
 }
-.stock-market-index-cash:hover {
-    color: var(--info); border-color: var(--info);
-    background: color-mix(in srgb, var(--info) 28%, var(--bg-secondary));
+.stock-market-index-cash:is(:hover, :focus-visible) {
+    color: var(--text); border-color: var(--muted);
+    background: color-mix(in srgb, var(--text) 6%, transparent);
 }
 .stock-market-index-cash:focus-visible {outline: 2px solid var(--info); outline-offset: 2px;}
 .stock-market-index-cash strong {white-space: nowrap; color: var(--text);}
 .stock-market-index-cash strong[data-direction="up"] {color: var(--stock-market-up);}
 .stock-market-index-cash strong[data-direction="down"] {color: var(--stock-market-down);}
-.stock-market-index-cash svg {flex-shrink: 0;}
+.stock-market-index-cash svg {flex-shrink: 0; color: var(--muted); transition: color 150ms ease;}
+.stock-market-index-cash:is(:hover, :focus-visible) svg {color: var(--info);}
 
 .stock-sector-preview-session {display: inline-flex; align-items: center; align-self: flex-start; padding: 3px 7px; border: 1px solid color-mix(in srgb, var(--info) 25%, var(--border)); border-radius: 5px; background: color-mix(in srgb, var(--info) 8%, var(--surface2)); color: var(--info); font-size: 11px; font-weight: 500; line-height: 1.4;}
 
