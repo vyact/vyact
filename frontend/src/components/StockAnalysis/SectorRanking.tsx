@@ -56,12 +56,22 @@ export default function SectorRanking({watchlist, onMembers}: {watchlist: Watchl
     const [sort, setSort] = useState(defaultSort);
     const [selected, setSelected] = useState<string[]>([]);
     const [expanded, setExpanded] = useState<number[]>([]);
+    const [memberVersion, setMemberVersion] = useState(0);
+    const resetMembers = () => {
+        setExpanded([]);
+        setMemberVersion(v => v + 1);
+    };
+    const changeSort = (next: Sort) => {
+        if (next.key === sort.key && next.descending === sort.descending) return;
+        resetMembers();
+        setSort(next);
+    };
     const scroll = useRef<HTMLDivElement>(null);
     const reset = () => {
         setWeight(defaultWeight);
         setSort(defaultSort);
         setSelected([]);
-        setExpanded([]);
+        resetMembers();
         scroll.current?.scrollTo(0, 0);
     };
     const [version, setVersion] = useState(0);
@@ -105,24 +115,29 @@ export default function SectorRanking({watchlist, onMembers}: {watchlist: Watchl
         </header>
         <div className="stock-history-summary trend-filters">
             <div className="trend-filter">
-                <SectorWeightSelect label={tr('weightMethod')} value={weight} onChange={setWeight}/>
+                <SectorWeightSelect label={tr('weightMethod')} value={weight} onChange={next => {
+                    if (next !== weight) {
+                        resetMembers();
+                        setWeight(next);
+                    }
+                }}/>
             </div>
             <div className="trend-filter">
                 <span>{tr('ranking.sector')}</span>
                 <TradeMultiSelect label={tr('ranking.sector')} options={options} ids={selected} disabled={!options.length}
-                    onChange={ids => {setSelected(ids); scroll.current?.scrollTo(0, 0);}}/>
+                    onChange={ids => {resetMembers(); setSelected(ids); scroll.current?.scrollTo(0, 0);}}/>
             </div>
             <div className="trend-filter">
                 <span>{tr('ranking.by')}</span>
                 <CustomSelect portal ariaLabel={tr('ranking.by')} value={sort.key}
                     options={columns.filter(([key]) => key !== 'cp').map(([value, label]) => ({value, label}))}
-                    onChange={key => setSort({key: key as Sort['key'], descending: true})}/>
+                    onChange={key => changeSort({key: key as Sort['key'], descending: true})}/>
             </div>
             <div className="trend-controls">
                 {day && <StockDateRange start={day} end={day}/>}
                 <button type="button" className="modal-action-cancel" onClick={reset}>{tr('ranking.reset')}</button>
                 <button type="button" className="modal-action-submit" disabled={!result}
-                    onClick={() => setVersion(v => v + 1)}>{tr('trends.search')}</button>
+                    onClick={() => {resetMembers(); setVersion(v => v + 1);}}>{tr('trends.search')}</button>
             </div>
         </div>
         {!result ? <StockLoadingIndicator title={title} iconOnly/> : result.error ?
@@ -132,7 +147,7 @@ export default function SectorRanking({watchlist, onMembers}: {watchlist: Watchl
                     {columns.map(([key, label]) => key === 'cp' ? <th key={key} scope="col">{label}</th> :
                     <th key={key} scope="col"
                         aria-sort={sort.key !== key ? 'none' : sort.descending ? 'descending' : 'ascending'}>
-                        <button type="button" onClick={() => setSort({key, descending: key !== sort.key || !sort.descending})}>
+                        <button type="button" onClick={() => changeSort({key, descending: key !== sort.key || !sort.descending})}>
                             {label}{key === sort.key && <span className="custom-select-arrow" aria-hidden="true">▼</span>}
                         </button>
                     </th>)}
@@ -165,7 +180,7 @@ export default function SectorRanking({watchlist, onMembers}: {watchlist: Watchl
                         <td className="sector-rank-action"><button type="button" aria-label={name + ' · ' + tr('ranking.title')}
                             onClick={() => onMembers(row.sectorId)}>{tr('ranking.title')}</button></td>
                     </tr>
-                    <InlineMembers key={groupDay} id={row.sectorId} groupDay={groupDay} expanded={isOpen}
+                    <InlineMembers key={memberVersion} id={row.sectorId} groupDay={groupDay} expanded={isOpen}
                         colSpan={columns.length + 2} watchlist={watchlist}/>
                     </Fragment>;
                 })}</tbody>
