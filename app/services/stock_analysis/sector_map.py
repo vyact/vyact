@@ -137,12 +137,30 @@ def _premarket_quote(quote: dict, window: tuple[float, float], now: float, regul
             'quoteTime': datetime.fromtimestamp(stamp, timezone.utc).isoformat()}
 
 
+_premarket_lock = Lock()
+
+
+@lru_cache(maxsize=1)
+def _session_quotes(window: tuple[float, float]) -> dict[str, tuple[float, float, dict]]:
+    return {}
+
+
 def _apply_premarket_quote(stock: dict, details: dict, window: tuple[float, float], now: float) -> None:
     stock['regularPrice'], stock['regularChange'] = stock['price'], stock['change']
     stock['price'], stock['change'] = None, None
     premarket = _premarket_quote(details, window, now, stock['regularPrice'])
-    if premarket:
-        stock.update(premarket)
+    if not premarket:
+        return
+    symbol, stamp = stock['symbol'], details['preMarketTime']
+    with _premarket_lock:
+        quotes = _session_quotes(window)
+        previous = quotes.get(symbol)
+        # Never pair a cached percentage with a different regular close.
+        if previous and previous[1] == stock['regularPrice'] and stamp < previous[0]:
+            premarket = previous[2]
+        else:
+            quotes[symbol] = (stamp, stock['regularPrice'], premarket)
+    stock.update(premarket)
 
 
 def _us_quotes(symbols: list[str], *, details: dict | None = None) -> dict[str, tuple[str, float, float, float]]:

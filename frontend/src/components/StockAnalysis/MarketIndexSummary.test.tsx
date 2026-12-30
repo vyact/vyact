@@ -16,13 +16,14 @@ describe('market summary instrument labels', () => {
         state.indices = [
             {symbol: 'ES=F', indexSymbol: 'GSPC', indexChangePercent: -0.42, price: 7400, change: 20, changePercent: 0.27, date: '2026-11-09', closes: [7380, 7400]},
             {symbol: 'NQ=F', indexSymbol: 'IXIC', indexChangePercent: 0, price: 27000, change: 50, changePercent: 0.19, date: '2026-11-09', closes: [26950, 27000]},
-            {symbol: 'RTY=F', indexSymbol: 'RUT', price: 2700, change: 10, changePercent: 0.37, date: '2026-11-09', closes: [2690, 2700]},
+            {symbol: 'RTY=F', stale: true, indexSymbol: 'RUT', price: 2700, change: 10, changePercent: 0.37, date: '2026-11-09', closes: [2690, 2700]},
         ];
         const html = renderToStaticMarkup(<MarketIndexSummary market="US" indices={state.indices} onOpen={vi.fn()}/>);
         expect(html).toContain('stockAnalysis.indexSp500Futures');
         expect(html).toContain('stockAnalysis.indexNasdaq100Futures');
         expect(html).toContain('stockAnalysis.indexRussell2000Futures');
         expect(html).toContain('27,000.00');
+        expect(html.match(/title="stockAnalysis.globalIndicators.error"/g)).toHaveLength(1);
         expect(html).toContain('<strong data-direction="down">-0.42%</strong>');
         expect(html).toContain('<strong data-direction="flat">0.00%</strong>');
         expect(html.match(/<strong data-direction=/g)).toHaveLength(2);

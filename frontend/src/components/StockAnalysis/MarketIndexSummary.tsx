@@ -1,6 +1,6 @@
 import KoreaMarketSummary from './KoreaMarketSummary';
 import {useEffect} from 'react';
-import {ArrowUpRight} from 'lucide-react';
+import {ArrowUpRight, Clock3} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import {type StockSymbol, type StockMarket, type MarketIndex, type KoreaSummary} from '../../services/stockAnalysis';
 import {INDEX_DRAG_TYPE} from './pinnedIndexPreferences';
@@ -13,7 +13,7 @@ const INDEX_CHART_DAYS = 60;
 export default function MarketIndexSummary({market, indices, koreaSummary, onOpen, onOpeningChange}: {indices: MarketIndex[]; koreaSummary?: KoreaSummary; onOpeningChange?: (opening: number | undefined) => void; market: StockMarket; onOpen: (item: StockSymbol) => void}) {
     const labels = MARKET_INDEX_LABELS[market];
     const {t, i18n} = useTranslation('main');
-    const nextOpening = indices.find(index => INDEX_FUTURE_LABELS[index.symbol])?.nextRegularOpen;
+    const nextOpening = indices.find(index => index.nextRegularOpen != null)?.nextRegularOpen;
     useEffect(() => {onOpeningChange?.(nextOpening);}, [nextOpening, onOpeningChange]);
     const price = new Intl.NumberFormat(i18n.resolvedLanguage, {minimumFractionDigits: 2, maximumFractionDigits: 2});
     const signed = new Intl.NumberFormat(i18n.resolvedLanguage, {minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero'});
@@ -37,7 +37,11 @@ export default function MarketIndexSummary({market, indices, koreaSummary, onOpe
                 <button type="button" className="stock-market-index" data-direction={direction}
                 onClick={() => onOpen({symbol: displaySymbol, name: t(`stockAnalysis.${displayKey}`)})}>
                 <span className="stock-market-index-values">
-                    <strong className="stock-market-index-name">{t(`stockAnalysis.${displayKey}`)}</strong>
+                    <strong className="stock-market-index-name">{t(`stockAnalysis.${displayKey}`)}
+                        {index?.stale && <span title={t('stockAnalysis.globalIndicators.error')}>
+                            <Clock3 size={13} aria-label={t('stockAnalysis.globalIndicators.error')}/>
+                        </span>}
+                    </strong>
                     <span className="stock-market-index-quote">
                         <span className="stock-market-index-price">{index?.price == null ? '—' : price.format(index.price)}</span>
                         <span className="stock-market-index-change">

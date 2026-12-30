@@ -109,12 +109,15 @@ class MarketIndexTests(unittest.TestCase):
 
 class FuturesSelectionTests(unittest.TestCase):
     def setUp(self):
+        cache = patch.object(market_indices, '_last_futures', {})
+        cache.start()
+        self.addCleanup(cache.stop)
         market_indices._load_indices.cache_clear()
 
     def tearDown(self):
         market_indices._load_indices.cache_clear()
 
-    def load(self, cash_open, futures_open, futures_age=60, missing=False):
+    def load(self, cash_open, futures_open, futures_age=60, missing=False, stale_symbol=None):
         now = 1794259000
 
         def session(calendar, timestamp):
@@ -123,9 +126,9 @@ class FuturesSelectionTests(unittest.TestCase):
 
         def quote(symbol):
             future = symbol in market_indices.US_INDEX_FUTURES.values()
-            return {'symbol': symbol, 'price': None if future and missing else 100,
+            return {'symbol': symbol, 'price': None if future and (missing is True or symbol == missing) else 100,
                     'changePercent': 1 if future else -0.45,
-                    'quoteTime': now - (futures_age if future else 60), 'closes': [99, 100]}
+                    'quoteTime': now - (2811 if symbol == stale_symbol else futures_age if future else 60), 'closes': [99, 100]}
 
         with patch.object(market_indices, 'time', return_value=now), \
                 patch.object(market_indices, 'active_session', side_effect=session), \
@@ -144,8 +147,51 @@ class FuturesSelectionTests(unittest.TestCase):
         self.assertEqual([q['indexChangePercent'] for q in quotes], [-0.45] * 3)
         self.assertEqual([q['indexSymbol'] for q in quotes], ['GSPC', 'IXIC', 'RUT'])
 
-    def test_stale_or_failed_futures_keeps_cash_close(self):
-        for kwargs in [{'futures_age': 1900}, {'futures_age': 7200}, {'missing': True}]:
+    def test_refresh_loss_and_recovery(self):
+        initial = self.load(False, True)
+        market_indices._load_indices.cache_clear()
+        with self.assertLogs(market_indices.logger, 'WARNING') as logs:
+            cached = self.load(False, True, missing=True)
+        self.assertIn('Rejected ES=F', logs.output[0])
+        self.assertEqual(cached, [{**item, 'stale': True} for item in initial])
+        market_indices._load_indices.cache_clear()
+        self.assertEqual(self.load(False, True), initial)
+        market_indices._load_indices.cache_clear()
+        self.assertEqual(self.load(True, True)[0]['symbol'], '^GSPC')
+
+    def test_cached_and_incoming_quotes_cannot_cross_session(self):
+        quote = {'symbol': 'ES=F', 'price': 100, 'quoteTime': 2000}
+        failed = {'symbol': 'ES=F'}
+        select = market_indices._select_future
+        self.assertEqual(select(quote, 1000, 2500), quote)
+        self.assertIsNone(select(failed, 2100, 2500))
+        self.assertIsNone(select(quote, 2100, 2500))
+
+    def test_delayed_quotes_accept_corrections_and_advancing_timestamps(self):
+        select = market_indices._select_future
+        quote = {'symbol': 'ES=F', 'price': 100, 'quoteTime': 2000}
+        corrected = {**quote, 'price': 101}
+        newer = {**quote, 'quoteTime': 2100}
+        for item in (quote, corrected, newer):
+            self.assertEqual(select(item, 1000, 5000), item)
+        self.assertEqual(select(quote, 1000, 5100), {**newer, 'stale': True})
+
+    def test_one_missing_future_preserves_other_cards_and_opening(self):
+        with patch.object(market_indices, 'next_regular_open', return_value=1794260000):
+            quotes = self.load(False, True, missing='NQ=F')
+        self.assertEqual([q['symbol'] for q in quotes], ['ES=F', '^IXIC', 'RTY=F'])
+        self.assertEqual([q['nextRegularOpen'] for q in quotes], [1794260000] * 3)
+
+    def test_regressed_russell_quote_does_not_replace_other_futures(self):
+        previous = self.load(False, True)
+        market_indices._load_indices.cache_clear()
+        quotes = self.load(False, True, futures_age=30, stale_symbol='RTY=F')
+        self.assertEqual(quotes[2], {**previous[2], 'stale': True})
+        for current, old in zip(quotes[:2], previous[:2]):
+            self.assertGreater(current['quoteTime'], old['quoteTime'])
+
+    def test_out_of_session_or_failed_futures_keep_cash_close(self):
+        for kwargs in [{'futures_age': -1}, {'futures_age': 7200}, {'missing': True}]:
             market_indices._load_indices.cache_clear()
             self.assertEqual([q['symbol'] for q in self.load(False, True, **kwargs)], ['^GSPC', '^IXIC', '^RUT'])
 

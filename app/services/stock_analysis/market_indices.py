@@ -3,6 +3,7 @@ import math
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from functools import lru_cache
+from threading import Lock
 from time import time
 from zoneinfo import ZoneInfo
 
@@ -36,7 +37,7 @@ INDEX_CHART_TRADING_DAYS = 60
 GLOBAL_CHART_TRADING_DAYS = 20
 INDEX_FETCH_ATTEMPTS = 2
 CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/"
-MAX_FUTURES_QUOTE_AGE_SECONDS = 30 * 60
+JP_MAX_FUTURES_QUOTE_AGE_SECONDS = 30 * 60
 logger = logging.getLogger(__name__)
 
 
@@ -104,6 +105,41 @@ def _safe_fetch_index(symbol: str) -> dict:
             "date": None, "closes": []}
 
 
+_last_futures: dict[str, dict] = {}
+_futures_lock = Lock()
+
+
+def _quote_issue(quote: dict, session_start: float, now: float) -> str | None:
+    stamp = quote.get("quoteTime")
+    if not _positive(quote.get("price")) or not _positive(stamp):
+        return "missing price or timestamp"
+    if stamp < session_start:
+        return "previous session"
+    if stamp > now:
+        return "future timestamp"
+    if quote["symbol"] in MARKET_INDEX_FUTURES["JP"].values() and now - stamp > JP_MAX_FUTURES_QUOTE_AGE_SECONDS:
+        return "stale"
+    return None
+
+
+def _select_future(quote: dict, session_start: float, now: float) -> dict | None:
+    symbol = quote["symbol"]
+    issue = _quote_issue(quote, session_start, now)
+    with _futures_lock:
+        previous = _last_futures.get(symbol)
+        if previous and _quote_issue(previous, session_start, now):
+            previous = None
+        if not issue and previous and quote["quoteTime"] < previous["quoteTime"]:
+            issue = "timestamp regressed"
+        if not issue:
+            _last_futures[symbol] = quote
+            return quote
+    logger.warning("Rejected %s: %s quoteTime=%s now=%s sessionStart=%s fallback=%s",
+                   symbol, issue, quote.get("quoteTime"), now, session_start,
+                   previous["quoteTime"] if previous else "cash")
+    return {**previous, "stale": True} if previous else None
+
+
 @lru_cache(maxsize=8)
 def _load_indices(cache_window: int, market: str) -> list[dict]:
     symbols = MARKET_INDEX_SYMBOLS[market]
@@ -112,21 +148,35 @@ def _load_indices(cache_window: int, market: str) -> list[dict]:
         now = time()
         mapping = MARKET_INDEX_FUTURES.get(market)
         calendar = CASH_CALENDARS.get(market)
-        if mapping and calendar and not active_session(calendar, now) and not is_session_break(calendar, now):
+        if not mapping or not calendar or active_session(calendar, now) or is_session_break(calendar, now):
+            return indices
+        session = active_session(FUTURES_CALENDAR, now)
+        futures = []
+        if session:
+            futures = list(executor.map(_safe_fetch_index, (mapping[symbol] for symbol in symbols)))
+            # A request can straddle the opening bell or futures session end.
+            now = time()
+            if active_session(calendar, now) or is_session_break(calendar, now):
+                return indices
             session = active_session(FUTURES_CALENDAR, now)
-            if session:
-                futures = list(executor.map(_safe_fetch_index, (mapping[symbol] for symbol in symbols)))
-                # Never replace the cash close with a previous futures session,
-                # a failed request, or a stale holiday quote. Allow delayed data.
-                if all(quote["price"] is not None
-                       and session[0] <= quote.get("quoteTime", 0) <= now
-                       and now - quote["quoteTime"] <= MAX_FUTURES_QUOTE_AGE_SECONDS
-                       for quote in futures):
-                    opening = next_regular_open(now, calendar)
-                    return [{**quote, "indexSymbol": index.removeprefix("^"), "nextRegularOpen": opening,
-                             "indexChangePercent": cash.get("changePercent")}
-                            for index, cash, quote in zip(symbols, indices, futures)]
-        return indices
+
+        opening = next_regular_open(now, calendar)
+        if market == "US":
+            indices = [{**cash, "nextRegularOpen": opening} for cash in indices]
+        if not session:
+            return indices
+        result = []
+        for index, cash, candidate in zip(symbols, indices, futures):
+            if market == "US":
+                quote = _select_future(candidate, session[0], now)
+            else:
+                quote = None if _quote_issue(candidate, session[0], now) else candidate
+            if quote is None:
+                result.append(cash)
+                continue
+            result.append({**quote, "indexSymbol": index.removeprefix("^"), "nextRegularOpen": opening,
+                           "indexChangePercent": cash.get("changePercent")})
+        return result
 
 
 def get_market_indices(market: str = "US") -> list[dict]:

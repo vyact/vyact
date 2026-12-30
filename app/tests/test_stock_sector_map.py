@@ -120,6 +120,22 @@ class StockSectorMapTests(unittest.TestCase):
             with self.subTest(invalid=invalid):
                 self.assertIsNone(sector_map._premarket_quote({**raw, **invalid}, window, 1600, 178.67))
 
+    def test_only_older_premarket_updates_are_ignored_per_symbol(self):
+        self.addCleanup(sector_map._session_quotes.cache_clear)
+        def update(stamp, price, symbol='TEST'):
+            stock = {'symbol': symbol, 'price': 100, 'change': 1}
+            details = {'regularMarketPrice': 100, 'regularMarketTime': 900,
+                       'preMarketTime': stamp, 'preMarketPrice': price, 'preMarketChangePercent': price - 100}
+            sector_map._apply_premarket_quote(stock, details, (1000, 2000), 1800)
+            return stock
+
+        latest = update(1500, 102)
+        self.assertEqual(update(1400, 101), latest)
+        self.assertEqual(update(1400, 101, 'OTHER')['price'], 101)
+        self.assertEqual(update(1500, 103)['price'], 103)
+        self.assertEqual(update(1600, 104)['price'], 104)
+        self.assertIsNone(update(900, 99)['price'])
+
     @patch.object(sector_map, '_us_daily_quote', return_value=('^GSPC', ('2026-11-09', 100, 1)))
     @patch.object(sector_map, '_us_quotes')
     def test_premarket_map_keeps_history_and_marks_missing_quotes_neutral(self, quotes, daily):
