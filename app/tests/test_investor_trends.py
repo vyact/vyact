@@ -49,14 +49,14 @@ async def test_requires_token_and_safe_korean_domain(credentials, origin):
 
 @pytest.mark.asyncio
 async def test_authenticated_query_and_response_fields(monkeypatch, credentials):
-    query = trends.TrendQuery(groupDay=3, market="KOSPI", investor="ITC", maPeriod=60, maMinPct=-3, maMaxPct=3, marketCap="MID_CAP",
+    query = trends.TrendQuery(groupDay=3, sectors=[5, 8], market="KOSPI", investor="ITC", maPeriod=60, maMinPct=-3, maMaxPct=3, marketCap="MID_CAP",
                               order="ASC", onlyImproved=True)
 
     def handle(request):
         assert str(request.url) == credentials.baseUrl + "/api/s/searchTrend"
         assert request.headers["X-Api-Key"] == "private-token"
-        assert json.loads(request.content) == query.model_dump()
-        return httpx.Response(200, json={"code": 200, "result": {
+        assert json.loads(request.content) == {**query.model_dump(), "lastSector": "1970-01-01T00:00:00", "sectors": [5, 8]}
+        return httpx.Response(200, json={"code": 200, "sectors": [{"id": 5, "name": "전기제품"}], "result": {
             "startDate": "2026-12-01", "endDate": "2026-12-03", "trendItems": [{
                 "stocksNo": "000001", "name": "Example", "type": "KOSPI", "marketCap": 123,
                 "sectorName": "전기제품", "sectorNameEn": "Electrical Products",
@@ -68,6 +68,7 @@ async def test_authenticated_query_and_response_fields(monkeypatch, credentials)
     client = httpx.AsyncClient
     monkeypatch.setattr(httpx, "AsyncClient", lambda **kw: client(transport=httpx.MockTransport(handle), **kw))
     result = await trends.search(query)
+    assert result.sectors[0].id == 5
     assert result.trendItems[0].sectorName == "전기제품"
     assert result.trendItems[0].sectorNameEn == "Electrical Products"
     assert result.trendItems[0].ttVol == 2450

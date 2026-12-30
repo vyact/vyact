@@ -2386,6 +2386,7 @@
       "vol": "KL",
       "volumeBasis": "So với trung bình {{days}} trước",
       "deviation": "Độ lệch giá đóng cửa",
+      "improvedShort": "Lợi nhuận hoạt động tăng",
       "improved": "Lợi nhuận hoạt động tăng so với quý trước",
       "search": "Tra cứu",
       "buyDays": "Ngày mua",

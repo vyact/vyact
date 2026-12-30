@@ -75,7 +75,6 @@
     .investor-trends .stock-history-table :is(td, th) {padding-inline: 8px;}
     .trend-trading-days > span {padding-inline: 5px;}
 }
-.trend-ma {grid-column: 1;}
 .trend-bounds {
     display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 12px;
     height: 33px; box-sizing: border-box; padding-inline: 10px; color: var(--text-muted);
@@ -88,7 +87,12 @@
 .trend-bounds:has(input:disabled) {opacity: .45;}
 .trend-bounds:focus-within, .trend-bounds:has(input[aria-invalid=true]) {border-color: var(--accent);}
 @container (min-width: 761px) {
-    .trend-controls {grid-column: 3 / -1; align-self: end;}
+    .trend-controls {grid-column: 4 / -1; align-self: end;}
+}
+@container (min-width: 1000px) {
+    .investor-trends:not(.ranking) .trend-filters {grid-template-columns: repeat(10, minmax(0, 1fr));}
+    .investor-trends:not(.ranking) .trend-filter:not(.trend-deviation) {grid-column: span 2;}
+    .trend-controls {grid-column: 6 / -1;}
 }
 .investor-trends td > .trend-volume {white-space: nowrap; font-variant-numeric: tabular-nums;}
 .investor-trends td > .trend-volume[data-level=low] {opacity: .7;}

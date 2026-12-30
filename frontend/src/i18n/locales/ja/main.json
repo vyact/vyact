@@ -2386,6 +2386,7 @@
       "vol": "出来高",
       "volumeBasis": "直前の{{days}}平均比",
       "deviation": "終値乖離率",
+      "improvedShort": "営業増益",
       "improved": "前四半期比で営業増益",
       "search": "検索",
       "buyDays": "買い日数",

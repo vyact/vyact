@@ -11,12 +11,11 @@ class MarketQuery(BaseModel):
     market: Literal["ALL", "KOSPI", "KOSDAQ"] = "ALL"
     marketCap: Literal["ALL", "MEGA_CAP", "LARGE_CAP", "MID_CAP", "SMALL_CAP", "MICRO_CAP"] = "ALL"
     groupDay: Literal[1, 3, 5, 10, 20] = 1
-
+    sectors: list[int] = Field(default_factory=list, max_length=500)
 
 
 class RankQuery(MarketQuery):
     rank: Literal["MCAP", "UP_RATE", "DOWN_RATE", "GO_PUB"] = "MCAP"
-    sectors: list[int] = Field(default_factory=list, max_length=500)
 
 
 class TrendQuery(MarketQuery):
@@ -69,18 +68,10 @@ class TrendRow(BaseModel):
     penSellCnt: int = 0
 
 
-class TrendResult(BaseModel):
-    startDate: date
-    endDate: date
-    trendItems: list[TrendRow]
-
-
-async def search(query: TrendQuery) -> TrendResult:
-    payload = await request_stock(QUERY_PATH, query.model_dump(exclude_none=True))
-    try:
-        return TrendResult.model_validate(payload.get("result"))
-    except ValueError:
-        raise HTTPException(502) from None
+class Sector(BaseModel):
+    id: int
+    name: str
+    nameEn: str | None = None
 
 
 class RankRow(TrendRow):
@@ -88,25 +79,33 @@ class RankRow(TrendRow):
     days: int = 0
 
 
-class Sector(BaseModel):
-    id: int
-    name: str
-    nameEn: str | None = None
-
-
-class RankResult(BaseModel):
+class MarketResult(BaseModel):
     startDate: date
     endDate: date
-    rankItems: list[RankRow]
     sectors: list[Sector]
 
 
-async def rankings(query: RankQuery) -> RankResult:
-    # Request the sector directory alongside the rankings, as on first web visit.
-    payload = await request_stock("/api/s/searchRank", {
-        **query.model_dump(), "lastSector": "1970-01-01T00:00:00",
+class TrendResult(MarketResult):
+    trendItems: list[TrendRow]
+
+
+class RankResult(MarketResult):
+    rankItems: list[RankRow]
+
+
+async def _search(path: str, query: MarketQuery, model: type[MarketResult]):
+    payload = await request_stock(path, {
+        **query.model_dump(exclude_none=True), "lastSector": "1970-01-01T00:00:00",
     })
     try:
-        return RankResult.model_validate({**(payload.get("result") or {}), "sectors": payload.get("sectors") or []})
-    except (ValueError, TypeError):
+        return model.model_validate({**payload["result"], "sectors": payload.get("sectors") or []})
+    except (KeyError, ValueError, TypeError):
         raise HTTPException(502) from None
+
+
+async def search(query: TrendQuery) -> TrendResult:
+    return await _search(QUERY_PATH, query, TrendResult)
+
+
+async def rankings(query: RankQuery) -> RankResult:
+    return await _search("/api/s/searchRank", query, RankResult)

@@ -4,7 +4,7 @@ export const TREND_INVESTORS = ['for', 'ind', 'ins', 'itc', 'pen'] as const;
 export const TREND_PERIODS = [1, 3, 5, 10, 20] as const;
 export const TREND_CAPS = ['ALL', 'MEGA_CAP', 'LARGE_CAP', 'MID_CAP', 'SMALL_CAP', 'MICRO_CAP'] as const;
 export const DEFAULT_TREND_QUERY = {
-    market: 'ALL', investor: 'FOR', marketCap: 'ALL', order: 'DESC', onlyImproved: false, groupDay: 1,
+    market: 'ALL', sectors: [] as number[], investor: 'FOR', marketCap: 'ALL', order: 'DESC', onlyImproved: false, groupDay: 1,
 };
 export const VOLUME_PERIODS = [5, 10, 20, 60] as const;
 export const DEFAULT_VOLUME_PERIOD = 20;
@@ -36,6 +36,8 @@ export function loadTrendFilters(): TrendQuery {
             ...(maPeriod !== undefined && validMaRange(saved) ? {maPeriod, maMinPct, maMaxPct} : {}),
             market: TREND_MARKETS.includes(saved.market) ? saved.market : defaults.market,
             marketCap: TREND_CAPS.includes(saved.marketCap) ? saved.marketCap : defaults.marketCap,
+            sectors: Array.isArray(saved.sectors) && saved.sectors.every(Number.isSafeInteger) && saved.sectors.length <= 500
+                ? saved.sectors : defaults.sectors,
             investor: TREND_GROUPS.includes(saved.investor) ? saved.investor : defaults.investor,
             order: TREND_ORDERS.includes(saved.order) ? saved.order : defaults.order,
             groupDay: TREND_PERIODS.includes(saved.groupDay) ? saved.groupDay : defaults.groupDay,
@@ -63,7 +65,7 @@ export function volumeRatio(row: Partial<TrendRow>, period: number) {
 }
 
 export const RANK_OPTIONS = ['MCAP', 'UP_RATE', 'DOWN_RATE', 'GO_PUB'] as const;
-export type RankQuery = Pick<TrendQuery, 'market' | 'marketCap' | 'groupDay'> & {rank: string; sectors: number[]};
+export type RankQuery = Pick<TrendQuery, 'market' | 'marketCap' | 'groupDay' | 'sectors'> & {rank: string};
 export type SectorOption = {id: number; name: string; nameEn?: string | null};
 export type TrendResult = {startDate: string; endDate: string; trendItems: TrendRow[]; query: TrendQuery | RankQuery};
 
@@ -74,8 +76,8 @@ export const investorTrends = {
         }>('stock/rank', 'POST', signal, query);
         return {trendItems: rankItems, sectors, startDate, endDate, query};
     },
-    search: async (query: TrendQuery, signal: AbortSignal): Promise<TrendResult> => ({
-        ...await stockRequest<Omit<TrendResult, 'query'>>('investor-trends', 'POST', signal, query), query,
+    search: async (query: TrendQuery, signal: AbortSignal): Promise<TrendResult & {sectors: SectorOption[]}> => ({
+        ...await stockRequest<Omit<TrendResult, 'query'> & {sectors: SectorOption[]}>('investor-trends', 'POST', signal, query), query,
     }),
 };
 

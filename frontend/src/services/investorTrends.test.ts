@@ -29,7 +29,7 @@ it('restores all filters and ignores invalid or unrelated stored data', () => {
     const getItem = vi.fn();
     const setItem = vi.fn();
     vi.stubGlobal('localStorage', {getItem, setItem});
-    const filters = {market: 'KOSDAQ', marketCap: 'MID_CAP', investor: 'ITC', maPeriod: 60, maMinPct: -3, maMaxPct: 3, order: 'ASC', groupDay: 10, onlyImproved: true};
+    const filters = {market: 'KOSDAQ', sectors: [5, 8], marketCap: 'MID_CAP', investor: 'ITC', maPeriod: 60, maMinPct: -3, maMaxPct: 3, order: 'ASC', groupDay: 10, onlyImproved: true};
     saveTrendFilters(filters);
     getItem.mockReturnValue(setItem.mock.calls[0][1]);
     expect(loadTrendFilters()).toEqual(filters);

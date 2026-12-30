@@ -2389,6 +2389,7 @@
       "vol": "Vol.",
       "volumeBasis": "Moyenne des {{days}} précédents",
       "deviation": "Écart à la clôture",
+      "improvedShort": "Résultat d’exploitation en hausse",
       "improved": "Résultat d’exploitation en hausse sur le trimestre",
       "search": "Rechercher",
       "buyDays": "Jours d’achat",

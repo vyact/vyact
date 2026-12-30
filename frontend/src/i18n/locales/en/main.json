@@ -2388,6 +2388,7 @@
       "vol": "Vol",
       "volumeBasis": "vs. previous {{days}} average",
       "deviation": "Close vs. MA",
+      "improvedShort": "Operating profit up",
       "improved": "Operating profit up QoQ",
       "search": "Search",
       "buyDays": "Buy days",

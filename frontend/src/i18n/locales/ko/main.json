@@ -2396,6 +2396,7 @@
       "vol": "거래량",
       "volumeBasis": "직전 {{days}} 평균 대비",
       "deviation": "종가 이격률",
+      "improvedShort": "영업이익 증가",
       "improved": "전분기 대비 영업이익 증가",
       "search": "조회",
       "buyDays": "매수일",

@@ -2386,6 +2386,7 @@
       "vol": "成交量",
       "volumeBasis": "与此前{{days}}均量相比",
       "deviation": "收盘价乖离率",
+      "improvedShort": "营业利润增长",
       "improved": "营业利润环比增长",
       "search": "查询",
       "buyDays": "买入天数",
