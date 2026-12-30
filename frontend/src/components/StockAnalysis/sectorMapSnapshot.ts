@@ -1,6 +1,7 @@
 import {MAX_CHAT_IMAGE_DIMENSION} from './chartSnapshot';
 
 function drawLabel(context: CanvasRenderingContext2D, label: HTMLElement, x: number, y: number, width: number) {
+    if (label.hidden) return;
     const style = getComputedStyle(label);
     context.fillStyle = style.color;
     context.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
@@ -9,6 +10,7 @@ function drawLabel(context: CanvasRenderingContext2D, label: HTMLElement, x: num
         context.fillText(text, x, y);
         return;
     }
+    if (label.hasAttribute('data-ticker-width')) return;
     const characters = Array.from(text);
     while (characters.length && context.measureText(`${characters.join('')}…`).width > width) characters.pop();
     if (characters.length) context.fillText(`${characters.join('')}…`, x, y);

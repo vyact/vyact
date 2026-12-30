@@ -52,6 +52,7 @@
     font-variant-numeric: tabular-nums; cursor: pointer;
 }
 .stock-sector-map-tile strong {max-width: max(0px, calc(100% - clamp(4px, 1em, 24px))); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;}
+.stock-sector-map-tile strong[data-ticker-width] {width: 100%; max-width: none; text-align: center; text-overflow: clip;}
 .stock-sector-map-tile span {font-size: .82em; white-space: nowrap;}
 .stock-sector-map-tile:hover, .stock-sector-map-tile:focus-visible {
     z-index: 1; outline: 2px solid var(--accent); outline-offset: -2px;

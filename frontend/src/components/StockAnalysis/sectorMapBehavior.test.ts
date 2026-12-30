@@ -1,3 +1,4 @@
+import {fitTickerSize} from './sectorTicker';
 import {describe, expect, it} from 'vitest';
 import {hierarchy, treemap} from 'd3-hierarchy';
 import type {MarketSector, SectorStock} from '../../services/stockAnalysis';
@@ -33,6 +34,33 @@ it('lays out every saved group symbol in both overview and drill-down, including
 });
 
 describe('market-cap and screen-area grouping', () => {
+    it('balances a dominant sector with smaller groups in the overview', () => {
+        const sectors = [58, 8, 6, 5, 5, 4, 4, 3, 3, 2, 1, 0.8, 0.2].map((weight, index) => ({
+            ...sector, name: String(index), stocks: [{...sector.stocks[0], weight}],
+        }));
+        const root = weightSectorMapTree(buildSectorMapTree(sectors, undefined, false), false);
+        const shares = root.children!.map(group => group.value! / root.value!);
+        expect(root.value).toBeCloseTo(100);
+        expect(shares[0]).toBeGreaterThan(0.30);
+        expect(shares[0]).toBeLessThan(0.35);
+        expect(shares[1]).toBeGreaterThan(shares[2]);
+        expect(shares[12]).toBeGreaterThan(0.02);
+    });
+
+    it('balances stocks within each sector while preserving source weights', () => {
+        const tiny = {...sector, name: 'Tiny', stocks: [{...sector.stocks[0], weight: 0.01}]};
+        const tree = buildSectorMapTree([tiny, sector], undefined, false);
+        const root = weightSectorMapTree(tree, false);
+        const [large, small] = root.children!;
+        expect(small.value! / root.value!).toBeGreaterThanOrEqual(0.15);
+        expect(large.children![0].value! / large.value!).toBeCloseTo(0.4625);
+        expect(large.children![3].value! / large.value!).toBeCloseTo(0.08);
+        expect(large.children![3].data.weight).toBe(5);
+        expect(small.children![0].data.weight).toBe(0.01);
+        const layout = treemap<MapNode>().size([800, 400]).paddingTop(mapHeaderHeight)(root);
+        expect(mapHeaderHeight(layout.children![1])).toBeGreaterThan(0);
+    });
+
     it('gives a tiny stock room for its label in the zoomed treemap', () => {
         const smallStock = sector.stocks[3];
         const group = {...sector, stocks: [...sector.stocks.slice(0, 3), {...smallStock, weight: 0.01}]};
@@ -206,4 +234,10 @@ describe('sector preview vertical tracking', () => {
         expect(sectorPreviewTop(0, 1000, 400)).toBe(8);
         expect(sectorPreviewTop(700, 1000, 984)).toBe(8);
     });
+});
+
+it('shrinks US tickers only as needed and hides them below 8px', () => {
+    expect(fitTickerSize(80, 12, 3)).toBe(12);
+    expect(fitTickerSize(28, 10, 3)).toBe(8);
+    expect(fitTickerSize(27, 10, 3)).toBe(0);
 });

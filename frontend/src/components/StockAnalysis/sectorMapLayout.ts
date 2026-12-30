@@ -8,6 +8,9 @@ export const MIN_INDUSTRY_AREA = 16000;
 export const SECTOR_HEADER_HEIGHT = 24;
 export const INDUSTRY_HEADER_HEIGHT = 24;
 const DEFAULT_VIEWPORT = {width: 1600, height: 900};
+const OVERVIEW_EQUAL_AREA_SHARE = 0.3;
+const OVERVIEW_WEIGHT_EXPONENT = 0.75;
+const OVERVIEW_STOCK_EQUAL_SHARE = 0.15;
 const ZOOM_EQUAL_WEIGHT_SHARE = 0.35;
 export interface IndustryGroup {name: string; sector: MarketSector; stocks: SectorStock[]}
 export interface MapNode {
@@ -84,6 +87,24 @@ export function weightSectorMapTree(tree: MapNode, zoomed: boolean) {
         const stockCount = root.leaves().filter(node => node.data.stock).length;
         const equalWeight = stockCount ? (root.value ?? 0) * ZOOM_EQUAL_WEIGHT_SHARE / stockCount : 0;
         root.sum(node => node.stock ? (node.weight ?? 0) * (1 - ZOOM_EQUAL_WEIGHT_SHARE) + equalWeight : 0);
+    } else {
+        const groups = root.children?.filter(group => group.children && (group.value ?? 0) > 0) ?? [];
+        if (groups.length) {
+            // Compress large groups while keeping a baseline area for even the smallest group.
+            const adjusted = groups.map(group => (group.value ?? 0) ** OVERVIEW_WEIGHT_EXPONENT);
+            const total = adjusted.reduce((sum, value) => sum + value, 0);
+            const baseline = OVERVIEW_EQUAL_AREA_SHARE / groups.length;
+            const weights = new Map<MapNode, number>();
+            for (const [index, group] of groups.entries()) {
+                const share = baseline + (1 - OVERVIEW_EQUAL_AREA_SHARE) * adjusted[index] / total;
+                const area = (root.value ?? 0) * share;
+                const leaves = group.leaves();
+                const equalArea = area * OVERVIEW_STOCK_EQUAL_SHARE / leaves.length;
+                const scale = area * (1 - OVERVIEW_STOCK_EQUAL_SHARE) / group.value!;
+                for (const leaf of leaves) weights.set(leaf.data, (leaf.value ?? 0) * scale + equalArea);
+            }
+            root.sum(node => weights.get(node) ?? node.weight ?? 0);
+        }
     }
     return root.sort((a, b) => (b.value ?? 0) - (a.value ?? 0));
 }

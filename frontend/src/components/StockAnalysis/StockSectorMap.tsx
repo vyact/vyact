@@ -1,6 +1,7 @@
+import {fitSectorTickers} from './sectorTicker';
 import {formatStockDate} from './formatStockDate';
 import type {MarketSummaryAttachmentAction} from '../common/CommunityChat/CommunityChat';
-import {useEffect, useId, useMemo, useRef, useState, type CSSProperties} from 'react';
+import {useEffect, useLayoutEffect, useId, useMemo, useRef, useState, type CSSProperties} from 'react';
 import {hierarchy, treemap, type HierarchyRectangularNode} from 'd3-hierarchy';
 import {ArrowLeft, ChevronDown, Folders, LayoutGrid} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
@@ -237,6 +238,14 @@ export default function StockSectorMap({refreshSeconds, onRefreshChange, market,
             .paddingTop(mapHeaderHeight)(root);
     }, [localizedSectors, selectedSector, industrySector, width, height, market, stockGroups]);
 
+    useLayoutEffect(() => {
+        if (market !== 'US' || !surface.current || !layout) return;
+        const element = surface.current;
+        const fit = () => fitSectorTickers(element);
+        fit();
+        document.fonts.addEventListener('loadingdone', fit);
+        return () => document.fonts.removeEventListener('loadingdone', fit);
+    }, [market, layout]);
     const mapTiles = useMemo(() => layout?.leaves() ?? [], [layout]);
     const visibleTiles = useMemo(() => mapTiles.filter(node =>
         (node.data.stock || node.data.sector) && node.x1 > node.x0 && node.y1 > node.y0), [mapTiles]);
@@ -453,8 +462,9 @@ export default function StockSectorMap({refreshSeconds, onRefreshChange, market,
                 const tileWidth = node.x1 - node.x0;
                 const tileHeight = node.y1 - node.y0;
                 const label = market === 'US' && stock ? stock.symbol : item.name;
+                const labelEm = Array.from(label).reduce((width, char) => width + (char.charCodeAt(0) < 128 ? 0.7 : 1), 1);
                 const detail = changeText(item.change);
-                const minimumLabelWidth = market === 'US' && stock ? Math.max(26, stock.symbol.length * 6 + 4) : 37;
+                const fontSize = Math.min(23, Math.max(10, Math.min(tileWidth / Math.max(7, labelEm), tileHeight / 3.5)));
                 const industry = node.ancestors().find(parent => parent.data.industry)?.data.industry;
                 const sectorGroup = node.ancestors().find(parent => parent.data.sector)?.data;
                 const previewSector = sector ?? industry?.sector ?? selectedSector ?? node.parent?.data.sector;
@@ -465,7 +475,7 @@ export default function StockSectorMap({refreshSeconds, onRefreshChange, market,
                 };
                 return <button key={key} type="button" className="stock-sector-map-tile" aria-label={`${item.name} · ${detail}`}
                             style={{...tileStyle(node, width, height), background: tileColor(item.change, market),
-                                fontSize: Math.min(23, Math.max(10, Math.min(tileWidth / 7, tileHeight / 3.5)))}}
+                                fontSize}}
                             onMouseEnter={showTilePreviewOnHover}
                             onMouseMove={isLocatedTile ? showTilePreviewOnHover : undefined}
                             onFocus={() => {if (previewSector) showPreview(previewSector, stock, industry?.name, sectorGroup?.remainder);}}
@@ -478,7 +488,9 @@ export default function StockSectorMap({refreshSeconds, onRefreshChange, market,
                                     onOpen(stock);
                                 }
                             }}>
-                        {tileWidth >= minimumLabelWidth && tileHeight >= 17 && <strong>{label}</strong>}
+                        {tileHeight >= 17 && (market === 'US' && stock
+                            ? <strong data-ticker-width={tileWidth} data-preferred-size={fontSize}>{label}</strong>
+                            : tileWidth >= 37 && <strong>{label}</strong>)}
                         {tileWidth >= 47 && tileHeight >= 34 && <span>{detail}</span>}
                     </button>;
             })}
