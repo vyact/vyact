@@ -1,5 +1,5 @@
 import {expect, it} from 'vitest';
-import {sectorMemberQuery, rankedSectors} from './sectorRankingData';
+import {sectorMemberPeriod, sectorMemberQuery, rankedSectors} from './sectorRankingData';
 
 const base = {name: 'A', day: '2026-12-29', cp: 1000, rate1: 0, rate5: 0, rate20: 0, rate60: 0,
     tradingValue: 0, rs200: null, upCnt: 0, downCnt: 0, flatCnt: 0};
@@ -19,6 +19,12 @@ it('ranks only selected sectors and restores the full list when cleared', () => 
     expect(rankedSectors(rows, sort, []).map(row => row.sectorId)).toEqual([3, 2, 1]);
 });
 
-it('requests one-day gainers across all markets and caps for the expanded sector', () => {
-    expect(sectorMemberQuery(7)).toEqual({market: 'ALL', marketCap: 'ALL', groupDay: 1, rank: 'UP_RATE', sectors: [7]});
+it.each([1, 5, 20, 60] as const)('requests market-cap rankings over %i trading days', days => {
+    const groupDay = sectorMemberPeriod(`rate${days}`);
+    expect(sectorMemberQuery(7, groupDay)).toEqual({market: 'ALL', marketCap: 'ALL', groupDay: days, rank: 'MCAP', sectors: [7]});
+});
+
+it('uses daily totals for non-return metrics', () => {
+    expect(sectorMemberPeriod('rs200')).toBe(1);
+    expect(sectorMemberPeriod('tradingValue')).toBe(1);
 });

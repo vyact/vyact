@@ -180,3 +180,13 @@ async def test_sector_rank_requires_token(credentials):
     with pytest.raises(HTTPException) as error:
         await trends.sector_ranks('MARKET_CAP')
     assert error.value.status_code == 401
+
+
+@pytest.mark.asyncio
+async def test_sector_rank_forwards_sixty_trading_days(monkeypatch):
+    request = AsyncMock(return_value={
+        "result": {"startDate": "2026-01-02", "endDate": "2026-04-01", "rankItems": []},
+    })
+    monkeypatch.setattr(trends, "request_stock", request)
+    await trends.rankings(trends.RankQuery(groupDay=60, sectors=[7]))
+    assert request.await_args.args[1]["groupDay"] == 60

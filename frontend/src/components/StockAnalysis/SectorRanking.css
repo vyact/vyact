@@ -20,6 +20,9 @@
 .sector-ranking .sector-rank-row > :is(th, td) {min-width: 0; padding: 10px 8px;}
 .sector-ranking .sector-rank-row button {border: 0; background: transparent; color: inherit; cursor: pointer; font: inherit; padding: 2px;}
 .sector-ranking .sector-rank-row button:hover, .sector-ranking .sector-rank-row button:focus-visible {color: var(--accent); text-decoration: none;}
+.sector-ranking .sector-rank-row th[aria-sort] button {display: inline-flex; align-items: center; gap: 4px;}
+.sector-rank-row th[aria-sort] .custom-select-arrow {color: inherit; font-weight: 400;}
+.sector-rank-row th[aria-sort=ascending] .custom-select-arrow {transform: rotate(180deg);}
 .sector-ranking .sector-rank-name span {display: inline-block; width: 2.5em; color: var(--muted); font-weight: 400;}
 .sector-ranking td.sector-rank-action {text-align: center; padding-block: 6px;}
 .sector-ranking .sector-rank-action button {
@@ -32,18 +35,27 @@
 }
 .sector-rank-name, .sector-rank-name button {display: flex; align-items: center; gap: 5px;}
 .sector-rank-name button:first-child {flex: 1; text-align: start;}
-.sector-rank-name svg {color: var(--muted);}
-.sector-rank-name button:hover svg, .sector-rank-name button[aria-expanded=true] {color: var(--accent);}
 .sector-ranking .sector-rank-name button[aria-expanded] {
-    gap: 3px; padding: 3px 6px; border-radius: 5px; background: var(--surface2);
-    color: var(--text-secondary); font-size: 11px; font-weight: 500;
+    flex-shrink: 0; gap: 3px; padding: 2px 6px; min-height: 24px; border-radius: 5px;
+    border: 1px solid color-mix(in srgb, var(--accent) 65%, var(--border));
+    background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+    color: var(--text); font-size: 11px; font-weight: 600;
 }
-.sector-ranking .sector-rank-name button:is([aria-expanded=true], [aria-expanded]:hover) {
-    color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent);
+.sector-rank-name [aria-expanded] svg {color: var(--accent); stroke-width: 2.5;}
+.sector-ranking .sector-rank-name button[aria-expanded]:is(:hover, :focus-visible, [aria-expanded=true]) {
+    border-color: var(--accent); background: color-mix(in srgb, var(--accent) 26%, var(--surface));
 }
-.sector-rank-name [aria-expanded=true] svg {transform: rotate(180deg); color: inherit;}
+.sector-rank-name [aria-expanded=true] svg {transform: rotate(180deg);}
+.sector-ranking .sector-rank-row:has([aria-expanded=true]) > :is(th, td),
 .sector-ranking .stock-history-table .sector-rank-members > td {
-    position: static; background: var(--surface2); white-space: normal; padding: 8px 12px; text-align: start;
+    background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+}
+.sector-ranking .sector-rank-row:has([aria-expanded=true]) > th,
+.sector-ranking .stock-history-table .sector-rank-members > td {
+    box-shadow: inset 3px 0 var(--accent);
+}
+.sector-ranking .stock-history-table .sector-rank-members > td {
+    position: static; white-space: normal; padding: 10px 12px 14px 24px; text-align: start;
 }
 .sector-rank-members .investor-trends {height: auto; display: block; contain: inline-size;}
 .sector-rank-members .investor-trends .stock-history-table-scroll {max-height: min(46vh, 460px); background: var(--bg);}

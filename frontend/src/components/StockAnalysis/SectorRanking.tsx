@@ -13,11 +13,11 @@ import CustomSelect from '../CustomSelect/CustomSelect';
 import TradeMultiSelect from './TradeMultiSelect';
 import type {WatchlistActions} from './StockWatchlistButton';
 import {TrendTable} from './InvestorTrends';
-import {sectorMemberQuery, periods, rankedSectors, type Metric, type Sort} from './sectorRankingData';
+import {sectorMemberPeriod, sectorMemberQuery, periods, rankedSectors, type Metric, type Sort} from './sectorRankingData';
 import './SectorRanking.css';
 
-function InlineMembers({id, expanded, colSpan, watchlist}: {
-    id: number; expanded: boolean; colSpan: number; watchlist: WatchlistActions;
+function InlineMembers({id, groupDay, expanded, colSpan, watchlist}: {
+    id: number; groupDay: typeof periods[number]; expanded: boolean; colSpan: number; watchlist: WatchlistActions;
 }) {
     const {t} = useTranslation('main');
     const [result, setResult] = useState<TrendResult | null>();
@@ -25,11 +25,11 @@ function InlineMembers({id, expanded, colSpan, watchlist}: {
         if (!expanded || result !== undefined) return;
         const controller = new AbortController();
         const {signal} = controller;
-        void investorTrends.rankings(sectorMemberQuery(id), signal)
+        void investorTrends.rankings(sectorMemberQuery(id, groupDay), signal)
             .then(data => {if (!signal.aborted) setResult(data);})
             .catch(() => {if (!signal.aborted) setResult(null);});
         return () => controller.abort();
-    }, [id, expanded, result]);
+    }, [id, groupDay, expanded, result]);
     if (!expanded) return null;
     return <tr className="sector-rank-members"><td colSpan={colSpan}>
         <div className="investor-trends ranking">
@@ -81,6 +81,7 @@ export default function SectorRanking({watchlist, onMembers}: {watchlist: Watchl
     const sectorName = (row: SectorRankRow) => locale.startsWith('ko') ? row.name : row.nameEn || row.name;
     const options = (data?.rows ?? []).map(row => ({value: String(row.sectorId), label: sectorName(row)}))
         .sort((a, b) => a.label.localeCompare(b.label, locale));
+    const groupDay = sectorMemberPeriod(sort.key);
     const rows = rankedSectors(result?.rows ?? [], sort, selected);
     const day = result?.rows?.[0]?.day;
     const days = (value: number) => t('stockAnalysis.rsDays', {value});
@@ -114,8 +115,8 @@ export default function SectorRanking({watchlist, onMembers}: {watchlist: Watchl
             <div className="trend-filter">
                 <span>{tr('ranking.by')}</span>
                 <CustomSelect portal ariaLabel={tr('ranking.by')} value={sort.key}
-                    options={columns.map(([value, label]) => ({value, label}))}
-                    onChange={key => setSort({key: key as Metric, descending: true})}/>
+                    options={columns.filter(([key]) => key !== 'cp').map(([value, label]) => ({value, label}))}
+                    onChange={key => setSort({key: key as Sort['key'], descending: true})}/>
             </div>
             <div className="trend-controls">
                 {day && <StockDateRange start={day} end={day}/>}
@@ -127,17 +128,19 @@ export default function SectorRanking({watchlist, onMembers}: {watchlist: Watchl
         {!result ? <StockLoadingIndicator title={title} iconOnly/> : result.error ?
             <p role="alert">{tr('connection.' + result.error)}</p> : !rows.length ? <p>{tr('noPrices')}</p> :
             <div ref={scroll} className="stock-history-table-scroll"><table className="stock-history-table" aria-label={title}>
-                <thead><tr className="sector-rank-row"><th scope="col"># · {tr('ranking.sector')}</th>
-                    {columns.map(([key, label]) => <th key={key} scope="col"
+                <thead><tr className="sector-rank-row"><th scope="col">{tr('ranking.sector')}</th>
+                    {columns.map(([key, label]) => key === 'cp' ? <th key={key} scope="col">{label}</th> :
+                    <th key={key} scope="col"
                         aria-sort={sort.key !== key ? 'none' : sort.descending ? 'descending' : 'ascending'}>
                         <button type="button" onClick={() => setSort({key, descending: key !== sort.key || !sort.descending})}>
-                            {label}{key === sort.key && (sort.descending ? ' ↓' : ' ↑')}
+                            {label}{key === sort.key && <span className="custom-select-arrow" aria-hidden="true">▼</span>}
                         </button>
                     </th>)}
                     <th scope="col">{tr('symbols')}</th>
                 </tr></thead>
                 <tbody>{rows.map((row, index) => {
                     const name = sectorName(row);
+                    const membersLabel = name + ' · ' + tr('symbols');
                     const isOpen = expanded.includes(row.sectorId);
                     const chart = () => open({name, symbol: sectorIndexSymbol(row.sectorId, weight)});
                     const toggle = () => setExpanded(ids => ids.includes(row.sectorId)
@@ -148,7 +151,7 @@ export default function SectorRanking({watchlist, onMembers}: {watchlist: Watchl
                             <button type="button" onClick={chart} aria-label={t('stockAnalysis.openIndexChart', {name})}>
                                 <span>{index + 1}</span>{name}
                             </button>
-                            <button type="button" aria-expanded={isOpen} aria-label={name + ' · ' + tr('symbols')} onClick={toggle}>
+                            <button type="button" aria-expanded={isOpen} aria-label={membersLabel} onClick={toggle}>
                                 {tr('symbols')}<ChevronDown size={13} aria-hidden="true"/>
                             </button>
                         </div></th>
@@ -162,7 +165,8 @@ export default function SectorRanking({watchlist, onMembers}: {watchlist: Watchl
                         <td className="sector-rank-action"><button type="button" aria-label={name + ' · ' + tr('ranking.title')}
                             onClick={() => onMembers(row.sectorId)}>{tr('ranking.title')}</button></td>
                     </tr>
-                    <InlineMembers id={row.sectorId} expanded={isOpen} colSpan={columns.length + 2} watchlist={watchlist}/>
+                    <InlineMembers key={groupDay} id={row.sectorId} groupDay={groupDay} expanded={isOpen}
+                        colSpan={columns.length + 2} watchlist={watchlist}/>
                     </Fragment>;
                 })}</tbody>
             </table></div>}

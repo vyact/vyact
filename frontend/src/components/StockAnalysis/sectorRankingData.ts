@@ -2,10 +2,14 @@ import type {RankQuery, SectorRankRow} from '../../services/investorTrends';
 
 export const periods = [1, 5, 20, 60] as const;
 export type Metric = 'cp' | `rate${typeof periods[number]}` | 'rs200' | 'tradingValue' | 'upCnt' | 'downCnt' | 'flatCnt';
-export type Sort = {key: Metric; descending: boolean};
+export type Sort = {key: Exclude<Metric, 'cp'>; descending: boolean};
 
-export function sectorMemberQuery(id: number): RankQuery {
-    return {market: 'ALL', marketCap: 'ALL', groupDay: 1, rank: 'UP_RATE', sectors: [id]};
+export function sectorMemberPeriod(key: Sort['key']) {
+    return periods.find(days => key === `rate${days}`) ?? 1;
+}
+
+export function sectorMemberQuery(id: number, groupDay: typeof periods[number]): RankQuery {
+    return {market: 'ALL', marketCap: 'ALL', groupDay, rank: 'MCAP', sectors: [id]};
 }
 
 export function rankedSectors(rows: SectorRankRow[], {key, descending}: Sort, ids: string[] = []) {

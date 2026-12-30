@@ -10,15 +10,16 @@ from services.vyvow_stock import QUERY_PATH, request_stock
 class MarketQuery(BaseModel):
     market: Literal["ALL", "KOSPI", "KOSDAQ"] = "ALL"
     marketCap: Literal["ALL", "MEGA_CAP", "LARGE_CAP", "MID_CAP", "SMALL_CAP", "MICRO_CAP"] = "ALL"
-    groupDay: Literal[1, 3, 5, 10, 20] = 1
     sectors: list[int] = Field(default_factory=list, max_length=500)
 
 
 class RankQuery(MarketQuery):
+    groupDay: Literal[1, 3, 5, 10, 20, 60] = 1
     rank: Literal["MCAP", "UP_RATE", "DOWN_RATE", "GO_PUB"] = "MCAP"
 
 
 class TrendQuery(MarketQuery):
+    groupDay: Literal[1, 3, 5, 10, 20] = 1
     investor: Literal["FOR", "IND", "INS", "ITC", "PEN"] = "FOR"
     order: Literal["DESC", "ASC"] = "DESC"
     onlyImproved: bool = False
