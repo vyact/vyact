@@ -12,14 +12,15 @@ import CustomSelect from '../CustomSelect/CustomSelect';
 import ToggleSwitch from '../common/ToggleSwitch/ToggleSwitch';
 import {useOpenStockDetail} from './StockDetailContext';
 import {DEFAULT_TREND_QUERY, RANK_OPTIONS, type RankQuery, type SectorOption, DEFAULT_VOLUME_PERIOD, VOLUME_PERIODS, volumeRatio, maBounds, MA_PERIODS, validMaRange, loadTrendFilters, saveTrendFilters, TREND_MARKETS, TREND_ORDERS, TREND_GROUPS, investorTrends, TREND_CAPS, TREND_INVESTORS, TREND_PERIODS,
-    type TrendRow, type TrendQuery, type TrendResult} from '../../services/investorTrends';
+    type TrendQuery, type TrendResult} from '../../services/investorTrends';
 import {formatHistoryQuantity} from './historyNumberFormat';
 import StockLoadingIndicator from './StockLoadingIndicator';
 import './InvestorTrends.css';
 
 const direction = (value: number | null) => !value ? undefined : value > 0 ? 'up' : 'down';
 
-function TrendTable({result, onOpen, watchlist}: {watchlist: WatchlistActions; result: TrendResult; onOpen: (stock: TrendRow) => void}) {
+export function TrendTable({result, watchlist}: {watchlist: WatchlistActions; result: TrendResult}) {
+    const openDetail = useOpenStockDetail();
     const {t, i18n} = useTranslation('main');
     const rank = 'rank' in result.query ? result.query.rank : undefined;
     const trend = 'investor' in result.query ? result.query : undefined;
@@ -84,7 +85,10 @@ function TrendTable({result, onOpen, watchlist}: {watchlist: WatchlistActions; r
                 const korean = locale.startsWith('ko');
                 const name = korean ? item.name : item.nameEn || item.name;
                 const sector = korean ? item.sectorName || item.sectorNameEn : item.sectorNameEn || item.sectorName;
-                const open = () => onOpen(item);
+                const open = () => openDetail({
+                    symbol: item.stocksNo, name,
+                    exchange: item.type === 'KOSPI' || item.type === 'KOSDAQ' ? item.type : undefined,
+                });
                 return <tr key={item.stocksNo} data-index={index} aria-rowindex={index + 2} ref={rows.measureElement} onClick={event => {
                     if (!(event.target instanceof Element && event.target.closest('a'))) open();
                 }}>
@@ -134,7 +138,6 @@ export default function InvestorTrends({initialSector, ranking, result, onResult
     const history = (key: string) => t(`stockAnalysis.history.${key}`);
     const rankLabel = (key: string) => t('stockAnalysis.ranking.' + key);
     const title = ranking ? rankLabel('title') : tr('title');
-    const open = useOpenStockDetail();
     const [sectors, setSectors] = useState<SectorOption[]>([]);
     const [filters, setFilters] = useState<TrendQuery & {rank?: string}>(() => ranking ? {...rankDefaults, sectors: initialSector ? [initialSector] : []} : loadTrendFilters());
     const byRate = filters.rank === 'UP_RATE' || filters.rank === 'DOWN_RATE';
@@ -241,10 +244,7 @@ export default function InvestorTrends({initialSector, ranking, result, onResult
         {pending ? <StockLoadingIndicator title={title} iconOnly/> : error ? <div className="stock-history-empty">
             <p role="alert">{t(`stockAnalysis.connection.${error}`)}</p><button className="modal-action-cancel" onClick={refresh}>{t('stockAnalysis.retry')}</button>
         </div> : result && <>
-            {result.trendItems.length ? <TrendTable watchlist={watchlist} result={result} onOpen={item => open({
-                symbol: item.stocksNo, name: i18n.resolvedLanguage === 'ko' ? item.name : item.nameEn || item.name,
-                exchange: item.type === 'KOSPI' || item.type === 'KOSDAQ' ? item.type : undefined,
-            })}/> : <p>{t('stockAnalysis.radarNoResults')}</p>}
+            {result.trendItems.length ? <TrendTable watchlist={watchlist} result={result}/> : <p>{t('stockAnalysis.radarNoResults')}</p>}
         </>}
     </section>;
 }

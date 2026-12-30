@@ -1870,6 +1870,7 @@
     "manuscriptApplyHelp": "L’application remplace le titre et le texte du chapitre actuel."
   },
   "stockAnalysis": {
+    "weightMethod": "Pondération",
     "sectorRankTitle": "Classement des secteurs", "sectorUp": "Hausse", "sectorDown": "Baisse", "sectorFlat": "Stable",
     "weightHelp": "Pondération des secteurs",
     "capWeightedHelp": "Les titres à forte capitalisation à la clôture précédente influencent davantage l’indice.",

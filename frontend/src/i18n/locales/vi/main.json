@@ -1867,6 +1867,7 @@
     "manuscriptApplyHelp": "Áp dụng sẽ thay thế tiêu đề và nội dung chương hiện tại."
   },
   "stockAnalysis": {
+    "weightMethod": "Cách tính trọng số",
     "sectorRankTitle": "Xếp hạng ngành", "sectorUp": "Tăng", "sectorDown": "Giảm", "sectorFlat": "Đứng giá",
     "weightHelp": "Cách tính trọng số ngành",
     "capWeightedHelp": "Cổ phiếu có vốn hóa lớn hơn vào cuối phiên trước ảnh hưởng nhiều hơn đến chỉ số.",

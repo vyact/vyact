@@ -1867,6 +1867,7 @@
     "manuscriptApplyHelp": "適用すると現在の話のタイトルと本文をこの結果で置き換えます。"
   },
   "stockAnalysis": {
+    "weightMethod": "加重方式",
     "sectorRankTitle": "セクター順位", "sectorUp": "上昇", "sectorDown": "下落", "sectorFlat": "横ばい",
     "weightHelp": "セクター指数の加重方式",
     "capWeightedHelp": "前日の時価総額が大きい銘柄ほど指数への影響が大きくなります。",

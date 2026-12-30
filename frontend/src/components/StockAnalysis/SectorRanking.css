@@ -1,13 +1,49 @@
-.sector-ranking {height: 100%; grid-template-rows: auto minmax(0, 1fr);}
-.sector-ranking .stock-history-heading {justify-content: flex-start; gap: 8px;}
+.sector-ranking {height: 100%; grid-template-rows: auto auto minmax(0, 1fr);}
 .sector-ranking h2 {display: flex; align-items: center; gap: 8px; margin: 0;}
 .sector-ranking h2 svg, .sector-ranking th[aria-sort]:not([aria-sort=none]) {color: var(--accent);}
-.sector-ranking .stock-history-heading .sector-weights {display: flex; gap: 2px;}
-.sector-ranking label {margin-inline-start: auto;}
-.sector-ranking .custom-select-wrap {width: 138px;}
-.sector-ranking .stock-history-table-scroll {max-height: none;}
-.sector-ranking .stock-history-table :is(th, td) {min-width: 0; padding: 10px 8px;}
-.sector-ranking table button {border: 0; background: transparent; color: inherit; cursor: pointer; font: inherit; padding: 2px;}
-.sector-ranking table button:hover, .sector-ranking table button:focus-visible {color: var(--accent); text-decoration: underline;}
-.sector-ranking tbody th span {display: inline-block; width: 2.5em; color: var(--muted); font-weight: 400;}
-.sector-ranking td:last-child {color: var(--text-secondary);}
+.sector-ranking .trend-filters {
+    grid-template-columns: max-content minmax(0, 210px) minmax(0, 170px) 1fr auto;
+    padding: 14px; gap: 12px;
+}
+.sector-ranking .sector-weights {gap: 4px; padding: 0; background: transparent; border: 0;}
+.sector-ranking .sector-weights button {height: 33px;}
+.sector-ranking > .stock-loading {position: static;}
+@container (max-width: 900px) {
+    .sector-ranking .trend-filters {grid-template-columns: max-content minmax(0, 210px) minmax(0, 170px);}
+    .sector-ranking .trend-filters .trend-controls {grid-column: 1 / -1; display: flex;}
+}
+@container (max-width: 640px) {
+    .sector-ranking .trend-filters {grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 10px;}
+    .sector-ranking .trend-filter:first-child {grid-column: 1 / -1;}
+}
+.sector-ranking > .stock-history-table-scroll {max-height: none;}
+.sector-ranking .sector-rank-row > :is(th, td) {min-width: 0; padding: 10px 8px;}
+.sector-ranking .sector-rank-row button {border: 0; background: transparent; color: inherit; cursor: pointer; font: inherit; padding: 2px;}
+.sector-ranking .sector-rank-row button:hover, .sector-ranking .sector-rank-row button:focus-visible {color: var(--accent); text-decoration: none;}
+.sector-ranking .sector-rank-name span {display: inline-block; width: 2.5em; color: var(--muted); font-weight: 400;}
+.sector-ranking td.sector-rank-action {text-align: center; padding-block: 6px;}
+.sector-ranking .sector-rank-action button {
+    padding: 4px 9px; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--surface); color: var(--text-secondary); font-size: 11px; font-weight: 600;
+}
+.sector-ranking .sector-rank-action button:is(:hover, :focus-visible) {
+    border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+    background: color-mix(in srgb, var(--accent) 10%, var(--surface));
+}
+.sector-rank-name, .sector-rank-name button {display: flex; align-items: center; gap: 5px;}
+.sector-rank-name button:first-child {flex: 1; text-align: start;}
+.sector-rank-name svg {color: var(--muted);}
+.sector-rank-name button:hover svg, .sector-rank-name button[aria-expanded=true] {color: var(--accent);}
+.sector-ranking .sector-rank-name button[aria-expanded] {
+    gap: 3px; padding: 3px 6px; border-radius: 5px; background: var(--surface2);
+    color: var(--text-secondary); font-size: 11px; font-weight: 500;
+}
+.sector-ranking .sector-rank-name button:is([aria-expanded=true], [aria-expanded]:hover) {
+    color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.sector-rank-name [aria-expanded=true] svg {transform: rotate(180deg); color: inherit;}
+.sector-ranking .stock-history-table .sector-rank-members > td {
+    position: static; background: var(--surface2); white-space: normal; padding: 8px 12px; text-align: start;
+}
+.sector-rank-members .investor-trends {height: auto; display: block; contain: inline-size;}
+.sector-rank-members .investor-trends .stock-history-table-scroll {max-height: min(46vh, 460px); background: var(--bg);}

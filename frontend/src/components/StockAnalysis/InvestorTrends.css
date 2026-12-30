@@ -15,7 +15,7 @@
 .investor-trends .trend-filters {grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 14px;}
 .trend-filter {display: grid; gap: 6px; min-width: 0;}
 .trend-filter > span, .trend-controls > span {font-size: 12px; color: var(--text-muted);}
-.investor-trends .trend-filter .custom-select-wrap {width: 100%; min-width: 0;}
+:is(.investor-trends, .sector-ranking) .trend-filter .custom-select-wrap {width: 100%; min-width: 0;}
 @container (max-width: 760px) {
     .investor-trends .trend-filters {grid-template-columns: repeat(3, minmax(0, 1fr));}
 }
@@ -134,12 +134,12 @@
     font-weight: 600;
 }
 
-.investor-trends.ranking .trend-controls {grid-column: 1 / -1; justify-content: flex-end;}
+.ranking .trend-filters .trend-controls {grid-column: 1 / -1; justify-content: flex-end;}
 @container (min-width: 761px) {
     .investor-trends.ranking .trend-filters {
         grid-template-columns: minmax(0, .8fr) minmax(0, 1fr) repeat(2, minmax(0, 1.2fr)) minmax(76px, .7fr) auto;
     }
-    .investor-trends.ranking .trend-controls {
+    .ranking .trend-filters .trend-controls {
         grid-column: -2; display: grid; grid-template-columns: auto auto; gap: 6px 10px;
     }
     .ranking .stock-date-range {grid-column: 1 / -1;}

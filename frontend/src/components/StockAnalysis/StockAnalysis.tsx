@@ -566,7 +566,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
             {backtestOpen && <div hidden={!!active} className="trend-workspace"><Backtest/></div>}
             {tradeOpen && <div hidden={!!active} className="trend-workspace"><TradeWorkspace onStocks={setTradeStocks} key={stockView} mode={stockView} watchlist={watchlist} visible={!active}/></div>}
             {sectorRanking && <div hidden={!!active} className="trend-workspace">
-                <SectorRanking onMembers={id => {
+                <SectorRanking watchlist={watchlist} onMembers={id => {
                     setRankSector(id);
                     setTrendResult(null);
                     setAnalysisIds([]);

@@ -1867,6 +1867,7 @@
     "manuscriptApplyHelp": "เมื่อใช้ผลลัพธ์นี้จะแทนที่ชื่อและเนื้อหาตอนปัจจุบัน"
   },
   "stockAnalysis": {
+    "weightMethod": "การถ่วงน้ำหนัก",
     "sectorRankTitle": "อันดับกลุ่มอุตสาหกรรม", "sectorUp": "ขึ้น", "sectorDown": "ลง", "sectorFlat": "คงที่",
     "weightHelp": "วิธีถ่วงน้ำหนักดัชนีกลุ่ม",
     "capWeightedHelp": "หุ้นที่มีมูลค่าตลาดสูงกว่า ณ ราคาปิดวันก่อนจะมีผลต่อดัชนีมากกว่า",

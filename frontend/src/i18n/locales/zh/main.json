@@ -1867,6 +1867,7 @@
     "manuscriptApplyHelp": "应用后将用此结果替换当前章节标题和正文。"
   },
   "stockAnalysis": {
+    "weightMethod": "加权方式",
     "sectorRankTitle": "板块排名", "sectorUp": "上涨", "sectorDown": "下跌", "sectorFlat": "平盘",
     "weightHelp": "板块指数加权方式",
     "capWeightedHelp": "前一交易日收盘时市值越大的股票，对指数的影响越大。",

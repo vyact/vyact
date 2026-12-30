@@ -1877,6 +1877,7 @@
     "manuscriptApplyHelp": "적용하면 현재 회차의 제목과 본문을 이 결과로 교체합니다."
   },
   "stockAnalysis": {
+    "weightMethod": "가중 방식",
     "sectorRankTitle": "섹터순위", "sectorUp": "상승", "sectorDown": "하락", "sectorFlat": "보합",
     "weightHelp": "섹터 지수 가중 방식의 차이",
     "capWeightedHelp": "전일 시가총액이 큰 종목일수록 지수에 더 큰 영향을 줍니다.",

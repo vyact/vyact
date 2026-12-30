@@ -21,3 +21,10 @@ it('offers Korean sectors in comparison only when enabled', () => {
     expect(render(false)).not.toContain('stockAnalysis.koreanSectors');
     expect(render(true)).toContain('stockAnalysis.globalIndicators.title,stockAnalysis.koreanSectors,stockAnalysis.US');
 });
+
+it('places the hover target beside the optional ranking label above the buttons', () => {
+    const html = renderToStaticMarkup(<SectorWeightSelect label="Weighting" value="E" onChange={() => {}}/>);
+    expect(html).toContain('class="sector-weight-label"><span');
+    expect(html).toContain('</span>Weighting</span>');
+    expect(html.match(/data-instant-tooltip-hover-only/g)).toHaveLength(1);
+});

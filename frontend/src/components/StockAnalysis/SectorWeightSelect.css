@@ -1,3 +1,4 @@
+.sector-weight-label {display: inline-flex; align-items: center; gap: 6px;}
 .sector-weights {
     display: inline-flex; flex: none; padding: 2px; gap: 2px;
     background: var(--surface2); border: 1px solid var(--border); border-radius: 9px;

@@ -1869,6 +1869,7 @@
     "manuscriptApplyHelp": "Applying replaces the current chapter title and manuscript with this result."
   },
   "stockAnalysis": {
+    "weightMethod": "Weighting",
     "sectorRankTitle": "Sector rankings", "sectorUp": "Up", "sectorDown": "Down", "sectorFlat": "Flat",
     "weightHelp": "Sector weighting methods",
     "capWeightedHelp": "Stocks with a larger market cap at the previous close have more influence on the index.",

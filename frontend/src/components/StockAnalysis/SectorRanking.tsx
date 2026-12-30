@@ -1,7 +1,7 @@
-import {useEffect, useState} from 'react';
+import {Fragment, useEffect, useRef, useState} from 'react';
 import {useTranslation} from 'react-i18next';
-import {RefreshCw} from 'lucide-react';
-import {investorTrends, type SectorRankRow} from '../../services/investorTrends';
+import {ChevronDown} from 'lucide-react';
+import {investorTrends, type SectorRankRow, type TrendResult} from '../../services/investorTrends';
 import {sectorIndexSymbol, type SectorWeight} from '../../utils/stockSymbols';
 import {formatHistoryQuantity} from './historyNumberFormat';
 import {useOpenStockDetail} from './StockDetailContext';
@@ -10,16 +10,60 @@ import SectorWeightSelect from './SectorWeightSelect';
 import StockDateRange from './StockDateRange';
 import StockLoadingIndicator from './StockLoadingIndicator';
 import CustomSelect from '../CustomSelect/CustomSelect';
-import {periods, rankedSectors, type Metric, type Sort} from './sectorRankingData';
+import TradeMultiSelect from './TradeMultiSelect';
+import type {WatchlistActions} from './StockWatchlistButton';
+import {TrendTable} from './InvestorTrends';
+import {sectorMemberQuery, periods, rankedSectors, type Metric, type Sort} from './sectorRankingData';
 import './SectorRanking.css';
 
-export default function SectorRanking({onMembers}: {onMembers: (id: number) => void}) {
+function InlineMembers({id, expanded, colSpan, watchlist}: {
+    id: number; expanded: boolean; colSpan: number; watchlist: WatchlistActions;
+}) {
+    const {t} = useTranslation('main');
+    const [result, setResult] = useState<TrendResult | null>();
+    useEffect(() => {
+        if (!expanded || result !== undefined) return;
+        const controller = new AbortController();
+        const {signal} = controller;
+        void investorTrends.rankings(sectorMemberQuery(id), signal)
+            .then(data => {if (!signal.aborted) setResult(data);})
+            .catch(() => {if (!signal.aborted) setResult(null);});
+        return () => controller.abort();
+    }, [id, expanded, result]);
+    if (!expanded) return null;
+    return <tr className="sector-rank-members"><td colSpan={colSpan}>
+        <div className="investor-trends ranking">
+            {result === null ? <div role="alert">{t('stockAnalysis.connection.failed')}
+                <button type="button" className="modal-action-cancel" onClick={() => setResult(undefined)}>
+                    {t('stockAnalysis.retry')}
+                </button>
+            </div> : !result ? <span role="status">{t('stockAnalysis.loading')}</span>
+                : result.trendItems.length ? <TrendTable result={result} watchlist={watchlist}/>
+                : <span>{t('stockAnalysis.radarNoResults')}</span>}
+        </div>
+    </td></tr>;
+}
+
+const defaultWeight: SectorWeight = 'E';
+const defaultSort: Sort = {key: 'rate1', descending: true};
+
+export default function SectorRanking({watchlist, onMembers}: {watchlist: WatchlistActions; onMembers: (id: number) => void}) {
     const {t, i18n} = useTranslation('main');
     const tr = (key: string) => t(`stockAnalysis.${key}`);
     const locale = i18n.resolvedLanguage ?? i18n.language;
     const open = useOpenStockDetail();
-    const [weight, setWeight] = useState<SectorWeight>('M');
-    const [sort, setSort] = useState<Sort>({key: 'rate1', descending: true});
+    const [weight, setWeight] = useState<SectorWeight>(defaultWeight);
+    const [sort, setSort] = useState(defaultSort);
+    const [selected, setSelected] = useState<string[]>([]);
+    const [expanded, setExpanded] = useState<number[]>([]);
+    const scroll = useRef<HTMLDivElement>(null);
+    const reset = () => {
+        setWeight(defaultWeight);
+        setSort(defaultSort);
+        setSelected([]);
+        setExpanded([]);
+        scroll.current?.scrollTo(0, 0);
+    };
     const [version, setVersion] = useState(0);
     const [data, setData] = useState<{weight: SectorWeight; version: number; rows?: SectorRankRow[]; error?: string}>();
     useEffect(() => {
@@ -34,8 +78,11 @@ export default function SectorRanking({onMembers}: {onMembers: (id: number) => v
         return () => controller.abort();
     }, [weight, version]);
     const result = data?.weight === weight && data.version === version ? data : undefined;
-    const rows = rankedSectors(result?.rows ?? [], sort);
-    const day = rows[0]?.day;
+    const sectorName = (row: SectorRankRow) => locale.startsWith('ko') ? row.name : row.nameEn || row.name;
+    const options = (data?.rows ?? []).map(row => ({value: String(row.sectorId), label: sectorName(row)}))
+        .sort((a, b) => a.label.localeCompare(b.label, locale));
+    const rows = rankedSectors(result?.rows ?? [], sort, selected);
+    const day = result?.rows?.[0]?.day;
     const days = (value: number) => t('stockAnalysis.rsDays', {value});
     const columns: [Metric, string][] = [
         ['cp', tr('close')], ...periods.map((n): [Metric, string] => [`rate${n}`, days(n) + ' (%)']),
@@ -51,21 +98,36 @@ export default function SectorRanking({onMembers}: {onMembers: (id: number) => v
         return number.format(value);
     };
     const title = tr('sectorRankTitle');
-    return <section className="stock-history sector-ranking" data-market="KR">
+    return <section className="stock-history ranking sector-ranking" data-market="KR">
         <header className="stock-history-heading">
             <h2><SectorRankingIcon size={18}/>{title}</h2>
-            <SectorWeightSelect value={weight} onChange={setWeight}/>
-            <label>{tr('ranking.by')}<CustomSelect portal ariaLabel={tr('ranking.by')} value={sort.key}
-                options={columns.map(([value, label]) => ({value, label}))}
-                onChange={key => setSort({key: key as Metric, descending: true})}/></label>
-            {day && <StockDateRange start={day} end={day}/>}
-            <button type="button" className="modal-action-cancel" disabled={!result} aria-label={tr('refresh')}
-                onClick={() => setVersion(v => v + 1)}><RefreshCw size={15}/></button>
         </header>
+        <div className="stock-history-summary trend-filters">
+            <div className="trend-filter">
+                <SectorWeightSelect label={tr('weightMethod')} value={weight} onChange={setWeight}/>
+            </div>
+            <div className="trend-filter">
+                <span>{tr('ranking.sector')}</span>
+                <TradeMultiSelect label={tr('ranking.sector')} options={options} ids={selected} disabled={!options.length}
+                    onChange={ids => {setSelected(ids); scroll.current?.scrollTo(0, 0);}}/>
+            </div>
+            <div className="trend-filter">
+                <span>{tr('ranking.by')}</span>
+                <CustomSelect portal ariaLabel={tr('ranking.by')} value={sort.key}
+                    options={columns.map(([value, label]) => ({value, label}))}
+                    onChange={key => setSort({key: key as Metric, descending: true})}/>
+            </div>
+            <div className="trend-controls">
+                {day && <StockDateRange start={day} end={day}/>}
+                <button type="button" className="modal-action-cancel" onClick={reset}>{tr('ranking.reset')}</button>
+                <button type="button" className="modal-action-submit" disabled={!result}
+                    onClick={() => setVersion(v => v + 1)}>{tr('trends.search')}</button>
+            </div>
+        </div>
         {!result ? <StockLoadingIndicator title={title} iconOnly/> : result.error ?
             <p role="alert">{tr('connection.' + result.error)}</p> : !rows.length ? <p>{tr('noPrices')}</p> :
-            <div className="stock-history-table-scroll"><table className="stock-history-table" aria-label={title}>
-                <thead><tr><th scope="col"># · {tr('ranking.sector')}</th>
+            <div ref={scroll} className="stock-history-table-scroll"><table className="stock-history-table" aria-label={title}>
+                <thead><tr className="sector-rank-row"><th scope="col"># · {tr('ranking.sector')}</th>
                     {columns.map(([key, label]) => <th key={key} scope="col"
                         aria-sort={sort.key !== key ? 'none' : sort.descending ? 'descending' : 'ascending'}>
                         <button type="button" onClick={() => setSort({key, descending: key !== sort.key || !sort.descending})}>
@@ -75,11 +137,21 @@ export default function SectorRanking({onMembers}: {onMembers: (id: number) => v
                     <th scope="col">{tr('symbols')}</th>
                 </tr></thead>
                 <tbody>{rows.map((row, index) => {
-                    const name = locale.startsWith('ko') ? row.name : row.nameEn || row.name;
-                    return <tr key={row.sectorId}>
-                        <th scope="row"><button type="button" onClick={() => open({name, symbol: sectorIndexSymbol(row.sectorId, weight)})}>
-                            <span>{index + 1}</span>{name}
-                        </button></th>
+                    const name = sectorName(row);
+                    const isOpen = expanded.includes(row.sectorId);
+                    const chart = () => open({name, symbol: sectorIndexSymbol(row.sectorId, weight)});
+                    const toggle = () => setExpanded(ids => ids.includes(row.sectorId)
+                        ? ids.filter(id => id !== row.sectorId) : [...ids, row.sectorId]);
+                    return <Fragment key={row.sectorId}>
+                    <tr className="sector-rank-row">
+                        <th scope="row"><div className="sector-rank-name">
+                            <button type="button" onClick={chart} aria-label={t('stockAnalysis.openIndexChart', {name})}>
+                                <span>{index + 1}</span>{name}
+                            </button>
+                            <button type="button" aria-expanded={isOpen} aria-label={name + ' · ' + tr('symbols')} onClick={toggle}>
+                                {tr('symbols')}<ChevronDown size={13} aria-hidden="true"/>
+                            </button>
+                        </div></th>
                         {columns.map(([key]) => {
                             const value = row[key];
                             const signedValue = key.startsWith('rate') || key === 'rs200';
@@ -87,9 +159,11 @@ export default function SectorRanking({onMembers}: {onMembers: (id: number) => v
                                 {format(key, value)}
                             </td>;
                         })}
-                        <td><button type="button" aria-label={name + ' · ' + tr('ranking.title')}
-                            onClick={() => onMembers(row.sectorId)}>{tr('ranking.title')} →</button></td>
-                    </tr>;
+                        <td className="sector-rank-action"><button type="button" aria-label={name + ' · ' + tr('ranking.title')}
+                            onClick={() => onMembers(row.sectorId)}>{tr('ranking.title')}</button></td>
+                    </tr>
+                    <InlineMembers id={row.sectorId} expanded={isOpen} colSpan={columns.length + 2} watchlist={watchlist}/>
+                    </Fragment>;
                 })}</tbody>
             </table></div>}
     </section>;
