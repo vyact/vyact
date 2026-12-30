@@ -1,4 +1,6 @@
 .sector-ranking {height: 100%; grid-template-rows: auto auto minmax(0, 1fr);}
+.sector-ranking .stock-history-heading {flex-wrap: wrap;}
+.sector-ranking .stock-history-heading p {margin: 0; color: var(--text); font-size: 13px; font-weight: 600; white-space: normal;}
 .sector-ranking h2 {display: flex; align-items: center; gap: 8px; margin: 0;}
 .sector-ranking h2 svg, .sector-ranking th[aria-sort]:not([aria-sort=none]) {color: var(--accent);}
 .sector-ranking .trend-filters {

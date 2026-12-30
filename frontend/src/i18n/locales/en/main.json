@@ -2408,6 +2408,9 @@
       "MICRO_CAP": "Under ₩50B"
     },
     "shareLists": {"translateGroups": "Translate group names", "originalNames": "Show original group names", "translateFailed": "Could not translate group names.", "applied": "Shared list applied.", "saveFailed": "Some changes could not be saved.", "title": "Share favorites and groups", "apply": "Apply", "overwriteAll": "Overwrite all matching groups", "limit": "Applying this list would exceed your favorites or groups limit."},
+    "sectorRankAsOf": "Trading value, RS, advances, declines and unchanged counts reflect the last trading day.",
+    "sectorRankMissing": "Stock unavailable. Each sector shows up to 150 stocks by market cap.",
+    "sectorRankSearch": "Find a stock in sector rankings",
     "mapSearch": "Find a stock on the map",
     "community": {"attachMarketSummary": "Attach market summary", "playYouTubeVideo": "Play YouTube video", "stockRoom": "Search name or ticker", "allMarkets": "All markets", "selectMarketFirst": "Choose a market first", "chat": "Chat", "unavailable": "The community connection is not configured yet."},
     "globalIndicators": {

@@ -70,6 +70,7 @@ import StockGroupDialog from './StockGroupDialog';
 import ConfirmModal from '../common/ConfirmModal/ConfirmModal';
 import StockRefreshInterval from './StockRefreshInterval';
 import {readChartRefreshSeconds, readMapRefreshSeconds, saveChartRefreshSeconds, saveMapRefreshSeconds} from './chartRefreshPreference';
+import './StockSearch.css';
 import './StockGroups.css';
 import useStockWatchlist from './useStockWatchlist';
 import '../common/SettingsIconButton/SettingsIconButton.css';
@@ -566,7 +567,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
             {backtestOpen && <div hidden={!!active} className="trend-workspace"><Backtest/></div>}
             {tradeOpen && <div hidden={!!active} className="trend-workspace"><TradeWorkspace onStocks={setTradeStocks} key={stockView} mode={stockView} watchlist={watchlist} visible={!active}/></div>}
             {sectorRanking && <div hidden={!!active} className="trend-workspace">
-                <SectorRanking watchlist={watchlist} onMembers={id => {
+                <SectorRanking directory={symbols} watchlist={watchlist} onMembers={id => {
                     setRankSector(id);
                     setTrendResult(null);
                     setAnalysisIds([]);

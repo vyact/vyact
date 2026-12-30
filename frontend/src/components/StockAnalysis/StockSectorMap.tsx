@@ -28,8 +28,7 @@ import useSectorPreviewPosition, {PREVIEW_POINTER_GAP} from './useSectorPreviewP
 import {SECTOR_MAP_STOCK_LIMIT, sortPreviewStocks} from './sectorPreviewSort';
 import usePreviewSortModifier from './usePreviewSortModifier';
 import useMarketOpeningRefresh from './useMarketOpeningRefresh';
-import StockMapSearchDialog from './StockMapSearchDialog';
-import {getTopmostModalOverlay} from '../common/ModalOverlay/modalStack';
+import StockFindDialog from './StockFindDialog';
 import {captureSectorMap} from './sectorMapSnapshot';
 import StockChatAttachmentButton from './StockChatAttachmentButton';
 import './StockSectorMap.css';
@@ -128,9 +127,7 @@ export default function StockSectorMap({canViewVyvow, refreshSeconds, onRefreshC
     const {sortByChange, trackSortModifier} = usePreviewSortModifier();
     const [preview, setPreview] = useState<{sectorName: string; industryName?: string; remainder?: boolean; symbol?: string}>();
     const [size, setSize] = useState({width: 0, height: 0});
-    const [mapSearchOpen, setMapSearchOpen] = useState(false);
     const [locatedStock, setLocatedStock] = useState<{symbol: string; version: number}>();
-    const searchTrigger = useRef<HTMLElement | null>(null);
     const locationMarker = useRef<HTMLDivElement>(null);
     const surface = useRef<HTMLDivElement>(null);
     const previewPanel = useRef<HTMLElement>(null);
@@ -266,34 +263,8 @@ export default function StockSectorMap({canViewVyvow, refreshSeconds, onRefreshC
     const locatedTile = locatedStock && visibleTiles.find(node => node.data.stock?.symbol === locatedStock.symbol);
 
     useEffect(() => {
-        const openMapSearch = (event: KeyboardEvent) => {
-            if (event.defaultPrevented || event.isComposing || !(event.metaKey || event.ctrlKey) ||
-                event.altKey || event.shiftKey || event.key.toLowerCase() !== 'f' ||
-                !surface.current?.getClientRects().length || !searchableStocks.length) return;
-            const overlay = getTopmostModalOverlay();
-            if (overlay && !overlay.contains(surface.current) && !overlay.querySelector('.stock-map-search-dialog')) return;
-            event.preventDefault();
-            if (overlay?.querySelector('.stock-map-search-dialog')) {
-                overlay.querySelector<HTMLInputElement>('input[type="search"]')?.select();
-                return;
-            }
-            searchTrigger.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-            clearTimeout(previewTimer.current);
-            setPreview(undefined);
-            setMapSearchOpen(true);
-        };
-        window.addEventListener('keydown', openMapSearch);
-        return () => window.removeEventListener('keydown', openMapSearch);
-    }, [searchableStocks.length]);
-
-    useEffect(() => {
         if (locatedTile) locationMarker.current?.scrollIntoView({block: 'nearest', inline: 'nearest'});
     }, [locatedStock, locatedTile]);
-
-    const closeMapSearch = () => {
-        setMapSearchOpen(false);
-        searchTrigger.current?.focus({preventScroll: true});
-    };
 
     const historyDay = stockGroups ? groupQuoteState.quotes.map(quote => quote.date).sort().slice(-1)[0] ?? '' : snapshot?.quoteDate ?? snapshot?.date ?? '';
     const prefetchSymbols = useMemo(() => [...new Set((layout?.children ?? []).flatMap(group => group.leaves()
@@ -365,10 +336,12 @@ export default function StockSectorMap({canViewVyvow, refreshSeconds, onRefreshC
     }, [canCapture, onCaptureChange]);
 
     return <section className="stock-sector-map stock-market-colors" data-market={market} aria-label={title}>
-        {mapSearchOpen && <StockMapSearchDialog stocks={searchableStocks} onClose={closeMapSearch} onSelect={symbol => {
+        <StockFindDialog surface={surface} stocks={searchableStocks} title={t('stockAnalysis.mapSearch')} onOpen={() => {
             clearTimeout(previewTimer.current);
             setPreview(undefined);
-            setMapSearchOpen(false);
+        }} onSelect={({symbol}) => {
+            clearTimeout(previewTimer.current);
+            setPreview(undefined);
             if (!visibleTiles.some(node => node.data.stock?.symbol === symbol)) {
                 const tile = mapTiles.find(node => node.data.stock?.symbol === symbol);
                 const industry = tile?.ancestors().find(node => node.data.industry)?.data.industry;
@@ -377,7 +350,7 @@ export default function StockSectorMap({canViewVyvow, refreshSeconds, onRefreshC
             }
             surface.current?.focus({preventScroll: true});
             setLocatedStock(current => ({symbol, version: (current?.version ?? 0) + 1}));
-        }}/>}
+        }}/>
         <header className="stock-sector-map-heading">
             <div className="stock-sector-map-disclosure">
                 <h1>

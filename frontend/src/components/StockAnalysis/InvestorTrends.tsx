@@ -19,7 +19,7 @@ import './InvestorTrends.css';
 
 const direction = (value: number | null) => !value ? undefined : value > 0 ? 'up' : 'down';
 
-export function TrendTable({result, watchlist}: {watchlist: WatchlistActions; result: TrendResult}) {
+export function TrendTable({result, watchlist, target}: {target?: {symbol: string}; watchlist: WatchlistActions; result: TrendResult}) {
     const openDetail = useOpenStockDetail();
     const {t, i18n} = useTranslation('main');
     const rank = 'rank' in result.query ? result.query.rank : undefined;
@@ -49,6 +49,23 @@ export function TrendTable({result, watchlist}: {watchlist: WatchlistActions; re
         overscan: 5,
     });
     const visible = rows.getVirtualItems();
+    const targetIndex = target ? result.trendItems.findIndex(item => item.stocksNo === target.symbol) : -1;
+    const located = useRef<typeof target>(undefined);
+    useEffect(() => {
+        if (targetIndex >= 0) rows.scrollToIndex(targetIndex, {align: 'center'});
+    }, [rows, targetIndex, target]);
+    // The virtual list only mounts the target row after scrolling to its index.
+    useEffect(() => {
+        if (!target || located.current === target || targetIndex < 0) return;
+        const row = scrollRef.current?.querySelector<HTMLTableRowElement>(`tr[data-index="${targetIndex}"]`);
+        if (!row) return;
+        located.current = target;
+        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        for (const cell of row.cells) {
+            cell.animate([{backgroundColor: 'color-mix(in srgb, var(--accent) 42%, var(--surface))'}, {}],
+                {duration: reduced ? 1800 : 600, iterations: reduced ? 1 : 3, easing: 'ease-in'});
+        }
+    }, [target, targetIndex, visible]);
     const top = visible[0]?.start ?? 0;
     const bottom = rows.getTotalSize() - (visible[visible.length - 1]?.end ?? 0);
     return <div className="stock-history-table-scroll" ref={scrollRef}>

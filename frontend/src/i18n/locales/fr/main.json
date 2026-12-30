@@ -2409,6 +2409,9 @@
       "MICRO_CAP": "< 50 Md ₩"
     },
     "shareLists": {"translateGroups": "Traduire les noms des groupes", "originalNames": "Afficher les noms d’origine", "translateFailed": "Impossible de traduire les noms des groupes.", "applied": "La liste partagée a été appliquée.", "saveFailed": "Certaines modifications n’ont pas pu être enregistrées.", "title": "Partager les favoris et les groupes", "apply": "Appliquer", "overwriteAll": "Écraser tous les groupes du même nom", "limit": "Appliquer cette liste dépasserait la limite de favoris ou de groupes."},
+    "sectorRankAsOf": "Montant échangé, RS et nombres de hausses, de baisses et de cours stables au dernier jour de cotation.",
+    "sectorRankMissing": "Titre absent. Chaque secteur affiche au maximum 150 titres par capitalisation.",
+    "sectorRankSearch": "Rechercher une action dans le classement sectoriel",
     "mapSearch": "Rechercher une action sur la carte",
     "community": {"attachMarketSummary": "Joindre le résumé du marché", "playYouTubeVideo": "Lire la vidéo YouTube", "stockRoom": "Rechercher un nom ou un symbole", "allMarkets": "Tous les marchés", "selectMarketFirst": "Choisir un marché d’abord", "chat": "Discussion", "unavailable": "La connexion à la communauté n’est pas encore configurée."},
     "globalIndicators": {

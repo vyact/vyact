@@ -2406,6 +2406,9 @@
       "MICRO_CAP": "500億₩未満"
     },
     "shareLists": {"translateGroups": "グループ名を翻訳", "originalNames": "元のグループ名を表示", "translateFailed": "グループ名を翻訳できませんでした。", "applied": "共有リストを適用しました。", "saveFailed": "一部の変更を保存できませんでした。", "title": "お気に入りとグループを共有", "apply": "適用", "overwriteAll": "同じ名前のグループをすべて上書き", "limit": "適用すると、お気に入りまたはグループの上限を超えます。"},
+    "sectorRankAsOf": "売買代金・RS・上昇・下落・横ばいは最終取引日基準です。",
+    "sectorRankMissing": "該当銘柄はありません。業種別に時価総額上位150銘柄まで表示します。",
+    "sectorRankSearch": "セクター順位で銘柄を検索",
     "mapSearch": "マップ内の銘柄を検索",
     "community": {"attachMarketSummary": "市場サマリーを添付", "playYouTubeVideo": "YouTube 動画を再生", "stockRoom": "銘柄名・ティッカーで検索", "allMarkets": "すべての市場", "selectMarketFirst": "先に市場を選択", "chat": "チャット", "unavailable": "コミュニティ接続はまだ設定されていません。"},
     "globalIndicators": {

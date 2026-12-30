@@ -2416,6 +2416,9 @@
       "MICRO_CAP": "500억 미만"
     },
     "shareLists": {"translateGroups": "그룹명 번역", "originalNames": "원래 그룹명 보기", "translateFailed": "그룹명을 번역하지 못했습니다.", "applied": "공유 목록을 적용했습니다.", "saveFailed": "변경 사항을 모두 저장하지 못했습니다.", "title": "즐겨찾기 및 그룹 공유", "apply": "적용", "overwriteAll": "같은 이름 그룹 모두 덮어쓰기", "limit": "적용하면 즐겨찾기 또는 그룹의 최대 개수를 초과합니다."},
+    "sectorRankAsOf": "거래대금·RS·상승·하락·보합은 마지막 거래일 기준입니다.",
+    "sectorRankMissing": "이 종목은 조회 결과에 없습니다. 업종별로 시총 상위 150개까지 표시합니다.",
+    "sectorRankSearch": "섹터순위에서 종목 찾기",
     "mapSearch": "맵에서 종목 찾기",
     "community": {"attachMarketSummary": "시장 요약 첨부", "playYouTubeVideo": "YouTube 동영상 재생", "stockRoom": "종목명 또는 티커 검색", "allMarkets": "전체 국가", "selectMarketFirst": "국가를 먼저 선택하세요", "chat": "채팅", "unavailable": "커뮤니티 연결이 아직 설정되지 않았습니다."},
     "globalIndicators": {

@@ -1,5 +1,5 @@
 import {expect, it} from 'vitest';
-import {sectorMemberPeriod, sectorMemberQuery, rankedSectors} from './sectorRankingData';
+import {sectorSearchStocks, sectorMemberPeriod, sectorMemberQuery, rankedSectors} from './sectorRankingData';
 
 const base = {name: 'A', day: '2026-12-29', cp: 1000, rate1: 0, rate5: 0, rate20: 0, rate60: 0,
     tradingValue: 0, rs200: null, upCnt: 0, downCnt: 0, flatCnt: 0};
@@ -27,4 +27,14 @@ it.each([1, 5, 20, 60] as const)('requests market-cap rankings over %i trading d
 it('uses daily totals for non-return metrics', () => {
     expect(sectorMemberPeriod('rs200')).toBe(1);
     expect(sectorMemberPeriod('tradingValue')).toBe(1);
+});
+
+it('finds stocks without directory sector metadata through the map and keeps localized names', () => {
+    const stock = {symbol: '005930', name: 'Samsung', weight: 1, price: null, change: null};
+    const sector = {name: 'A', weight: 1, change: null, stocks: [stock]};
+    const rows = [{...base, sectorId: 7}];
+    expect(sectorSearchStocks([], rows, [sector])).toEqual([{...stock, sectorId: 7}]);
+    const localized = {symbol: stock.symbol, name: '삼성전자'};
+    expect(sectorSearchStocks([localized], rows, [sector])).toEqual([{...localized, sectorId: 7}]);
+    expect(sectorSearchStocks([], rows, [{...sector, sectorId: 9}])).toEqual([]);
 });

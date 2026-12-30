@@ -2406,6 +2406,9 @@
       "MICRO_CAP": "低于500亿韩元"
     },
     "shareLists": {"translateGroups": "翻译分组名称", "originalNames": "显示原始分组名称", "translateFailed": "无法翻译分组名称。", "applied": "已应用分享列表。", "saveFailed": "部分更改未能保存。", "title": "分享自选股和分组", "apply": "应用", "overwriteAll": "覆盖所有同名分组", "limit": "应用此列表将超出自选股或分组的数量上限。"},
+    "sectorRankAsOf": "成交额、RS、上涨、下跌和平盘均以最后一个交易日为准。",
+    "sectorRankMissing": "未找到该股票。每个行业仅显示市值前150名。",
+    "sectorRankSearch": "在板块排名中查找股票",
     "mapSearch": "在地图上查找股票",
     "community": {"attachMarketSummary": "附上市况摘要", "playYouTubeVideo": "播放 YouTube 视频", "stockRoom": "搜索名称或代码", "allMarkets": "全部市场", "selectMarketFirst": "请先选择市场", "chat": "聊天", "unavailable": "社区连接尚未配置。"},
     "globalIndicators": {

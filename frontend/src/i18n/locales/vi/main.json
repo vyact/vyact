@@ -2406,6 +2406,9 @@
       "MICRO_CAP": "< 50 tỷ ₩"
     },
     "shareLists": {"translateGroups": "Dịch tên nhóm", "originalNames": "Hiện tên nhóm gốc", "translateFailed": "Không thể dịch tên nhóm.", "applied": "Đã áp dụng danh sách được chia sẻ.", "saveFailed": "Không thể lưu một số thay đổi.", "title": "Chia sẻ mục yêu thích và nhóm", "apply": "Áp dụng", "overwriteAll": "Ghi đè tất cả nhóm trùng tên", "limit": "Áp dụng danh sách này sẽ vượt quá giới hạn mục yêu thích hoặc nhóm."},
+    "sectorRankAsOf": "Giá trị giao dịch, RS và số mã tăng, giảm, đứng giá tính theo phiên cuối cùng.",
+    "sectorRankMissing": "Không có mã này. Mỗi ngành hiển thị tối đa 150 mã theo vốn hóa.",
+    "sectorRankSearch": "Tìm cổ phiếu trong bảng xếp hạng ngành",
     "mapSearch": "Tìm cổ phiếu trên bản đồ",
     "community": {"attachMarketSummary": "Đính kèm tóm tắt thị trường", "playYouTubeVideo": "Phát video YouTube", "stockRoom": "Tìm tên hoặc mã chứng khoán", "allMarkets": "Tất cả thị trường", "selectMarketFirst": "Chọn thị trường trước", "chat": "Trò chuyện", "unavailable": "Kết nối cộng đồng chưa được cấu hình."},
     "globalIndicators": {

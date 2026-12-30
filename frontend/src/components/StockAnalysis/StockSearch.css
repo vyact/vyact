@@ -1,0 +1,22 @@
+.stock-analysis .workspace-layout-sidebar,
+.stock-search-dialog {
+    background: var(--bg-secondary);
+}
+
+.stock-analysis-search:focus-within,
+.stock-search-dialog > input:focus {
+    border-color: var(--accent);
+}
+
+.stock-analysis-symbols li:has(> button:first-child[aria-pressed="true"]),
+.stock-analysis-symbols li:hover,
+.stock-analysis-symbols li[data-keyboard-active],
+.stock-search-dialog li button:hover:not(:disabled),
+.stock-search-dialog li button[data-active="true"] {
+    background: var(--surface2);
+}
+
+.stock-analysis-symbols li[data-keyboard-active],
+.stock-search-dialog li button[data-active="true"] {
+    box-shadow: inset 0 0 0 1px var(--accent);
+}

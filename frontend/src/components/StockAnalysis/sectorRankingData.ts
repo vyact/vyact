@@ -1,3 +1,4 @@
+import type {MarketSector, StockSymbol} from '../../services/stockAnalysis';
 import type {RankQuery, SectorRankRow} from '../../services/investorTrends';
 
 export const periods = [1, 5, 20, 60] as const;
@@ -18,4 +19,21 @@ export function rankedSectors(rows: SectorRankRow[], {key, descending}: Sort, id
         if (x == null || y == null) return Number(x == null) - Number(y == null);
         return (descending ? y - x : x - y) || a.sectorId - b.sectorId;
     });
+}
+
+export function sectorSearchStocks(directory: StockSymbol[], rows: SectorRankRow[], sectors: MarketSector[]) {
+    const ids = new Set(rows.map(row => row.sectorId));
+    const byName = new Map(rows.flatMap(row => [row.name, row.nameEn].flatMap(name =>
+        name ? [[name, row.sectorId] as const] : [])));
+    const stocks = new Map<string, StockSymbol>();
+    for (const sector of sectors) {
+        const sectorId = sector.sectorId ?? byName.get(sector.name);
+        if (!sectorId || !ids.has(sectorId)) continue;
+        for (const stock of sector.stocks) stocks.set(stock.symbol, {...stock, sectorId});
+    }
+    for (const stock of directory) {
+        const sectorId = stock.sectorId ?? stocks.get(stock.symbol)?.sectorId;
+        if (sectorId && ids.has(sectorId)) stocks.set(stock.symbol, {...stock, sectorId});
+    }
+    return [...stocks.values()].sort((a, b) => a.symbol.localeCompare(b.symbol));
 }

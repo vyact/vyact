@@ -1,4 +1,4 @@
-import {Fragment, useEffect, useRef, useState} from 'react';
+import {Fragment, useEffect, useMemo, useRef, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {ChevronDown} from 'lucide-react';
 import {investorTrends, type SectorRankRow, type TrendResult} from '../../services/investorTrends';
@@ -13,10 +13,16 @@ import CustomSelect from '../CustomSelect/CustomSelect';
 import TradeMultiSelect from './TradeMultiSelect';
 import type {WatchlistActions} from './StockWatchlistButton';
 import {TrendTable} from './InvestorTrends';
-import {sectorMemberPeriod, sectorMemberQuery, periods, rankedSectors, type Metric, type Sort} from './sectorRankingData';
+import {sectorSearchStocks, sectorMemberPeriod, sectorMemberQuery, periods, rankedSectors, type Metric, type Sort} from './sectorRankingData';
+import {stockAnalysis, type StockSymbol, type MarketSector} from '../../services/stockAnalysis';
+import {stockSnapshotCache} from '../../services/stockSnapshotCache';
+import StockFindDialog from './StockFindDialog';
 import './SectorRanking.css';
 
-function InlineMembers({id, groupDay, expanded, colSpan, watchlist}: {
+type MemberTarget = {sectorId: number; symbol: string};
+
+function InlineMembers({id, groupDay, expanded, colSpan, watchlist, target}: {
+    target?: MemberTarget;
     id: number; groupDay: typeof periods[number]; expanded: boolean; colSpan: number; watchlist: WatchlistActions;
 }) {
     const {t} = useTranslation('main');
@@ -30,15 +36,23 @@ function InlineMembers({id, groupDay, expanded, colSpan, watchlist}: {
             .catch(() => {if (!signal.aborted) setResult(null);});
         return () => controller.abort();
     }, [id, groupDay, expanded, result]);
+    const panel = useRef<HTMLTableRowElement>(null);
+    useEffect(() => {
+        if (target) panel.current?.scrollIntoView({block: 'center', inline: 'nearest'});
+    }, [target, result]);
     if (!expanded) return null;
-    return <tr className="sector-rank-members"><td colSpan={colSpan}>
+    const missing = target && result && !result.trendItems.some(item => item.stocksNo === target.symbol);
+    return <tr ref={panel} className="sector-rank-members"><td colSpan={colSpan}>
         <div className="investor-trends ranking">
             {result === null ? <div role="alert">{t('stockAnalysis.connection.failed')}
                 <button type="button" className="modal-action-cancel" onClick={() => setResult(undefined)}>
                     {t('stockAnalysis.retry')}
                 </button>
             </div> : !result ? <StockLoadingIndicator title={t('stockAnalysis.symbols')} iconOnly/>
-                : result.trendItems.length ? <TrendTable result={result} watchlist={watchlist}/>
+                : result.trendItems.length ? <>
+                    {missing && <div role="status">{target.symbol} · {t('stockAnalysis.sectorRankMissing')}</div>}
+                    <TrendTable result={result} watchlist={watchlist} target={target}/>
+                </>
                 : <span>{t('stockAnalysis.radarNoResults')}</span>}
         </div>
     </td></tr>;
@@ -47,7 +61,7 @@ function InlineMembers({id, groupDay, expanded, colSpan, watchlist}: {
 const defaultWeight: SectorWeight = 'E';
 const defaultSort: Sort = {key: 'rate1', descending: true};
 
-export default function SectorRanking({watchlist, onMembers}: {watchlist: WatchlistActions; onMembers: (id: number) => void}) {
+export default function SectorRanking({directory, watchlist, onMembers}: {directory: StockSymbol[]; watchlist: WatchlistActions; onMembers: (id: number) => void}) {
     const {t, i18n} = useTranslation('main');
     const tr = (key: string) => t(`stockAnalysis.${key}`);
     const locale = i18n.resolvedLanguage ?? i18n.language;
@@ -56,8 +70,10 @@ export default function SectorRanking({watchlist, onMembers}: {watchlist: Watchl
     const [sort, setSort] = useState(defaultSort);
     const [selected, setSelected] = useState<string[]>([]);
     const [expanded, setExpanded] = useState<number[]>([]);
+    const [target, setTarget] = useState<MemberTarget>();
     const [memberVersion, setMemberVersion] = useState(0);
     const resetMembers = () => {
+        setTarget(undefined);
         setExpanded([]);
         setMemberVersion(v => v + 1);
     };
@@ -88,6 +104,29 @@ export default function SectorRanking({watchlist, onMembers}: {watchlist: Watchl
         return () => controller.abort();
     }, [weight, version]);
     const result = data?.weight === weight && data.version === version ? data : undefined;
+    const surface = useRef<HTMLElement>(null);
+    const [mapSectors, setMapSectors] = useState<MarketSector[]>(() => stockSnapshotCache.readMap('KR', locale)?.sectors ?? []);
+    const searchableStocks = useMemo(() => sectorSearchStocks(directory, result?.rows ?? [], mapSectors),
+        [directory, result, mapSectors]);
+    const mapRequest = useRef<AbortController | null>(null);
+    useEffect(() => () => mapRequest.current?.abort(), []);
+    const prepareSearch = () => {
+        if (searchableStocks.length || mapRequest.current) return;
+        const controller = new AbortController();
+        mapRequest.current = controller;
+        void stockAnalysis.sectorMap('KR', controller.signal, locale)
+            .then(map => {if (!controller.signal.aborted) setMapSectors(map.sectors);})
+            .catch(() => setMapSectors([]))
+            .finally(() => {mapRequest.current = null;});
+    };
+    const locate = ({sectorId, symbol}: StockSymbol) => {
+        if (sectorId == null) return;
+        const id = String(sectorId);
+        if (selected.length && !selected.includes(id)) setSelected([...selected, id]);
+        setExpanded(ids => ids.includes(sectorId) ? ids : [...ids, sectorId]);
+        setTarget({sectorId, symbol});
+        scroll.current?.focus({preventScroll: true});
+    };
     const sectorName = (row: SectorRankRow) => locale.startsWith('ko') ? row.name : row.nameEn || row.name;
     const options = (data?.rows ?? []).map(row => ({value: String(row.sectorId), label: sectorName(row)}))
         .sort((a, b) => a.label.localeCompare(b.label, locale));
@@ -109,9 +148,11 @@ export default function SectorRanking({watchlist, onMembers}: {watchlist: Watchl
         return number.format(value);
     };
     const title = tr('sectorRankTitle');
-    return <section className="stock-history ranking sector-ranking" data-market="KR">
+    return <section ref={surface} className="stock-history ranking sector-ranking" data-market="KR">
+        <StockFindDialog surface={surface} onOpen={prepareSearch} stocks={searchableStocks} title={tr('sectorRankSearch')} onSelect={locate}/>
         <header className="stock-history-heading">
             <h2><SectorRankingIcon size={18}/>{title}</h2>
+            <p>{tr('sectorRankAsOf')}</p>
         </header>
         <div className="stock-history-summary trend-filters">
             <div className="trend-filter">
@@ -142,7 +183,7 @@ export default function SectorRanking({watchlist, onMembers}: {watchlist: Watchl
         </div>
         {!result ? <StockLoadingIndicator title={title} iconOnly/> : result.error ?
             <p role="alert">{tr('connection.' + result.error)}</p> : !rows.length ? <p>{tr('noPrices')}</p> :
-            <div ref={scroll} className="stock-history-table-scroll"><table className="stock-history-table" aria-label={title}>
+            <div ref={scroll} tabIndex={-1} className="stock-history-table-scroll"><table className="stock-history-table" aria-label={title}>
                 <thead><tr className="sector-rank-row"><th scope="col">{tr('ranking.sector')}</th>
                     {columns.map(([key, label]) => key === 'cp' ? <th key={key} scope="col">{label}</th> :
                     <th key={key} scope="col"
@@ -158,8 +199,10 @@ export default function SectorRanking({watchlist, onMembers}: {watchlist: Watchl
                     const membersLabel = name + ' · ' + tr('symbols');
                     const isOpen = expanded.includes(row.sectorId);
                     const chart = () => open({name, symbol: sectorIndexSymbol(row.sectorId, weight)});
-                    const toggle = () => setExpanded(ids => ids.includes(row.sectorId)
-                        ? ids.filter(id => id !== row.sectorId) : [...ids, row.sectorId]);
+                    const toggle = () => {
+                        if (target?.sectorId === row.sectorId) setTarget(undefined);
+                        setExpanded(ids => isOpen ? ids.filter(id => id !== row.sectorId) : [...ids, row.sectorId]);
+                    };
                     return <Fragment key={row.sectorId}>
                     <tr className="sector-rank-row">
                         <th scope="row"><div className="sector-rank-name">
@@ -181,7 +224,7 @@ export default function SectorRanking({watchlist, onMembers}: {watchlist: Watchl
                             onClick={() => onMembers(row.sectorId)}>{tr('ranking.title')}</button></td>
                     </tr>
                     <InlineMembers key={memberVersion} id={row.sectorId} groupDay={groupDay} expanded={isOpen}
-                        colSpan={columns.length + 2} watchlist={watchlist}/>
+                        target={target?.sectorId === row.sectorId ? target : undefined} colSpan={columns.length + 2} watchlist={watchlist}/>
                     </Fragment>;
                 })}</tbody>
             </table></div>}

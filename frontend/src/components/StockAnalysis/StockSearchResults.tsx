@@ -3,6 +3,7 @@ import {Check, Plus} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import type {StockSymbol} from '../../services/stockAnalysis';
 import useStockSearchNavigation from './useStockSearchNavigation';
+import './StockSearch.css';
 import './StockSearchDialog.css';
 
 export default function StockSearchResults<T extends StockSymbol>({results, query, onQueryChange, onSelect,
