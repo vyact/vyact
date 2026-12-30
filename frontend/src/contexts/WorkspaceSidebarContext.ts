@@ -10,6 +10,9 @@ export interface WorkspaceSidebarControl {
 
 export const WorkspaceSidebarContext = createContext<(control: WorkspaceSidebarControl | null) => void>(() => {});
 
+export const analysisPanelKey = 'I';
+export const analysisPanelShortcut = [navigator.platform.toUpperCase().includes('MAC') ? 'Cmd' : 'Ctrl', 'Shift', analysisPanelKey];
+
 export interface WorkspaceRightSidebarControl {
     collapsed: boolean;
     toggle: () => void;

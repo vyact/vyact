@@ -1,3 +1,4 @@
+import {analysisPanelShortcut} from '../../contexts/WorkspaceSidebarContext';
 import React, {useEffect, useRef} from 'react';
 import {useTranslation} from 'react-i18next';
 import {STOCK_ANALYSIS_SHORTCUT_KEY, STOCK_MARKETS} from '../../services/stockAnalysis';
@@ -27,7 +28,7 @@ const ShortcutModal: React.FC<ShortcutModalProps> = ({onClose, scope, menuItems}
     const SHORTCUTS = scope === 'stock-analysis' ? [
         ...STOCK_MARKETS.map((market, index) => ({keys: ['Cmd', String(index + 1)], desc: t(`stockAnalysis.${market}`)})),
         {keys: ['Cmd', '←'], desc: t('stockAnalysis.shortcuts.back')},
-        {keys: ['Cmd', 'Shift', 'I'], desc: t('stockAnalysis.discussion.togglePanel')},
+        {keys: analysisPanelShortcut, desc: t('stockAnalysis.discussion.togglePanel')},
         {keys: ['Cmd', 'Shift', 'S'], desc: t('shortcutModal.toggleSidebar')},
         {keys: ['Cmd', 'Shift', 'H'], desc: t('stockAnalysis.discussion.historyTitle')},
         {keys: ['Cmd', '/'], desc: t('shortcutModal.showShortcuts')},

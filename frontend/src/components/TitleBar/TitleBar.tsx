@@ -1,6 +1,7 @@
 import React, {useEffect, useState} from 'react';
 import {Camera} from 'lucide-react';
-import type {WorkspaceRightSidebarControl} from '../../contexts/WorkspaceSidebarContext';
+import {Tooltip} from '../common/Tooltip/Tooltip';
+import {analysisPanelShortcut, type WorkspaceRightSidebarControl} from '../../contexts/WorkspaceSidebarContext';
 import {useTranslation} from 'react-i18next';
 import './TitleBar.css';
 import NotificationCenter from './NotificationCenter';
@@ -23,13 +24,25 @@ interface TitleBarProps {
 }
 
 function SidebarIcon({collapsed, side = 'left'}: {collapsed: boolean; side?: 'left' | 'right'}) {
-    const leftX = collapsed ? 7 : 9;
-    const x = side === 'right' ? 24 - leftX : leftX;
+    const offset = collapsed ? 7 : 9;
+    const x = side === 'right' ? 24 - offset : offset;
     return <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                 strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <rect x="3" y="3" width="18" height="18" rx="2"/>
         <line x1={x} y1={collapsed ? 8 : 3} x2={x} y2={collapsed ? 16 : 21}/>
     </svg>;
+}
+
+function RightSidebarButton({collapsed, toggle}: WorkspaceRightSidebarControl) {
+    const {t} = useTranslation('main');
+    const label = t(`stockAnalysis.discussion.${collapsed ? 'expand' : 'collapse'}`);
+    return <Tooltip placement="below" content={analysisPanelShortcut.join(' + ')}>
+        <button type="button" className="titlebar-btn titlebar-analysis"
+                onClick={toggle} aria-expanded={!collapsed} aria-label={label}>
+            <SidebarIcon side="right" collapsed={collapsed}/>
+            {t('stockAnalysis.discussion.ai')}
+        </button>
+    </Tooltip>;
 }
 
 const isMac = navigator.platform.toUpperCase().includes('MAC');
@@ -113,12 +126,7 @@ const TitleBar: React.FC<TitleBarProps> = ({sidebarCollapsed, appUpdate, onToggl
                     alignRight
                     ariaLabel={t('screenshot.aspectRatio')}
                 />}
-                {rightSidebar && <button type="button" className="titlebar-btn"
-                    onClick={rightSidebar.toggle}
-                    aria-label={t(`stockAnalysis.discussion.${rightSidebar.collapsed ? 'expand' : 'collapse'}`)}
-                    aria-expanded={!rightSidebar.collapsed}>
-                    <SidebarIcon side="right" collapsed={rightSidebar.collapsed}/>
-                </button>}
+                {rightSidebar && <RightSidebarButton {...rightSidebar}/>}
                 <button className="titlebar-btn" onClick={onScreenshot} aria-label={t('screenshot.captureCurrent')}>
                     <Camera size={15} />
                 </button>

@@ -1,5 +1,5 @@
 import {useRef, useCallback, useContext, useEffect, useState, type CSSProperties, type ComponentProps, type ReactNode, type RefObject} from 'react';
-import {WorkspaceRightSidebarContext} from '../../contexts/WorkspaceSidebarContext';
+import {analysisPanelKey, WorkspaceRightSidebarContext} from '../../contexts/WorkspaceSidebarContext';
 import {useTranslation} from 'react-i18next';
 import PanelResizer from '../common/PanelResizer/PanelResizer';
 import useStockAnalysisShortcut from './useStockAnalysisShortcut';
@@ -84,7 +84,7 @@ export default function StockDiscussionPanel({market, directory, workspaceFocusT
         registerRightSidebar({collapsed: layout.collapsed, toggle});
         return () => registerRightSidebar(null);
     }, [registerRightSidebar, layout.collapsed, toggle]);
-    useStockAnalysisShortcut('I', toggle);
+    useStockAnalysisShortcut(analysisPanelKey, toggle);
     return <div ref={panel} className={`stock-discussion-container${layout.collapsed ? ' is-collapsed' : ''}`}
         style={{'--stock-discussion-width': `${layout.width}px`} as CSSProperties}>
         {!layout.collapsed && <PanelResizer className="stock-discussion-resizer" onWidthChange={previewWidth}
