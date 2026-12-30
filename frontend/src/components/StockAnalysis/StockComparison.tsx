@@ -232,7 +232,7 @@ export default function StockComparison({chart, bars, interval, revision, direct
     };
 
     return <>
-        {refreshSeconds !== undefined && items.map(item => <ComparisonRefresh key={item.symbol} symbol={item.symbol} seconds={refreshSeconds}
+        {refreshSeconds !== undefined && items.map(item => <ComparisonRefresh current={item.rows} key={item.symbol} symbol={item.symbol} seconds={refreshSeconds}
             enabled={autoRefreshEnabled} manualRefreshVersion={manualRefreshVersion} onRows={rows => setItems(current => current.map(value =>
                 value.symbol === item.symbol ? {...value, rows} : value))}/>)}
         <div className="stock-price-chart-toolbar">
@@ -308,10 +308,11 @@ export default function StockComparison({chart, bars, interval, revision, direct
     </>;
 }
 
-function ComparisonRefresh({symbol, seconds, enabled, onRows, manualRefreshVersion}: {
+function ComparisonRefresh({current, symbol, seconds, enabled, onRows, manualRefreshVersion}: {
+    current: DailyPrice[];
     manualRefreshVersion: number;
     symbol: string; seconds: number; enabled: boolean; onRows: (rows: DailyPrice[]) => void;
 }) {
-    useStockPriceRefresh(symbol, seconds, enabled, onRows, manualRefreshVersion);
+    useStockPriceRefresh(symbol, seconds, enabled, onRows, manualRefreshVersion, current);
     return null;
 }

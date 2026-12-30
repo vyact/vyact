@@ -18,9 +18,9 @@ export function loadMarketContextDates(market: StockMarket): Promise<string[]> {
     }
     const running = pending.get(market);
     if (running) return running;
-    const request = stockAnalysis.prices(MARKET_INDEX_LABELS[market][0].symbol, new AbortController().signal)
+    const request = stockAnalysis.marketDates(MARKET_INDEX_LABELS[market][0].symbol, new AbortController().signal)
         .then(rows => {
-            const dates = [...new Set(rows.map(row => row.day))].sort();
+            const dates = [...new Set(rows)].sort();
             if (dates.length) cache.set(market, {day, dates, fetchedAt: now.getTime()});
             return dates;
         }).finally(() => pending.delete(market));

@@ -1,6 +1,6 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest';
 import {stockAnalysis} from '../../services/stockAnalysis';
-import useStockPriceRefresh from './useStockPriceRefresh';
+import useStockPriceRefresh, {refreshDailyPrices} from './useStockPriceRefresh';
 
 const effects = vi.hoisted(() => [] as (() => void)[]);
 vi.mock('react', () => ({
@@ -21,6 +21,24 @@ afterEach(() => {
 });
 
 describe('per-symbol chart refresh', () => {
+    it('merges only confirmed partial responses and reloads missing history', async () => {
+        const signal = new AbortController().signal;
+        const old = {day: '2026-09-02', open: 90, high: 101, low: 90, close: 99, volume: 0};
+        const last = {...old, day: '2026-11-09'};
+        const latest = {...last, close: 101};
+        const current = [old, last];
+        vi.spyOn(stockAnalysis, 'priceUpdate')
+            .mockResolvedValueOnce({items: [latest], partial: true})
+            .mockResolvedValueOnce({items: [latest], partial: false})
+            .mockResolvedValueOnce({items: [], partial: true});
+        const reload = vi.spyOn(stockAnalysis, 'prices').mockResolvedValue(current);
+        expect(await refreshDailyPrices('402340', signal, current)).toEqual([old, latest]);
+        expect(await refreshDailyPrices('402340', signal, current)).toEqual([latest]);
+        expect(reload).not.toHaveBeenCalled();
+        expect(await refreshDailyPrices('402340', signal, current)).toEqual(current);
+        expect(reload).toHaveBeenCalledOnce();
+    });
+
     it('refreshes US while Korean comparison is closed, then captures US close once', async () => {
         let usOpen = true;
         vi.spyOn(stockAnalysis, 'tradingStatus').mockImplementation(async symbol => ({open: symbol === 'AAPL' && usOpen}));

@@ -108,7 +108,7 @@ class MarketApiRouteTests(unittest.IsolatedAsyncioTestCase):
         application = FastAPI()
         application.include_router(router.router)
         paths = [('/symbols/KR?language=ko', ('KR', 'symbols'), {'language': 'ko'}),
-                 ('/sector-map/US', ('US', 'sectorMap'), {'language': 'en'}),
+                 ('/sector-map/US', ('US', 'sectorMap'), {'language': 'en', 'validation': api.SectorValidation(None)}),
                  ('/market-indices?market=KR', ('KR', 'marketIndices'), {}),
                  ('/prices/005930.KS', ('KR', 'prices'), {'symbol': '005930.KS'}),
                  ('/prices/%5EGSPC', ('US', 'prices'), {'symbol': '^GSPC'}),

@@ -1,3 +1,4 @@
+import {stockRequestPool} from './shareStockRequest';
 import type {DrawingSet, DrawingSummary} from '../components/StockAnalysis/chartDrawingSet';
 import {isSectorIndex, isGlobalIndicator, normalizeStockSectorMap, normalizeStockSymbol, stockSymbolCode} from '../utils/stockSymbols';
 import {assertOk} from '../utils/apiError';
@@ -69,7 +70,10 @@ const tradeKeys: Record<string, keyof StockInvestorTrade> = {
 };
 
 function expandKeys(row: object, keys: Record<string, string>) {
-    return Object.fromEntries(Object.entries(row).map(([key, value]) => [keys[key] ?? key, value]));
+    return Object.fromEntries(Object.entries(row).map(([key, value]) => {
+        const name = Object.prototype.hasOwnProperty.call(keys, key) ? keys[key] : key;
+        return [name, Object.prototype.hasOwnProperty.call(row, name) ? (row as Record<string, unknown>)[name] : value];
+    }));
 }
 
 function decodePrice(row: object): DailyPrice {
@@ -85,10 +89,32 @@ export type InstrumentMemoDraft = {content: string};
 export type StockMemoDraft = {title: string; content: string};
 export type StockMemo = StockMemoDraft & {symbol: string; day: string};
 
-async function request<T>(path: string, signal?: AbortSignal, options?: RequestInit): Promise<T> {
+async function requestResponse(path: string, signal?: AbortSignal, options?: RequestInit) {
     const response = await fetch(`/api/stock-analysis/${path}`, {...options, signal});
     await assertOk(response);
-    return response.json();
+    return response;
+}
+
+const pendingReads = stockRequestPool<unknown>();
+const pendingPrices = stockRequestPool<{items: DailyPrice[]; partial: boolean}>();
+
+async function request<T>(path: string, signal?: AbortSignal, options?: RequestInit): Promise<T> {
+    return (await requestResponse(path, signal, options)).json();
+}
+
+function sharedRead<T>(path: string, signal: AbortSignal, options?: RequestInit): Promise<T> {
+    const key = JSON.stringify([path, options?.body]);
+    return pendingReads(key, signal, shared => request<T>(path, shared, options)) as Promise<T>;
+}
+
+async function priceSeries(symbol: string, signal: AbortSignal, recent = false) {
+    const route = isGlobalIndicator(symbol) ? 'global-indicators/prices' : 'prices';
+    const path = `${route}/${encodeURIComponent(stockSymbolCode(symbol))}${recent ? '?recent=true' : ''}`;
+    return pendingPrices(path, signal, async shared => {
+        const response = await requestResponse(path, shared, {cache: 'no-store'});
+        const rows: object[] = await response.json();
+        return {items: rows.map(decodePrice), partial: response.headers.get('X-Vyact-Window') === '1mo'};
+    });
 }
 
 const drawingsPath = (symbol: string) => `drawings/${encodeURIComponent(stockSymbolCode(symbol))}`;
@@ -109,15 +135,15 @@ export const stockAnalysis = {
         method: id ? 'PUT' : 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data),
     }),
     deleteDrawings: (symbol: string, id: string) => request<{deleted: boolean}>(`${drawingsPath(symbol)}/${id}`, undefined, {method: 'DELETE'}),
-    globalIndicators: (signal: AbortSignal) => request<MarketIndex[]>('global-indicators', signal),
+    globalIndicators: (signal: AbortSignal) => sharedRead<MarketIndex[]>('global-indicators', signal),
     pinnedIndices: (signal: AbortSignal) => request<{items: PinnedMarketIndex[] | null}>('pinned-indices', signal, {cache: 'no-store'}),
     savePinnedIndices: (items: PinnedMarketIndex[]) => request<{ok: boolean}>('pinned-indices', undefined, {
         method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({items}),
     }),
-    tradingStatus: (symbol: string, signal: AbortSignal) => request<{open: boolean}>(
+    tradingStatus: (symbol: string, signal: AbortSignal) => sharedRead<{open: boolean}>(
         `trading-status/${encodeURIComponent(stockSymbolCode(symbol))}`, signal, {cache: 'no-store'},
     ),
-    groupQuotes: (symbols: string[], signal: AbortSignal) => request<StockQuote[]>('group-quotes', signal, {
+    groupQuotes: (symbols: string[], signal: AbortSignal) => sharedRead<StockQuote[]>('group-quotes', signal, {
         method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({symbols: symbols.map(stockSymbolCode)}),
     }),
     instrumentMemos: (signal: AbortSignal) => request<Record<string, InstrumentMemoDraft>>('instrument-memos', signal),
@@ -132,33 +158,36 @@ export const stockAnalysis = {
     saveMemo: (symbol: string, day: string, draft: StockMemoDraft) => request<StockMemo>(`memos/${encodeURIComponent(stockSymbolCode(symbol))}/${day}`, undefined, {
         method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(draft),
     }),
-    marketIndices: async (signal: AbortSignal, market: StockMarket = 'US') => (await request<MarketIndex[]>(`market-indices?market=${market}`, signal)).map(normalizeStockSymbol),
-    sparkline: (symbol: string, signal: AbortSignal) => request<number[]>(`sparkline/${encodeURIComponent(stockSymbolCode(symbol))}`, signal),
-    sparklines: (symbols: string[], signal: AbortSignal) => request<Record<string, number[]>>('sparklines', signal, {
+    marketIndices: async (signal: AbortSignal, market: StockMarket = 'US') => (await sharedRead<MarketIndex[]>(`market-indices?market=${market}`, signal)).map(normalizeStockSymbol),
+    sparkline: (symbol: string, signal: AbortSignal) => sharedRead<number[]>(`sparkline/${encodeURIComponent(stockSymbolCode(symbol))}`, signal),
+    sparklines: (symbols: string[], signal: AbortSignal) => sharedRead<Record<string, number[]>>('sparklines', signal, {
         method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({symbols: symbols.map(stockSymbolCode)}),
     }),
-    sectorMap: async (market: StockMarket, signal: AbortSignal, language = 'en', symbols?: string) => normalizeStockSectorMap(await request<MarketSectorMap>(
-        `sector-map/${market}?language=${encodeURIComponent(language)}${symbols === undefined ? '' : `&symbols=${encodeURIComponent(symbols)}`}`, signal, {cache: 'no-store'},
+    sectorMap: async (market: StockMarket, signal: AbortSignal, language = 'en', symbols?: string) => normalizeStockSectorMap(await sharedRead<MarketSectorMap>(
+        `sector-map/${market}?language=${encodeURIComponent(language)}${symbols === undefined ? '' : `&symbols=${encodeURIComponent(symbols)}`}`,
+        signal, {cache: 'no-cache'},
     )),
     async symbols(market: StockMarket, signal: AbortSignal, language = 'en'): Promise<StockSymbol[]> {
         const cached = stockSnapshotCache.readSymbols(market, language);
         if (cached && Date.now() - stockSnapshotCache.symbolsFetchedAt(market, language) < SYMBOL_DIRECTORY_CACHE_MS) return cached;
-        const symbols = await request<StockSymbol[]>(`symbols/${market}?language=${encodeURIComponent(language)}`, signal);
+        const symbols = await sharedRead<StockSymbol[]>(`symbols/${market}?language=${encodeURIComponent(language)}`, signal);
         const rows = symbols.map(item => ({...normalizeStockSymbol(item), name: localizeStockName(item.name, language)}));
         if (rows.length) stockSnapshotCache.writeSymbols(market, rows, language);
         return rows;
     },
-    chart: (symbol: string, signal: AbortSignal, interval: string, before?: string, limit?: number) => {
+    chart: (symbol: string, signal: AbortSignal, interval: string, before?: string, limit?: number, refresh = false) => {
         const params = new URLSearchParams({interval});
+        if (refresh) params.set('refresh', 'true');
         if (before) params.set('before', before);
         if (limit) params.set('limit', String(limit));
-        return request<ChartPage>(`chart/${encodeURIComponent(stockSymbolCode(symbol))}?${params}`, signal, {cache: 'no-store'})
+        return sharedRead<ChartPage>(`chart/${encodeURIComponent(stockSymbolCode(symbol))}?${params}`, signal, {cache: 'no-store'})
             .then(page => ({...page, items: page.items.map(decodePrice)}));
     },
-    indexCloses: (symbol: string, start: string, signal: AbortSignal, breadth = false) => request<IndexClose[]>(
-        `index-closes/${encodeURIComponent(symbol)}?start=${start}${breadth ? '&breadth=true' : ''}`, signal, {cache: 'no-store'}),
+    marketDates: (symbol: string, signal: AbortSignal) => request<string[]>(
+        `market-dates/${encodeURIComponent(stockSymbolCode(symbol))}`, signal, {cache: 'no-store'}),
+    indexCloses: (symbol: string, start: string, signal: AbortSignal, breadth = false, incremental = false) => sharedRead<IndexClose[]>(
+        `index-closes/${encodeURIComponent(symbol)}?start=${start}${breadth ? '&breadth=true' : ''}${incremental ? '&incremental=true' : ''}`, signal, {cache: 'no-store'}),
+    priceUpdate: (symbol: string, signal: AbortSignal) => priceSeries(symbol, signal, true),
     prices: (symbol: string, signal: AbortSignal): Promise<DailyPrice[]> => isSectorIndex(symbol)
-        ? sectorHistory(symbol, signal, 'day') : request<object[]>(
-        `${isGlobalIndicator(symbol) ? 'global-indicators/prices' : 'prices'}/${encodeURIComponent(stockSymbolCode(symbol))}`, signal, {cache: 'no-store'},
-    ).then(rows => rows.map(decodePrice)),
+        ? sectorHistory(symbol, signal, 'day') : priceSeries(symbol, signal).then(result => result.items),
 };

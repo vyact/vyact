@@ -24,12 +24,12 @@ def _bar_query(symbol: str) -> dict:
     return {"bool": {"filter": [{"term": {"symbol": symbol}}, {"term": {"kind": "bar"}}]}}
 
 
-async def _read_rows(es, symbol: str, *, closes_from: date | None = None, breadth: bool = False) -> list[dict]:
+async def _read_rows(es, symbol: str, *, closes_from: date | None = None, breadth: bool = False, incremental: bool = False) -> list[dict]:
     query = _bar_query(symbol)
     fields = ["day", "close"] if closes_from else ["day", "open", "high", "low", "close", "volume"]
     if breadth and symbol in MARKET_INDEX_SYMBOLS["KR"]:
         fields.extend(BREADTH_FIELDS)
-    if closes_from and not breadth:
+    if closes_from and (not breadth or incremental):
         query["bool"]["filter"].append({"range": {"day": {"gte": closes_from.isoformat()}}})
     rows = []
     after = None
@@ -152,7 +152,7 @@ def _schedule_refresh(symbol: str, quote: dict) -> asyncio.Task:
     return task
 
 
-async def get_index_closes(symbol: str, start: date, *, breadth: bool = False) -> list[dict]:
+async def get_index_closes(symbol: str, start: date, *, breadth: bool = False, incremental: bool = False) -> list[dict]:
     if not is_market_index(symbol):
         raise ValueError("Only market indices may use the history store")
     symbol = yahoo_symbol(symbol)
@@ -161,11 +161,11 @@ async def get_index_closes(symbol: str, start: date, *, breadth: bool = False) -
         await asyncio.shield(_schedule_refresh(symbol, {}))
     except Exception:
         # Keep historical RS available when the provider is temporarily offline.
-        rows = await _read_rows(get_es(), symbol, closes_from=start, breadth=breadth)
+        rows = await _read_rows(get_es(), symbol, closes_from=start, breadth=breadth, incremental=incremental)
         if not rows:
             raise
         return rows
-    return await _read_rows(get_es(), symbol, closes_from=start, breadth=breadth)
+    return await _read_rows(get_es(), symbol, closes_from=start, breadth=breadth, incremental=incremental)
 
 
 async def _sync(symbol: str, es, rows: list[dict], state: dict, *, quote: dict | None = None) -> None:

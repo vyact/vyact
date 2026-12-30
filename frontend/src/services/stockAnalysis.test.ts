@@ -36,7 +36,7 @@ describe('chart price freshness', () => {
             expect(await stockAnalysis.prices(symbol, signal)).toEqual(latest);
             expect(fetch).toHaveBeenCalledTimes(2);
             expect(fetch).toHaveBeenLastCalledWith(`/api/stock-analysis/prices/${encodeURIComponent(symbol)}`,
-                {signal, cache: 'no-store'});
+                {signal: expect.any(AbortSignal), cache: 'no-store'});
         },
     );
 });
@@ -50,7 +50,52 @@ describe('global indicator prices', () => {
         await stockAnalysis.prices(symbol, signal);
         expect(fetch).toHaveBeenCalledWith(
             `/api/stock-analysis/global-indicators/prices/${encodeURIComponent(symbol)}`,
-            {signal, cache: 'no-store'},
+            {signal: expect.any(AbortSignal), cache: 'no-store'},
         );
+    });
+});
+
+describe('concurrent stock reads', () => {
+    it('shares one pending request while keeping cancellation independent', async () => {
+        const fetch = vi.fn(async () => Response.json([]));
+        vi.stubGlobal('fetch', fetch);
+        const first = new AbortController();
+        const other = new AbortController();
+        const pending = stockAnalysis.marketIndices(first.signal, 'KR');
+        const remaining = stockAnalysis.marketIndices(other.signal, 'KR');
+        first.abort();
+        await expect(pending).rejects.toMatchObject({name: 'AbortError'});
+        await expect(remaining).resolves.toEqual([]);
+        expect(fetch).toHaveBeenCalledOnce();
+        await stockAnalysis.marketIndices(other.signal, 'KR');
+        expect(fetch).toHaveBeenCalledTimes(2);
+    });
+
+    it('aborts the network read when its last subscriber leaves', async () => {
+        const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(Response.json([]));
+        vi.stubGlobal('fetch', fetch);
+        const first = new AbortController();
+        const second = new AbortController();
+        const requests = [first, second].map(c => stockAnalysis.prices('402340', c.signal));
+        const network = fetch.mock.calls[0][1]?.signal;
+        first.abort();
+        expect(network?.aborted).toBe(false);
+        second.abort();
+        expect(network?.aborted).toBe(true);
+        await Promise.allSettled(requests);
+    });
+
+    it('keeps different request bodies separate', async () => {
+        const fetch = vi.fn(async () => Response.json([]));
+        vi.stubGlobal('fetch', fetch);
+        const signal = new AbortController().signal;
+        await Promise.all(['005930', '402340', '005930'].map(code => stockAnalysis.groupQuotes([code], signal)));
+        expect(fetch).toHaveBeenCalledTimes(2);
+    });
+
+    it('prefers legacy keys even when aliases occur last', async () => {
+        const row = {day: '2026-12-01', open: 1, high: 2, low: 1, close: 1, volume: null, investors: {ind: {netAmount: 0}}};
+        vi.stubGlobal('fetch', async () => Response.json([{...row, c: 3, v: 0, i: {ind: {na: 3}}}]));
+        expect(await stockAnalysis.prices('402340', new AbortController().signal)).toEqual([row]);
     });
 });

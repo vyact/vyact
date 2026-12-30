@@ -8,3 +8,19 @@ export function isMarketWeekend(market: StockMarket, now = new Date()): boolean 
     }).format(now);
     return weekday === 'Sat' || weekday === 'Sun';
 }
+
+/** Skip background ticks and catch up once when a hidden tab becomes visible. */
+export function scheduleMarketRefresh(refresh: () => Promise<void> | void, seconds: number) {
+    let missed = false;
+    const tick = () => {
+        missed = document.visibilityState === 'hidden';
+        if (!missed) void refresh();
+    };
+    const resume = () => {if (missed) tick();};
+    document.addEventListener('visibilitychange', resume);
+    const timer = window.setInterval(tick, seconds * 1000);
+    return () => {
+        document.removeEventListener('visibilitychange', resume);
+        window.clearInterval(timer);
+    };
+}

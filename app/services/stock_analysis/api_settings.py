@@ -9,7 +9,7 @@ from urllib.parse import parse_qsl, quote, urlencode, urlsplit, urlunsplit
 import httpx
 from elasticsearch import NotFoundError
 from fastapi import HTTPException
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError, model_validator
+from pydantic import AliasChoices, AliasGenerator, BaseModel, ConfigDict, Field, TypeAdapter, ValidationError, model_validator
 
 from services.db import SETTINGS_INDEX, get_es
 from services.stock_analysis.symbols import is_market_index, normalize_market_indices, normalize_stock, normalize_sector_map, public_symbol, symbol_market
@@ -111,11 +111,17 @@ class ListedStockResponse(StockSymbolResponse):
 InvestorGroup = Literal['ind', 'for', 'ins', 'pen', 'itc', 'pef', 'fin', 'sur', 'bng', 'etc', 'cor', 'eor']
 
 
+def price_aliases(keys: dict[str, str]) -> AliasGenerator:
+    # Legacy provider fields win even when an unrelated short field is present.
+    return AliasGenerator(validation_alias=lambda name: AliasChoices(name, keys[name]),
+                          serialization_alias=keys.__getitem__)
+
+
 class InvestorTradeResponse(BaseModel):
-    model_config = ConfigDict(populate_by_name=True, loc_by_alias=False, alias_generator={
+    model_config = ConfigDict(alias_generator=price_aliases({
         'buyVolume': 'bv', 'buyAmount': 'ba', 'sellVolume': 'sv', 'sellAmount': 'sa',
         'netVolume': 'nv', 'netAmount': 'na', 'averagePrice': 'ap',
-    }.__getitem__)
+    }))
     buyVolume: int | None = None
     buyAmount: int | None = None
     sellVolume: int | None = None
@@ -126,12 +132,12 @@ class InvestorTradeResponse(BaseModel):
 
 
 class PriceResponse(BaseModel):
-    model_config = ConfigDict(allow_inf_nan=False, populate_by_name=True, loc_by_alias=False, alias_generator={
+    model_config = ConfigDict(allow_inf_nan=False, alias_generator=price_aliases({
         'day': 'd', 'open': 'o', 'high': 'h', 'low': 'l', 'close': 'c', 'volume': 'v',
         'upCnt': 'uc', 'downCnt': 'dc', 'flatCnt': 'fc', 'tradingValue': 'tv',
         'sharesOutstanding': 'so', 'marketCap': 'mc', 'loanBalanceVolume': 'lv',
         'loanBalanceAmount': 'la', 'changePercent': 'cp', 'investors': 'i',
-    }.__getitem__)
+    }))
     day: date
     open: float = Field(gt=0)
     high: float = Field(gt=0)
@@ -376,6 +382,43 @@ class ApiValidationRequest(BaseModel):
     interval: str | None = Field(default=None, min_length=1, max_length=24, pattern=r'^[A-Za-z0-9_-]+$')
 
 
+def vyvow_endpoint(settings: MarketApiSettings, kind: EndpointKind) -> bool:
+    endpoint = settings.endpoints.get(kind)
+    if not endpoint or endpoint.method != 'GET':
+        return False
+    url = urlsplit(endpoint.url)
+    host = url.hostname or urlsplit(settings.baseUrl or '').hostname or ''
+    route = 'sector-map' if kind == 'sectorMap' else kind
+    return (host in ('localhost', '127.0.0.1', '::1', 'vyvow.com') or host.endswith('.vyvow.com')) and (
+        not url.query and url.path == f'/api/vyact/stock-analysis/{route}')
+
+
+SECTOR_TAG = re.compile(r'W/"vyact-[0-9a-f]{64}"')
+
+
+@dataclass
+class SectorValidation:
+    previous: str | None
+    etag: str | None = None
+    unchanged: bool = False
+
+
+COMPACT_KEYS = {
+    's': 'symbol', 'n': 'name', 'pf': 'preferred', 'e': 'exchange', 'ix': 'indices',
+    'id': 'sectorId', 'sn': 'sectorName', 'se': 'sectorNameEn', 'w': 'weight',
+    'p': 'price', 'c': 'change', 'mc': 'marketCap', 'd': 'date', 'qd': 'quoteDate',
+    'sc': 'sectors', 'st': 'stocks', 'si': 'sectorIndices',
+}
+
+
+def expand_market_keys(row: dict) -> dict:
+    # Full-name providers may use id, s, etc. for unrelated metadata.
+    if 'symbol' in row or 'name' in row or 'sectors' in row:
+        return row
+    return {COMPACT_KEYS.get(key, key): value for key, value in row.items()
+            if key not in COMPACT_KEYS or COMPACT_KEYS[key] not in row}
+
+
 @dataclass
 class ApiResult:
     data: list | dict
@@ -393,7 +436,8 @@ class ApiValidationFailure(Exception):
 async def execute_api_request(settings: MarketApiSettings, market: str, kind: EndpointKind, *,
                               symbol: str = '', language: str = 'en', period: str | None = None,
                               interval: str | None = None, symbols: list[str] | None = None,
-                              before: date | None = None, limit: int = CHART_LIMIT) -> ApiResult:
+                              before: date | None = None, limit: int = CHART_LIMIT,
+                              validation: SectorValidation | None = None) -> ApiResult:
     endpoint = settings.endpoints.get(kind)
     if endpoint is None or not endpoint.url.strip():
         raise ApiValidationFailure('url_required')
@@ -407,12 +451,23 @@ async def execute_api_request(settings: MarketApiSettings, market: str, kind: En
     if settings.apiKey:
         headers = {name: value for name, value in headers.items() if name.lower() != settings.headerName.lower()}
         headers[settings.headerName] = settings.keyPrefix + settings.apiKey
+    if validation and (not vyvow_endpoint(settings, kind) or 'if-none-match' in map(str.lower, headers)):
+        validation = None
+    if validation and SECTOR_TAG.fullmatch(validation.previous or ''):
+        headers['If-None-Match'] = validation.previous
     try:
         async with httpx.AsyncClient(timeout=30, follow_redirects=False, trust_env=False) as client:
             if not urlsplit(endpoint.url).scheme:
                 endpoint = endpoint.model_copy(update={'url': f"{settings.baseUrl}/{endpoint.url.lstrip('/')}"})
             url, payload = build_api_request(endpoint, kind, tokens)
             response = await client.request(endpoint.method, url, headers=headers, **payload)
+            if validation:
+                tag = response.headers.get('etag', '')
+                if SECTOR_TAG.fullmatch(tag):
+                    validation.etag = tag
+                    if response.status_code == 304 and tag == headers.get('If-None-Match'):
+                        validation.unchanged = True
+                        return ApiResult({}, 304)
             response.raise_for_status()
     except httpx.TimeoutException as exc:
         raise ApiValidationFailure('timeout') from exc
@@ -421,7 +476,10 @@ async def execute_api_request(settings: MarketApiSettings, market: str, kind: En
     except (httpx.RequestError, httpx.InvalidURL, UnicodeError) as exc:
         raise ApiValidationFailure('connection_error') from exc
     try:
-        payload = response.json()
+        if kind in ('symbols', 'sectorMap', 'quotes'):
+            payload = response.json(object_hook=expand_market_keys)
+        else:
+            payload = response.json()
     except ValueError as exc:
         raise ApiValidationFailure('invalid_json', response.status_code) from exc
     adapter = (TypeAdapter(dict[str, Annotated[list[Annotated[float, Field(gt=0)]], Field(max_length=20)]],
@@ -476,7 +534,8 @@ async def execute_api_request(settings: MarketApiSettings, market: str, kind: En
 
 async def custom_data(market: str, kind: EndpointKind, *, symbol: str = '', language: str = 'en', symbols: list[str] | None = None,
                       interval: str | None = None, before: date | None = None, limit: int = CHART_LIMIT,
-                      settings: MarketApiSettings | None = None):
+                      settings: MarketApiSettings | None = None, period: str | None = None,
+                      validation: SectorValidation | None = None):
     settings = settings or await load_api_settings(market)
     endpoint = settings.endpoints.get(kind)
     if endpoint is None or not endpoint.url.strip():
@@ -484,7 +543,7 @@ async def custom_data(market: str, kind: EndpointKind, *, symbol: str = '', lang
 
     async def fetch_page(size: int):
         return (await execute_api_request(settings, market, kind, symbol=symbol, language=language, symbols=symbols,
-                                          interval=interval, before=before, limit=size)).data
+                                          interval=interval, before=before, limit=size, period=period, validation=validation)).data
 
     try:
         try:

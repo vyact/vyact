@@ -1,6 +1,6 @@
-import {describe, expect, it} from 'vitest';
+import {describe, expect, it, vi} from 'vitest';
 import {formatTimeUntilOpen} from './MarketOpenCountdown';
-import {isMarketWeekend} from './marketRefresh';
+import {isMarketWeekend, scheduleMarketRefresh} from './marketRefresh';
 
 describe('market-local weekends', () => {
     it('keeps refreshing US on Friday when Korea is already Saturday', () => {
@@ -36,4 +36,25 @@ describe('regular market countdown', () => {
         expect(formatTimeUntilOpen(now / 1000, now, 'en')).toBeNull();
         expect(formatTimeUntilOpen((now - 1) / 1000, now, 'en')).toBeNull();
     });
+});
+
+it('skips hidden ticks and catches up once on return', () => {
+    vi.useFakeTimers();
+    const tab = Object.assign(new EventTarget(), {visibilityState: 'hidden'});
+    vi.stubGlobal('document', tab);
+    vi.stubGlobal('window', globalThis);
+    const refresh = vi.fn();
+    const stop = scheduleMarketRefresh(refresh, 10);
+    try {
+        vi.advanceTimersByTime(30000);
+        expect(refresh).not.toHaveBeenCalled();
+        tab.visibilityState = 'visible';
+        tab.dispatchEvent(new Event('visibilitychange'));
+        tab.dispatchEvent(new Event('visibilitychange'));
+        expect(refresh).toHaveBeenCalledOnce();
+    } finally {
+        stop();
+        vi.unstubAllGlobals();
+        vi.useRealTimers();
+    }
 });

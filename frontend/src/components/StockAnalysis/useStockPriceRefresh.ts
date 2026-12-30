@@ -2,8 +2,22 @@ import {isSectorIndex} from '../../utils/stockSymbols';
 import {useEffect, useRef} from 'react';
 import {stockAnalysis, type DailyPrice} from '../../services/stockAnalysis';
 
+export async function refreshDailyPrices(symbol: string, signal: AbortSignal, current?: DailyPrice[]) {
+    if (!current?.length) return stockAnalysis.prices(symbol, signal);
+    const {items: latest, partial} = await stockAnalysis.priceUpdate(symbol, signal);
+    if (!partial) return latest;
+    if (signal.aborted) return current;
+    const last = current[current.length - 1];
+    const overlap = latest.find(row => row.day === last.day);
+    // A missing session or a split can invalidate the old portion of the series.
+    if (!overlap || (latest[latest.length - 1].day > last.day && overlap.close !== last.close)) {
+        return stockAnalysis.prices(symbol, signal);
+    }
+    return [...current.filter(row => row.day < latest[0].day), ...latest];
+}
+
 export default function useStockPriceRefresh(symbol: string | undefined, seconds: number, enabled: boolean,
-    onRows: (rows: DailyPrice[]) => void, manualRefreshVersion = 0) {
+    onRows: (rows: DailyPrice[]) => void, manualRefreshVersion = 0, current?: DailyPrice[]) {
     const receive = useRef(onRows);
     useEffect(() => {receive.current = onRows;}, [onRows]);
     const lastManualRefresh = useRef(manualRefreshVersion);
@@ -18,7 +32,7 @@ export default function useStockPriceRefresh(symbol: string | undefined, seconds
         return () => controller.abort();
     }, [symbol, manualRefreshVersion]);
     useMarketRefresh(symbol, seconds, enabled, async (code, signal) => {
-        const rows = await stockAnalysis.prices(code, signal);
+        const rows = await refreshDailyPrices(code, signal, current);
         if (!signal.aborted && rows.length) receive.current(rows);
     });
 }

@@ -2,7 +2,7 @@ import {useCallback, useEffect, useRef, useState} from 'react';
 import {stockAnalysis, type ChartPage, type DailyPrice} from '../../services/stockAnalysis';
 import {readChartPeriod, type ChartPeriod} from './chartPeriodPreference';
 import {periodKey, type ChartInterval} from './chartData';
-import {useMarketRefresh} from './useStockPriceRefresh';
+import {refreshDailyPrices, useMarketRefresh} from './useStockPriceRefresh';
 
 const API_INTERVALS = {day: '1d', week: '1wk', month: '1mo', year: '1y'};
 // Include a scroll buffer and allow for instruments trading every calendar day.
@@ -16,6 +16,8 @@ type ChartState = ChartPage & {symbol: string; interval: ChartInterval};
 export function mergeLatest(current: ChartPage, page: ChartPage, interval: ChartInterval = 'day'): ChartPage {
     if (!current.paged || !page.paged || !page.hasMore || !page.items.length) return page;
     const firstPeriod = periodKey(page.items[0].day, interval);
+    const last = current.items[current.items.length - 1];
+    if (!last || firstPeriod > periodKey(last.day, interval)) return page;
     const older = current.items.filter(row => periodKey(row.day, interval) < firstPeriod);
     return older.length ? {items: [...older, ...page.items], paged: true, hasMore: current.hasMore} : page;
 }
@@ -25,6 +27,16 @@ export async function loadChartSeries(symbol: string, signal: AbortSignal, inter
     fullHistory: boolean, limit?: number): Promise<ChartPage> {
     if (fullHistory) return {items: await stockAnalysis.prices(symbol, signal), paged: false, hasMore: false};
     return stockAnalysis.chart(symbol, signal, API_INTERVALS[interval], undefined, limit);
+}
+
+export async function refreshChartPage(symbol: string, signal: AbortSignal, interval: ChartInterval, current: DailyPrice[]) {
+    const page = await stockAnalysis.chart(symbol, signal, API_INTERVALS[interval], undefined, undefined, true);
+    if (signal.aborted || !page.paged || !page.hasMore) return page;
+    const last = current[current.length - 1];
+    const lastPeriod = last && periodKey(last.day, interval);
+    if (lastPeriod && page.items.some(row => periodKey(row.day, interval) === lastPeriod)) return page;
+    // A tab may have slept longer than the entire refresh window.
+    return loadChartSeries(symbol, signal, interval, false, chartPageSize(interval, readChartPeriod()));
 }
 
 export default function useChartPages(symbol: string | undefined, visible: boolean, seconds: number, refreshVersion: number,
@@ -52,7 +64,10 @@ export default function useChartPages(symbol: string | undefined, visible: boole
     const queryInterval = paged === false ? 'day' : interval;
     const loading = !!symbol && (completed?.interval !== queryInterval || completed.version !== refreshVersion);
     useMarketRefresh(symbol, seconds, visible && !loading && !!current, async (code, signal) => {
-        const page = await loadChartSeries(code, signal, queryInterval, fullHistory);
+        if (!current) return;
+        const page = current.paged
+            ? await refreshChartPage(code, signal, queryInterval, current.items)
+            : {...current, items: await refreshDailyPrices(code, signal, current.items)};
         if (signal.aborted || !page.items.length) return;
         setData(previous => previous?.symbol === code && previous.interval === queryInterval
             ? {...previous, ...mergeLatest(previous, page, queryInterval)} : previous);

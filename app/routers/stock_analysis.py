@@ -7,7 +7,7 @@ from typing import Annotated, Literal
 from uuid import NAMESPACE_URL, UUID, uuid5
 
 from fastapi.responses import StreamingResponse
-from fastapi import APIRouter, HTTPException, Path, Query, Response, UploadFile
+from fastapi import APIRouter, Request, HTTPException, Path, Query, Response, UploadFile
 from elasticsearch import NotFoundError
 from pydantic import BaseModel, StringConstraints, Field, model_validator
 from yfinance.exceptions import YFPricesMissingError, YFRateLimitError, YFTzMissingError
@@ -24,7 +24,7 @@ from services.llm.core import chat_stream_with_tools, query_llm
 from services.mcp_client import mcp_manager
 from services.mcp_config import build_servers_config
 from services.db import STOCK_PINNED_INDICES_INDEX, STOCK_CHART_MEMOS_INDEX, ensure_stock_chart_memos_index, get_es
-from services.stock_analysis.api_settings import (CHART_LIMIT, MAX_CHART_LIMIT, PriceResponse, ChartInterval, ApiValidationRequest, EndpointKind, MarketApiSettings, STOCK_SYMBOL_PATTERN, validate_api_settings, custom_data, load_api_settings, public_settings, save_api_settings, delete_api_key, symbol_market)
+from services.stock_analysis.api_settings import (CHART_LIMIT, MAX_CHART_LIMIT, SectorValidation, vyvow_endpoint, PriceResponse, ChartInterval, ApiValidationRequest, EndpointKind, MarketApiSettings, STOCK_SYMBOL_PATTERN, validate_api_settings, custom_data, load_api_settings, public_settings, save_api_settings, delete_api_key, symbol_market)
 from services.stock_analysis.catalog import Market, get_symbols
 from services.stock_analysis.global_indicators import GLOBAL_INDICATOR_SYMBOLS, get_global_indicators
 from services.stock_analysis.market_indices import MARKET_INDEX_SYMBOLS, get_market_indices
@@ -160,8 +160,14 @@ async def market_indices(response: Response, market: Market = "US"):
 
 
 @router.get("/sector-map/{market}")
-async def sector_map(market: Market, language: str = "en", symbols: Annotated[str | None, Query(max_length=8000)] = None):
-    custom = await custom_data(market, 'sectorMap', language=language)
+async def sector_map(market: Market, request: Request, response: Response, language: str = "en", symbols: Annotated[str | None, Query(max_length=8000)] = None):
+    validation = SectorValidation(request.headers.get('if-none-match'))
+    custom = await custom_data(market, 'sectorMap', language=language, validation=validation)
+    if validation.etag:
+        headers = {'ETag': validation.etag, 'Cache-Control': 'private, no-cache'}
+        if validation.unchanged:
+            return Response(status_code=304, headers=headers)
+        response.headers.update(headers)
     if custom is not None:
         return custom
     selected = symbols.split(',') if symbols else []
@@ -257,7 +263,8 @@ class ChartResponse(BaseModel):
 
 @router.get("/chart/{symbol}", response_model=ChartResponse, response_model_exclude_unset=True)
 async def chart_prices(symbol: Symbol, response: Response, interval: ChartInterval = '1d',
-                       before: date | None = None, limit: Annotated[int, Query(ge=1, le=MAX_CHART_LIMIT)] = CHART_LIMIT):
+                       before: date | None = None, limit: Annotated[int, Query(ge=1, le=MAX_CHART_LIMIT)] = CHART_LIMIT,
+                       refresh: bool = False):
     response.headers["Cache-Control"] = "no-store"
     custom = None
     if symbol not in GLOBAL_INDICATOR_SYMBOLS:
@@ -265,6 +272,8 @@ async def chart_prices(symbol: Symbol, response: Response, interval: ChartInterv
             await require_token()
         market = symbol_market(symbol)
         settings = await load_api_settings(market)
+        if refresh and not before and vyvow_endpoint(settings, 'chart'):
+            limit = min(limit, 5)
         page = await custom_data(market, 'chart', symbol=symbol, interval=interval, before=before,
                                  limit=limit, settings=settings)
         if page is not None:
@@ -277,21 +286,38 @@ async def chart_prices(symbol: Symbol, response: Response, interval: ChartInterv
 
 
 @router.get("/index-closes/{symbol}")
-async def index_closes(symbol: Symbol, response: Response, start: date, breadth: bool = False):
+async def index_closes(symbol: Symbol, response: Response, start: date, breadth: bool = False, incremental: bool = False):
     response.headers["Cache-Control"] = "no-store"
     if not is_market_index(symbol):
         raise HTTPException(400, "invalid_index")
     try:
-        return await get_index_closes(symbol, start, breadth=breadth)
+        return await get_index_closes(symbol, start, breadth=breadth, incremental=incremental)
     except Exception as exc:
         raise HTTPException(502, "price_unavailable") from exc
 
 
 @router.get("/prices/{symbol}", response_model=list[PriceResponse], response_model_exclude_unset=True)
-async def daily_prices(symbol: Symbol, response: Response):
+async def daily_prices(symbol: Symbol, response: Response, recent: bool = False):
     response.headers["Cache-Control"] = "no-store"
-    custom = None if symbol in GLOBAL_INDICATOR_SYMBOLS else await custom_data(symbol_market(symbol), 'prices', symbol=symbol)
+    custom = None
+    if symbol not in GLOBAL_INDICATOR_SYMBOLS:
+        market = symbol_market(symbol)
+        if recent:
+            settings = await load_api_settings(market)
+            partial = vyvow_endpoint(settings, 'prices')
+            custom = await custom_data(market, 'prices', symbol=symbol, settings=settings, period='1mo' if partial else None)
+            if partial:
+                response.headers['X-Vyact-Window'] = '1mo'
+        else:
+            custom = await custom_data(market, 'prices', symbol=symbol)
     return custom if custom is not None else await _builtin_prices(symbol)
+
+
+@router.get("/market-dates/{symbol}")
+async def market_dates(symbol: Symbol, response: Response) -> list[str]:
+    if not is_market_index(symbol):
+        raise HTTPException(400, "invalid_index")
+    return [row['day'] for row in await daily_prices(symbol, response)]
 
 
 async def _builtin_prices(symbol: str):

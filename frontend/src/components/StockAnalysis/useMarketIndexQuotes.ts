@@ -2,7 +2,7 @@ import {useEffect, useState} from 'react';
 import {stockAnalysis, STOCK_MARKETS, type StockMarket, type MarketIndex} from '../../services/stockAnalysis';
 import {stockSnapshotCache} from '../../services/stockSnapshotCache';
 import {MARKET_INDEX_LABELS} from './marketIndexLabels';
-import {isMarketWeekend} from './marketRefresh';
+import {isMarketWeekend, scheduleMarketRefresh} from './marketRefresh';
 
 export default function useMarketIndexQuotes(markets: StockMarket[], refreshSeconds: number, refreshVersion = 0) {
     const key = STOCK_MARKETS.filter(market => markets.includes(market)).join(',');
@@ -26,8 +26,8 @@ export default function useMarketIndexQuotes(markets: StockMarket[], refreshSeco
             pending = false;
         };
         void refresh(true);
-        const timer = window.setInterval(() => {void refresh();}, refreshSeconds * 1000);
-        return () => {controller.abort(); window.clearInterval(timer);};
+        const stop = scheduleMarketRefresh(refresh, refreshSeconds);
+        return () => {controller.abort(); stop();};
     }, [key, refreshSeconds, refreshVersion]);
     return indices.filter(item => markets.some(market => MARKET_INDEX_LABELS[market]
         .some(label => label.symbol === (item.indexSymbol ?? item.symbol))));

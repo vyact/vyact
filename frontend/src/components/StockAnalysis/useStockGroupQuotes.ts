@@ -1,3 +1,4 @@
+import {scheduleMarketRefresh} from './marketRefresh';
 import {useEffect, useMemo, useState} from 'react';
 import {stockAnalysis, type StockQuote} from '../../services/stockAnalysis';
 import {isMarketIndexSymbol, stockSymbolCode} from '../../utils/stockSymbols';
@@ -33,8 +34,8 @@ export default function useStockGroupQuotes(symbols: string[], refreshSeconds: n
             } finally {busy = false;}
         };
         void refresh();
-        const interval = window.setInterval(() => {void refresh();}, refreshSeconds * 1000);
-        return () => {controller.abort(); window.clearInterval(interval);};
+        const stop = scheduleMarketRefresh(refresh, refreshSeconds);
+        return () => {controller.abort(); stop();};
     }, [key, refreshSeconds]);
     return useMemo(() => {
         if (state.key === key) return state;

@@ -6,7 +6,7 @@ afterEach(() => {vi.useRealTimers(); vi.restoreAllMocks();});
 it('reuses today’s dates across callers and refreshes on the next market day', async () => {
     vi.setSystemTime(new Date('2026-11-12T03:00:00Z'));
     const {stockAnalysis} = await import('../../services/stockAnalysis');
-    const fetch = vi.spyOn(stockAnalysis, 'prices').mockResolvedValue([{day: '2026-11-12'}] as never);
+    const fetch = vi.spyOn(stockAnalysis, 'marketDates').mockResolvedValue(['2026-11-12']);
     const {loadMarketContextDates} = await import('./stockContextDates');
     await Promise.all([loadMarketContextDates('KR'), loadMarketContextDates('KR')]);
     vi.advanceTimersByTime(60 * 60 * 1000);
@@ -20,7 +20,7 @@ it('reuses today’s dates across callers and refreshes on the next market day',
 it('retries missing current-day bars after five minutes and does not cache failures', async () => {
     vi.setSystemTime(new Date('2026-11-13T00:00:00Z'));
     const {stockAnalysis} = await import('../../services/stockAnalysis');
-    const fetch = vi.spyOn(stockAnalysis, 'prices').mockResolvedValue([{day: '2026-11-12'}] as never);
+    const fetch = vi.spyOn(stockAnalysis, 'marketDates').mockResolvedValue(['2026-11-12']);
     const {loadMarketContextDates} = await import('./stockContextDates');
     await loadMarketContextDates('KR');
     await loadMarketContextDates('KR');

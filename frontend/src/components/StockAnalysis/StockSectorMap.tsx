@@ -17,7 +17,7 @@ import MarketOpenCountdown, {UsMarketHoursHelp} from './MarketOpenCountdown';
 import NewYorkClock from './NewYorkClock';
 import StockSparkline from './StockSparkline';
 import useSectorSparklines, {usePrefetchSectorSparklines} from './useSectorSparklines';
-import {isMarketWeekend} from './marketRefresh';
+import {isMarketWeekend, scheduleMarketRefresh} from './marketRefresh';
 import StockRefreshInterval from './StockRefreshInterval';
 import type {StockGroup} from './useStockGroups';
 import useStockGroupQuotes from './useStockGroupQuotes';
@@ -218,10 +218,10 @@ export default function StockSectorMap({canViewVyvow, refreshSeconds, onRefreshC
         }).finally(() => { refreshing = false; });
         };
         void refresh(true);
-        const interval = window.setInterval(() => {void refresh();}, refreshSeconds * 1000);
+        const stop = scheduleMarketRefresh(refresh, refreshSeconds);
         return () => {
             controller.abort();
-            window.clearInterval(interval);
+            stop();
         };
     }, [market, attempt, refreshSeconds, openingRefreshVersion, i18n.resolvedLanguage, i18n.language, dailySymbols, stockGroups]);
 

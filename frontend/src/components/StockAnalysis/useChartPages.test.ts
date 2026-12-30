@@ -1,6 +1,6 @@
 import {describe, expect, it, vi, afterEach} from 'vitest';
 import {sectorHistory, stockAnalysis, type ChartPage} from '../../services/stockAnalysis';
-import {chartPageSize, loadChartSeries, mergeLatest} from './useChartPages';
+import {chartPageSize, loadChartSeries, mergeLatest, refreshChartPage} from './useChartPages';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -9,13 +9,28 @@ function page(days: string[], hasMore: boolean, close = 100): ChartPage {
 }
 
 describe('chart pages', () => {
+    it('refreshes overlapping bars and reloads after a gap', async () => {
+        const current = page(['2026-01-02', '2026-01-05'], false);
+        const latest = page(['2026-01-05', '2026-01-06'], true, 105);
+        const fetch = vi.fn()
+            .mockResolvedValueOnce(Response.json(latest))
+            .mockResolvedValueOnce(Response.json(page(['2026-02-05'], true)))
+            .mockResolvedValueOnce(Response.json(current));
+        vi.stubGlobal('fetch', fetch);
+        const signal = new AbortController().signal;
+        expect(await refreshChartPage('402340', signal, 'day', current.items)).toEqual(latest);
+        expect(fetch.mock.calls[0][0]).toContain('interval=1d&refresh=true');
+        expect(await refreshChartPage('402340', signal, 'day', current.items)).toEqual(current);
+        expect(fetch.mock.calls[2][0]).not.toContain('refresh=true');
+    });
+
     it('uses complete daily history for dated trades even on weekly charts', async () => {
         const rows = page(['2019-01-02', '2026-12-24'], false).items;
         const fetch = vi.fn(async () => Response.json(rows));
         vi.stubGlobal('fetch', fetch);
         const signal = new AbortController().signal;
         expect(await loadChartSeries('005930', signal, 'week', true)).toEqual({items: rows, paged: false, hasMore: false});
-        expect(fetch).toHaveBeenCalledWith('/api/stock-analysis/prices/005930', {signal, cache: 'no-store'});
+        expect(fetch).toHaveBeenCalledWith('/api/stock-analysis/prices/005930', {signal: expect.any(AbortSignal), cache: 'no-store'});
     });
 
     it('requests five years of daily bars with the first page and keeps weekly queries compact', async () => {
@@ -23,7 +38,7 @@ describe('chart pages', () => {
         vi.stubGlobal('fetch', fetch);
         const signal = new AbortController().signal;
         await stockAnalysis.chart('005930', signal, '1d', undefined, chartPageSize('day', 60));
-        expect(fetch).toHaveBeenCalledWith('/api/stock-analysis/chart/005930?interval=1d&limit=1930', {signal, cache: 'no-store'});
+        expect(fetch).toHaveBeenCalledWith('/api/stock-analysis/chart/005930?interval=1d&limit=1930', {signal: expect.any(AbortSignal), cache: 'no-store'});
         expect(chartPageSize('week', 60)).toBe(500);
     });
 
@@ -48,8 +63,8 @@ describe('chart pages', () => {
         await stockAnalysis.chart('^KQ11', signal, '1wk');
         await stockAnalysis.chart('^KQ11', signal, '1wk', '2026-01-05');
         expect(fetch.mock.calls).toEqual([
-            ['/api/stock-analysis/chart/KQ11?interval=1wk', {signal, cache: 'no-store'}],
-            ['/api/stock-analysis/chart/KQ11?interval=1wk&before=2026-01-05', {signal, cache: 'no-store'}],
+            ['/api/stock-analysis/chart/KQ11?interval=1wk', {signal: expect.any(AbortSignal), cache: 'no-store'}],
+            ['/api/stock-analysis/chart/KQ11?interval=1wk&before=2026-01-05', {signal: expect.any(AbortSignal), cache: 'no-store'}],
         ]);
     });
 });
