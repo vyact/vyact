@@ -60,7 +60,7 @@ class MarketIndexTests(unittest.TestCase):
             'indicators': {'quote': [{'close': [7264.25, 7029.5]}]},
         }]}}
         yfinance.Ticker.return_value.fast_info = {
-            'lastPrice': 7029.5,
+            'lastPrice': 7000.0,
             'regularMarketPreviousClose': 7053.0,
         }
 
@@ -198,16 +198,19 @@ class FuturesSelectionTests(unittest.TestCase):
 
 class JapaneseFuturesSelectionTests(unittest.TestCase):
     def setUp(self):
+        cache = patch.object(market_indices, '_last_futures', {})
+        cache.start()
+        self.addCleanup(cache.stop)
         market_indices._load_indices.cache_clear()
 
     def tearDown(self):
         market_indices._load_indices.cache_clear()
 
-    def load(self, instant, fresh=True):
+    def load(self, instant, age=60):
         now = datetime.fromisoformat(instant).timestamp()
 
         def quote(symbol):
-            return {'symbol': symbol, 'price': 59000, 'quoteTime': now - (60 if fresh else 7200), 'closes': [58000, 59000]}
+            return {'symbol': symbol, 'price': 59000, 'quoteTime': now - age, 'closes': [58000, 59000]}
 
         with patch.object(market_indices, 'time', return_value=now), patch.object(market_indices, '_safe_fetch_index', side_effect=quote):
             return market_indices._load_indices(1, 'JP')[0]
@@ -223,7 +226,20 @@ class JapaneseFuturesSelectionTests(unittest.TestCase):
         self.assertEqual(quote['indexSymbol'], 'N225')
         self.assertEqual(quote['nextRegularOpen'], datetime.fromisoformat('2026-11-10T09:00:00+09:00').timestamp())
 
-    def test_closed_or_stale_cme_quotes_keep_japanese_cash(self):
-        self.assertEqual(self.load('2026-11-09T20:00:00+09:00', fresh=False)['symbol'], '^N225')
+    def test_delayed_nikkei_quote_survives_regression_and_recovers(self):
+        initial = self.load('2026-11-09T20:00:00+09:00', age=7200)
+        self.assertEqual(initial['symbol'], 'NIY=F')
         market_indices._load_indices.cache_clear()
-        self.assertEqual(self.load('2026-11-10T07:30:00+09:00')['symbol'], '^N225')
+        cached = self.load('2026-11-09T20:01:00+09:00', age=7500)
+        self.assertEqual(cached, {**initial, 'stale': True})
+        market_indices._load_indices.cache_clear()
+        latest = self.load('2026-11-09T20:02:00+09:00')
+        self.assertGreater(latest['quoteTime'], initial['quoteTime'])
+        self.assertNotIn('stale', latest)
+
+    def test_previous_session_and_closed_cme_keep_cash_and_countdown(self):
+        for instant in ['2026-11-09T20:00:00+09:00', '2026-11-10T07:30:00+09:00']:
+            market_indices._load_indices.cache_clear()
+            quote = self.load(instant, age=86400)
+            self.assertEqual(quote['symbol'], '^N225')
+            self.assertEqual(quote['nextRegularOpen'], datetime.fromisoformat('2026-11-10T09:00:00+09:00').timestamp())

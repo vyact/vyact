@@ -37,7 +37,6 @@ INDEX_CHART_TRADING_DAYS = 60
 GLOBAL_CHART_TRADING_DAYS = 20
 INDEX_FETCH_ATTEMPTS = 2
 CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/"
-JP_MAX_FUTURES_QUOTE_AGE_SECONDS = 30 * 60
 logger = logging.getLogger(__name__)
 
 
@@ -77,7 +76,7 @@ def _fetch_index(symbol: str) -> dict:
             raise ValueError(f"Missing futures previous close: {symbol}")
     elif symbol in INDEX_FUTURE_SYMBOLS:
         fast_info = yf.Ticker(symbol).fast_info
-        price = fast_info.get("lastPrice") or price
+        # Keep the chart price paired with its regularMarketTime.
         previous = fast_info.get("regularMarketPreviousClose") or previous
     if not _positive(price) or not timestamp:
         raise ValueError(f"Missing index quote: {symbol}")
@@ -117,8 +116,6 @@ def _quote_issue(quote: dict, session_start: float, now: float) -> str | None:
         return "previous session"
     if stamp > now:
         return "future timestamp"
-    if quote["symbol"] in MARKET_INDEX_FUTURES["JP"].values() and now - stamp > JP_MAX_FUTURES_QUOTE_AGE_SECONDS:
-        return "stale"
     return None
 
 
@@ -161,16 +158,12 @@ def _load_indices(cache_window: int, market: str) -> list[dict]:
             session = active_session(FUTURES_CALENDAR, now)
 
         opening = next_regular_open(now, calendar)
-        if market == "US":
-            indices = [{**cash, "nextRegularOpen": opening} for cash in indices]
+        indices = [{**cash, "nextRegularOpen": opening} for cash in indices]
         if not session:
             return indices
         result = []
         for index, cash, candidate in zip(symbols, indices, futures):
-            if market == "US":
-                quote = _select_future(candidate, session[0], now)
-            else:
-                quote = None if _quote_issue(candidate, session[0], now) else candidate
+            quote = _select_future(candidate, session[0], now)
             if quote is None:
                 result.append(cash)
                 continue
