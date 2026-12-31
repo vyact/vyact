@@ -422,7 +422,7 @@ export default function StockDiscussionSidebar({stock, tradePrices, onRequestDat
                                 disabled={busy} onClick={() => draftAttachments.fileInputRef.current?.click()}>
                                 <Paperclip size={18} aria-hidden="true"/>
                             </button>
-                            {!groups && <button type="button" className="stock-discussion-attach-button" aria-label={tr('attachChart')} data-tooltip-disabled=""
+                            {(!groups || captureChart) && <button type="button" className="stock-discussion-attach-button" aria-label={tr('attachChart')} data-tooltip-disabled=""
                                 disabled={busy || attachingChart || !captureChart} onClick={() => {void attachChart();}}>
                                 <span className="stock-discussion-attach-icon" aria-hidden="true">
                                     <ChartColumnIncreasing size={18}/><Plus className="stock-discussion-attach-plus" size={9} strokeWidth={2.5}/>

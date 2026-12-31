@@ -252,6 +252,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     const accountsOpen = canViewVyvow && stockView === 'accounts';
     const backtestOpen = canViewVyvow && stockView === 'backtest';
     const forecastOpen = canViewVyvow && stockView === 'forecast';
+    const keepListAnalysis = journalOnly || forecastOpen || sectorRanking || trendsOpen || tradeOpen;
     const overview = !journalOnly && !sectorRanking && !forecastOpen && !backtestOpen && !accountsOpen && !active && !trendsOpen && !tradeOpen;
 
     const [directoryState, setDirectoryState] = useState<'loading' | 'ready' | 'error'>(() => symbols.length ? 'ready' : 'loading');
@@ -720,7 +721,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
             captureMap={overview && !showEmptyGroups ? captureMap : null}
             captureChart={(active && detailTab === 'chart' && rows?.length) ? captureChart : undefined}
             renderAnalysis={visibility => {
-                if (active) return <StockDiscussionSidebar {...visibility} key={`${market}:${active.symbol}`}
+                if (active && !keepListAnalysis) return <StockDiscussionSidebar {...visibility} key={`${market}:${active.symbol}`}
                     stock={active} market={instrumentMarket} directory={symbols} priceRows={historyRows ?? []} onRequestDates={requestContext}
                     captureChart={detailTab === 'chart' ? captureChart : undefined}/>;
                 if (journalOnly) return <StockSelectionDiscussion {...visibility} key={`journal:${market}`}

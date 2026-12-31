@@ -32,7 +32,7 @@ function readLayout(): {width: number; collapsed: boolean} {
     } catch {return {width: DEFAULT_WIDTH, collapsed: false};}
 }
 
-type AnalysisVisibility = Pick<ComponentProps<typeof StockDiscussionSidebar>, 'isVisible' | 'onReveal'>;
+export type AnalysisPanelProps = Pick<ComponentProps<typeof StockDiscussionSidebar>, 'isVisible' | 'onReveal' | 'captureChart'>;
 
 export default function StockDiscussionPanel({market, directory, workspaceFocusTarget, captureChart, captureMap, captureMarketSummary, onMarketSummaryAttachmentChange, onOpenStockList, stockListShares, renderAnalysis}: {
     market: StockMarket;
@@ -44,7 +44,7 @@ export default function StockDiscussionPanel({market, directory, workspaceFocusT
     onMarketSummaryAttachmentChange: (attach: MarketSummaryAttachmentAction | null) => void;
     captureMap?: (() => HTMLCanvasElement | null) | null;
     captureChart?: ComponentProps<typeof StockDiscussionSidebar>['captureChart'];
-    renderAnalysis: (visibility: AnalysisVisibility) => ReactNode;
+    renderAnalysis: (props: AnalysisPanelProps) => ReactNode;
 }) {
     const {t} = useTranslation('main');
     const captureChatChart = useCallback(async () => {
@@ -105,6 +105,7 @@ export default function StockDiscussionPanel({market, directory, workspaceFocusT
                 tabs={[{key: 'ai', label: t('stockAnalysis.discussion.ai')}, {key: 'chat', label: t('stockAnalysis.community.chat')}]}/></div>
             <div className="stock-community-tab-content" hidden={activeTab !== 'ai'}>
                 {renderAnalysis({
+                    captureChart,
                     isVisible: !layout.collapsed && activeTab === 'ai',
                     onReveal: () => {
                         selectTab('ai');
