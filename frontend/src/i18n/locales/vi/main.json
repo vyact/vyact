@@ -3017,7 +3017,12 @@
       "add": "Thêm giao dịch",
       "direct": "Nhập trực tiếp",
       "confirm": "Xác nhận xóa",
-      "empty": "Chưa có giao dịch. Thêm trong lịch sử giao dịch của cổ phiếu."
+      "empty": "Tìm theo tên hoặc mã cổ phiếu để thêm giao dịch.",
+      "addSale": "Thêm lần bán",
+      "remaining": "Còn lại",
+      "realized": "Lãi lỗ đã thực hiện",
+      "oversold": "Số lượng bán vượt số lượng mua.",
+      "early": "Ngày bán không được trước ngày mua."
     },
     "watchlist": "Theo dõi",
     "addToRadar": "Theo dõi {{name}}",

@@ -595,7 +595,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
             <StockDirectoryContext.Provider value={directoryByWatchlistKey}>
             <StockDetailContext.Provider value={openDetail}>
             {journalOnly && <div hidden={!!active} className="trend-workspace">
-                <TradeJournalOverview key={market} journal={journal} market={market} stocks={traded}
+                <TradeJournalOverview key={market} journal={journal} market={market} stocks={traded} directory={sectorDirectory}
                     query={query} onSearch={updateSearch} watchlist={watchlist} onOpen={openSymbol}
                     ready={directoryState === 'ready'} showSector={!!canViewVyvow}/>
             </div>}
@@ -618,8 +618,6 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                     <button type="button" className="modal-action-cancel" onClick={() => setEditingGroup(marketGroups.length === 1 ? marketGroups[0] : 'new')}>{tr(marketGroups.length === 1 ? 'groups.edit' : 'groups.create')}</button></div>
                 : <StockSectorMap canViewVyvow={canViewVyvow} refreshSeconds={mapRefreshSeconds} onRefreshChange={changeMapRefreshSeconds}
                     key={`${market}:${i18n.resolvedLanguage}:${listView === 'groups' ? 'groups' : 'market'}`} market={market} onOpen={openSymbol} directory={symbols} onCaptureChange={registerMapCapture} onAttachMarketSummary={attachMarketSummary} onSectorsChange={listView === 'groups' ? updateGroupSectors : updateMarketSectors} stockGroups={listView === 'groups' ? marketGroups : undefined} selectedGroupId={mapGroupId} onSelectedGroupChange={setMapGroupId}/>)}
-            </StockDetailContext.Provider>
-            </StockDirectoryContext.Provider>
             {active && <div className="stock-analysis-heading">
                 <div className="stock-analysis-chart-title"><button type="button" className="stock-analysis-back" aria-label={tr(journalOnly ? 'journal.title' : sectorRanking ? 'sectorRankTitle' : forecastOpen ? 'forecast.title' : backtestOpen ? 'backtest.backTest' : accountsOpen ? 'trade.accounts' : trendsOpen ? analysisTitle : tradeOpen ? stockView === 'quarterly' ? 'trade.quarterly' : 'trade.title' : 'sectorMap')} aria-keyshortcuts="Meta+ArrowLeft Control+ArrowLeft" onClick={returnToOverview}><ArrowLeft size={16} aria-hidden="true"/></button>
                     {sector ? <>
@@ -649,8 +647,10 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                 </div>
             </div>}
             {active && <StockDetailTabs supportsNews={!isSector} monthly={supportsMonthlyTrend} active={detailTab} onChange={setDetailTab} supportsFinancials={supportsFinancials}/>}
-            {active && detailTab === 'journal' && <TradeJournal key={active.symbol} journal={journal}
+            {active && detailTab === 'journal' && <TradeJournal key={active.symbol} watchlist={watchlist} journal={journal}
                 stockKey={stockWatchlistKey(market, active.symbol)} currency={stockCurrencies[market]}/>}
+            </StockDetailContext.Provider>
+            </StockDirectoryContext.Provider>
             {active && <div className="stock-analysis-detail-panel" hidden={detailTab !== 'chart'}>
             <div className="stock-analysis-chart-stage" aria-busy={loading}>
             {loading && <StockLoadingIndicator title={active.name} overlay={!!rows?.length} iconOnly/>}

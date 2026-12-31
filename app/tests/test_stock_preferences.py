@@ -15,6 +15,8 @@ TRADE = dict(id='a', key='KR:005930', source='direct', date='2026-01-02', side='
 @pytest.mark.asyncio
 @pytest.mark.parametrize('endpoint,items,key', [
     ('groups', [{'id': 'kr-theme', 'market': 'KR', 'name': '반도체', 'symbols': ['005930', '000660']}], 'stock_analysis_groups'),
+    ('trade-journal', [dict(TRADE, sales=[dict(date='2026-01-03', price=71000, quantity=1),
+                                        dict(date='2026-01-04', price=72000, quantity=1)])], 'stock_analysis_trade_journal'),
     ('trade-journal', [TRADE], 'stock_analysis_trade_journal'),
     ('watchlist', ['KR:005930', 'US:NVDA', 'JP:7203.T'], 'stock_analysis_watchlist'),
     ('saved-questions/stock', [{'id': 'one', 'title': 'Review', 'question': 'Review this stock'}], 'stock_analysis_questions_stock'),
@@ -59,6 +61,8 @@ async def test_only_a_missing_document_allows_cache_migration():
     ('groups', [{'id': 'a', 'market': 'KR', 'name': ' ', 'symbols': []}]),
     ('groups', [{'id': 'a', 'market': 'KR', 'name': 'Theme', 'symbols': ['../../bad']}]),
     ('watchlist', ['invalid']),
+    ('trade-journal', [dict(TRADE, sales=[dict(date='2026-01-01', price=71000, quantity=1)])]),
+    ('trade-journal', [dict(TRADE, sales=[dict(date='2026-01-02', price=71000, quantity=1.1)] * 2)]),
     ('trade-journal', [TRADE, TRADE]),
     ('trade-journal', [dict(TRADE, date='2026-02-30')]),
     ('trade-journal', [dict(TRADE, quantity=0)]),

@@ -104,15 +104,15 @@ export function heldShares(row: Pick<Position, 'status' | 'buyTtVol' | 'sellTtVo
     return row.status === 'FINISH' ? 0 : Math.max(0, row.buyTtVol - row.sellTtVol);
 }
 
-export function valuation(row: Position, account: Brokerage) {
+export function valuation(row: Position, account?: Brokerage) {
     const cost = row.buyTtP;
     const price = row.lastP ?? Math.floor(cost / row.buyTtVol);
     const value = row.sellTtP + (row.status === 'FINISH' ? 0 : heldShares(row) * price);
     return tradeProfit(cost, value, account);
 }
 
-export function tradeProfit(cost: number, value: number, account: Brokerage) {
-    const rate = account.feeRate ?? DEFAULT_COMMISSION;
+export function tradeProfit(cost: number, value: number, account?: Brokerage) {
+    const rate = account?.feeRate ?? DEFAULT_COMMISSION;
     const fee = cost ? tradeCosts(cost, value, rate) : 0;
     return {fee, profit: cost ? value - fee - cost : 0};
 }

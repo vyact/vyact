@@ -1,6 +1,6 @@
 
 import {describe, expect, it} from 'vitest';
-import {mergeStockListing, directorySector, directorySectors, matchesStock, withSectorMappings} from './stockDirectory';
+import {journalStocks, mergeStockListing, directorySector, directorySectors, matchesStock, withSectorMappings} from './stockDirectory';
 
 describe('optional Korean sector metadata', () => {
     const bank = {symbol: '123456', name: 'Example', sectorId: 7, sectorName: '은행', sectorNameEn: 'Banks'};
@@ -39,4 +39,13 @@ it.each(['189300', '170790'])('preserves the source sector when opening %s with 
     const detail = mergeStockListing(stock, listing);
     expect(detail.buyDay).toBe(stock.buyDay);
     expect(directorySector(detail, 'ko')).toEqual({symbol: 'KRSEC-M-9', name: '통신장비'});
+});
+
+it('searches the market for new journal entries and restores traded stocks when cleared', () => {
+    const traded = {symbol: '005935', name: '삼성전자우'};
+    const next = {symbol: '005930', name: '삼성전자'};
+    const search = (query: string) => journalStocks([traded], [traded, next], query, false);
+    expect(search('삼성전자')).toEqual([next, traded]);
+    expect(search('005930')).toEqual([next]);
+    expect(search(' ')).toEqual([traded]);
 });

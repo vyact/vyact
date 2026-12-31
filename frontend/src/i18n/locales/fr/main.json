@@ -3021,7 +3021,12 @@
       "add": "Ajouter",
       "direct": "Saisie directe",
       "confirm": "Confirmer la suppression",
-      "empty": "Aucune transaction. Ajoutez-en une dans l’historique du titre."
+      "empty": "Recherchez un titre par nom ou symbole pour enregistrer une transaction.",
+      "addSale": "Ajouter une vente",
+      "remaining": "Quantité restante",
+      "realized": "Gain réalisé",
+      "oversold": "Les ventes dépassent la quantité achetée.",
+      "early": "La vente ne peut pas précéder l’achat."
     },
     "watchlist": "Suivi",
     "addToRadar": "Suivre {{name}}",

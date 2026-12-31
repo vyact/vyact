@@ -3020,7 +3020,12 @@
       "add": "Add trade",
       "direct": "Direct entry",
       "confirm": "Confirm deletion",
-      "empty": "No trades yet. Add one in a stock’s Trade history tab."
+      "empty": "Search by stock name or symbol to record your first trade.",
+      "addSale": "Add sale",
+      "remaining": "Remaining",
+      "realized": "Realized P&L",
+      "oversold": "Sales exceed the purchased quantity.",
+      "early": "Sales cannot precede the purchase."
     },
     "watchlist": "Watchlist",
     "addToRadar": "Add {{name}} to watchlist",

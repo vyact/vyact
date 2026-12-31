@@ -1,4 +1,5 @@
 """Elasticsearch-backed stock groups and watchlist settings."""
+from decimal import Decimal
 from datetime import date as calendar_date
 from typing import Annotated, Literal
 
@@ -64,14 +65,31 @@ class StockGroupPreferences(BaseModel):
 StockKey = Annotated[str, Field(pattern=r'^(KR|US|JP|TW|HK|CN):[A-Z0-9][A-Z0-9.-]{0,15}$')]
 
 
-class StockTradeEntry(BaseModel):
+class TradeLeg(BaseModel):
+    date: str = Field(pattern=r'^\d{4}-\d{2}-\d{2}$')
+    price: float = Field(gt=0, allow_inf_nan=False, strict=True)
+    quantity: float = Field(gt=0, allow_inf_nan=False, strict=True)
+
+    @model_validator(mode='after')
+    def validate_date(self):
+        calendar_date.fromisoformat(self.date)
+        return self
+
+
+class StockTradeEntry(TradeLeg):
     id: str = Field(min_length=1, max_length=64)
     key: StockKey
     source: Literal['direct']
-    date: str = Field(pattern=r'^\d{4}-\d{2}-\d{2}$')
     side: Literal['BUY', 'SELL']
-    price: float = Field(gt=0, allow_inf_nan=False, strict=True)
-    quantity: float = Field(gt=0, allow_inf_nan=False, strict=True)
+    sales: list[TradeLeg] = Field(default_factory=list, exclude_if=lambda sales: not sales)
+
+    @model_validator(mode='after')
+    def validate_sales(self):
+        if self.sales and (self.side != 'BUY' or any(sale.date < self.date for sale in self.sales)):
+            raise ValueError('A sale must follow its purchase')
+        if sum(Decimal(str(sale.quantity)) for sale in self.sales) > Decimal(str(self.quantity)):
+            raise ValueError('Sale quantity exceeds purchase')
+        return self
 
 
 class StockTradeJournal(BaseModel):
@@ -81,8 +99,6 @@ class StockTradeJournal(BaseModel):
     def validate_entries(self):
         if len({item.id for item in self.items}) != len(self.items):
             raise ValueError('Duplicate trade id')
-        for item in self.items:
-            calendar_date.fromisoformat(item.date)
         return self
 
 

@@ -3020,7 +3020,12 @@
       "add": "Añadir operación",
       "direct": "Entrada directa",
       "confirm": "Confirmar eliminación",
-      "empty": "Sin operaciones. Añade una en el historial de la acción."
+      "empty": "Busca por nombre o símbolo para registrar tu primera operación.",
+      "addSale": "Añadir venta",
+      "remaining": "Cantidad restante",
+      "realized": "Resultado realizado",
+      "oversold": "Las ventas superan la compra.",
+      "early": "La venta no puede ser anterior a la compra."
     },
     "watchlist": "Seguimiento",
     "addToRadar": "Añadir {{name}} al seguimiento",

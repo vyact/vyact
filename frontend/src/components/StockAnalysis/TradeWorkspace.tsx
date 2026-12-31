@@ -15,21 +15,19 @@ import TradeMemoActions from './TradeMemoActions';
 import {tradeMemoHtml} from './tradeMemoText';
 import StockContextDateInput from './StockContextDateInput';
 import QuarterlyIndices from './QuarterlyIndices';
-import TradePriceViews from './TradePriceViews';
+import {TradePositionHeader, TradePositionPrices, TradePositionDates} from './TradePositionDetails';
 import useStockBackShortcut from './useStockBackShortcut';
 import {Fragment, useCallback, useEffect, useMemo, useRef, useState} from 'react';
-import {CopyIdentifier, StockDetails, TradeHelp, TradeStatus} from './TradeStockDetails';
-import StockWatchlistButton, {type WatchlistActions} from './StockWatchlistButton';
-import StockExternalLinks from './StockExternalLinks';
+import {CopyIdentifier, TradeHelp, TradeStatus} from './TradeStockDetails';
+import type {WatchlistActions} from './StockWatchlistButton';
 import ManualTransactions from './ManualTransactions';
-import {formatTradeTimestamp} from './tradeTimestamp';
 import TradeCounts from './TradeCounts';
 import {useTradeLabels} from './useTradeLabels';
 import {ArrowRight, CalendarRange, ChevronRight, RefreshCw} from 'lucide-react';
 import ConfirmModal from '../common/ConfirmModal/ConfirmModal';
 import CustomSelect from '../CustomSelect/CustomSelect';
 import ToggleSwitch from '../common/ToggleSwitch/ToggleSwitch';
-import {isSellDateNear, chartBuyDay, chartSellDay, priceChange, quarterlyConditions, editSales, type SaleEdits, newQuarterlyStrategy, tradeCards, quarterlySummary, localTradeDay, type TradeMode, purchaseMatches, type PurchaseSnapshot, allocationPurchase, averageBuyPrice, heldShares, sellPayload, sellTarget, type Rule, balance, copyTradeDates, DEFAULT_COMMISSION, conditionsFor, emptyConditions, levels, manualTrade, valuation, groupPositions, positionTotals, type PositionOrder,
+import {isSellDateNear, priceChange, quarterlyConditions, editSales, type SaleEdits, newQuarterlyStrategy, tradeCards, quarterlySummary, localTradeDay, type TradeMode, purchaseMatches, type PurchaseSnapshot, allocationPurchase, averageBuyPrice, heldShares, sellPayload, sellTarget, type Rule, balance, copyTradeDates, DEFAULT_COMMISSION, conditionsFor, emptyConditions, levels, manualTrade, valuation, groupPositions, positionTotals, type PositionOrder,
     type Brokerage, type Conditions, type Instrument, type Portfolio, type Position, type Strategy,
 } from '../../services/manualTrade';
 import StockLoadingIndicator from './StockLoadingIndicator';
@@ -245,7 +243,7 @@ type TradeWatchlist = WatchlistActions & {entries: string[]};
 
 function TradeDetails({onPositions, reload, mode, schedules, watchlist, selection, request, syncedId, saving, onCancel}: {onPositions: (rows: Position[]) => void; reload: () => void; mode: TradeMode; schedules: Portfolio['schedules']; watchlist: TradeWatchlist; saving: boolean; onCancel: () => void; selection: Selection; syncedId?: number; request: (change: Change) => void}) {
     const {account, strategy, view} = selection;
-    const {tr, t, format, profit, name} = useTradeLabels();
+    const {tr, t, format, name} = useTradeLabels();
     const [stocks, setStocks] = useState<Instrument[]>([]);
     const [initialMemo] = useState(() => view === 'memo' ? tradeMemoHtml(strategy?.memo) : '');
     const [state, setState] = useState<'pending' | 'failed' | 'ready'>('pending');
@@ -411,14 +409,8 @@ function TradeDetails({onPositions, reload, mode, schedules, watchlist, selectio
                             top.current?.scrollTo({top: 0});
                         };
                         const card = <article className="trade-card trade-position" data-edited={!!edits[row.id]} data-running={row.status === 'RUNNING'} data-finished={row.status === 'FINISH'}>
-                            <header className="trade-line">
-                                <TradePriceViews showName row={row} buyDay={chartBuyDay(row, initial?.buyDate)}
-                                    sellDay={chartSellDay(row, initial?.sellDate)}/>
-                                <StockWatchlistButton watchlist={watchlist} market="KR" symbol={row.stocksNo} name={name(row)}/>
-                                <StockExternalLinks market="KR" symbol={row.stocksNo}/>
-                                <StockDetails row={row}/>
-                                {profit(gain, row.buyTtP)}
-                            </header>
+                            <TradePositionHeader row={row} watchlist={watchlist} gain={gain}
+                                buyDate={initial?.buyDate} sellDate={initial?.sellDate}/>
                             <div className="trade-metrics">
                                 {manual ? <>
                                     <span>{tr('assigned')} <b>{format(row.assignedTtP)}</b></span>
@@ -454,13 +446,9 @@ function TradeDetails({onPositions, reload, mode, schedules, watchlist, selectio
                                         </b>
                                     </span>;
                                 })}
-                                {([['buy', averageBuyPrice(row), row.buyTtVol],
-                                    ['sellPrice', Math.floor(row.sellTtP / row.sellTtVol) || 0, row.sellTtVol]] as const).map(([key, price, volume]) =>
-                                    <span key={key}>{tr(key)} <b>{price ? format(price) : '–'} {volume ? '(' + format(volume) + ')' : ''}</b></span>)}
+                                <TradePositionPrices row={row}/>
                             </div>
-                            <div className="trade-metrics">{([['buyStart', row.startBuyDate], ['buyEnd', row.endBuyDate], ['sellStart', row.startSellDate],
-                                ['sellEnd', row.endSellDate]] as const).map(([key, date]) =>
-                                <span key={key}>{tr(key)} <b>{formatTradeTimestamp(date)}</b></span>)}</div>
+                            <TradePositionDates row={row}/>
                             <div className="trade-actions">
                                 {manual && <TradePositionPeriod row={row}/>}
                                 {!manual && <div className="trade-date">

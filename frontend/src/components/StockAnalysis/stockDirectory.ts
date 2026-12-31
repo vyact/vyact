@@ -50,3 +50,11 @@ export function mergeStockListing<T extends StockSymbol>(stock: T, listing?: Sto
     }
     return merged;
 }
+
+export function journalStocks(traded: StockSymbol[], directory: StockSymbol[], query: string, includeSector: boolean) {
+    const term = query.trim().toLowerCase();
+    if (!term) return traded;
+    const exact = (item: StockSymbol) => item.symbol.toLowerCase() === term || item.name.toLowerCase() === term;
+    return directory.filter(item => matchesStock(item, term, includeSector))
+        .sort((a, b) => Number(exact(b)) - Number(exact(a)));
+}

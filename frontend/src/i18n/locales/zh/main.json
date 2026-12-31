@@ -3017,7 +3017,12 @@
       "add": "添加记录",
       "direct": "直接输入",
       "confirm": "确认删除",
-      "empty": "暂无记录。请在个股的交易记录中添加。"
+      "empty": "搜索股票名称或代码，添加首笔交易。",
+      "addSale": "添加卖出",
+      "remaining": "剩余数量",
+      "realized": "已实现盈亏",
+      "oversold": "卖出数量超过买入数量。",
+      "early": "卖出日期不能早于买入日期。"
     },
     "watchlist": "自选股",
     "addToRadar": "将{{name}}加入自选",

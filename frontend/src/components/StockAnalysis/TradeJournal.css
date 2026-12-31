@@ -1,20 +1,13 @@
 .trade-journal {overflow: auto; padding: 12px 4px; font-size: 13px;}
-.trade-journal form, .trade-journal article {display: flex; flex-wrap: wrap; align-items: end; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border);}
-.trade-journal label, .trade-journal article div {display: grid; gap: 6px;}
-.trade-journal input, .trade-journal select, .trade-journal article button {background: var(--surface); color: var(--text); font: inherit; padding: 7px; border: 1px solid var(--border); border-radius: 6px;}
-.trade-journal input[type=number] {width: 110px;}
-.trade-journal article {align-items: center;}
-.trade-journal article div:first-child {margin-right: auto;}
-.trade-journal small {color: var(--muted);}
 .trade-journal button {cursor: pointer;}
 
 .journal-overview {height: 100%; display: flex; flex-direction: column; gap: 12px; color: var(--text); font-size: 13px;}
-.journal-overview header, .journal-overview h2, .journal-filters, .journal-filters label,
+.journal-overview > header, .journal-overview h2, .journal-filters, .journal-filters label,
 .journal-summary td > div, .journal-toggle {display: flex; align-items: center; gap: 10px;}
-.journal-overview header, .journal-summary td > div {justify-content: space-between;}
+.journal-overview > header, .journal-summary td > div {justify-content: space-between;}
 .journal-overview h2 {font-size: 16px; margin: 0;}
 .journal-overview h2 svg, .journal-toggle svg, .journal-stock:hover {color: var(--accent);}
-.journal-overview small {color: var(--muted); font-size: 11px;}
+.journal-overview h2 small, .journal-stock > small {color: var(--muted); font-size: 11px;}
 .journal-filters, .journal-scroll {border: 1px solid var(--border); border-radius: 10px;}
 .journal-filters {background: var(--surface); padding: 12px; flex-wrap: wrap;}
 .journal-filters label {flex: 1; max-width: 360px; padding: 8px 10px; background: var(--surface2); color: var(--muted); border: 1px solid var(--border); border-radius: 7px;}
@@ -31,14 +24,71 @@
 .journal-toggle, .journal-add {display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent); border-radius: 6px; color: var(--text); background: color-mix(in srgb, var(--accent) 10%, transparent); font-size: 12px; cursor: pointer;}
 .journal-toggle[aria-expanded=true] svg {transform: rotate(180deg);}
 .journal-expanded {padding: 0 18px; border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--accent) 4%, transparent); box-shadow: inset 3px 0 var(--accent);}
-.journal-expanded .trade-journal {gap: 0; overflow: visible;}
+.journal-expanded .trade-journal {gap: 10px; overflow: visible;}
 .journal-expanded .journal-add {align-self: flex-end;}
-.journal-expanded article:last-child {border-bottom: none;}
-.journal-expanded article {display: grid; grid-template-columns: minmax(180px, 1fr) minmax(160px, 1fr) auto auto;}
-.journal-summary [data-side=BUY], .trade-journal [data-side=BUY] strong {color: #e64c52;}
-.journal-summary [data-side=SELL], .trade-journal [data-side=SELL] strong {color: #438ae6;}
-.trade-journal article.journal-position {display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start;}
-@media (max-width: 720px) {
-    .trade-journal article.journal-position {grid-template-columns: repeat(2, minmax(0, 1fr));}
-    .journal-position > div:first-child {grid-column: 1 / -1;}
+.trade-journal {--trade-label: color-mix(in srgb, var(--muted) 74%, var(--text)); container-type: inline-size; font-variant-numeric: tabular-nums;}
+.trade-journal > * {flex-shrink: 0;}
+.trade-journal .journal-position {grid-template-columns: 1fr 1fr 1.2fr; line-height: 1.45;}
+.journal-position .trade-metrics b {color: var(--text); font-weight: 600;}
+.journal-position small {color: var(--trade-label); font-size: 12px;}
+.journal-source {font-size: 11px; font-weight: 600; padding: 3px 7px; border-radius: 6px; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent);}
+.journal-summary td > .journal-gain {display: grid; justify-content: end; gap: 3px;}
+.journal-gain strong {font-size: 15px;}
+.journal-gain span {font-size: 12px;}
+:is(.journal-gain, .journal-position b)[data-direction=up] {color: var(--stock-market-up);}
+:is(.journal-gain, .journal-position b)[data-direction=down] {color: var(--stock-market-down);}
+@container (max-width: 760px) {
+    .trade-journal .journal-position {grid-template-columns: repeat(2, minmax(0, 1fr));}
+    .journal-position .trade-metrics:last-child {grid-column: 1/-1; border: none; padding: 0;}
+}
+@container (max-width: 480px) {
+    .trade-journal .journal-position {grid-template-columns: 1fr;}
+}
+
+.journal-links, .journal-stock > small {display: flex; align-items: center; gap: 5px;}
+.journal-links {gap: 10px;}
+.journal-summary[data-open=true] .journal-toggle {border-color: var(--accent); color: var(--accent);}
+.journal-summary[data-open=true] .journal-stock strong {color: var(--accent);}
+.journal-scroll .journal-expanded {padding-block: 2px;}
+
+.journal-summary [data-side=BUY], .trade-journal [data-sale=false] > strong {color: #e64c52;}
+.journal-summary [data-side=SELL], .trade-journal [data-sale=true] > strong {color: #438ae6;}
+.journal-editor, .journal-direct {display: grid; gap: 14px; padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px;}
+.journal-editor-title, .journal-editor footer, .journal-direct-head, .journal-editor footer div, .journal-fields strong,
+.journal-editor button, .journal-more {display: flex; align-items: center; gap: 8px;}
+.journal-editor-title strong {font-size: 15px;}
+.journal-editor-title span, .journal-direct-head span, .journal-editor footer div, .journal-leg time {color: var(--muted); font-size: 12px;}
+.journal-fields {display: grid; grid-template-columns: minmax(72px, auto) minmax(155px, 1fr) repeat(2,minmax(100px,1fr)) minmax(135px,1fr) 28px; align-items: end; gap: 12px;}
+.journal-fields strong {align-self: center; gap: 4px; font-size: 13px;}
+.journal-fields label, .journal-fields output {display: grid; gap: 6px; color: var(--text-secondary); font-size: 12px; min-width: 0;}
+.journal-fields input {box-sizing: border-box; height: 36px; width: 100%; min-width: 0; padding: 0 10px; background: var(--bg); border: 1px solid var(--border); color: var(--text); border-radius: 7px; font: inherit; font-size: 13px;}
+.journal-fields input[type=number] {text-align: right;}
+.journal-fields input:focus {outline: 2px solid color-mix(in srgb,var(--accent) 30%,transparent); border-color: var(--accent);}
+.journal-fields output {text-align: end; overflow-wrap: anywhere;}
+.journal-fields output small {font-size: 12px;}
+.journal-fields output b {color: var(--text); line-height: 36px; font-size: 15px;}
+.journal-editor button, .journal-direct-head button, .journal-more {background: transparent; border: 1px solid var(--border); color: var(--text); font: inherit; border-radius: 7px; padding: 7px 12px; cursor: pointer;}
+.journal-editor button:disabled, .journal-direct-head button:disabled {opacity: .45; cursor: default;}
+.journal-editor button:enabled:hover, .journal-direct-head button:enabled:hover, .journal-more:hover {border-color: var(--accent);}
+.journal-fields button {border: none; padding: 10px 5px; color: var(--muted);}
+.journal-editor .journal-sale-add {justify-self: start; border-style: dashed; color: var(--text-secondary);}
+.journal-editor footer {border-top: 1px solid var(--border); padding-top: 14px; flex-wrap: wrap;}
+.journal-editor footer div {margin-right: auto; flex-wrap: wrap;}
+.journal-editor footer b {margin-right: 10px; color: var(--text);}
+.journal-editor footer button[type=submit] {background: var(--accent); color: white; border-color: transparent; font-weight: 600; padding-inline: 18px;}
+.trade-journal [data-direction=up] {color: var(--stock-market-up);}
+.trade-journal [data-direction=down] {color: var(--stock-market-down);}
+.journal-editor [role=alert] {color: #e64c52;}
+.journal-direct-head {flex-wrap: wrap;}
+.journal-direct-head button:first-of-type {margin-left: auto;}
+.journal-leg {display: grid; grid-template-columns: 80px 1fr 2fr 1fr; gap: 10px; align-items: center; border-top: 1px solid var(--border); padding-top: 12px;}
+.journal-leg b {text-align: right;}
+.journal-more {margin: 12px auto;}
+@container (max-width: 740px) {
+    .journal-fields {grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px;}
+    .journal-fields strong {grid-area: 1/1;}
+    .journal-fields button {grid-area: 1/2; justify-self: end;}
+    .journal-fields output {grid-column: 1/-1; display: flex; justify-content: space-between; align-items: center;}
+    .journal-leg {grid-template-columns: 1fr 1fr;}
+    .journal-leg time {text-align: right;}
 }
