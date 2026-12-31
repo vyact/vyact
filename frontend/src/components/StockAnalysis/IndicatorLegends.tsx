@@ -1,6 +1,6 @@
 import HelpIcon from '../common/HelpIcon';
 import {Tooltip} from '../common/Tooltip/Tooltip';
-import {OVERLAY_INDICATORS, type OverlayIndicator} from './overlayIndicators';
+import {isPriceOverlay, OVERLAY_INDICATORS, type OverlayIndicator} from './overlayIndicators';
 import {createPortal} from 'react-dom';
 import {useTranslation} from 'react-i18next';
 import type {IChartApi} from 'lightweight-charts';
@@ -59,7 +59,7 @@ export default function IndicatorLegends({interval, benchmark, rise, fall, bread
                     {reading.split('\n').map(text => <li key={text}>{text}</li>)}
                 </ul> : <>
                     <p className="rich-tooltip-description">{reading}</p>
-                    <div className="rich-tooltip-callout">{t('stockAnalysis.indicatorHelp.caution')}</div>
+                    {!isPriceOverlay(kind) && <div className="rich-tooltip-callout">{t('stockAnalysis.indicatorHelp.caution')}</div>}
                 </>}
             </>)}
             <strong>{t(`stockAnalysis.indicators.${kind}`)}</strong>

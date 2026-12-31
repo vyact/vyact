@@ -3,6 +3,8 @@ export const INDICATOR_SETTINGS_KEY = 'vyact:stock-analysis:indicator-settings:v
 export const MAX_INDICATOR_PERIOD = 250;
 export const ICHIMOKU_DISPLAY = {conversionLine: 1, baseLine: 1, spanA: 1, spanB: 1, lagging: 1, cloud: 1};
 export const DEFAULT_INDICATOR_SETTINGS = {
+    volumeProfile: {bins: 32},
+    roundNumbers: {levels: 8},
     macd: {fast: 12, slow: 26, signal: 9},
     rsi: {period: 14, lower: 30, upper: 70},
     adx: {period: 14, threshold: 25},

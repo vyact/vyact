@@ -5,8 +5,8 @@
 .stock-price-chart .stock-chart-periods .modal-action-cancel:hover:not(:disabled), .stock-price-chart .stock-chart-periods .modal-action-cancel[aria-pressed="true"] {color: var(--accent); border-color: color-mix(in srgb, var(--accent) 55%, var(--border)); background: color-mix(in srgb, var(--accent) 12%, var(--surface));}
 .stock-chart-periods button:focus-visible {outline: 2px solid var(--accent); outline-offset: 2px;}
 @media (prefers-reduced-motion: reduce) {.stock-price-chart .stock-chart-periods .modal-action-cancel {transition: none;}}
-.stock-chart-navigation {display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; padding-top: 5px; border-top: 1px solid var(--border);}
-.stock-chart-navigation .stock-chart-periods {padding: 0; border: 0;}
+.stock-price-chart-toolbar.stock-chart-analysis-tools {padding-top: 5px; border-top: 1px solid var(--border);}
+.stock-price-chart-toolbar .stock-chart-periods {padding: 0 10px; border-top: 0; border-inline-start: 1px solid var(--border); margin-inline-start: 6px;}
 .stock-chart-actions {display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-inline-start: 0; padding-inline-start: 14px; border-inline-start: 1px solid var(--border);}
 .stock-chart-actions > div {display: inline-flex; gap: 4px;}
 .stock-chart-actions > div + div {padding-inline-start: 8px; border-inline-start: 1px solid var(--border);}
@@ -21,3 +21,5 @@
 .stock-comparison-mode > span {margin-inline-start: 6px; color: var(--text-muted); font-size: 11px;}
 
 .stock-chart-actions .modal-action-cancel[data-success="true"], .stock-chart-actions .modal-action-cancel[data-success="true"]:hover {color: var(--success); border-color: color-mix(in srgb, var(--success) 45%, var(--border)); background: color-mix(in srgb, var(--success) 12%, var(--surface));}
+
+.stock-price-chart-toolbar.stock-chart-analysis-tools[hidden] {display: none;}

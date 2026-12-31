@@ -1,3 +1,4 @@
+import {chartRowClick} from './chartRowClick';
 import AccountRecovery from './AccountRecovery';
 import StockSortHeader, {type StockSort} from './StockSortHeader';
 import {JournalFeeForm} from './JournalFees';
@@ -113,8 +114,8 @@ export default function TradeJournalOverview({closes, journal, stocks, directory
                     const sector = showSector ? directorySector(stock, i18n.language) : undefined;
                     return <JournalCloseRow closes={closes} key={key} symbol={stock.symbol} quote={quotes.get(stockSymbolCode(stock.symbol))}
                         through={through} number={closeNumber}>{(closeCell, closingPrice) => <>
-                        <tr className="journal-summary" data-open={open}>
-                            <td><TrendInstrument showNameTooltip={false} rank={index + 1} market={market} symbol={stock.symbol}
+                        <tr className="journal-summary" data-open={open} onClick={chartRowClick(() => onOpen(stock))}>
+                            <td><TrendInstrument rank={index + 1} market={market} symbol={stock.symbol}
                                 name={stock.name} type={stock.exchange} sector={sector?.name} sectorId={stock.sectorId}
                                 onOpen={() => onOpen(stock)} watchlist={watchlist}/></td>
                             {closeCell}

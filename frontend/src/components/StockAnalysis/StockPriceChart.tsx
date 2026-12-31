@@ -1,3 +1,5 @@
+import ProfileTooltip from './ProfileTooltip';
+import {attachPriceOverlay, type profileDetails} from './priceOverlay';
 import {stockDateWithWeekday} from './formatStockDate';
 import PatternHelp from './PatternHelp';
 import {analyzePatterns} from './levelStrength';
@@ -12,13 +14,13 @@ import {chartMarkStore, type ChartMarks} from './chartDrawingSet';
 import ChartDrawingTools from './ChartDrawingTools';
 import {addChartSnapshotHeading, drawChartIndicatorLegends, type ChartSnapshotContext, type ChartSnapshot} from './chartSnapshot';
 import {attachBandFill} from './chartBandFill';
-import {OVERLAY_INDICATORS, type OverlayIndicator} from './overlayIndicators';
+import {isPriceOverlay, OVERLAY_INDICATORS, type OverlayIndicator} from './overlayIndicators';
 import IndicatorSettingsDialog from './IndicatorSettingsDialog';
 import IndicatorLegends from './IndicatorLegends';
 import {readIndicatorSettings, INDICATOR_SETTINGS_KEY} from './indicatorSettings';
 import {useEffect, useMemo, useRef, useState, type RefObject} from 'react';
 import {CandlestickSeries, CrosshairMode, createChart, HistogramSeries, LineSeries, LineStyle, type AutoscaleInfoProvider, type IChartApi, type ISeriesApi, type MouseEventParams} from 'lightweight-charts';
-import {ListX, Pencil, Settings} from 'lucide-react';
+import {ChevronDown, ChevronUp, ListX, Pencil, Settings} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import {stockAnalysis, type DailyPrice, type StockMarket, type StockMemo, type StockMemoDraft, type StockSymbol} from '../../services/stockAnalysis';
 import StockComparison from './StockComparison';
@@ -126,11 +128,12 @@ export default function StockPriceChart({closeOnly = false, backtest, fitBacktes
     const [indicatorSettingsOpen, setIndicatorSettingsOpen] = useState(false);
     const preferences = useChartPreferences();
     const {quoteMode, averages: movingAverages, enabled: maEnabled} = preferences;
-    const [hoverPoint, setHoverPoint] = useState<ChartHoverPoint & {price: number | null; axisWidth: number}>();
+    const [hoverPoint, setHoverPoint] = useState<ChartHoverPoint & {price: number | null; axisWidth: number; profile?: ReturnType<typeof profileDetails>}>();
     const [hoveredDay, setHoveredDay] = useState<string>();
     const [returnMode, setReturnMode] = useState(false);
     const [resetVersion, setResetVersion] = useState(0);
     const [measuring, setMeasuring] = useState(false);
+    const [toolsOpen, setToolsOpen] = useState(true);
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [memos, setMemos] = useState<StockMemo[]>([]);
     const [memosReady, setMemosReady] = useState(false);
@@ -144,7 +147,7 @@ export default function StockPriceChart({closeOnly = false, backtest, fitBacktes
     const benchmark = rsBenchmark(market, symbol, exchange ?? (market === 'KR' ? directory.find(item => item.symbol === symbol)?.exchange : undefined));
     const hasToken = useVyvowTokenStatus(market === 'KR');
     const breadthIndex = marketBreadthIndex(market, symbol, hasToken, benchmark);
-    const available = useMemo(() => INDICATORS.filter(kind => (kind !== 'rs' || benchmark) && (kind !== 'adl' || breadthIndex)), [benchmark, breadthIndex]);
+    const available = useMemo(() => INDICATORS.filter(kind => !(returnMode && isPriceOverlay(kind)) && (kind !== 'rs' || benchmark) && (kind !== 'adl' || breadthIndex)), [benchmark, breadthIndex, returnMode]);
     const indicators = useMemo(() => selectedIndicators.filter(kind => available.includes(kind)), [available, selectedIndicators]);
     const showRs = indicators.includes('rs');
     const showAdl = indicators.includes('adl');
@@ -262,8 +265,15 @@ export default function StockPriceChart({closeOnly = false, backtest, fitBacktes
             pricePane.setStretchFactor(4);
             volumePane.setStretchFactor(1);
         }
+        let profileHit: ReturnType<typeof attachPriceOverlay>['hitTest'] | undefined;
         let nextIndicatorPane = hasActivity ? 2 : 1;
         indicators.forEach(kind => {
+            if (isPriceOverlay(kind)) {
+                const overlay = attachPriceOverlay(instance, series, kind, bars, indicatorSettings[kind], precision, locale);
+                if (kind === 'volumeProfile') profileHit = overlay.hitTest;
+                dataUpdates.push(overlay.update);
+                return;
+            }
             const overlay = OVERLAY_INDICATORS.includes(kind as OverlayIndicator);
             const pane = overlay ? 0 : nextIndicatorPane++;
             const indicatorSeries: (ISeriesApi<'Line'> | ISeriesApi<'Histogram'>)[] = [];
@@ -338,18 +348,20 @@ export default function StockPriceChart({closeOnly = false, backtest, fitBacktes
             instance.panes().forEach((pane, index) => pane.setStretchFactor(initialPaneFactors[index]));
         };
         node.addEventListener('dblclick', resetPaneHeights, true);
-        const onCrosshairMove = ({time, point, paneIndex}: MouseEventParams) => {
+        const onCrosshairMove = ({time, point, paneIndex, sourceEvent}: MouseEventParams) => {
             if (restoringCrosshair) return;
-            const inside = point && time && point.x >= 0 && point.y >= 0
+            const profile = point && paneIndex === 0 ? profileHit?.(sourceEvent?.localX ?? point.x, sourceEvent?.localY ?? point.y) : undefined;
+            const inside = point && (time || profile) && point.x >= 0 && point.y >= 0
                 && point.x < node.clientWidth && point.y < node.clientHeight;
-            const day = inside ? chartDay(time) : undefined;
+            const day = inside && time ? chartDay(time) : undefined;
             const price = inside && paneIndex === 0 ? series.coordinateToPrice(point.y) : null;
             crosshairPosition.current = day && price !== null ? {day, price} : null;
-            setHoveredDay(inside ? chartDay(time) : undefined);
+            setHoveredDay(day);
             setHoverPoint(inside ? {
                 price,
+                profile,
                 axisWidth: instance.priceScale('right').width(),
-                x: (instance.timeScale().timeToCoordinate(time) ?? point.x) + instance.priceScale('left').width(),
+                x: (time ? instance.timeScale().timeToCoordinate(time) ?? point.x : point.x) + instance.priceScale('left').width(),
                 y: point.y,
                 chartWidth: node.clientWidth,
                 chartHeight: node.clientHeight,
@@ -565,7 +577,21 @@ export default function StockPriceChart({closeOnly = false, backtest, fitBacktes
     };
 
     const hoverPrice = hoverPoint?.price;
-    const zone = hoverPrice != null && !drawingMode && !measuring && !settingsOpen && !memoDialog
+    const profileEnabled = !drawingMode && !measuring && !settingsOpen && !memoDialog && indicators.includes('volumeProfile');
+    const currentProfile = profileEnabled ? hoverPoint?.profile : undefined;
+    // Bridge brief gaps between unequal bars without delaying a direct move to another bin.
+    const [previousProfile, setPreviousProfile] = useState<typeof currentProfile>();
+    const insideChart = Boolean(hoverPoint);
+    useEffect(() => {
+        if (currentProfile || !insideChart || !profileEnabled) {
+            setPreviousProfile(currentProfile);
+            return;
+        }
+        const timer = window.setTimeout(() => setPreviousProfile(undefined), 150);
+        return () => window.clearTimeout(timer);
+    }, [currentProfile, insideChart, profileEnabled]);
+    const profile = profileEnabled && insideChart ? currentProfile ?? previousProfile : undefined;
+    const zone = !profile && hoverPrice != null && !drawingMode && !measuring && !settingsOpen && !memoDialog
         ? analysis?.zones.filter(item => hoveredIndex >= item.start && hoveredIndex <= item.end &&
             Math.abs(hoverPrice - item.price) <= item.width)
             .sort((a, b) => Math.abs(a.price - hoverPrice) - Math.abs(b.price - hoverPrice) || Number(a.historical) - Number(b.historical))[0]
@@ -583,6 +609,22 @@ export default function StockPriceChart({closeOnly = false, backtest, fitBacktes
                 aria-pressed={interval === value} onClick={() => {setHoveredDay(undefined); onIntervalChange(value);}}>
                 {t(`stockAnalysis.interval.${value}`)}
             </button>)}
+            <ChartPeriodShortcuts {...period} sellDay={fitBacktest ? undefined : sellDay} loadOlder={loadOlder} chart={chartInstance} bars={bars} resetVersion={resetVersion}/>
+            <ChartActions bars={bars} chart={chartInstance} symbol={symbol} captureChart={captureChart} onReset={() => {
+                chart.current?.priceScale('right').applyOptions({autoScale: true});
+                chart.current?.priceScale('left').applyOptions({autoScale: true});
+                chart.current?.panes().forEach((pane, index) => pane.setStretchFactor(index === 0 ? 4 : 1));
+                setResetVersion(value => value + 1);
+            }}/>
+            <button type="button" className="modal-action-cancel stock-chart-settings-button"
+                    onClick={() => setSettingsOpen(true)}><Settings size={16}/>{t('stockAnalysis.chartSettings')}</button>
+            <button type="button" className="modal-action-cancel" aria-expanded={toolsOpen}
+                    aria-label={t('stockAnalysis.analysisTools')} title={t('stockAnalysis.analysisTools')}
+                    onClick={() => {setToolsOpen(!toolsOpen); setMeasuring(false); setDrawingMode(null);}}>
+                {toolsOpen ? <ChevronUp/> : <ChevronDown/>}
+            </button>
+        </StockComparison>
+        <div hidden={!toolsOpen} className="stock-price-chart-toolbar stock-chart-analysis-tools">
             <ChartDrawingTools showPriceDifference measuring={measuring} drawingMode={drawingMode} rise={rise} fall={fall} disabled={returnMode || marksHidden}
                 toggleMeasuring={() => {setDrawingMode(null); setMeasuring(value => !value);}}
                 toggleDrawing={mode => {setMeasuring(false); setDrawingMode(current => current === mode ? null : mode);}}
@@ -600,7 +642,7 @@ export default function StockPriceChart({closeOnly = false, backtest, fitBacktes
             <CustomSelect showGroupLabels portalWidthBoundaryRef={container} dropdownClassName="stock-indicator-dropdown" className="stock-indicator-select" value="" selectedValues={indicators}
                 placeholder={t('stockAnalysis.indicatorSelect', {count: indicators.length})}
                 ariaLabel={t('stockAnalysis.indicatorSelect', {count: indicators.length})}
-                options={[...OVERLAY_INDICATORS, ...available.filter(value => !OVERLAY_INDICATORS.includes(value as OverlayIndicator))].map(value => ({value, label: t(`stockAnalysis.indicators.${value}`), group: t(OVERLAY_INDICATORS.includes(value as OverlayIndicator) ? 'stockAnalysis.overlayGroup' : 'stockAnalysis.panelGroup')}))}
+                options={[...OVERLAY_INDICATORS.filter(kind => available.includes(kind)), ...available.filter(value => !OVERLAY_INDICATORS.includes(value as OverlayIndicator))].map(value => ({value, label: t(`stockAnalysis.indicators.${value}`), group: t(OVERLAY_INDICATORS.includes(value as OverlayIndicator) ? 'stockAnalysis.overlayGroup' : 'stockAnalysis.panelGroup')}))}
                 footer={closeDropdown => <div className="stock-indicator-menu-actions">
                     <button type="button" className="modal-action-cancel" aria-label={t('stockAnalysis.indicatorClearAll')} disabled={!indicators.length} onClick={() => {
                         closeDropdown();
@@ -634,17 +676,6 @@ export default function StockPriceChart({closeOnly = false, backtest, fitBacktes
                     const pattern = PATTERNS.find(item => item === value);
                     if (pattern) savePatterns(patterns.includes(pattern) ? patterns.filter(item => item !== pattern) : [...patterns, pattern]);
                 }}/>
-            <button type="button" className="modal-action-cancel stock-chart-settings-button"
-                    onClick={() => setSettingsOpen(true)}><Settings size={16}/>{t('stockAnalysis.chartSettings')}</button>
-        </StockComparison>
-        <div className="stock-chart-navigation">
-            <ChartPeriodShortcuts {...period} sellDay={fitBacktest ? undefined : sellDay} loadOlder={loadOlder} chart={chartInstance} bars={bars} resetVersion={resetVersion}/>
-            <ChartActions bars={bars} chart={chartInstance} symbol={symbol} captureChart={captureChart} onReset={() => {
-                chart.current?.priceScale('right').applyOptions({autoScale: true});
-                chart.current?.priceScale('left').applyOptions({autoScale: true});
-                chart.current?.panes().forEach((pane, index) => pane.setStretchFactor(index === 0 ? 4 : 1));
-                setResetVersion(value => value + 1);
-            }}/>
         </div>
         {!returnMode && quote && <div className="stock-snapshot-quote" hidden={quoteMode !== 'header'}>
             <ChartQuoteDetails closeOnly={closeOnly} lines={averageLines} quoteIndex={quoteIndex} quote={quote} previous={previousQuote}
@@ -669,10 +700,11 @@ export default function StockPriceChart({closeOnly = false, backtest, fitBacktes
             {hitDay && <div hidden ref={targetMarker} className="stock-trade-marker stock-target-marker"><span>{t('stockAnalysis.backtest.hpSellDate')}</span></div>}
             {buyDay && <div hidden ref={buyMarker} className="stock-trade-marker"><span>{t('stockAnalysis.trade.buyDay')}</span></div>}
             {sellDay && <div hidden ref={sellMarker} className="stock-trade-marker stock-sell-marker"><span>{t('stockAnalysis.trade.sellDay')}</span></div>}
+            {profile && hoverPoint && <ProfileTooltip point={hoverPoint} profile={profile} formatPrice={formatCrosshair} close={bars[bars.length - 1]?.close} rise={rise} fall={fall}/>}
             {zone && hoverPoint && <ChartQuoteTooltip point={hoverPoint}>
                 <LevelDetails zone={zone} rise={rise} fall={fall} close={bars[bars.length - 1].close} precision={precision}/>
             </ChartQuoteTooltip>}
-            {!zone && quoteMode === 'tooltip' && hoverPoint && hoveredIndex >= 0 && (returnMode || (!drawingInProgress && !measurementInProgress)) && !settingsOpen && !memoDialog &&
+            {!profile && !zone && quoteMode === 'tooltip' && hoverPoint && hoveredIndex >= 0 && (returnMode || (!drawingInProgress && !measurementInProgress)) && !settingsOpen && !memoDialog &&
                 <ChartQuoteTooltip point={hoverPoint} className="stock-chart-quote-tooltip-with-comparisons">
                 {!returnMode && <div className="stock-chart-quote-heading">
                     <strong>{name}</strong><time dateTime={quote.day}>{quote.day}</time>

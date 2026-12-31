@@ -1,3 +1,4 @@
+import {chartRowClick} from './chartRowClick';
 import StockSortHeader from './StockSortHeader';
 import useSectorMembers from './useSectorMembers';
 import {Fragment, useEffect, useMemo, useRef, useState} from 'react';
@@ -192,7 +193,7 @@ export default function SectorRanking({directory, watchlist, onMembers}: {direct
                         setExpanded(ids => isOpen ? ids.filter(id => id !== row.sectorId) : [...ids, row.sectorId]);
                     };
                     return <Fragment key={row.sectorId}>
-                    <tr className="sector-rank-row">
+                    <tr className="sector-rank-row" onClick={chartRowClick(chart)}>
                         <th scope="row"><div className="sector-rank-name">
                             <button type="button" onClick={chart} aria-label={t('stockAnalysis.openIndexChart', {name})}>
                                 <span>{index + 1}</span>{name}

@@ -6,15 +6,15 @@ import StockListingBadges from './StockListingBadges';
 import StockWatchlistButton, {type WatchlistActions} from './StockWatchlistButton';
 import StockExternalLinks from './StockExternalLinks';
 
-export default function TrendInstrument({rank, name, symbol, type, sector, sectorId, market = 'KR', onOpen, watchlist, showNameTooltip = true}: {
+export default function TrendInstrument({rank, name, symbol, type, sector, sectorId, market = 'KR', onOpen, watchlist}: {
     market?: StockMarket; onOpen?: () => void; sectorId?: number | null;
-    rank: number; name: string; symbol: string; type?: string; sector?: string | null; watchlist: WatchlistActions; showNameTooltip?: boolean;
+    rank: number; name: string; symbol: string; type?: string; sector?: string | null; watchlist: WatchlistActions;
 }) {
     const {t} = useTranslation('main');
     return <div className="trend-instrument">
         <span className="trend-rank">{rank}</span>
         <div className="trend-name">
-            <button type="button" className="trend-stock" onClick={onOpen} title={showNameTooltip ? name : undefined}>{name}</button>
+            <button type="button" className="trend-stock" onClick={onOpen}>{name}</button>
             <StockExternalLinks market={market} symbol={symbol}/>
             <StockWatchlistButton watchlist={watchlist} market={market} symbol={symbol} name={name}/>
         </div>

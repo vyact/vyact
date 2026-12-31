@@ -1,8 +1,13 @@
 import type {DailyPrice} from '../../services/stockAnalysis';
 import type {IndicatorLine} from './technicalIndicators';
-export const OVERLAY_INDICATORS = ['bollinger', 'ichimoku', 'sar', 'envelope'] as const;
+export type PriceOverlay = 'volumeProfile' | 'roundNumbers';
+export function isPriceOverlay(kind: string): kind is PriceOverlay {
+    return kind === 'volumeProfile' || kind === 'roundNumbers';
+}
+export const OVERLAY_INDICATORS = ['bollinger', 'ichimoku', 'sar', 'envelope', 'volumeProfile', 'roundNumbers'] as const;
 export type OverlayIndicator = typeof OVERLAY_INDICATORS[number];
 export function calculateOverlay(kind: OverlayIndicator, rows: DailyPrice[], options: Record<string, number>): IndicatorLine[] {
+    if (isPriceOverlay(kind)) return []; // Drawn directly from the visible range.
     const line = (label: string, values: (number | null)[], color: string): IndicatorLine => ({label, values, color});
     const average = (period: number) => rows.map((_, index) => index < period - 1 ? null : rows.slice(index - period + 1, index + 1).reduce((sum, row) => sum + row.close, 0) / period);
     if (kind === 'bollinger' || kind === 'envelope') {

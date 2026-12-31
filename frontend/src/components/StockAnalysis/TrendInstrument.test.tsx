@@ -36,3 +36,7 @@ it.each([false, true])('shows the memo and star together on the first line (save
     expect(row).toMatch(/trend-name.*stock-actions.*data-has-memo=.*aria-pressed=.*trend-code.*trend-copy-code/);
     expect(row).toContain(saved ? 'stockAnalysis.viewMemo' : 'stockAnalysis.writeMemo');
 });
+
+it('does not repeat the stock name in a hover tooltip', () => {
+    expect(renderRow()).toContain('class="trend-stock">삼성전자</button>');
+});

@@ -201,6 +201,12 @@
     width: min(272px, calc(100% - 16px)); padding: 10px; border: 1px solid var(--border); border-radius: 9px;
     background: var(--surface2); color: var(--text); box-shadow: var(--shadow-md);
 }
+.stock-profile-tooltip {font-variant-numeric: tabular-nums;}
+.stock-profile-range {align-items: baseline; flex-wrap: wrap; border-bottom: 1px solid var(--border); padding-bottom: 7px; margin-bottom: 3px;}
+.stock-profile-bounds {display: grid; grid-template-columns: 1fr auto 1fr; gap: 6px; margin-inline-start: auto; text-align: end;}
+.stock-profile-bounds > span {color: var(--text-muted);}
+.stock-profile-bounds strong {display: grid; gap: 2px; white-space: nowrap;}
+.stock-profile-bounds strong span {font-size: 11px; font-weight: 600;}
 .stock-chart-quote-heading {display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px;}
 .stock-chart-quote-heading strong {min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px;}
 .stock-chart-quote-heading time {flex-shrink: 0; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums;}

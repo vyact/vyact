@@ -63,3 +63,4 @@
 .sector-rank-members td:lang(ko):has(> .trend-trading-days) {padding-inline: 4px;}
 .sector-rank-members .trend-trading-days:lang(ko) {flex-wrap: nowrap; gap: 3px; font-size: 10px;}
 .sector-rank-members .trend-trading-days:lang(ko) > span {padding-inline: 4px;}
+.sector-ranking tbody > .sector-rank-row {cursor: pointer;}

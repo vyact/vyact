@@ -316,7 +316,7 @@ export function ForecastTable({result, watchlist, onStocks}: ForecastProps & {re
                             open(stock);
                         }
                     }}>
-                        <th scope="row"><TrendInstrument showNameTooltip={false} rank={rank} name={stock.name} symbol={stock.symbol}
+                        <th scope="row"><TrendInstrument rank={rank} name={stock.name} symbol={stock.symbol}
                             type={item.type} watchlist={watchlist}/></th>
                         <td>
                             <span className="forecast-transition">

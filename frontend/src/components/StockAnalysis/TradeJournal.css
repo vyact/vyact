@@ -40,6 +40,7 @@
 .journal-scroll th {position: sticky; top: 0; z-index: 2; background: var(--surface2); font-size: 12px;}
 .journal-scroll :is(th, td):first-child {text-align: left;}
 .journal-scroll > table > thead th:last-child, .journal-summary td:last-child {text-align: center;}
+.journal-summary {cursor: pointer;}
 .journal-summary:hover, .journal-summary[data-open=true] {background: var(--surface);}
 .journal-toggle, .journal-add {display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent); border-radius: 6px; color: var(--text); background: color-mix(in srgb, var(--accent) 10%, transparent); font-size: 12px; cursor: pointer;}
 .trade-journal > .journal-add {
