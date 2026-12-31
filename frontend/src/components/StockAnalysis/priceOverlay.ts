@@ -1,5 +1,6 @@
 import type {IChartApi, IPrimitivePaneView, ISeriesApi} from 'lightweight-charts';
-import type {DailyPrice} from '../../services/stockAnalysis';
+import {roundLevels, roundStrength} from './roundLevels';
+import type {DailyPrice, StockMarket} from '../../services/stockAnalysis';
 import type {PriceOverlay} from './overlayIndicators';
 
 export const PROFILE_COLORS = {bar: '#579CC5', peak: '#F5B544', hover: '#70C5EB', current: '#9AF5FF'};
@@ -55,16 +56,8 @@ export function profileDetails(rows: ProfileRow[], hit: ProfileHit) {
         rank: 1 + rows.filter(row => row.volume > hit.row.volume).length};
 }
 
-export function roundNumbers(low: number, high: number, levels: number, precision: number) {
-    const gap = Math.max((high - low) / levels, 10 ** -precision);
-    const unit = 10 ** Math.floor(Math.log10(gap));
-    const step = unit * ([1, 2, 5].find(n => n * unit >= gap) ?? 10);
-    const first = Math.ceil(low / step - 1e-9);
-    return Array.from({length: Math.max(0, Math.floor(high / step + 1e-9) - first + 1)}, (_, i) => Number(((first + i) * step).toFixed(precision)));
-}
-
 export function attachPriceOverlay(chart: IChartApi, series: ISeriesApi<'Candlestick' | 'Line'>, kind: PriceOverlay,
-    bars: DailyPrice[], options: Record<string, number>, precision: number, locale?: string) {
+    bars: DailyPrice[], options: Record<string, number>, precision: number, locale?: string, market?: StockMarket) {
     const format = new Intl.NumberFormat(locale, {maximumFractionDigits: precision});
     const scale = chart.timeScale();
     let cached: {from: number; to: number; rows: ReturnType<typeof volumeProfile>} | undefined;
@@ -83,8 +76,63 @@ export function attachPriceOverlay(chart: IChartApi, series: ISeriesApi<'Candles
         const hit = profileAt(rectangles, x, y);
         return hit && cached ? profileDetails(cached.rows, hit) : undefined;
     }
+    function visibleLevels(height: number) {
+        const close = bars[bars.length - 1]?.close;
+        const currentY = close == null ? null : series.priceToCoordinate(close);
+        const a = series.coordinateToPrice(0), b = series.coordinateToPrice(height);
+        if (a === null || b === null) return [];
+        const count = Math.min(options.levels, Math.max(1, Math.floor(height / 32)));
+        let previous = Infinity;
+        return roundLevels(Math.min(a, b), Math.max(a, b), count, precision, market).flatMap(price => {
+            const y = series.priceToCoordinate(price);
+            if (y === null || y < 0 || y > height) return [];
+            const labelled = y >= 12 && y <= height - 12 && Math.abs(previous - y) >= 24 &&
+                (currentY === null || Math.abs(y - currentY) >= 22);
+            if (labelled) previous = y;
+            return [{price, y, labelled, strength: roundStrength(price, Math.max(a, b), precision)}];
+        });
+    }
+    function filterTicks<T extends number>(prices: T[], formatter: (price: T) => string) {
+        const labels = visibleLevels(series.getPane().getHeight()).filter(level => level.labelled);
+        return prices.map(price => {
+            const y = series.priceToCoordinate(price);
+            return y !== null && labels.some(label => Math.abs(label.y - y) < 22) ? '' : formatter(price);
+        });
+    }
+    const isLight = () => document.documentElement.dataset.theme === 'light';
+    let requestUpdate: (() => void) | undefined;
+    let cursorY: number | undefined;
+    let extraHeight = 0;
+    // The price row is centered on the cursor. The percentage sits below it.
+    function overlapsCursor(y: number) {
+        return cursorY !== undefined && y > cursorY - 23 && y < cursorY + 23 + extraHeight;
+    }
+    let candidates: number[] = [];
+    function setCursor(y?: number, withChange = false) {
+        const before = candidates.map(overlapsCursor);
+        cursorY = y;
+        extraHeight = withChange ? 18 : 0;
+        if (candidates.some((value, i) => overlapsCursor(value) !== before[i])) requestUpdate?.();
+    }
+    function priceAxisViews() {
+        candidates = [];
+        const height = series.getPane().getHeight();
+        const light = isLight();
+        return visibleLevels(height).flatMap(({price, y, labelled, strength}) => {
+            if (!labelled) return [];
+            candidates.push(y);
+            if (overlapsCursor(y)) return [];
+            return [{
+                coordinate: () => y,
+                text: () => format.format(price),
+                textColor: () => light ? '#542290' : '#e1caff',
+                backColor: () => strength === 'major' ? (light ? '#e0cdff' : '#493563') : (light ? '#f3ecff' : '#332941'),
+                tickVisible: () => false,
+            }];
+        });
+    }
     const view: IPrimitivePaneView = {
-        zOrder: () => 'bottom',
+        zOrder: () => kind === 'roundNumbers' ? 'normal' : 'bottom',
         renderer: () => ({
             draw(target) {
                 target.useMediaCoordinateSpace(({context: ctx, mediaSize: {width, height}}) => {
@@ -123,29 +171,29 @@ export function attachPriceOverlay(chart: IChartApi, series: ISeriesApi<'Candles
                         ctx.restore();
                         return;
                     }
-                    const a = series.coordinateToPrice(0), b = series.coordinateToPrice(height);
-                    if (a === null || b === null) return;
-                    const count = Math.min(options.levels, Math.max(1, Math.floor(height / 28)));
+                    const levels = visibleLevels(height);
+                    const light = isLight();
                     ctx.save();
-                    ctx.setLineDash([5, 5]);
-                    ctx.strokeStyle = '#ba91ed99';
-                    ctx.fillStyle = '#a779df';
-                    ctx.font = '11px sans-serif';
-                    ctx.textAlign = 'right';
-                    for (const price of roundNumbers(Math.min(a, b), Math.max(a, b), count, precision)) {
-                        const y = series.priceToCoordinate(price);
-                        if (y === null) continue;
+                    for (const {y, strength} of levels) {
+                        const major = strength === 'major';
+                        ctx.setLineDash(major ? [9, 5] : strength === 'middle' ? [6, 6] : [3, 6]);
+                        ctx.lineWidth = major ? 1.4 : 1;
+                        ctx.strokeStyle = light ? '#7142bd' : '#c59aff';
+                        ctx.globalAlpha = major ? 0.6 : 0.4;
                         ctx.beginPath();
                         ctx.moveTo(0, y);
                         ctx.lineTo(width, y);
                         ctx.stroke();
-                        ctx.fillText(format.format(price), width - 6, y - 4);
                     }
                     ctx.restore();
                 });
             },
         }),
     };
-    series.attachPrimitive({paneViews: () => [view]});
-    return {hitTest, update(next: DailyPrice[]) {bars = next; cached = undefined; rectangles = [];}};
+    series.attachPrimitive({
+        attached: params => {requestUpdate = params.requestUpdate;},
+        paneViews: () => [view],
+        priceAxisViews: kind === 'roundNumbers' ? priceAxisViews : undefined,
+    });
+    return {hitTest, setCursor, filterTicks, update(next: DailyPrice[]) {bars = next; cached = undefined; rectangles = [];}};
 }

@@ -102,6 +102,7 @@ export default function StockPriceChart({closeOnly = false, backtest, fitBacktes
     const ruler = useRef<ReturnType<typeof attachChartRuler> | null>(null);
     const chart = useRef<IChartApi | null>(null);
     const [comparisonQuoteTarget, setComparisonQuoteTarget] = useState<HTMLDivElement | null>(null);
+    const roundCursor = useRef<ReturnType<typeof attachPriceOverlay>['setCursor'] | null>(null);
     const [chartInstance, setChartInstance] = useState<IChartApi | null>(null);
     const priceSeries = useRef<ISeriesApi<'Candlestick' | 'Line'> | null>(null);
     const averages = useRef<ISeriesApi<'Line'>[]>([]);
@@ -213,12 +214,15 @@ export default function StockPriceChart({closeOnly = false, backtest, fitBacktes
             }};
         };
         setChartInstance(instance);
+        let filterTicks: ReturnType<typeof attachPriceOverlay>['filterTicks'] | undefined;
+        const priceFormat = chartPriceFormat(locale, precision);
+        priceFormat.tickmarksFormatter = prices => filterTicks?.(prices, priceFormat.formatter) ?? prices.map(priceFormat.formatter);
         const series: ISeriesApi<'Candlestick' | 'Line'> = closeOnly ? instance.addSeries(LineSeries, {
-            priceScaleId: 'right', visible: !returnMode, color: '#5495ed', lineWidth: 2, priceFormat: chartPriceFormat(locale, precision),
+            priceScaleId: 'right', visible: !returnMode, color: '#5495ed', lineWidth: 2, priceFormat,
         }) : instance.addSeries(CandlestickSeries, {
             priceScaleId: 'right', visible: !returnMode, upColor: rise, downColor: fall,
             borderVisible: false, wickUpColor: rise, wickDownColor: fall,
-            priceFormat: chartPriceFormat(locale, precision),
+            priceFormat,
         });
         priceSeries.current = series;
         const updatePrices = (rows: DailyPrice[]) => series.setData(rows.map(({day, open, high, low, close}) =>
@@ -269,8 +273,12 @@ export default function StockPriceChart({closeOnly = false, backtest, fitBacktes
         let nextIndicatorPane = hasActivity ? 2 : 1;
         indicators.forEach(kind => {
             if (isPriceOverlay(kind)) {
-                const overlay = attachPriceOverlay(instance, series, kind, bars, indicatorSettings[kind], precision, locale);
+                const overlay = attachPriceOverlay(instance, series, kind, bars, indicatorSettings[kind], precision, locale, closeOnly ? undefined : market);
                 if (kind === 'volumeProfile') profileHit = overlay.hitTest;
+                else {
+                    roundCursor.current = overlay.setCursor;
+                    filterTicks = overlay.filterTicks;
+                }
                 dataUpdates.push(overlay.update);
                 return;
             }
@@ -468,6 +476,7 @@ export default function StockPriceChart({closeOnly = false, backtest, fitBacktes
         themeObserver.observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme']});
         return () => {
             cancelAnimationFrame(restoreCrosshairFrame);
+            roundCursor.current = null;
             instance.unsubscribeCrosshairMove(onCrosshairMove);
             node.removeEventListener('dblclick', resetPaneHeights, true);
             themeObserver.disconnect();
@@ -599,6 +608,11 @@ export default function StockPriceChart({closeOnly = false, backtest, fitBacktes
     const crosshairLabel = hoverPoint && hoverPoint.price !== null && !returnMode &&
         !measuring && !drawingMode
         ? formatCrosshair(hoverPoint.price, bars[bars.length - 1]?.close) : undefined;
+    const cursorY = crosshairLabel ? hoverPoint?.y : undefined;
+    const withChange = Boolean(crosshairLabel?.change);
+    useEffect(() => {
+        roundCursor.current?.(cursorY, withChange);
+    }, [chartInstance, cursorY, withChange]);
     return <section className="stock-price-chart" aria-label={label}>
         <StockComparison mainSymbol={symbol} mainName={name} returnMode={returnMode} onReturnModeChange={setReturnMode} snapshotComparisons={comparisonSnapshot} manualRefreshVersion={manualRefreshVersion} refreshSeconds={refreshSeconds} autoRefreshEnabled={autoRefreshEnabled} quoteMode={quoteMode} market={market} colorMarket={colorMarket} chart={chart} bars={bars} interval={interval} revision={chartInstance} directory={directory} directoryMarket={directoryMarket} hoveredDay={hoveredDay} actionTarget={comparisonTarget} quoteTarget={comparisonQuoteTarget}
             onLayoutChange={() => {setHoveredDay(undefined); setHoverPoint(undefined);}}>
