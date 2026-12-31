@@ -774,7 +774,7 @@ export default function CalendarPanel({selectedEvent, onSelectedEventHandled}: {
                                 invalid={hasAttemptedSave && isEndBeforeStart}
                                 onChange={end => setForm(f => ({...f, end}))}
                             />
-                            {hasAttemptedSave && isEndBeforeStart && <div className="gwp-cal-date-time-error-tooltip" role="alert">
+                            {hasAttemptedSave && isEndBeforeStart && <div className="gwp-cal-date-time-error-tooltip tooltip-typography" role="alert">
                                 <AlertCircle aria-hidden="true" size={15}/>
                                 <span>{t('googleWorkspace.calendar.endBeforeStartError')}</span>
                             </div>}
@@ -858,7 +858,7 @@ export default function CalendarPanel({selectedEvent, onSelectedEventHandled}: {
                             >
                                 <X aria-hidden="true" size={15}/>
                             </button>
-                            {hasReminderError && <div className="gwp-cal-reminder-error-tooltip" role="alert">
+                            {hasReminderError && <div className="gwp-cal-reminder-error-tooltip tooltip-typography" role="alert">
                                 <AlertCircle aria-hidden="true" size={15}/>
                                 <span>{t('googleWorkspace.calendar.reminderRangeError')}</span>
                             </div>}

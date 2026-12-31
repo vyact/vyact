@@ -57,8 +57,8 @@
 
 .stock-indicator-legend > * {flex-shrink: 0;}
 .stock-indicator-help p {margin: 0; white-space: normal;}
-.stock-indicator-help-heading {color: var(--accent); font-size: 12px;}
-.stock-indicator-help-list {display: grid; gap: 8px; margin: 0; padding-inline-start: 16px; color: var(--text-secondary); font-size: 12px; line-height: 1.6; white-space: normal;}
+.stock-indicator-help-heading {color: var(--accent);}
+.stock-indicator-help-list {display: grid; gap: 8px; margin: 0; padding-inline-start: 16px; color: var(--text-secondary); line-height: 1.6; white-space: normal;}
 .instant-tooltip.multiline.size-medium:has(.stock-indicator-help) {
     width: min(420px, calc(100vw - 24px));
     max-width: min(420px, calc(100vw - 24px));

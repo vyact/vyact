@@ -70,7 +70,6 @@
     flex-direction: column;
     gap: 8px;
     color: var(--text);
-    font-size: 13px;
     line-height: 1.45;
     text-align: left;
 }
@@ -82,7 +81,6 @@
     white-space: nowrap;
 }
 
-.conversation-navigator-tooltip-content strong { font-size: 14px; }
 .conversation-navigator-tooltip-content span { color: var(--muted); }
 
 .chat-area-split .conversation-navigator { display: none; }

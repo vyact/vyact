@@ -342,7 +342,7 @@
 }
 .gwp-recipient-tooltip > div { display: grid; gap: 2px; padding: 6px 0; }
 .gwp-recipient-tooltip > div + div { border-top: 1px solid var(--border); }
-.gwp-recipient-tooltip > div > span { color: var(--muted); font-size: 11px; font-weight: 500; }
+.gwp-recipient-tooltip > div > span { color: var(--muted); font-weight: 500; }
 .gwp-recipient-address { display: flex; min-width: 0; align-items: center; gap: 6px; margin: 0 -6px; padding: 4px 6px; border-radius: 7px; cursor: pointer; transition: background .15s; }
 .gwp-recipient-address:hover, .gwp-recipient-address:focus-visible { background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .gwp-recipient-address:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
@@ -927,7 +927,7 @@
 .gwp-cal-form-body textarea { resize: vertical; min-height: 64px; }
 .gwp-cal-form-body .gwp-cal-description-input { min-height: 120px; }
 .gwp-cal-date-time-field { position: relative; }
-.gwp-cal-date-time-error-tooltip { position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 2; display: flex; align-items: flex-start; gap: 7px; max-width: min(360px, 100%); padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--danger) 24%, transparent); border-radius: 7px; background: color-mix(in srgb, var(--surface2) 96%, var(--danger)); box-shadow: 0 6px 18px rgba(0, 0, 0, .25); color: var(--danger); font-size: 11px; font-weight: 600; line-height: 1.45; }
+.gwp-cal-date-time-error-tooltip { position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 2; display: flex; align-items: flex-start; gap: 7px; max-width: min(360px, 100%); padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--danger) 24%, transparent); border-radius: 7px; background: color-mix(in srgb, var(--surface2) 96%, var(--danger)); box-shadow: 0 6px 18px rgba(0, 0, 0, .25); color: var(--danger); font-weight: 600; line-height: 1.45; }
 .gwp-cal-date-time-error-tooltip::after { position: absolute; right: 18px; top: 100%; width: 8px; height: 8px; border-right: 1px solid color-mix(in srgb, var(--danger) 24%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--danger) 24%, transparent); background: color-mix(in srgb, var(--surface2) 96%, var(--danger)); content: ""; transform: translateY(-5px) rotate(45deg); }
 .gwp-cal-date-time-error-tooltip svg { flex: none; margin-top: 1px; }
 .gwp-cal-reminders { display: grid; gap: 7px; }
@@ -940,7 +940,7 @@
 .gwp-cal-reminder-row { position: relative; display: grid; grid-template-columns: minmax(90px, 1fr) 70px minmax(75px, .8fr) 28px; align-items: center; gap: 6px; }
 .gwp-cal-reminder-row input { min-width: 0; height: 34px; padding: 6px 8px; text-align: center; }
 .gwp-cal-reminder-row input[aria-invalid="true"] { border-color: var(--danger); box-shadow: 0 0 0 2px color-mix(in srgb, var(--danger) 14%, transparent); }
-.gwp-cal-reminder-error-tooltip { position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 2; display: flex; align-items: flex-start; gap: 7px; max-width: min(360px, 100%); padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--danger) 24%, transparent); border-radius: 7px; background: color-mix(in srgb, var(--surface2) 96%, var(--danger)); box-shadow: 0 6px 18px rgba(0, 0, 0, .25); color: var(--danger); font-size: 11px; font-weight: 600; line-height: 1.45; }
+.gwp-cal-reminder-error-tooltip { position: absolute; right: 0; bottom: calc(100% + 8px); z-index: 2; display: flex; align-items: flex-start; gap: 7px; max-width: min(360px, 100%); padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--danger) 24%, transparent); border-radius: 7px; background: color-mix(in srgb, var(--surface2) 96%, var(--danger)); box-shadow: 0 6px 18px rgba(0, 0, 0, .25); color: var(--danger); font-weight: 600; line-height: 1.45; }
 .gwp-cal-reminder-error-tooltip::after { position: absolute; right: 34px; top: 100%; width: 8px; height: 8px; border-right: 1px solid color-mix(in srgb, var(--danger) 24%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--danger) 24%, transparent); background: color-mix(in srgb, var(--surface2) 96%, var(--danger)); content: ""; transform: translateY(-5px) rotate(45deg); }
 .gwp-cal-reminder-error-tooltip svg { flex: none; margin-top: 1px; }
 .gwp-cal-reminder-row .custom-select-trigger { min-height: 34px; padding: 6px 8px; border-radius: 7px; background: var(--surface); }

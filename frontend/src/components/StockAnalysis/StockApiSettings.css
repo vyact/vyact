@@ -54,7 +54,7 @@
 }
 .stock-api-summary {display: flex; align-items: center; gap: 8px;}
 .stock-api-guide-tooltip p {margin: 0;}
-.stock-api-guide-points {display: grid; gap: 6px; padding-inline-start: 16px; margin: 0; color: var(--text-secondary); font-size: 12px; line-height: 1.5;}
+.stock-api-guide-points {display: grid; gap: 6px; padding-inline-start: 16px; margin: 0; color: var(--text-secondary); line-height: 1.5;}
 .stock-api-variables {border: 1px solid var(--border); border-radius: 8px; overflow: hidden;}
 .stock-api-variables .stock-api-variables-hint {margin: 0; padding: 10px 12px; background: color-mix(in srgb, var(--accent) 5%, transparent); font-size: 11px;}
 .stock-api-variables table {width: 100%; border-collapse: collapse; font-size: 11px; line-height: 1.5;}

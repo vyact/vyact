@@ -28,16 +28,15 @@
     display: grid;
     gap: 8px;
     padding: 5px;
-    font-size: 12px;
     line-height: 1.6;
     text-align: start;
     text-wrap: pretty;
 }
 .forecast-guide:lang(ko) {word-break: keep-all;}
-.forecast-guide strong {display: block; color: var(--accent); font-size: 13px;}
+.forecast-guide strong {display: block; color: var(--accent);}
 .forecast-guide > span:has(strong) {display: grid; gap: 3px;}
 .forecast-guide > span:has(strong) + span {padding-top: 8px; border-top: 1px solid var(--border);}
-.forecast-guide .rich-tooltip-callout {font-size: 12px; color: var(--text);}
+.forecast-guide .rich-tooltip-callout { color: var(--text);}
 .instant-tooltip.size-medium:has(.forecast-guide) {max-width: min(420px, calc(100vw - 24px)); border-radius: 10px;}
 .forecast-help button {flex: none;}
 .forecast-transition {display: inline-flex; flex-direction: column; align-items: center; gap: 3px; vertical-align: middle;}
@@ -99,7 +98,7 @@
     grid-template-columns: subgrid;
     align-items: baseline;
 }
-.forecast-legend-row .forecast-status {font-size: 11px; line-height: 1.45; font-weight: 700; text-align: center; padding: 3px 8px;}
+.forecast-legend-row .forecast-status { line-height: 1.45; font-weight: 700; text-align: center; padding: 3px 8px;}
 .forecast-legend-row[data-kind="note"] {color: var(--text-secondary);}
 .forecast-legend-row:not([data-kind="note"]) + [data-kind="note"] {border-top: 1px solid var(--border); padding-top: 9px;}
 .forecast-legend-row[data-kind="note"] .forecast-status {color: var(--accent); background: none; border-color: transparent; padding-inline: 0;}

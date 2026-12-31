@@ -25,7 +25,7 @@
 .sector-ranking .sector-rank-row th[aria-sort] button {display: inline-flex; align-items: center; gap: 4px;}
 .sector-rank-row th[aria-sort] .custom-select-arrow {color: inherit; font-weight: 400;}
 .sector-rank-row th[aria-sort=ascending] .custom-select-arrow {transform: rotate(180deg);}
-.sector-ranking .sector-rank-name span {display: inline-block; width: 2.5em; color: var(--muted); font-weight: 400;}
+.sector-ranking .sector-rank-name span {flex: 0 0 var(--stock-rank-width); color: var(--muted); font-weight: 400;}
 .sector-ranking td.sector-rank-action {text-align: center; padding-block: 6px;}
 .sector-ranking .sector-rank-action button {
     padding: 4px 9px; border: 1px solid var(--border); border-radius: 6px;
@@ -36,7 +36,7 @@
     background: color-mix(in srgb, var(--accent) 10%, var(--surface));
 }
 .sector-rank-name, .sector-rank-name button {display: flex; align-items: center; gap: 5px;}
-.sector-rank-name button:first-child {flex: 1; text-align: start;}
+.sector-ranking .sector-rank-name button:first-child {flex: 1; gap: var(--stock-rank-gap); padding-inline-start: 0; text-align: start;}
 .sector-ranking .sector-rank-name button[aria-expanded] {
     flex-shrink: 0; gap: 3px; padding: 2px 6px; min-height: 24px; border-radius: 5px;
     border: 1px solid color-mix(in srgb, var(--accent) 65%, var(--border));

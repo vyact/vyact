@@ -90,7 +90,6 @@
 }
 
 .reasoning-tooltip-label {
-    font-size: 12px;
     font-weight: 700;
 }
 
@@ -111,7 +110,6 @@
 }
 
 .reasoning-tooltip-list li {
-    font-size: 12px;
     line-height: 1.45;
     color: var(--text-secondary);
 }

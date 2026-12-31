@@ -30,7 +30,7 @@
 .stock-comparison-row .stock-comparison-reset:hover:not(:disabled) {background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--accent);}
 .stock-comparison-row button:focus-visible {outline: 2px solid var(--accent); outline-offset: 2px;}
 .stock-comparison-help p {margin: 0; white-space: normal;}
-.stock-comparison-help ul {display: grid; gap: 8px; margin: 0; padding-inline-start: 16px; color: var(--text-secondary); font-size: 12px; line-height: 1.6; white-space: normal;}
+.stock-comparison-help ul {display: grid; gap: 8px; margin: 0; padding-inline-start: 16px; color: var(--text-secondary); line-height: 1.6; white-space: normal;}
 .instant-tooltip.multiline.size-medium:has(.stock-comparison-help) {width: min(380px, calc(100vw - 24px)); max-width: min(380px, calc(100vw - 24px));}
 .rich-tooltip-content.stock-comparison-help {width: 100%;}
 .stock-comparison-row .stock-comparison-mode {flex: 0 0 auto; gap: 3px; padding-inline-end: 8px; border-inline-end: 1px solid var(--border);}

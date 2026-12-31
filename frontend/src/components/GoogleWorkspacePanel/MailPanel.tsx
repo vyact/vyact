@@ -2001,7 +2001,7 @@ function MailPanel({accountId, selectedMessageId, onAttachFilesToChat, navigatio
             </small>
         </strong>;
         const sender = parseMailAddress(mail.from);
-        const recipientDetails = <div ref={tooltipRef} className="gwp-recipient-tooltip" style={recipientTooltipPosition}>
+        const recipientDetails = <div ref={tooltipRef} className="gwp-recipient-tooltip tooltip-typography" style={recipientTooltipPosition}>
             {sender.email && <div><span>{t('googleWorkspace.sender')}</span><MailAddressRow recipient={sender}/></div>}
             {mail.to.length > 0 && <div><span>{t('googleWorkspace.recipient')}</span>{mail.to.map(recipient => <MailAddressRow key={`to-${recipient.email}`} recipient={recipient}/>)}</div>}
             {mail.cc.length > 0 && <div><span>{t('googleWorkspace.cc')}</span>{mail.cc.map(recipient => <MailAddressRow key={`cc-${recipient.email}`} recipient={recipient}/>)}</div>}

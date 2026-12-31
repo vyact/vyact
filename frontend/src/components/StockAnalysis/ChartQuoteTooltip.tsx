@@ -7,10 +7,11 @@ export interface ChartHoverPoint {
     chartHeight: number;
 }
 
-export default function ChartQuoteTooltip({point, children, className = ''}: {
+export default function ChartQuoteTooltip({point, children, fontSize, className = ''}: {
     point: ChartHoverPoint;
     children: ReactNode;
     className?: string;
+    fontSize?: number;
 }) {
     const tooltip = useRef<HTMLDivElement>(null);
     const [{width, height}, setSize] = useState({width: 272, height: 240});
@@ -31,5 +32,5 @@ export default function ChartQuoteTooltip({point, children, className = ''}: {
         (point.y - height - 18 >= 8 ? point.y - height - 18 : point.y + 18) - 50,
         point.chartHeight - height - 8,
     ));
-    return <div ref={tooltip} className={`stock-chart-quote-tooltip ${className}`.trim()} style={{left, top}}>{children}</div>;
+    return <div ref={tooltip} className={`stock-chart-quote-tooltip tooltip-typography ${className}`.trim()} style={{left, top, fontSize}}>{children}</div>;
 }

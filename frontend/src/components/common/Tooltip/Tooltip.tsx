@@ -1,9 +1,9 @@
-import {cloneElement, isValidElement, ReactElement, ReactNode, useCallback, useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
+import {cloneElement, isValidElement, type ReactElement, type ReactNode, useCallback, useEffect, useId, useLayoutEffect, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
 import './Tooltip.css';
 
 type TooltipSize = 'small' | 'medium';
-type TooltipProps = {content: ReactNode; multiline?: boolean; size?: TooltipSize; hoverOnly?: boolean; placement?: 'above' | 'below'; align?: 'center' | 'start'; anchorWithinParent?: string; interactive?: boolean; children: ReactElement};
+type TooltipProps = {content: ReactNode; multiline?: boolean; size?: TooltipSize; fontSize?: number; hoverOnly?: boolean; placement?: 'above' | 'below'; align?: 'center' | 'start'; anchorWithinParent?: string; interactive?: boolean; children: ReactElement};
 const tooltipContentRegistry = new Map<string, ReactNode>();
 const copiedTooltipEvent = 'vyact:show-copied-tooltip';
 
@@ -13,7 +13,7 @@ export function showCopiedTooltip(target: HTMLElement, content: string) {
     });
 }
 
-export function Tooltip({content, multiline, size = 'small', hoverOnly = false, placement = 'above', align = 'center', anchorWithinParent, interactive = false, children}: TooltipProps) {
+export function Tooltip({content, multiline, size = 'small', fontSize, hoverOnly = false, placement = 'above', align = 'center', anchorWithinParent, interactive = false, children}: TooltipProps) {
     const tooltipId = useId();
     useEffect(() => {
         tooltipContentRegistry.set(tooltipId, content);
@@ -25,6 +25,7 @@ export function Tooltip({content, multiline, size = 'small', hoverOnly = false, 
         'data-instant-tooltip-id': tooltipId,
         ...(multiline ? {'data-instant-tooltip-multiline': ''} : {}),
         'data-instant-tooltip-size': size,
+        'data-instant-tooltip-font-size': fontSize,
         'data-instant-tooltip-placement': placement,
         'data-instant-tooltip-align': align,
         'data-instant-tooltip-anchor': anchorWithinParent,
@@ -34,7 +35,7 @@ export function Tooltip({content, multiline, size = 'small', hoverOnly = false, 
     } as never);
 }
 
-type TooltipState = {content: ReactNode; x: number; y: number; targetTop: number; targetBottom: number; placement: 'above' | 'below'; multiline: boolean; size: TooltipSize; alignStart: boolean; passive: boolean} | null;
+type TooltipState = {content: ReactNode; x: number; y: number; targetTop: number; targetBottom: number; placement: 'above' | 'below'; multiline: boolean; size: TooltipSize; fontSize?: number; alignStart: boolean; passive: boolean} | null;
 
 const getTooltipTarget = (target: EventTarget | null) => {
     if (!(target instanceof Element) || target.closest('[data-tooltip-disabled]')) return null;
@@ -54,8 +55,10 @@ export function TooltipProvider({children}: {children: ReactNode}) {
     const activeTargetRef = useRef<HTMLElement | null>(null);
     const clickedTargetRef = useRef<HTMLElement | null>(null);
     const tooltipRef = useRef<HTMLDivElement | null>(null);
+    const hideTimer = useRef<number | undefined>(undefined);
 
     const show = useCallback((target: HTMLElement, contentOverride?: string) => {
+        window.clearTimeout(hideTimer.current);
         adoptNativeTitle(target);
         const content = contentOverride || target.dataset.instantTooltip
             || tooltipContentRegistry.get(target.dataset.instantTooltipId || '')
@@ -64,6 +67,8 @@ export function TooltipProvider({children}: {children: ReactNode}) {
         const isLongNativeTitle = Boolean(target.dataset.vyactTooltipTitle && target.dataset.vyactTooltipTitle.length > 48);
         const multiline = target.hasAttribute('data-instant-tooltip-multiline') || isLongNativeTitle;
         const size = target.dataset.instantTooltipSize === 'medium' ? 'medium' : 'small';
+        const pixels = Number(target.dataset.instantTooltipFontSize);
+        const fontSize = Number.isFinite(pixels) && pixels > 0 ? pixels : undefined;
         const alignStart = target.dataset.instantTooltipAlign === 'start';
         const anchorSelector = target.dataset.instantTooltipAnchor;
         const anchor = anchorSelector ? target.parentElement?.querySelector(anchorSelector) : null;
@@ -85,11 +90,12 @@ export function TooltipProvider({children}: {children: ReactNode}) {
                 placement: target.dataset.instantTooltipPlacement === 'below' ? 'below' : 'above',
                 multiline,
                 size,
+                fontSize,
                 alignStart,
                 passive: target.hasAttribute('data-instant-tooltip-passive'),
             };
             setTooltip(current => current && wasActive
-                && current.content === content && current.x === x && current.targetTop === rect.top
+                && current.content === content && current.fontSize === fontSize && current.x === x && current.targetTop === rect.top
                 ? current : nextTooltip);
         }
     }, []);
@@ -118,6 +124,10 @@ export function TooltipProvider({children}: {children: ReactNode}) {
             if (clickedTargetRef.current && !clickedTargetRef.current.isConnected) clickedTargetRef.current = null;
             records.forEach(record => {
                 if (record.type === 'attributes') {
+                    if (record.attributeName === 'data-instant-tooltip-font-size') {
+                        if (record.target === activeTargetRef.current) show(activeTargetRef.current);
+                        return;
+                    }
                     adoptNativeTitle(record.target as Element);
                     if (record.attributeName === 'data-instant-tooltip'
                         && record.target instanceof HTMLElement
@@ -158,7 +168,7 @@ export function TooltipProvider({children}: {children: ReactNode}) {
                 });
             });
         });
-        observer.observe(document.body, {subtree: true, childList: true, attributes: true, attributeFilter: ['title', 'data-instant-tooltip']});
+        observer.observe(document.body, {subtree: true, childList: true, attributes: true, attributeFilter: ['title', 'data-instant-tooltip', 'data-instant-tooltip-font-size']});
         return () => observer.disconnect();
     }, [show]);
 
@@ -186,6 +196,8 @@ export function TooltipProvider({children}: {children: ReactNode}) {
         const available = placement === 'above' ? above : below;
         tooltipRef.current.style.maxHeight = `${Math.min(available, tooltip.size === 'medium' ? 360 : window.innerHeight - 24)}px`;
         tooltipRef.current.style.overflowY = 'auto';
+        const element = tooltipRef.current;
+        element.toggleAttribute('data-scrollable', element.scrollHeight > element.clientHeight);
         if (horizontalOffset || placement !== tooltip.placement) {
             setTooltip(current => current && current.x === tooltip.x
                 ? {...current, x: current.x + horizontalOffset, placement, y: placement === 'above' ? current.targetTop : current.targetBottom}
@@ -219,6 +231,7 @@ export function TooltipProvider({children}: {children: ReactNode}) {
         window.addEventListener('pointerdown', hideOnOutsideClick, true);
         window.addEventListener('click', hideOnOutsideClick, true);
         return () => {
+            window.clearTimeout(hideTimer.current);
             window.removeEventListener('scroll', hideOnScroll, true);
             window.removeEventListener('resize', hideTooltip);
             window.removeEventListener('keydown', closeOnEscape, true);
@@ -238,11 +251,16 @@ export function TooltipProvider({children}: {children: ReactNode}) {
                      if (clickedTargetRef.current === target) clickedTargetRef.current = null;
                      setTooltip(null);
                  };
-                 if (target.dataset.instantTooltipSize === 'medium' && !target.hasAttribute('data-instant-tooltip-passive')) window.setTimeout(hide, 150);
-                 else hide();
+                 const scrollable = tooltipRef.current?.hasAttribute('data-scrollable');
+                 if (scrollable || (target.dataset.instantTooltipSize === 'medium' && !target.hasAttribute('data-instant-tooltip-passive'))) {
+                     // Allow the pointer to cross the gap between the trigger and the tooltip.
+                     window.clearTimeout(hideTimer.current);
+                     hideTimer.current = window.setTimeout(hide, scrollable ? 300 : 150);
+                 } else hide();
              } }}
              onFocusCapture={event => { const target = getTooltipTarget(event.target); if (target && !target.hasAttribute('data-instant-tooltip-hover-only')) show(target); }}
              onBlurCapture={event => {
+                 if (tooltipRef.current?.matches('[data-scrollable]:hover')) return;
                  if (event.target === activeTargetRef.current && !activeTargetRef.current.hasAttribute('data-tooltip-show-on-change')) {
                      activeTargetRef.current = null;
                      setTooltip(null);
@@ -251,11 +269,20 @@ export function TooltipProvider({children}: {children: ReactNode}) {
             {children}
         </div>
         {tooltip && createPortal(
-            tooltip.multiline
-                ? <div ref={tooltipRef} className={`instant-tooltip ${tooltip.placement} multiline size-${tooltip.size}${tooltip.alignStart ? ' align-start' : ''}${tooltip.passive ? ' passive' : ''}`} role="tooltip" style={{left: tooltip.x, top: tooltip.y}}
-                    onPointerLeave={() => {if (!activeTargetRef.current?.matches(':hover') && document.activeElement !== activeTargetRef.current) {activeTargetRef.current = null; setTooltip(null);}}}
-                >{tooltip.content}</div>
-                : <div ref={tooltipRef} className={`instant-tooltip ${tooltip.placement} size-${tooltip.size}${tooltip.alignStart ? ' align-start' : ''}`} role="tooltip" style={{left: tooltip.x, top: tooltip.y}}>{tooltip.content}</div>,
+            <div ref={tooltipRef} role="tooltip"
+                className={['instant-tooltip', 'tooltip-typography', tooltip.placement, `size-${tooltip.size}`,
+                    tooltip.multiline && 'multiline', tooltip.multiline && tooltip.alignStart && 'align-start',
+                    tooltip.multiline && tooltip.passive && 'passive'].filter(Boolean).join(' ')}
+                style={{left: tooltip.x, top: tooltip.y, fontSize: tooltip.fontSize}}
+                onPointerOver={() => window.clearTimeout(hideTimer.current)}
+                onPointerLeave={() => {
+                    if (!activeTargetRef.current?.matches(':hover') && document.activeElement !== activeTargetRef.current) {
+                        activeTargetRef.current = null;
+                        setTooltip(null);
+                    }
+                }}>
+                {tooltip.content}
+            </div>,
             document.body,
         )}
     </>;

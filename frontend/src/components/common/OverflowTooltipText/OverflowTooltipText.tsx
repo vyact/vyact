@@ -8,10 +8,11 @@ interface OverflowTooltipTextProps {
     align?: 'center' | 'start';
     focusable?: boolean;
     anchorWithinParent?: string;
+    fontSize?: number;
     interactive?: boolean;
 }
 
-export default function OverflowTooltipText({text, className, as: Tag = 'strong', align, anchorWithinParent, interactive, focusable = true}: OverflowTooltipTextProps) {
+export default function OverflowTooltipText({text, fontSize, className, as: Tag = 'strong', align, anchorWithinParent, interactive, focusable = true}: OverflowTooltipTextProps) {
     const textRef = useRef<HTMLElement>(null);
     const [isOverflowing, setIsOverflowing] = useState(false);
 
@@ -25,7 +26,7 @@ export default function OverflowTooltipText({text, className, as: Tag = 'strong'
         return () => observer.disconnect();
     }, [text]);
 
-    return <Tooltip content={isOverflowing ? text : ''} multiline size="medium" align={align} anchorWithinParent={anchorWithinParent} interactive={interactive}>
+    return <Tooltip fontSize={fontSize} content={isOverflowing ? text : ''} multiline size="medium" align={align} anchorWithinParent={anchorWithinParent} interactive={interactive}>
         <Tag className={className} ref={textRef} tabIndex={focusable ? (isOverflowing ? 0 : -1) : undefined}>{text}</Tag>
     </Tooltip>;
 }

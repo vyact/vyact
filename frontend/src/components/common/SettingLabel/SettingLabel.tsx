@@ -8,12 +8,13 @@ interface SettingLabelProps {
     help: ReactNode;
     description?: string;
     helpHoverOnly?: boolean;
+    fontSize?: number;
     helpPlacement?: 'above' | 'below';
 }
 
-export default function SettingLabel({label, help, description, helpHoverOnly = false, helpPlacement = 'above'}: SettingLabelProps) {
+export default function SettingLabel({label, help, fontSize, description, helpHoverOnly = false, helpPlacement = 'above'}: SettingLabelProps) {
     return <span className="setting-label">
-        <Tooltip placement={helpPlacement} hoverOnly={helpHoverOnly} content={help} multiline size="medium">
+        <Tooltip fontSize={fontSize} placement={helpPlacement} hoverOnly={helpHoverOnly} content={help} multiline size="medium">
             <HelpIcon aria-label={typeof help === 'string' ? `${label}: ${help}` : label}/>
         </Tooltip>
         <span><strong>{label}</strong>{description && <small>{description}</small>}</span>

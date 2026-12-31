@@ -5,7 +5,7 @@ import {Tooltip} from '../common/Tooltip/Tooltip';
 export default function StockPromptHelp() {
     const {t} = useTranslation('main');
     const hint = t('stockAnalysis.discussion.commonPromptHint');
-    return <Tooltip content={<span style={{fontSize: 13}}>{hint}</span>} multiline>
+    return <Tooltip content={hint} multiline>
         <HelpIcon aria-label={hint}/>
     </Tooltip>;
 }

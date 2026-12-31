@@ -47,7 +47,10 @@
 }
 .trend-trading-days > span > * {color: color-mix(in srgb, currentColor 68%, var(--text));}
 .trend-trading-days strong {font-weight: 750;}
-.trend-instrument {display: grid; min-width: 205px; grid-template-columns: 25px minmax(0, 1fr); align-items: center; row-gap: 5px;}
+.investor-trends, .sector-ranking {--stock-rank-width: 32px; --stock-rank-gap: 3px;}
+:is(.investor-trends, .sector-ranking) .stock-history-table th[scope="row"]:has(> :is(.trend-instrument, .sector-rank-name)) {padding-inline-start: 2px;}
+.investor-trends .trend-rank, .sector-ranking .sector-rank-name button:first-child > span {text-align: center; font-variant-numeric: tabular-nums;}
+.trend-instrument {display: grid; min-width: 205px; grid-template-columns: var(--stock-rank-width, 25px) minmax(0, 1fr); align-items: center; gap: 5px var(--stock-rank-gap, 0px);}
 .trend-name .stock-actions {margin-inline-start: auto;}
 .trend-rank {grid-row: span 2; color: var(--muted); font-weight: 400;}
 .trend-name, .trend-code {min-width: 0; display: flex; align-items: center; gap: 7px;}
@@ -123,9 +126,8 @@
     font-weight: 600;
 }
 .trend-volume-tooltip strong {margin-inline-start: auto; white-space: nowrap;}
-.trend-volume-heading strong {font-size: 15px;}
-.trend-volume-comparison {font-size: 12px; gap: 18px; border-radius: 5px; color: var(--text-secondary);}
-.trend-volume-comparison strong {color: var(--text); font-size: 13px;}
+.trend-volume-comparison { gap: 18px; border-radius: 5px; color: var(--text-secondary);}
+.trend-volume-comparison strong {color: var(--text);}
 .trend-volume-heading svg,
 .trend-volume-comparison[data-selected=true],
 .trend-volume-comparison[data-selected=true] strong {color: var(--accent);}
