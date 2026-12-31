@@ -2991,7 +2991,7 @@
         "note": "<markLine>Nét liền</markLine> và <markLine>chấm đặc</markLine> cho biết giá đóng cửa vượt <markLine>kháng cự</markLine>. Nến hiện tại có thể thay đổi trước khi đóng."
       }
     },
-    "profile": {"range": "Khoảng giá", "share": "Tỷ trọng khối lượng", "rank": "Thứ hạng"},
+    "profile": {"current": "Giá hiện tại", "range": "Khoảng giá", "share": "Tỷ trọng khối lượng", "rank": "Thứ hạng"},
     "analysisTools": "Công cụ phân tích",
     "indicatorSelect": "Chỉ báo ({{count}})",
     "rsTradingDays": "{{value}} phiên",

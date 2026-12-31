@@ -2991,7 +2991,7 @@
         "note": "<markLine>实线</markLine>和<markLine>实心圆</markLine>表示收盘价突破<markLine>阻力线</markLine>。当前 K 线收盘前仍可能变化。"
       }
     },
-    "profile": {"range": "价格区间", "share": "成交量占比", "rank": "成交量排名"},
+    "profile": {"current": "现价", "range": "价格区间", "share": "成交量占比", "rank": "成交量排名"},
     "analysisTools": "分析工具",
     "indicatorSelect": "技术指标 ({{count}})",
     "rsTradingDays": "{{value}}个交易日",

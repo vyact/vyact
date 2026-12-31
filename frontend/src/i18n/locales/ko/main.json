@@ -3001,7 +3001,7 @@
         "note": "<markLine>실선</markLine>과 <markLine>채운 원</markLine>은 종가 돌파를 표시합니다. 진행 중인 봉은 마감 전까지 바뀔 수 있습니다."
       }
     },
-    "profile": {"range": "가격 구간", "share": "거래량 비중", "rank": "거래량 순위"},
+    "profile": {"current": "현재가", "range": "가격 구간", "share": "거래량 비중", "rank": "거래량 순위"},
     "analysisTools": "분석 도구",
     "indicatorSelect": "보조지표 ({{count}})",
     "rsTradingDays": "{{value}}거래일",

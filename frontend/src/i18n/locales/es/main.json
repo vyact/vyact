@@ -2994,7 +2994,7 @@
         "note": "El <markLine>trazo continuo</markLine> y el <markLine>círculo lleno</markLine> indican un cierre por encima de la <markLine>resistencia</markLine>. La vela actual puede cambiar hasta el cierre."
       }
     },
-    "profile": {"range": "Rango", "share": "Cuota de volumen", "rank": "Posición"},
+    "profile": {"current": "Último", "range": "Rango", "share": "Cuota de volumen", "rank": "Posición"},
     "analysisTools": "Herramientas de análisis",
     "indicatorSelect": "Indicadores ({{count}})",
     "rsTradingDays": "{{value}} sesiones",

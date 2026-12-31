@@ -202,6 +202,9 @@
     background: var(--surface2); color: var(--text); box-shadow: var(--shadow-md);
 }
 .stock-profile-tooltip {font-variant-numeric: tabular-nums;}
+.stock-profile-tooltip .stock-chart-quote-heading {gap: 6px; flex-wrap: wrap;}
+.stock-profile-badges {display: inline-flex; gap: 4px; margin-inline-start: auto;}
+.stock-profile-badges b {font-size: 11px; line-height: 16px; padding: 1px 5px; border-radius: 4px; background: color-mix(in srgb, currentColor 13%, #17222b);}
 .stock-profile-range {align-items: baseline; flex-wrap: wrap; border-bottom: 1px solid var(--border); padding-bottom: 7px; margin-bottom: 3px;}
 .stock-profile-bounds {display: grid; grid-template-columns: 1fr auto 1fr; gap: 6px; margin-inline-start: auto; text-align: end;}
 .stock-profile-bounds > span {color: var(--text-muted);}

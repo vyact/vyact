@@ -2991,7 +2991,7 @@
         "note": "<markLine>เส้นทึบ</markLine>และ<markLine>จุดทึบ</markLine>แสดงราคาปิดเหนือ<markLine>แนวต้าน</markLine> แท่งปัจจุบันอาจเปลี่ยนแปลงได้ก่อนปิด"
       }
     },
-    "profile": {"range": "ช่วงราคา", "share": "สัดส่วนปริมาณ", "rank": "อันดับปริมาณ"},
+    "profile": {"current": "ราคาล่าสุด", "range": "ช่วงราคา", "share": "สัดส่วนปริมาณ", "rank": "อันดับปริมาณ"},
     "analysisTools": "เครื่องมือวิเคราะห์",
     "indicatorSelect": "ตัวชี้วัด ({{count}})",
     "rsTradingDays": "{{value}} วันซื้อขาย",

@@ -2994,7 +2994,7 @@
         "note": "A <markLine>solid path</markLine> and <markLine>filled circle</markLine> mark a close above <markLine>resistance</markLine>. The current bar can change until it closes."
       }
     },
-    "profile": {"range": "Price range", "share": "Volume share", "rank": "Volume rank"},
+    "profile": {"current": "Last", "range": "Price range", "share": "Volume share", "rank": "Volume rank"},
     "analysisTools": "Analysis tools",
     "indicatorSelect": "Indicators ({{count}})",
     "rsTradingDays": "{{value}} trading days",

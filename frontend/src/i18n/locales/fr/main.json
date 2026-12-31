@@ -2995,7 +2995,7 @@
         "note": "Le <markLine>trait continu</markLine> et le <markLine>cercle plein</markLine> indiquent une clôture au-dessus de la <markLine>résistance</markLine>. La bougie en cours peut encore changer."
       }
     },
-    "profile": {"range": "Prix", "share": "Part du volume", "rank": "Rang"},
+    "profile": {"current": "Dernier cours", "range": "Prix", "share": "Part du volume", "rank": "Rang"},
     "analysisTools": "Outils d’analyse",
     "indicatorSelect": "Indicateurs ({{count}})",
     "rsTradingDays": "{{value}} séances",

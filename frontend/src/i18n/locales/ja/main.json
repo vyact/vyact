@@ -2991,7 +2991,7 @@
         "note": "<markLine>実線</markLine>と<markLine>塗りつぶした丸</markLine>は終値での上抜けを示します。未確定の足では変動します。"
       }
     },
-    "profile": {"range": "価格帯", "share": "出来高比率", "rank": "出来高順位"},
+    "profile": {"current": "現在値", "range": "価格帯", "share": "出来高比率", "rank": "出来高順位"},
     "analysisTools": "分析ツール",
     "indicatorSelect": "指標 ({{count}})",
     "rsTradingDays": "{{value}}取引日",

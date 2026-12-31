@@ -2,6 +2,14 @@ import type {IChartApi, IPrimitivePaneView, ISeriesApi} from 'lightweight-charts
 import type {DailyPrice} from '../../services/stockAnalysis';
 import type {PriceOverlay} from './overlayIndicators';
 
+export const PROFILE_COLORS = {bar: '#579CC5', peak: '#F5B544', hover: '#70C5EB', current: '#9AF5FF'};
+
+export function profileBarColor(volume: number, peak: number) {
+    if (volume === peak) return PROFILE_COLORS.peak + 'a6';
+    const opacity = 0.23 + 0.22 * (volume / peak);
+    return PROFILE_COLORS.bar + Math.round(opacity * 255).toString(16);
+}
+
 type Bar = Pick<DailyPrice, 'low' | 'high' | 'volume'>;
 
 export function volumeProfile(bars: Bar[], bins: number) {
@@ -13,7 +21,7 @@ export function volumeProfile(bars: Bar[], bins: number) {
     if (!bars.length) return [];
     const step = (high - low) / bins;
     const rows = Array.from({length: step ? bins : 1}, (_, i) => ({
-        low: low + i * step, high: low + (i + 1) * step, volume: 0,
+        low: low + i * step, high: i === bins - 1 ? high : low + (i + 1) * step, volume: 0,
     }));
     const index = (price: number) => step ? Math.min(bins - 1, Math.floor((price - low) / step)) : 0;
     for (const bar of bars) {
@@ -30,7 +38,12 @@ export function volumeProfile(bars: Bar[], bins: number) {
 }
 
 type ProfileRow = ReturnType<typeof volumeProfile>[number];
-export type ProfileHit = {top: number; height: number; width: number; chartWidth: number; row: ProfileRow};
+export type ProfileHit = {top: number; height: number; width: number; chartWidth: number; isCurrent: boolean; row: ProfileRow};
+
+export function profileAtPrice(rows: ProfileRow[], price: number) {
+    return rows.find((row, i) => price >= row.low &&
+        (price < row.high || (i === rows.length - 1 && price === row.high)));
+}
 
 export function profileAt(rectangles: ProfileHit[], x: number, y: number) {
     return rectangles.find(r => x >= 0 && x <= r.width && y >= r.top && y < r.top + r.height);
@@ -84,17 +97,28 @@ export function attachPriceOverlay(chart: IChartApi, series: ISeriesApi<'Candles
                             cached = {from, to, rows: volumeProfile(bars.slice(from, to), options.bins)};
                         }
                         const max = Math.max(...cached.rows.map(row => row.volume));
+                        const current = profileAtPrice(cached.rows, bars[bars.length - 1]?.close);
                         ctx.save();
                         for (const row of cached.rows) {
                             if (!row.volume) continue;
                             const top = series.priceToCoordinate(row.high), bottom = series.priceToCoordinate(row.low);
                             if (top === null || bottom === null) continue;
-                            ctx.fillStyle = row.volume === max ? '#efaa4999' : '#5495ed55';
+                            ctx.fillStyle = profileBarColor(row.volume, max);
                             const rect = {top: Math.min(top, bottom), height: Math.max(1, Math.abs(bottom - top)),
-                                width: width * .24 * row.volume / max, chartWidth: width, row};
+                                width: width * .24 * row.volume / max, chartWidth: width, isCurrent: row === current, row};
                             rectangles.push(rect);
                             // Keep the separator inside the interactive row.
-                            ctx.fillRect(0, rect.top, rect.width, Math.max(1, rect.height - 1));
+                            const barHeight = Math.max(1, rect.height - 1);
+                            ctx.fillRect(0, rect.top, rect.width, barHeight);
+                            if (rect.isCurrent) {
+                                ctx.fillStyle = ctx.strokeStyle = PROFILE_COLORS.current;
+                                ctx.fillRect(0, rect.top, 3, barHeight);
+                                if (rect.width > 3 && barHeight > 3) {
+                                    ctx.lineWidth = 1.5;
+                                    ctx.setLineDash([6, 3]);
+                                    ctx.strokeRect(.75, rect.top + .75, rect.width - 1.5, barHeight - 1.5);
+                                }
+                            }
                         }
                         ctx.restore();
                         return;
