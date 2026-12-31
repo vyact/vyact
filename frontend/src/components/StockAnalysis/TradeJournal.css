@@ -2,7 +2,7 @@
 .trade-journal button {cursor: pointer;}
 
 .journal-overview {height: 100%; display: flex; flex-direction: column; gap: 12px; color: var(--text); font-size: 13px;}
-.journal-overview > header, .journal-overview h2, .journal-filters, .journal-filters label,
+.journal-overview > header, .journal-overview h2, .journal-filters, .journal-filters > label,
 .journal-summary td > div, .journal-toggle {display: flex; align-items: center; gap: 10px;}
 .journal-overview > header, .journal-summary td > div {justify-content: space-between;}
 .journal-overview h2 {font-size: 16px; margin: 0;}
@@ -10,9 +10,9 @@
 .journal-overview h2 small, .journal-stock > small {color: var(--muted); font-size: 11px;}
 .journal-filters, .journal-scroll {border: 1px solid var(--border); border-radius: 10px;}
 .journal-filters {background: var(--surface); padding: 12px; flex-wrap: wrap;}
-.journal-filters label {flex: 1; max-width: 360px; padding: 8px 10px; background: var(--surface2); color: var(--muted); border: 1px solid var(--border); border-radius: 7px;}
-.journal-filters label:focus-within {border-color: var(--accent);}
-.journal-filters input {background: transparent; border: none; outline: none; color: var(--text); min-width: 0; width: 100%; font: inherit;}
+.journal-filters > label {flex: 1; max-width: 360px; padding: 8px 10px; background: var(--surface2); color: var(--muted); border: 1px solid var(--border); border-radius: 7px;}
+.journal-filters > label:focus-within {border-color: var(--accent);}
+.journal-filters > label input {background: transparent; border: none; outline: none; color: var(--text); min-width: 0; width: 100%; font: inherit;}
 .journal-scroll {overflow: auto; flex: 1; font-variant-numeric: tabular-nums;}
 .journal-scroll table {width: 100%; border-spacing: 0; font-size: 13px;}
 .journal-scroll th, .journal-summary td {padding: 12px 14px; white-space: nowrap; border-bottom: 1px solid var(--border); text-align: right;}
@@ -28,23 +28,11 @@
 .journal-expanded .journal-add {align-self: flex-end;}
 .trade-journal {--trade-label: color-mix(in srgb, var(--muted) 74%, var(--text)); container-type: inline-size; font-variant-numeric: tabular-nums;}
 .trade-journal > * {flex-shrink: 0;}
-.trade-journal .journal-position {grid-template-columns: 1fr 1fr 1.2fr; line-height: 1.45;}
-.journal-position .trade-metrics b {color: var(--text); font-weight: 600;}
-.journal-position small {color: var(--trade-label); font-size: 12px;}
-.journal-source {font-size: 11px; font-weight: 600; padding: 3px 7px; border-radius: 6px; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent);}
 .journal-summary td > .journal-gain {display: grid; justify-content: end; gap: 3px;}
 .journal-gain strong {font-size: 15px;}
 .journal-gain span {font-size: 12px;}
-:is(.journal-gain, .journal-position b)[data-direction=up] {color: var(--stock-market-up);}
-:is(.journal-gain, .journal-position b)[data-direction=down] {color: var(--stock-market-down);}
-@container (max-width: 760px) {
-    .trade-journal .journal-position {grid-template-columns: repeat(2, minmax(0, 1fr));}
-    .journal-position .trade-metrics:last-child {grid-column: 1/-1; border: none; padding: 0;}
-}
-@container (max-width: 480px) {
-    .trade-journal .journal-position {grid-template-columns: 1fr;}
-}
-
+.journal-gain[data-direction=up] {color: var(--stock-market-up);}
+.journal-gain[data-direction=down] {color: var(--stock-market-down);}
 .journal-links, .journal-stock > small {display: flex; align-items: center; gap: 5px;}
 .journal-links {gap: 10px;}
 .journal-summary[data-open=true] .journal-toggle {border-color: var(--accent); color: var(--accent);}
@@ -91,4 +79,19 @@
     .journal-fields output {grid-column: 1/-1; display: flex; justify-content: space-between; align-items: center;}
     .journal-leg {grid-template-columns: 1fr 1fr;}
     .journal-leg time {text-align: right;}
+}
+.journal-fields input[type=date] {cursor: pointer;}
+.journal-fields > strong {justify-self: start; border-radius: 6px; padding: 5px 9px; background: color-mix(in srgb, currentColor 9%, transparent);}
+.journal-fees {display: flex; align-items: end; flex-wrap: wrap; gap: 10px; margin-inline-start: auto;}
+.journal-fees strong {align-self: center; color: var(--text-secondary); font-size: 12px;}
+.journal-fees label {display: grid; gap: 4px; font-size: 11px; color: var(--muted);}
+.journal-fees label span {display: flex; align-items: center; gap: 4px; border: 1px solid var(--border); border-radius: 6px; padding: 0 8px; height: 30px; background: var(--bg);}
+.journal-fees input {width: 76px; background: transparent; border: none; color: var(--text); text-align: right; font: inherit; font-size: 13px;}
+.journal-fees button {height: 32px;}
+.journal-fees button:disabled {opacity: .5; cursor: default;}
+.journal-fees [role=alert] {color: #e64c52;}
+.journal-results {display: flex; gap: 8px 16px; flex-wrap: wrap; font-size: 12px; color: var(--muted);}
+.journal-results b {margin-inline-start: 4px; color: var(--text); font-variant-numeric: tabular-nums;}
+@container (max-width: 950px) {
+    .journal-fees {width: 100%; margin: 0;}
 }

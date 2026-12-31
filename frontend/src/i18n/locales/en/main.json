@@ -3025,7 +3025,13 @@
       "remaining": "Remaining",
       "realized": "Realized P&L",
       "oversold": "Sales exceed the purchased quantity.",
-      "early": "Sales cannot precede the purchase."
+      "early": "Sales cannot precede the purchase.",
+      "buyFee": "Buy fee",
+      "sellFee": "Sell fee",
+      "taxFee": "Sale tax",
+      "charges": "Fees & tax",
+      "breakEven": "Break-even price",
+      "invalidFees": "Sell fee and tax must total less than 100%."
     },
     "watchlist": "Watchlist",
     "addToRadar": "Add {{name}} to watchlist",

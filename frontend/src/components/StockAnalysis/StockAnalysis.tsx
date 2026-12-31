@@ -280,7 +280,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     const instrumentMarket = globalIndicator ? 'US' : market;
     const supportsMonthlyTrend = !!active?.trade || (canViewVyvow && !globalIndicator);
     const detailTab = selectedDetailTab === 'monthlyTrend' && !supportsMonthlyTrend ? 'chart' : selectedDetailTab;
-    const journal = useTradeJournal(!!canViewVyvow, journalOnly || detailTab === 'journal');
+    const journal = useTradeJournal(market);
     const chartVisible = detailTab === 'chart';
     const directory = withMarketIndices(market, symbols, tr);
     const directoryByWatchlistKey = new Map(directory.map(item => [stockWatchlistKey(market, item.symbol), item]));
@@ -307,9 +307,12 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
         return item ? [item] : [];
     });
     const watchlistCount = favoriteStocks.length;
-    const traded = Array.from(journal.entries.keys()).flatMap(key => {
-        const item = directoryByWatchlistKey.get(key);
-        return item ? [item] : [];
+    const traded = Array.from(journal.entries.keys()).flatMap((key): StockSymbol[] => {
+        if (!key.startsWith(market + ':')) return [];
+        const listed = directoryByWatchlistKey.get(key);
+        if (listed) return [listed];
+        const symbol = key.slice(market.length + 1);
+        return [{symbol, name: symbol}];
     });
     const filtered = (watchlistOnly ? favoriteStocks : directory).filter(item => matchesStock(item, query, !!canViewVyvow));
     const resultsId = useId();
@@ -461,7 +464,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                 ['all', 'allStocks', LayoutGrid, null],
                 ['watchlist', 'watchlist', Star, watchlistCount],
                 ['groups', 'groups.tab', Folders, marketGroups.length],
-                ['journal', 'journal.title', TradeJournalIcon, journal.loading || journal.syncError ? null : traded.length],
+                ['journal', 'journal.title', TradeJournalIcon, journal.loading ? null : traded.length],
             ] as const).map(([view, label, Icon, count]) =>
                 <button key={view} type="button" aria-label={tr(label)} title={tr(label)}
                     aria-pressed={listView === view} onClick={() => changeListView(view)}>
@@ -647,7 +650,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                 </div>
             </div>}
             {active && <StockDetailTabs supportsNews={!isSector} monthly={supportsMonthlyTrend} active={detailTab} onChange={setDetailTab} supportsFinancials={supportsFinancials}/>}
-            {active && detailTab === 'journal' && <TradeJournal key={active.symbol} watchlist={watchlist} journal={journal}
+            {active && detailTab === 'journal' && <TradeJournal key={active.symbol} journal={journal}
                 stockKey={stockWatchlistKey(market, active.symbol)} currency={stockCurrencies[market]}/>}
             </StockDetailContext.Provider>
             </StockDirectoryContext.Provider>

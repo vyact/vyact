@@ -3022,7 +3022,13 @@
       "remaining": "剩余数量",
       "realized": "已实现盈亏",
       "oversold": "卖出数量超过买入数量。",
-      "early": "卖出日期不能早于买入日期。"
+      "early": "卖出日期不能早于买入日期。",
+      "buyFee": "买入费率",
+      "sellFee": "卖出费率",
+      "taxFee": "卖出税率",
+      "charges": "费用和税款",
+      "breakEven": "盈亏平衡价",
+      "invalidFees": "卖出费率与税率之和必须低于100%。"
     },
     "watchlist": "自选股",
     "addToRadar": "将{{name}}加入自选",

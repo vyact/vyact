@@ -1,3 +1,4 @@
+import {JournalFeeForm} from './JournalFees';
 import StockListingBadges from './StockListingBadges';
 import StockExternalLinks from './StockExternalLinks';
 import {Fragment, useState} from 'react';
@@ -31,8 +32,7 @@ export default function TradeJournalOverview({journal, stocks, directory, market
     const [expanded, setExpanded] = useState<Set<string>>(new Set());
     const currency = stockCurrencies[market];
     const money = new Intl.NumberFormat(i18n.language, {style: 'currency', currency, maximumFractionDigits: 8});
-    const quotes = useSidebarQuotes(stocks.filter(stock => journal.entries.get(stockWatchlistKey(market, stock.symbol))
-        ?.some(row => row.source === 'direct')).map(stock => stock.symbol), market, 60);
+    const quotes = useSidebarQuotes(stocks.map(stock => stock.symbol), market, 60);
     const [limit, setLimit] = useState(50);
     const matches = journalStocks(stocks, directory, query, showSector);
     const visible = query.trim() ? matches.slice(0, limit) : matches;
@@ -51,6 +51,7 @@ export default function TradeJournalOverview({journal, stocks, directory, market
             <label><Search size={16}/><input type="search" value={query} placeholder={tr('search')}
                 aria-label={tr('search')} onChange={event => {setLimit(50); onSearch(event.target.value);}}/></label>
             <button className="modal-action-cancel" disabled={!query} onClick={() => onSearch('')}>{tr('ranking.reset')}</button>
+            <JournalFeeForm key={market} market={market} fees={journal.fees}/>
         </div>
         <div className="journal-scroll">
             <table>
@@ -62,7 +63,8 @@ export default function TradeJournalOverview({journal, stocks, directory, market
                     const key = stockWatchlistKey(market, stock.symbol);
                     const rows = journal.entries.get(key) ?? [];
                     const totals = tradeTotals(rows);
-                    const gain = journalGain(rows, quotes.get(stockSymbolCode(stock.symbol))?.price);
+                    const gain = !journal.fees.rates ? null
+                        : journalGain(rows, quotes.get(stockSymbolCode(stock.symbol))?.price, journal.fees.rates);
                     const open = expanded.has(key);
                     return <Fragment key={key}>
                         <tr className="journal-summary" data-open={open}>
@@ -92,7 +94,7 @@ export default function TradeJournalOverview({journal, stocks, directory, market
                             </button></td>
                         </tr>
                         {open && <tr><td colSpan={6} className="journal-expanded">
-                            <TradeJournal embedded onCancel={() => toggle(key)} watchlist={watchlist} journal={journal} stockKey={key} currency={currency}/>
+                            <TradeJournal embedded onCancel={() => toggle(key)} journal={journal} stockKey={key} currency={currency}/>
                         </td></tr>}
                     </Fragment>;
                 })}</tbody>

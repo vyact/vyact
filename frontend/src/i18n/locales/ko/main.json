@@ -3032,7 +3032,13 @@
       "remaining": "잔여 수량",
       "realized": "실현손익",
       "oversold": "매도 수량이 매수 수량을 초과합니다.",
-      "early": "매도일은 매수일과 같거나 이후여야 합니다."
+      "early": "매도일은 매수일과 같거나 이후여야 합니다.",
+      "buyFee": "매수 수수료",
+      "sellFee": "매도 수수료",
+      "taxFee": "매도세",
+      "charges": "수수료·세금",
+      "breakEven": "손익분기 단가",
+      "invalidFees": "매도 수수료와 세율 합계는 100% 미만이어야 합니다."
     },
     "watchlist": "관심종목",
     "addToRadar": "{{name}} 관심종목 추가",

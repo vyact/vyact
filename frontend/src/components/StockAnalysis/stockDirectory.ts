@@ -55,6 +55,8 @@ export function journalStocks(traded: StockSymbol[], directory: StockSymbol[], q
     const term = query.trim().toLowerCase();
     if (!term) return traded;
     const exact = (item: StockSymbol) => item.symbol.toLowerCase() === term || item.name.toLowerCase() === term;
-    return directory.filter(item => matchesStock(item, term, includeSector))
+    const listed = new Set(directory.map(stock => stock.symbol));
+    return [...directory, ...traded.filter(stock => !listed.has(stock.symbol))]
+        .filter(item => matchesStock(item, term, includeSector))
         .sort((a, b) => Number(exact(b)) - Number(exact(a)));
 }

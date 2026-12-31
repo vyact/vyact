@@ -3022,7 +3022,13 @@
       "remaining": "Còn lại",
       "realized": "Lãi lỗ đã thực hiện",
       "oversold": "Số lượng bán vượt số lượng mua.",
-      "early": "Ngày bán không được trước ngày mua."
+      "early": "Ngày bán không được trước ngày mua.",
+      "buyFee": "Phí mua",
+      "sellFee": "Phí bán",
+      "taxFee": "Thuế bán",
+      "charges": "Phí và thuế",
+      "breakEven": "Giá hòa vốn",
+      "invalidFees": "Tổng phí và thuế bán phải dưới 100%."
     },
     "watchlist": "Theo dõi",
     "addToRadar": "Theo dõi {{name}}",

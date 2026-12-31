@@ -141,3 +141,25 @@ async def test_common_prompt_settings():
                 es.get.assert_awaited_with(index=SETTINGS_INDEX, id=key)
             for invalid in [[first, first], [dict(first, text=' ')], [dict(first, text='x' * 4001)]]:
                 assert (await client.put('/common-prompt', json={'items': invalid})).status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_journal_fees_are_stored_per_market():
+    es = AsyncMock()
+    app = FastAPI()
+    app.include_router(preferences.router)
+    with patch.object(preferences, 'get_es', return_value=es):
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url='http://test') as client:
+            for market, tax in [('KR', 0.2), ('US', 0)]:
+                path = '/trade-journal/fees/' + market
+                body = {'items': {'buy': 0.015, 'sell': 0.01, 'tax': tax}}
+                assert (await client.put(path, json=body)).status_code == 200
+                key = 'fees:' + market
+                es.index.assert_awaited_with(index=STOCK_TRADE_JOURNAL_INDEX, id=key,
+                                            document={'key': key, 'value': body}, refresh='wait_for')
+                es.get.return_value = {'_source': {'value': body}}
+                assert (await client.get(path)).json() == body
+                es.get.assert_awaited_with(index=STOCK_TRADE_JOURNAL_INDEX, id=key)
+            for invalid in [{'buy': -1}, {'sell': 80, 'tax': 20}]:
+                assert (await client.put(path, json={'items': {**body['items'], **invalid}})).status_code == 422
+            assert es.index.await_count == 2

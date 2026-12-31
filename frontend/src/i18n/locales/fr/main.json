@@ -3026,7 +3026,13 @@
       "remaining": "Quantité restante",
       "realized": "Gain réalisé",
       "oversold": "Les ventes dépassent la quantité achetée.",
-      "early": "La vente ne peut pas précéder l’achat."
+      "early": "La vente ne peut pas précéder l’achat.",
+      "buyFee": "Frais d’achat",
+      "sellFee": "Frais de vente",
+      "taxFee": "Taxe de vente",
+      "charges": "Frais et taxes",
+      "breakEven": "Prix d’équilibre",
+      "invalidFees": "Les frais et taxes de vente doivent totaliser moins de 100 %."
     },
     "watchlist": "Suivi",
     "addToRadar": "Suivre {{name}}",

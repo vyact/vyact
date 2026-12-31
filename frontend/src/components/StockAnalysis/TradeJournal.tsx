@@ -1,7 +1,6 @@
+import {DirectResults} from './JournalFees';
 import {useState} from 'react';
 import {useTranslation} from 'react-i18next';
-import {JournalPosition} from './TradePositionDetails';
-import type {WatchlistActions} from './StockWatchlistButton';
 import DirectTradeEditor from './DirectTradeEditor';
 import {saleSummary, type DirectEntry, type useTradeJournal} from './useTradeJournal';
 import './TradeJournal.css';
@@ -12,14 +11,14 @@ export function JournalStatus({journal}: {journal: Journal}) {
     const {t} = useTranslation('main');
     return <>
         {journal.loading && <small role="status">{t('stockAnalysis.loading')}</small>}
-        {journal.syncError && <button className="modal-action-cancel" onClick={journal.retry}>
-            {t('stockAnalysis.connection.failed')} · {t('stockAnalysis.retry')}</button>}
+        {journal.fees.failed && <button className="modal-action-cancel" onClick={journal.fees.retry}>
+            {t('stockAnalysis.journal.charges')} · {t('stockAnalysis.retry')}</button>}
         {journal.failed && <button className="modal-action-cancel" onClick={journal.retrySave}>
             {t('stockAnalysis.journal.title')} · {t('stockAnalysis.connection.failed')} · {t('stockAnalysis.retry')}</button>}
     </>;
 }
 
-export default function TradeJournal({journal, stockKey, currency, watchlist, onCancel, embedded = false}: {onCancel?: () => void; watchlist: WatchlistActions; embedded?: boolean; journal: Journal; stockKey: string; currency: string}) {
+export default function TradeJournal({journal, stockKey, currency, onCancel, embedded = false}: {onCancel?: () => void; embedded?: boolean; journal: Journal; stockKey: string; currency: string}) {
     const {t, i18n} = useTranslation('main');
 
     const [addSale, setAddSale] = useState(false);
@@ -40,22 +39,20 @@ export default function TradeJournal({journal, stockKey, currency, watchlist, on
         setEditor(null);
     };
     return <section className="stock-analysis-detail-panel trade-journal stock-market-colors" data-market={stockKey.split(':')[0]}>
-        {editor === 'new' && <DirectTradeEditor stockKey={stockKey} money={money} onSave={save} onCancel={close}/>}
-        {!editor && <button className="journal-add" onClick={() => setEditor('new')}>+ {tr('add')}</button>}
+        {journal.loaded && editor === 'new' && <DirectTradeEditor rates={journal.fees.rates} stockKey={stockKey} money={money} onSave={save} onCancel={close}/>}
+        {journal.loaded && !editor && <button className="journal-add" onClick={() => setEditor('new')}>+ {tr('add')}</button>}
         {!embedded && <JournalStatus journal={journal}/>}
         {!editor && !rows.length && !journal.loading && <p>{tr('empty')}</p>}
         {rows.map(row => {
-            if (row.source !== 'direct') return <JournalPosition key={row.id} entry={row} watchlist={watchlist}/>;
-            if (editor && editor !== 'new' && editor.id === row.id) return <DirectTradeEditor key={row.id}
+            if (editor && editor !== 'new' && editor.id === row.id) return <DirectTradeEditor rates={journal.fees.rates} key={row.id}
                 entry={row} addSale={addSale} stockKey={stockKey} money={money} onSave={save} onCancel={close}/>;
             const sales = row.sales ?? [];
-            const {remaining, realized} = saleSummary(row, sales);
+            const {remaining} = saleSummary(row, sales);
             return <article className="journal-direct" key={row.id}>
                 <div className="journal-direct-head">
                     <strong>{tr('direct')}</strong>
                     {row.side === 'BUY' && <>
-                        <span>{tr('remaining')} {remaining.toLocaleString(i18n.language, {maximumFractionDigits: 8})}</span>
-                        {!!sales.length && <b data-direction={realized >= 0 ? 'up' : 'down'}>{tr('realized')} {money.format(realized)}</b>}
+                        {journal.fees.rates && <DirectResults buy={row} sales={sales} rates={journal.fees.rates} money={money}/>}
                         {remaining > 0 && <button disabled={!!editor} onClick={() => {setAddSale(true); setEditor(row);}}>
                             + {tr('addSale')}
                         </button>}

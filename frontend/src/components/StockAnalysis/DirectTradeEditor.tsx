@@ -1,8 +1,9 @@
+import {DirectResults} from './JournalFees';
 import {useState} from 'react';
 import {useTranslation} from 'react-i18next';
-import {ArrowDownLeft, ArrowUpRight, Check, Plus, X} from 'lucide-react';
+import {Check, Plus, X} from 'lucide-react';
 import {localTradeDay} from '../../services/manualTrade';
-import {saleSummary, type DirectEntry, type TradeLeg} from './useTradeJournal';
+import {saleSummary, type DirectEntry, type JournalFees, type TradeLeg} from './useTradeJournal';
 
 type Draft = {date: string; price: string; quantity: string};
 const draft = (leg?: TradeLeg): Draft => ({
@@ -15,14 +16,17 @@ function TradeFields({value, onChange, money, minDate, remove}: {
 }) {
     const {t} = useTranslation('main');
     const sale = !!remove;
-    const Icon = sale ? ArrowUpRight : ArrowDownLeft;
     const {price, quantity} = parse(value);
     return <div className="journal-fields" data-sale={sale}>
-        <strong><Icon size={16}/>{t(sale ? 'stockAnalysis.trade.sell' : 'stockAnalysis.trade.buySide')}{!sale && ' *'}</strong>
+        <strong>{t(sale ? 'stockAnalysis.trade.sell' : 'stockAnalysis.trade.buySide')}{!sale && ' *'}</strong>
         {(['date', 'price', 'quantity'] as const).map(key => <label key={key}>
             {t('stockAnalysis.journal.' + key)}
             <input type={key === 'date' ? 'date' : 'number'} required value={value[key]}
                 {...(key === 'date' ? {min: minDate, max: localTradeDay()} : {min: '0.00000001', step: '0.00000001', placeholder: '0'})}
+                onClick={key === 'date' ? event => {
+                    try { event.currentTarget.showPicker?.(); }
+                    catch { event.currentTarget.focus(); }
+                } : undefined}
                 onChange={event => onChange({...value, [key]: event.target.value})}/>
         </label>)}
         <output><small>{t(sale ? 'stockAnalysis.history.sellAmount' : 'stockAnalysis.history.buyAmount')}</small>
@@ -31,10 +35,10 @@ function TradeFields({value, onChange, money, minDate, remove}: {
     </div>;
 }
 
-export default function DirectTradeEditor({entry, addSale, stockKey, money, onSave, onCancel}: {
-    entry?: DirectEntry; addSale?: boolean; stockKey: string; money: Intl.NumberFormat; onSave: (row: DirectEntry) => void; onCancel: () => void;
+export default function DirectTradeEditor({rates, entry, addSale, stockKey, money, onSave, onCancel}: {
+    rates?: JournalFees; entry?: DirectEntry; addSale?: boolean; stockKey: string; money: Intl.NumberFormat; onSave: (row: DirectEntry) => void; onCancel: () => void;
 }) {
-    const {t, i18n} = useTranslation('main');
+    const {t} = useTranslation('main');
     const tr = (key: string) => t('stockAnalysis.journal.' + key);
     const [purchase, setPurchase] = useState(() => draft(entry));
     const [sales, setSales] = useState(() => {
@@ -45,7 +49,7 @@ export default function DirectTradeEditor({entry, addSale, stockKey, money, onSa
     });
     const buy = parse(purchase);
     const legs = sales.map(parse);
-    const {remaining, realized} = saleSummary(buy, legs);
+    const {remaining} = saleSummary(buy, legs);
     const error = remaining < 0 ? tr('oversold') : sales.some(s => s.date && s.date < purchase.date) ? tr('early') : '';
     const complete = [buy, ...legs].every(leg => leg.date && leg.quantity > 0 && leg.price > 0 && Number.isFinite(leg.price * leg.quantity));
     return <form className="journal-editor" onSubmit={event => {
@@ -59,14 +63,12 @@ export default function DirectTradeEditor({entry, addSale, stockKey, money, onSa
         {sales.map((sale, index) => <TradeFields key={index} value={sale} minDate={purchase.date} money={money}
             onChange={value => setSales(sales.map((item, i) => index === i ? value : item))}
             remove={() => setSales(sales.filter((_, i) => index !== i))}/>)}
-        <button type="button" className="journal-sale-add" disabled={remaining <= 0 && sales.length > 0}
+        <button type="button" className="journal-sale-add"
             onClick={() => setSales([...sales, {...draft(), quantity: remaining > 0 ? String(remaining) : ''}])}>
             <Plus size={15}/>{tr('addSale')}</button>
         <footer>
-            <div aria-live="polite">{error ? <span role="alert">{error}</span> : <>
-                {tr('remaining')} <b>{remaining.toLocaleString(i18n.language, {maximumFractionDigits: 8})}</b>
-                {sales.length > 0 && complete && <>{tr('realized')} <b data-direction={realized >= 0 ? 'up' : 'down'}>{money.format(realized)}</b></>}
-            </>}</div>
+            <div aria-live="polite">{error ? <span role="alert">{error}</span> : rates && complete &&
+                <DirectResults buy={buy} sales={legs} rates={rates} money={money}/>}</div>
             <button type="button" onClick={onCancel}>{t('common:cancel')}</button>
             <button type="submit" disabled={!complete || !!error}><Check size={15}/>{t('common:save')}</button>
         </footer>

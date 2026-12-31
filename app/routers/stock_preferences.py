@@ -112,11 +112,11 @@ class StockWatchlistPreferences(BaseModel):
         return self
 
 
-async def load_preferences(key, model):
+async def load_preferences(key, model, *, index=None):
     es = get_es()
     try:
         try:
-            result = await es.get(index=STOCK_INDICES[key], id=key)
+            result = await es.get(index=index or STOCK_INDICES[key], id=key)
         except NotFoundError:
             return {'items': None}
         value = result['_source']['value']
@@ -127,10 +127,10 @@ async def load_preferences(key, model):
         await es.close()
 
 
-async def store_preferences(key, body):
+async def store_preferences(key, body, *, index=None):
     es = get_es()
     try:
-        await es.index(index=STOCK_INDICES[key], id=key, document={'key': key, 'value': body.model_dump()}, refresh='wait_for')
+        await es.index(index=index or STOCK_INDICES[key], id=key, document={'key': key, 'value': body.model_dump()}, refresh='wait_for')
         return {'ok': True}
     finally:
         await es.close()
@@ -272,3 +272,30 @@ async def get_global_indicator_layout(response: Response):
 @router.put('/global-indicator-layout')
 async def put_global_indicator_layout(body: GlobalIndicatorLayout):
     return await store_preferences(GLOBAL_INDICATOR_LAYOUT_ID, body)
+
+
+class JournalFees(BaseModel):
+    buy: float = Field(ge=0, lt=100, strict=True)
+    sell: float = Field(ge=0, lt=100, strict=True)
+    tax: float = Field(ge=0, lt=100, strict=True)
+
+    @model_validator(mode='after')
+    def validate_rates(self):
+        if self.sell + self.tax >= 100:
+            raise ValueError('Combined sale costs must be below 100%')
+        return self
+
+
+class JournalFeeSettings(BaseModel):
+    items: JournalFees
+
+
+@router.get('/trade-journal/fees/{market}')
+async def get_journal_fees(market: Market, response: Response):
+    response.headers['Cache-Control'] = 'no-store'
+    return await load_preferences(f'fees:{market}', JournalFeeSettings, index=STOCK_INDICES['stock_analysis_trade_journal'])
+
+
+@router.put('/trade-journal/fees/{market}')
+async def put_journal_fees(market: Market, body: JournalFeeSettings):
+    return await store_preferences(f'fees:{market}', body, index=STOCK_INDICES['stock_analysis_trade_journal'])

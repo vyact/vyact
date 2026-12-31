@@ -3025,7 +3025,13 @@
       "remaining": "Cantidad restante",
       "realized": "Resultado realizado",
       "oversold": "Las ventas superan la compra.",
-      "early": "La venta no puede ser anterior a la compra."
+      "early": "La venta no puede ser anterior a la compra.",
+      "buyFee": "Comisión de compra",
+      "sellFee": "Comisión de venta",
+      "taxFee": "Impuesto de venta",
+      "charges": "Comisiones e impuestos",
+      "breakEven": "Precio de equilibrio",
+      "invalidFees": "La comisión y el impuesto de venta deben sumar menos del 100%."
     },
     "watchlist": "Seguimiento",
     "addToRadar": "Añadir {{name}} al seguimiento",

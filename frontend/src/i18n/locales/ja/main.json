@@ -3022,7 +3022,13 @@
       "remaining": "残数量",
       "realized": "実現損益",
       "oversold": "売却数量が購入数量を超えています。",
-      "early": "購入日以降を選んでください。"
+      "early": "購入日以降を選んでください。",
+      "buyFee": "買付手数料",
+      "sellFee": "売却手数料",
+      "taxFee": "売却税",
+      "charges": "手数料・税金",
+      "breakEven": "損益分岐単価",
+      "invalidFees": "売却手数料と税率の合計は100%未満にしてください。"
     },
     "watchlist": "ウォッチリスト",
     "addToRadar": "{{name}}をウォッチリストに追加",
