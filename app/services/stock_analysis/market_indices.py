@@ -66,18 +66,19 @@ def _fetch_index(symbol: str) -> dict:
     # chartPreviousClose is the close before the entire requested range.
     previous = meta.get("previousClose")
     timestamp = meta.get("regularMarketTime")
-    if symbol in US_INDEX_FUTURES.values():
-        # Overnight, fast_info can use an older daily bar than Yahoo's quote.
+    if is_future:
         info = yf.Ticker(symbol).info
-        price = info.get("regularMarketPrice")
-        timestamp = info.get("regularMarketTime")
-        previous = info.get("regularMarketPreviousClose") or info.get("previousClose")
-        if not _positive(previous):
-            raise ValueError(f"Missing futures previous close: {symbol}")
-    elif symbol in INDEX_FUTURE_SYMBOLS:
-        fast_info = yf.Ticker(symbol).fast_info
-        # Keep the chart price paired with its regularMarketTime.
-        previous = fast_info.get("regularMarketPreviousClose") or previous
+        regular_close = info.get("regularMarketPreviousClose")
+        if symbol in US_INDEX_FUTURES.values():
+            # Overnight, the quote can be newer than the chart.
+            price = info.get("regularMarketPrice")
+            timestamp = info.get("regularMarketTime")
+            previous = regular_close or info.get("previousClose")
+            if not _positive(previous):
+                raise ValueError(f"Missing futures previous close: {symbol}")
+        else:
+            # Keep the chart price paired with its regularMarketTime.
+            previous = regular_close or previous
     if not _positive(price) or not timestamp:
         raise ValueError(f"Missing index quote: {symbol}")
     day = datetime.fromtimestamp(timestamp, index_timezone(symbol)).date().isoformat()

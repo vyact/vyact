@@ -35,7 +35,6 @@ class MarketIndexTests(unittest.TestCase):
             'indicators': {'quote': [{'close': [6899, 7075.5]}]},
         }]}}
         ticker = yfinance.Ticker.return_value
-        ticker.fast_info = {'lastPrice': 7075.5, 'regularMarketPreviousClose': 6899}
         ticker.info = {'regularMarketPrice': 7076.5, 'regularMarketTime': timestamp,
                        'regularMarketPreviousClose': 7032.75}
         for symbol in ('ES=F', 'NQ=F', 'RTY=F'):
@@ -52,20 +51,21 @@ class MarketIndexTests(unittest.TestCase):
 
     @patch.object(market_indices, 'yf')
     @patch.object(market_indices, 'YfData')
-    def test_japanese_futures_change_uses_fast_info_regular_previous_close(self, data, yfinance):
+    def test_japanese_futures_change_uses_info_regular_previous_close(self, data, yfinance):
         timestamp = int(datetime(2026, 12, 11, 5, tzinfo=timezone.utc).timestamp())
         data.return_value.get_raw_json.return_value = {'chart': {'result': [{
             'meta': {'regularMarketPrice': 7029.5, 'previousClose': 7264.25, 'regularMarketTime': timestamp},
             'timestamp': [timestamp - 86400, timestamp],
             'indicators': {'quote': [{'close': [7264.25, 7029.5]}]},
         }]}}
-        yfinance.Ticker.return_value.fast_info = {
-            'lastPrice': 7000.0,
+        yfinance.Ticker.return_value.info = {
+            'regularMarketPrice': 7000.0, 'regularMarketTime': timestamp - 60,
             'regularMarketPreviousClose': 7053.0,
         }
 
         quote = market_indices._fetch_index('NIY=F')
 
+        self.assertEqual(quote['quoteTime'], timestamp)
         self.assertEqual(quote['price'], 7029.5)
         self.assertEqual(quote['change'], -23.5)
         self.assertAlmostEqual(quote['changePercent'], (7029.5 / 7053.0 - 1) * 100)
