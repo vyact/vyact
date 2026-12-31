@@ -8,19 +8,19 @@ import StockExchangeBadge from './StockExchangeBadge';
 import useMarketIndexQuotes from './useMarketIndexQuotes';
 import useStockGroupQuotes from './useStockGroupQuotes';
 
-type Quote = Pick<StockQuote, 'price' | 'change' | 'regularPrice' | 'regularChange'>;
+export type SidebarQuote = Pick<StockQuote, 'price' | 'change' | 'regularPrice' | 'regularChange' | 'session'> & {date?: string | null};
 
 export function useSidebarQuotes(symbols: string[], market: StockMarket, seconds: number, groupMap?: MarketSector[]) {
     const requested = symbols.map(stockSymbolCode);
     const {quotes} = useStockGroupQuotes(groupMap ? [] : requested, seconds);
     const indices = useMarketIndexQuotes(requested.some(isMarketIndexSymbol) ? [market] : [], seconds);
-    const result = new Map<string, Quote>();
+    const result = new Map<string, SidebarQuote>();
     for (const sector of groupMap ?? []) {
         for (const stock of sector.stocks) result.set(stockSymbolCode(stock.symbol), stock);
     }
     for (const quote of quotes) result.set(stockSymbolCode(quote.symbol), quote);
     for (const index of indices) {
-        result.set(index.indexSymbol ?? index.symbol, {price: index.price, change: index.changePercent});
+        result.set(index.indexSymbol ?? index.symbol, {price: index.price, change: index.changePercent, date: index.date});
     }
     return result;
 }
@@ -41,7 +41,7 @@ export function StockSidebarIdentity({stock, market}: {stock: StockSymbol; marke
 }
 
 export default function StockSidebarQuote({stock, market, quote}: {
-    stock: StockSymbol; market: StockMarket; quote?: Quote;
+    stock: StockSymbol; market: StockMarket; quote?: SidebarQuote;
 }) {
     const {i18n} = useTranslation('main');
     const locale = i18n.resolvedLanguage;

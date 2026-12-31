@@ -1,3 +1,4 @@
+import StockSortHeader from './StockSortHeader';
 import useSectorMembers from './useSectorMembers';
 import {Fragment, useEffect, useMemo, useRef, useState} from 'react';
 import {useTranslation} from 'react-i18next';
@@ -178,12 +179,7 @@ export default function SectorRanking({directory, watchlist, onMembers}: {direct
             <div ref={scroll} tabIndex={-1} className="stock-history-table-scroll"><table className="stock-history-table" aria-label={title}>
                 <thead><tr className="sector-rank-row"><th scope="col">{tr('ranking.sector')}</th>
                     {columns.map(([key, label]) => key === 'cp' ? <th key={key} scope="col">{label}</th> :
-                    <th key={key} scope="col"
-                        aria-sort={sort.key !== key ? 'none' : sort.descending ? 'descending' : 'ascending'}>
-                        <button type="button" onClick={() => changeSort({key, descending: key !== sort.key || !sort.descending})}>
-                            {label}{key === sort.key && <span className="custom-select-arrow" aria-hidden="true">▼</span>}
-                        </button>
-                    </th>)}
+                    <StockSortHeader key={key} column={key} label={label} sort={sort} onSort={changeSort}/>)}
                     <th scope="col">{tr('symbols')}</th>
                 </tr></thead>
                 <tbody>{rows.map((row, index) => {

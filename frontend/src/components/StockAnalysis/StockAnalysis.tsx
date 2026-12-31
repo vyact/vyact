@@ -292,7 +292,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
         ? sectorDirectory.find(stock => stock.symbol === (activeListing ?? active).symbol) : undefined;
     const activeSector = canViewVyvow && active && !isSector
         ? directorySector(mergeStockListing(active, sectorListing), language) : undefined;
-    const needsSectorMap = canViewVyvow && supportsFinancials && !activeSector && !marketSectors.length;
+    const needsSectorMap = canViewVyvow && (supportsFinancials || journalOnly) && !activeSector && !marketSectors.length;
     useEffect(() => {
         if (!needsSectorMap) return;
         const controller = new AbortController();
@@ -307,9 +307,11 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
         return item ? [item] : [];
     });
     const watchlistCount = favoriteStocks.length;
+    const journalListings = useMemo(() => new Map(sectorDirectory.map(stock =>
+        [stockWatchlistKey(market, stock.symbol), stock])), [market, sectorDirectory]);
     const traded = Array.from(journal.entries.keys()).flatMap((key): StockSymbol[] => {
         if (!key.startsWith(market + ':')) return [];
-        const listed = directoryByWatchlistKey.get(key);
+        const listed = journalListings.get(key) ?? directoryByWatchlistKey.get(key);
         if (listed) return [listed];
         const symbol = key.slice(market.length + 1);
         return [{symbol, name: symbol}];

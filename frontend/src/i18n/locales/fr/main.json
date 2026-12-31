@@ -3012,6 +3012,8 @@
     "listView": "Vue des actions",
     "allStocks": "Toutes",
     "journal": {
+      "useClose": "Utiliser la clôture",
+      "sellAll": "Tout vendre",
       "latest": "Dernière transaction",
       "title": "Historique des transactions",
       "date": "Date",
@@ -3027,6 +3029,9 @@
       "realized": "Gain réalisé",
       "oversold": "Les ventes dépassent la quantité achetée.",
       "early": "La vente ne peut pas précéder l’achat.",
+      "buyFeeHelp": "Le montant acheté × le taux de frais est ajouté au coût. Seule la part vendue compte pour le résultat réalisé.",
+      "sellFeeHelp": "Le montant vendu × le taux de frais de vente est déduit du produit de la vente pour calculer le résultat réalisé.",
+      "taxFeeHelp": "Le montant vendu × le taux de taxe est déduit du produit de la vente avec les frais de vente.",
       "buyFee": "Frais d’achat",
       "sellFee": "Frais de vente",
       "taxFee": "Taxe de vente",

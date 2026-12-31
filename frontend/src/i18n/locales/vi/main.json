@@ -3008,6 +3008,8 @@
     "listView": "Chế độ danh sách",
     "allStocks": "Tất cả",
     "journal": {
+      "useClose": "Dùng giá đóng cửa",
+      "sellAll": "Bán hết",
       "latest": "Giao dịch gần nhất",
       "title": "Lịch sử giao dịch",
       "date": "Ngày",
@@ -3023,6 +3025,9 @@
       "realized": "Lãi lỗ đã thực hiện",
       "oversold": "Số lượng bán vượt số lượng mua.",
       "early": "Ngày bán không được trước ngày mua.",
+      "buyFeeHelp": "Giá trị mua × tỷ lệ phí mua được cộng vào giá vốn. Lãi lỗ đã thực hiện chỉ tính phí cho số lượng đã bán.",
+      "sellFeeHelp": "Trừ giá trị bán × tỷ lệ phí bán khỏi tiền bán khi tính lãi lỗ đã thực hiện.",
+      "taxFeeHelp": "Trừ giá trị bán × thuế suất cùng với phí bán khỏi tiền bán.",
       "buyFee": "Phí mua",
       "sellFee": "Phí bán",
       "taxFee": "Thuế bán",

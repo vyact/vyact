@@ -1,0 +1,12 @@
+thead th.stock-sort-header[aria-sort]:not([aria-sort=none]), .stock-sort-header button:is(:hover, :focus-visible) {color: var(--accent);}
+.stock-sort-header button {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+    padding: 2px;
+}

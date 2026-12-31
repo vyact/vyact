@@ -1,12 +1,14 @@
-import {useState} from 'react';
+import HelpIcon from '../common/HelpIcon';
+import {Tooltip} from '../common/Tooltip/Tooltip';
+import {useId, useState} from 'react';
 import {useTranslation} from 'react-i18next';
-import type {StockMarket} from '../../services/stockAnalysis';
 import type {Journal} from './TradeJournal';
 import {directCosts, type JournalFees, type TradeLeg} from './useTradeJournal';
 
-export function JournalFeeForm({market, fees}: {market: StockMarket; fees: Journal['fees']}) {
+export function JournalFeeForm({fees}: {fees: Journal['fees']}) {
     const {t} = useTranslation('main');
     const tr = (key: string) => t('stockAnalysis.journal.' + key);
+    const id = useId();
     const [draft, setDraft] = useState<Partial<Record<keyof JournalFees, string>>>({});
     const rates = fees.rates;
     if (!rates) return null;
@@ -18,11 +20,31 @@ export function JournalFeeForm({market, fees}: {market: StockMarket; fees: Journ
         event.preventDefault();
         if (!invalid && dirty) void fees.update({buy: +value('buy'), sell: +value('sell'), tax: +value('tax')});
     }}>
-        <strong>{market} · {tr('direct')}</strong>
-        {fields.map(key => <label key={key}>{tr(key + 'Fee')}
-            <span><input type="number" required min="0" max="99.99999999" step="any" value={value(key)}
-                disabled={fees.saving} onChange={event => setDraft({...draft, [key]: event.target.value})}/>%</span>
-        </label>)}
+        {fields.map(key => <div className="journal-fee" key={key}>
+            <div>
+                <Tooltip multiline size="medium" placement="left" content={<span className="rich-tooltip-content">
+                    <strong className="rich-tooltip-title">{tr(key + 'Fee')}</strong>
+                    <span className="rich-tooltip-callout">
+                        {t('stockAnalysis.history.' + (key === 'buy' ? 'buyAmount' : 'sellAmount'))} × {tr(key + 'Fee')} (%)
+                    </span>
+                    <span className="rich-tooltip-description">{tr(key + 'FeeHelp')}</span>
+                </span>}>
+                    <HelpIcon aria-label={tr(key + 'Fee')}/>
+                </Tooltip>
+                <label htmlFor={id + key}>{tr(key + 'Fee')}</label>
+            </div>
+            <span><input id={id + key} type="number" inputMode="decimal" required min="0" max="99.99999999" step="any" value={value(key)}
+                disabled={fees.saving}
+                onKeyDown={event => {
+                    if (event.key === '-') event.preventDefault();
+                }}
+                onPaste={event => {
+                    if (event.clipboardData.getData('text').includes('-')) event.preventDefault();
+                }}
+                onChange={({currentTarget}) => {
+                    if (!currentTarget.validity.rangeUnderflow) setDraft({...draft, [key]: currentTarget.value});
+                }}/>%</span>
+        </div>)}
         <button className="journal-add" disabled={!dirty || invalid || fees.saving}>{t('common:save')}</button>
         {invalid && <small role="alert">{tr('invalidFees')}</small>}
     </form>;

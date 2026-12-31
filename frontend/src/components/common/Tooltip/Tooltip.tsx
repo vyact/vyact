@@ -3,7 +3,7 @@ import {createPortal} from 'react-dom';
 import './Tooltip.css';
 
 type TooltipSize = 'small' | 'medium';
-type TooltipProps = {content: ReactNode; multiline?: boolean; size?: TooltipSize; fontSize?: number; hoverOnly?: boolean; placement?: 'above' | 'below'; align?: 'center' | 'start'; anchorWithinParent?: string; interactive?: boolean; children: ReactElement};
+type TooltipProps = {content: ReactNode; multiline?: boolean; size?: TooltipSize; fontSize?: number; hoverOnly?: boolean; placement?: 'above' | 'below' | 'left'; align?: 'center' | 'start'; anchorWithinParent?: string; interactive?: boolean; children: ReactElement};
 const tooltipContentRegistry = new Map<string, ReactNode>();
 const copiedTooltipEvent = 'vyact:show-copied-tooltip';
 
@@ -35,7 +35,7 @@ export function Tooltip({content, multiline, size = 'small', fontSize, hoverOnly
     } as never);
 }
 
-type TooltipState = {content: ReactNode; x: number; y: number; targetTop: number; targetBottom: number; placement: 'above' | 'below'; multiline: boolean; size: TooltipSize; fontSize?: number; alignStart: boolean; passive: boolean} | null;
+type TooltipState = {content: ReactNode; x: number; y: number; targetTop: number; targetBottom: number; placement: 'above' | 'below' | 'left'; multiline: boolean; size: TooltipSize; fontSize?: number; alignStart: boolean; passive: boolean} | null;
 
 const getTooltipTarget = (target: EventTarget | null) => {
     if (!(target instanceof Element) || target.closest('[data-tooltip-disabled]')) return null;
@@ -87,7 +87,8 @@ export function TooltipProvider({children}: {children: ReactNode}) {
                 y: target.dataset.instantTooltipPlacement === 'below' ? rect.bottom : rect.top,
                 targetTop: rect.top,
                 targetBottom: rect.bottom,
-                placement: target.dataset.instantTooltipPlacement === 'below' ? 'below' : 'above',
+                placement: target.dataset.instantTooltipPlacement === 'left' ? 'left'
+                    : target.dataset.instantTooltipPlacement === 'below' ? 'below' : 'above',
                 multiline,
                 size,
                 fontSize,
@@ -180,6 +181,18 @@ export function TooltipProvider({children}: {children: ReactNode}) {
 
         const rect = tooltipRef.current.getBoundingClientRect();
         const viewportMargin = 12;
+        if (tooltip.placement === 'left') {
+            const target = activeTargetRef.current?.getBoundingClientRect();
+            const x = (target?.left ?? 0) - rect.width - 10;
+            if (x < viewportMargin) {
+                setTooltip({...tooltip, placement: 'below', y: tooltip.targetBottom});
+                return;
+            }
+            const center = (tooltip.targetTop + tooltip.targetBottom) / 2;
+            const y = Math.max(viewportMargin, Math.min(center - rect.height / 2, window.innerHeight - rect.height - viewportMargin));
+            if (tooltip.x !== x || tooltip.y !== y) setTooltip({...tooltip, x, y});
+            return;
+        }
         const horizontalOffset = rect.right > window.innerWidth - viewportMargin
             ? window.innerWidth - viewportMargin - rect.right
             : rect.left < viewportMargin

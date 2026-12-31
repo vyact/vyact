@@ -366,7 +366,7 @@
 }
 
 .stock-sidebar-identity .stock-symbol-code {flex-wrap: wrap; gap: 3px;}
-:is(.stock-symbol-code, .trend-code, .tx-inline, .stock-analysis-chart-title) > .stock-index-badges {
+.stock-index-badges {
     display: inline-flex; flex-wrap: wrap; align-items: center; gap: 5px;
 }
 .stock-index-badges small {

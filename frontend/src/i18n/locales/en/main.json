@@ -3011,6 +3011,8 @@
     "listView": "Stock list view",
     "allStocks": "All",
     "journal": {
+      "useClose": "Use close",
+      "sellAll": "Sell all",
       "latest": "Last trade",
       "title": "Trade history",
       "date": "Date",
@@ -3026,6 +3028,9 @@
       "realized": "Realized P&L",
       "oversold": "Sales exceed the purchased quantity.",
       "early": "Sales cannot precede the purchase.",
+      "buyFeeHelp": "Purchase amount × buy fee rate is added to cost. Realized profit includes only the fee for units sold.",
+      "sellFeeHelp": "Sale amount × sell fee rate is deducted from proceeds when calculating realized profit.",
+      "taxFeeHelp": "Sale amount × tax rate is deducted from proceeds alongside the sell fee.",
       "buyFee": "Buy fee",
       "sellFee": "Sell fee",
       "taxFee": "Sale tax",

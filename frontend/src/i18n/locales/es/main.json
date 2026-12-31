@@ -3011,6 +3011,8 @@
     "listView": "Vista de acciones",
     "allStocks": "Todas",
     "journal": {
+      "useClose": "Usar cierre",
+      "sellAll": "Vender todo",
       "latest": "Última operación",
       "title": "Historial de operaciones",
       "date": "Fecha",
@@ -3026,6 +3028,9 @@
       "realized": "Resultado realizado",
       "oversold": "Las ventas superan la compra.",
       "early": "La venta no puede ser anterior a la compra.",
+      "buyFeeHelp": "El importe de compra × la tasa de comisión se suma al coste. El resultado realizado solo incluye la parte vendida.",
+      "sellFeeHelp": "El importe de venta × la tasa de comisión se resta de los ingresos para calcular el resultado realizado.",
+      "taxFeeHelp": "El importe de venta × la tasa del impuesto se resta de los ingresos junto con la comisión de venta.",
       "buyFee": "Comisión de compra",
       "sellFee": "Comisión de venta",
       "taxFee": "Impuesto de venta",

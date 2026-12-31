@@ -40,3 +40,5 @@
 
 .instant-tooltip.align-start {--tooltip-offset-x: calc(0px - var(--tooltip-padding-x) - var(--tooltip-border-width)); text-align: left;}
 .instant-tooltip.multiline.align-start {width: max-content;}
+
+.instant-tooltip.left {width: max-content;}
