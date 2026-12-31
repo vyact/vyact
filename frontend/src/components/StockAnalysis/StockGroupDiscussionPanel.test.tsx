@@ -92,3 +92,11 @@ it('combines selected groups, toggles them, and restores all groups', () => {
     state.onChange(''); render();
     expect(state.props.groups).toEqual(groups);
 });
+
+it('labels the ranking picker separately from the market map and user groups', () => {
+    const render = (allLabel?: string) => renderToStaticMarkup(<StockGroupDiscussionPanel market="KR"
+        directory={[]} groups={[]} scopeType="sector" allLabel={allLabel}/>);
+    expect(render()).toContain('stockAnalysis.groups.allSectors');
+    expect(render('섹터순위')).toContain('섹터순위');
+    expect(state.props.stock).toMatchObject({name: '섹터순위'});
+});

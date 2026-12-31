@@ -1,5 +1,5 @@
 import {expect, it} from 'vitest';
-import {sectorMemberStocks, sectorSearchStocks, sectorMemberPeriod, sectorMemberQuery, rankedSectors} from './sectorRankingData';
+import {rankedSectorGroups, sectorMemberStocks, sectorSearchStocks, sectorMemberPeriod, sectorMemberQuery, rankedSectors} from './sectorRankingData';
 
 const base = {name: 'A', day: '2026-12-29', cp: 1000, rate1: 0, rate5: 0, rate20: 0, rate60: 0,
     tradingValue: 0, rs200: null, upCnt: 0, downCnt: 0, flatCnt: 0};
@@ -48,4 +48,14 @@ it('shows ranked software stocks even without a directory or sector map', () => 
     expect(sectorMemberStocks(rows, stocks.slice(0, 1), 7, 'Software', 'en').map(stock => stock.name))
         .toEqual(['AhnLab', '지니언스']);
     expect(sectorMemberStocks([], stocks, 7, '소프트웨어', 'ko')).toEqual(stocks);
+});
+
+it('keeps all 79 ranking sectors in table order and applies the table filter to analysis', () => {
+    const rows = Array.from({length: 79}, (_, i) => ({...base, sectorId: i + 1, name: String(i + 1), rate1: i}));
+    const stocks = [{symbol: 'A', name: 'Stock', sectorId: 79}, {symbol: 'B', name: 'Other', sectorId: 1}];
+    const sort = {key: 'rate1' as const, descending: true};
+    const groups = rankedSectorGroups(rankedSectors(rows, sort), stocks, 'ko');
+    expect(groups).toHaveLength(79);
+    expect(groups[0]).toMatchObject({id: '79', name: '79', symbols: ['A']});
+    expect(rankedSectorGroups(rankedSectors(rows, sort, ['1']), stocks, 'ko')).toEqual([groups[78]]);
 });

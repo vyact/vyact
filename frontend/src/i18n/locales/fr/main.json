@@ -2619,6 +2619,8 @@
       "source": "Source : Yahoo Finance"
     },
     "groups": {
+      "allSectors": "Tous les secteurs",
+      "sectorCount": "{{count}} secteurs",
       "groupCount": "{{count}} groupes",
       "topPerSector": "Titres les plus capitalisés par secteur",
       "topPerGroup": "Titres les plus capitalisés par groupe",
@@ -2718,6 +2720,8 @@
       "preparingCount": "{{completed}} / {{total}} actions vérifiées",
       "preparingUnavailable": "Certaines données manquent pour {{count}} actions. L’analyse utilisera les données disponibles.",
       "selectSector": "Sélectionner les secteurs à analyser",
+      "selectionEmptyPlaceholder": "Sélectionnez une action ci-dessus pour poser une question",
+      "sectorEmptyPlaceholder": "Aucune action disponible pour l’analyse sectorielle",
       "sectorHint": "Comparez les secteurs ou posez des questions sur leurs actions.",
       "sectorPlaceholder": "Posez une question sur les secteurs sélectionnés ou leurs actions",
       "selectGroup": "Sélectionner un groupe à analyser",

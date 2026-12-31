@@ -16,7 +16,7 @@ import CustomSelect from '../CustomSelect/CustomSelect';
 import TradeMultiSelect from './TradeMultiSelect';
 import type {WatchlistActions} from './StockWatchlistButton';
 import {TrendTable} from './InvestorTrends';
-import {sectorSearchStocks, sectorMemberPeriod, periods, rankedSectors, type Metric, type Sort} from './sectorRankingData';
+import {rankedSectorGroups, sectorRankName, sectorSearchStocks, sectorMemberPeriod, periods, rankedSectors, type Metric, type Sort} from './sectorRankingData';
 import {stockAnalysis, type StockSymbol, type MarketSector} from '../../services/stockAnalysis';
 import {stockSnapshotCache} from '../../services/stockSnapshotCache';
 import StockFindDialog from './StockFindDialog';
@@ -55,7 +55,7 @@ function InlineMembers({id, groupDay, expanded, colSpan, watchlist, target}: {
 const defaultWeight: SectorWeight = 'E';
 const defaultSort: Sort = {key: 'rate1', descending: true};
 
-export default function SectorRanking({directory, watchlist, onMembers}: {directory: StockSymbol[]; watchlist: WatchlistActions; onMembers: (id: number) => void}) {
+export default function SectorRanking({directory, watchlist, onMembers, onGroups}: {onGroups?: (groups: ReturnType<typeof rankedSectorGroups>) => void; directory: StockSymbol[]; watchlist: WatchlistActions; onMembers: (id: number) => void}) {
     const {t, i18n} = useTranslation('main');
     const tr = (key: string) => t(`stockAnalysis.${key}`);
     const locale = i18n.resolvedLanguage ?? i18n.language;
@@ -121,11 +121,14 @@ export default function SectorRanking({directory, watchlist, onMembers}: {direct
         setTarget({sectorId, symbol});
         scroll.current?.focus({preventScroll: true});
     };
-    const sectorName = (row: SectorRankRow) => locale.startsWith('ko') ? row.name : row.nameEn || row.name;
+    const sectorName = (row: SectorRankRow) => sectorRankName(row, locale);
     const options = (data?.rows ?? []).map(row => ({value: String(row.sectorId), label: sectorName(row)}))
         .sort((a, b) => a.label.localeCompare(b.label, locale));
     const groupDay = sectorMemberPeriod(sort.key);
-    const rows = rankedSectors(result?.rows ?? [], sort, selected);
+    const rows = useMemo(() => rankedSectors(result?.rows ?? [], sort, selected), [result, sort, selected]);
+    useEffect(() => {
+        onGroups?.(rankedSectorGroups(rows, searchableStocks, locale));
+    }, [rows, searchableStocks, locale, onGroups]);
     const day = result?.rows?.[0]?.day;
     const days = (value: number) => t('stockAnalysis.rsDays', {value});
     const columns: [Metric, string][] = [

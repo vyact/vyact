@@ -158,13 +158,20 @@ function BacktestForm({pending, submit}: {pending: boolean; submit: (query: Back
     </form></>;
 }
 
-function Backtest() {
+function Backtest({onStocks}: {onStocks?: (stocks: {symbol: string; name: string}[]) => void}) {
     const {t} = useTradeLabels();
     const title = t('stockAnalysis.backtest.backTest');
     const request = useRef<AbortController | null>(null);
     const [pending, setPending] = useState(false);
     const [error, setError] = useState('');
     const [result, setResult] = useState<{query: BacktestQuery; rows: BacktestQuarter[]; defaults: boolean}>();
+    useEffect(() => {
+        if (!onStocks) return;
+        onStocks(result?.rows.flatMap(row => row.finalItems.map(item => ({
+            symbol: item.stocksNo, name: item.stocksName,
+        }))) ?? []);
+        return () => onStocks([]);
+    }, [result, onStocks]);
     useEffect(() => () => request.current?.abort(), []);
     async function submit(query: BacktestQuery, defaults: boolean, refresh?: string) {
         request.current?.abort();

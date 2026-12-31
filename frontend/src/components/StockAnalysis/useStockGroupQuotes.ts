@@ -12,7 +12,7 @@ export function retainRequestedQuotes(quotes: StockQuote[], key: string) {
     return quotes.filter(quote => requested.has(stockSymbolCode(quote.symbol)));
 }
 
-export default function useStockGroupQuotes(symbols: string[], refreshSeconds: number) {
+export default function useStockGroupQuotes(symbols: string[], refreshSeconds?: number) {
     const key = [...new Set(symbols.filter(symbol => !isMarketIndexSymbol(symbol)))].sort().join(',');
     const [state, setState] = useState<{key: string; quotes: StockQuote[]; loading: boolean; failed: boolean}>({key: '', quotes: [], loading: false, failed: false});
     useEffect(() => {
@@ -34,8 +34,8 @@ export default function useStockGroupQuotes(symbols: string[], refreshSeconds: n
             } finally {busy = false;}
         };
         void refresh();
-        const stop = scheduleMarketRefresh(refresh, refreshSeconds);
-        return () => {controller.abort(); stop();};
+        const stop = refreshSeconds ? scheduleMarketRefresh(refresh, refreshSeconds) : undefined;
+        return () => {controller.abort(); stop?.();};
     }, [key, refreshSeconds]);
     return useMemo(() => {
         if (state.key === key) return state;

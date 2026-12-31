@@ -57,7 +57,7 @@ function readPreferences(): {basicMode: boolean; includePrices: boolean; include
     } catch {return {basicMode: false, includePrices: false, includeJournal: false, days: DEFAULT_CONTEXT_DAYS, toolIds: undefined, includeFinancials: false, periodMode: 'recent', lastRange: null};}
 }
 
-export default function StockDiscussionSidebar({stock, tradePrices, onRequestDates, priceRows = [], groups, scopeType = 'group', groupPicker, groupSampling, trendContext, market, directory, captureChart, onReveal, isVisible = true}: {tradePrices?: TradePrice[] | ((signal: AbortSignal) => Promise<TradePrice[]>); isVisible?: boolean; captureChart?: RefObject<(() => ChartSnapshot) | null>; stock: StockSymbol; onRequestDates?: () => void; priceRows?: Pick<DailyPrice, 'day'>[]; scopeType?: 'group' | 'sector' | 'selection'; groups?: StockGroup[]; groupPicker?: ReactNode; groupSampling?: ReactNode; trendContext?: ReturnType<typeof selectedTrendContext>; onReveal?: () => void; market: StockMarket; directory: StockSymbol[]}) {
+export default function StockDiscussionSidebar({stock, tradePrices, onRequestDates, priceRows = [], groups, emptyMessage, scopeType = 'group', groupPicker, groupSampling, trendContext, market, directory, captureChart, onReveal, isVisible = true}: {tradePrices?: TradePrice[] | ((signal: AbortSignal) => Promise<TradePrice[]>); isVisible?: boolean; captureChart?: RefObject<(() => ChartSnapshot) | null>; stock: StockSymbol; onRequestDates?: () => void; priceRows?: Pick<DailyPrice, 'day'>[]; scopeType?: 'group' | 'sector' | 'selection'; groups?: StockGroup[]; emptyMessage?: string; groupPicker?: ReactNode; groupSampling?: ReactNode; trendContext?: ReturnType<typeof selectedTrendContext>; onReveal?: () => void; market: StockMarket; directory: StockSymbol[]}) {
     const {t, i18n} = useTranslation('main');
     const tr = (key: string) => t(`stockAnalysis.discussion.${key}`);
     const prompts = useStockPrompts(isVisible);
@@ -108,6 +108,9 @@ export default function StockDiscussionSidebar({stock, tradePrices, onRequestDat
         } catch {setChartError(true);} finally {setAttachingChart(false);}
     };
     const emptyGroupScope = groups !== undefined && !groups.some(group => group.symbols.length > 0);
+    const questionPlaceholder = emptyGroupScope
+        ? emptyMessage ?? (scopeType === 'group' ? t('stockAnalysis.groups.emptyHint') : tr(`${scopeType}EmptyPlaceholder`))
+        : tr(groups && scopeType !== 'selection' ? `${scopeType}Placeholder` : 'placeholder');
     const [question, setQuestion] = useState('');
     const [busy, setBusy] = useState(false);
     useImagePaste(isVisible && !busy, draftAttachments.handlePaste);
@@ -355,7 +358,7 @@ export default function StockDiscussionSidebar({stock, tradePrices, onRequestDat
                     {!messages.length && !busy && <div className="stock-discussion-empty">
                         <img className="stock-discussion-empty-logo" src={vyactLogo} alt=""/>
                         <h2>{tr('welcome')}</h2>
-                        <p>{emptyGroupScope ? t(scopeType === 'group' ? 'stockAnalysis.groups.emptyHint' : 'stockAnalysis.groups.selectStocks') : basicOnly ? basicHint : tr(groups && scopeType !== 'selection' ? `${scopeType}Hint` : 'hint')}</p>
+                        <p>{emptyGroupScope ? emptyMessage ?? t(scopeType === 'group' ? 'stockAnalysis.groups.emptyHint' : 'stockAnalysis.groups.selectStocks') : basicOnly ? basicHint : tr(groups && scopeType !== 'selection' ? `${scopeType}Hint` : 'hint')}</p>
                         <button type="button" className="stock-discussion-empty-shortcuts" onClick={() => {
                             window.dispatchEvent(new KeyboardEvent('keydown', {key: '/', code: 'Slash', ctrlKey: true, cancelable: true}));
                         }}>
@@ -378,7 +381,7 @@ export default function StockDiscussionSidebar({stock, tradePrices, onRequestDat
                     </div>)}
                 </div>
                 {error && <p className="stock-discussion-error" role="alert">{tr('error')}</p>}
-                <form className="stock-discussion-composer" onSubmit={event => {event.preventDefault(); void send();}}>
+                <form className="stock-discussion-composer" data-empty-scope={emptyGroupScope} onSubmit={event => {event.preventDefault(); void send();}}>
                     <div className="stock-discussion-context-settings">
                         <StockPromptQuick prompts={prompts} visible={isVisible} input={textarea}/>
                         {!basicOnly && <StockContextPeriod onRequestDates={onRequestDates} groupScope={groups !== undefined} market={market} rows={priceRows} days={preferences.days} range={contextRange} lastRange={preferences.lastRange} onRangeChange={setContextRange}
@@ -408,7 +411,7 @@ export default function StockDiscussionSidebar({stock, tradePrices, onRequestDat
                         <ImageAttachmentPreview src={`/api/images/${encodeURIComponent(chartAttachment.filename!)}`}
                             alt={chartAttachment.original_name ?? stock.symbol} disabled={busy}
                             onOpen={() => setPreviewIndex(draftAttachments.images.length)} onRemove={() => {setChartAttachment(null); setPreviewIndex(null);}}/></div>}
-                    </>} id={`${id}-input`} aria-label={tr(groups && scopeType !== 'selection' ? `${scopeType}Placeholder` : 'placeholder')} placeholder={tr(groups && scopeType !== 'selection' ? `${scopeType}Placeholder` : 'placeholder')}
+                    </>} id={`${id}-input`} aria-label={questionPlaceholder} placeholder={questionPlaceholder}
                         value={question} onChange={setQuestion} maxLength={4000} disabled={busy} rows={1} textareaRef={textarea}
                         selectedServers={selectedServers} onSelectedServersChange={setSelectedServers}
                         scopeHelp={tr('toolScopeHelp')}

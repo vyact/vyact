@@ -71,6 +71,7 @@ import {mergeSharedStockLists, parseStockListShare, type StockListShare} from '.
 import StockDiscussionPanel from './StockDiscussionPanel';
 import StockDiscussionSidebar from './StockDiscussionSidebar';
 import StockGroupDiscussionPanel from './StockGroupDiscussionPanel';
+import useStockGroupQuotes from './useStockGroupQuotes';
 import useStockGroupDrag from './useStockGroupDrag';
 import useStockGroups, {type StockGroup} from './useStockGroups';
 import StockGroupDialog from './StockGroupDialog';
@@ -222,6 +223,8 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     const hasVyvowToken = useVyvowTokenStatus();
     const canViewVyvow = market === 'KR' && hasVyvowToken;
     const [stockView, setStockView] = useState<'overview' | 'sectorRank' | 'rank' | 'forecast' | 'backtest' | 'trends' | 'quarterly' | 'manual' | 'accounts'>('overview');
+    const [analysisMenu, setAnalysisMenu] = useState<'screen' | 'list'>('list');
+    const [backtestStocks, setBacktestStocks] = useState<StockSymbol[]>([]);
     const [journalAnalysisIds, setJournalAnalysisIds] = useState<string[]>([]);
     const [favoriteAnalysisIds, setFavoriteAnalysisIds] = useState<string[]>([]);
     const [analysisIds, setAnalysisIds] = useState<string[]>([]);
@@ -234,6 +237,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     const [tradeStocks, setTradeStocks] = useState<(StockSymbol & TradePrice)[]>([]);
     const [trendResult, setTrendResult] = useState<TrendResult | null>(null);
     const closeVyvow = useCallback(() => {
+        setAnalysisMenu('list');
         setStockView('overview');
         setTrendResult(null);
         setAnalysisIds([]);
@@ -244,6 +248,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
             window.removeEventListener(VYVOW_TOKEN_CHANGED, closeVyvow);
         };
     }, [closeVyvow]);
+    const [rankedGroups, setRankedGroups] = useState<StockGroup[]>([]);
     const [rankSector, setRankSector] = useState<number>();
     const sectorRanking = canViewVyvow && stockView === 'sectorRank';
     const ranking = stockView === 'rank';
@@ -253,7 +258,15 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     const accountsOpen = canViewVyvow && stockView === 'accounts';
     const backtestOpen = canViewVyvow && stockView === 'backtest';
     const forecastOpen = canViewVyvow && stockView === 'forecast';
-    const keepListAnalysis = journalOnly || forecastOpen || sectorRanking || trendsOpen || tradeOpen;
+    const analysisView = analysisMenu === 'screen' && canViewVyvow ? stockView : listView;
+    const rankSymbols = analysisView === 'sectorRank' ? rankedGroups.flatMap(group => group.symbols) : [];
+    const rankQuotes = useStockGroupQuotes(rankSymbols);
+    const rankWeights = useMemo(() => {
+        const caps = new Map(rankQuotes.quotes.map(quote => [stockSymbolCode(quote.symbol), quote.marketCap]));
+        return Object.fromEntries(rankedGroups.flatMap(group => group.symbols.map(symbol => [symbol, caps.get(stockSymbolCode(symbol)) ?? 0])));
+    }, [rankedGroups, rankQuotes.quotes]);
+    const sectorAnalysis = analysisView === 'all' || analysisView === 'overview';
+    const keepListAnalysis = journalOnly || (analysisMenu === 'screen' && (forecastOpen || sectorRanking || trendsOpen || tradeOpen));
     const overview = !journalOnly && !sectorRanking && !forecastOpen && !backtestOpen && !accountsOpen && !active && !trendsOpen && !tradeOpen;
 
     const [directoryState, setDirectoryState] = useState<'loading' | 'ready' | 'error'>(() => symbols.length ? 'ready' : 'loading');
@@ -298,7 +311,9 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
         ? sectorDirectory.find(stock => stock.symbol === (activeListing ?? active).symbol) : undefined;
     const activeSector = canViewVyvow && active && !isSector
         ? directorySector(mergeStockListing(active, sectorListing), language) : undefined;
-    const needsSectorMap = canViewVyvow && (supportsFinancials || journalOnly) && !activeSector && !marketSectors.length;
+    const needsAnalysisSectors = sectorAnalysis && !active && (!overview || listView === 'groups');
+    const needsSectorMap = canViewVyvow && !marketSectors.length &&
+        (needsAnalysisSectors || ((supportsFinancials || journalOnly) && !activeSector));
     useEffect(() => {
         if (!needsSectorMap) return;
         const controller = new AbortController();
@@ -344,6 +359,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
         if (view === 'groups' && listView !== 'groups') setSelectedGroupId('');
         resetSelection();
         if (view === 'journal') closeVyvow();
+        setAnalysisMenu('list');
         setListView(view);
         setActive(null);
     };
@@ -463,6 +479,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                 title={tr(label)} aria-label={tr(label)} onClick={() => {
                     if (view !== stockView) setRankSector(undefined);
                     if (journalOnly) changeListView('all');
+                    setAnalysisMenu('screen');
                     setStockView(view);
                     if (view !== stockView) {setTrendResult(null); setAnalysisIds([]);}
                     returnToOverview();
@@ -613,13 +630,14 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                     ready={directoryState === 'ready'} showSector={!!canViewVyvow}/>
             </div>}
             {forecastOpen && <div hidden={!!active} className="trend-workspace"><IndexForecast watchlist={watchlist} onStocks={updateForecastStocks}/></div>}
-            {backtestOpen && <div hidden={!!active} className="trend-workspace"><Backtest/></div>}
+            {backtestOpen && <div hidden={!!active} className="trend-workspace"><Backtest onStocks={setBacktestStocks}/></div>}
             {tradeOpen && <div hidden={!!active} className="trend-workspace"><TradeWorkspace onStocks={setTradeStocks} key={stockView} mode={stockView} watchlist={watchlist} visible={!active}/></div>}
             {sectorRanking && <div hidden={!!active} className="trend-workspace">
-                <SectorRanking directory={symbols} watchlist={watchlist} onMembers={id => {
+                <SectorRanking onGroups={setRankedGroups} directory={symbols} watchlist={watchlist} onMembers={id => {
                     setRankSector(id);
                     setTrendResult(null);
                     setAnalysisIds([]);
+                    setAnalysisMenu('screen');
                     setStockView('rank');
                 }}/>
             </div>}
@@ -726,11 +744,15 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                 if (active && !keepListAnalysis) return <StockDiscussionSidebar {...visibility} key={`${market}:${active.symbol}`}
                     stock={active} market={instrumentMarket} directory={symbols} priceRows={historyRows ?? []} onRequestDates={requestContext}
                     captureChart={detailTab === 'chart' ? captureChart : undefined}/>;
-                if (journalOnly) return <StockSelectionDiscussion {...visibility} key={`journal:${market}`}
+                if (analysisView === 'journal') return <StockSelectionDiscussion {...visibility} key={`journal:${market}`}
                     market={market} stocks={traded} title={tr('journal.title')}
                     loadJournalPrices={journalPriceLoader(market, journal.entries, journalCloses)}
                     ids={journalAnalysisIds} onChange={setJournalAnalysisIds}/>;
-                if (forecastOpen || trendsOpen || tradeOpen) {
+                if (analysisView === 'accounts' || analysisView === 'backtest') {
+                    return <StockSelectionDiscussion {...visibility} key={analysisView} ids={analysisIds} onChange={setAnalysisIds}
+                        stocks={accountsOpen ? symbols : backtestStocks} title={tr(accountsOpen ? 'trade.accounts' : 'backtest.backTest')}/>;
+                }
+                if (analysisMenu === 'screen' && (forecastOpen || trendsOpen || tradeOpen)) {
                     const title = tr(forecastOpen ? 'forecast.title' : trendsOpen ? analysisTitle : stockView === 'quarterly' ? 'trade.quarterly' : 'trade.title');
                     const stocks = forecastOpen ? forecastStocks : trendsOpen ? (trendResult?.trendItems ?? []).map(item => ({
                         symbol: item.stocksNo, name: i18n.resolvedLanguage === 'ko' ? item.name : item.nameEn || item.name,
@@ -738,12 +760,17 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                     return <StockSelectionDiscussion {...visibility} key={stockView} ids={analysisIds} onChange={setAnalysisIds} stocks={stocks} title={title}
                         tradePrices={tradeOpen ? tradeStocks : undefined} result={trendsOpen ? trendResult : undefined}/>;
                 }
-                if (watchlistOnly) return <StockSelectionDiscussion {...visibility} key={`watchlist:${market}`}
+                if (analysisView === 'watchlist') return <StockSelectionDiscussion {...visibility} key={`watchlist:${market}`}
                     market={market} stocks={favoriteStocks} title={tr('watchlist')}
                     ids={favoriteAnalysisIds} onChange={setFavoriteAnalysisIds}/>;
-                if (listView === 'groups') return <StockGroupDiscussionPanel {...visibility} key={`groups:${market}`}
+                if (analysisView === 'groups') return <StockGroupDiscussionPanel {...visibility} key={`groups:${market}`}
                     groups={marketGroups} market={market} directory={symbols}
                     weights={Object.fromEntries(groupSectors.flatMap(sector => sector.stocks.map(stock => [stock.symbol, stock.weight])))}/>;
+                if (analysisView === 'sectorRank') return <StockGroupDiscussionPanel {...visibility} key="sectorRank"
+                    scopeType="sector" market={market} directory={symbols} groups={rankedGroups}
+                    weights={rankWeights}
+                    emptyMessage={rankQuotes.loading ? tr('loading') : rankQuotes.failed ? tr('connection.failed') : undefined}
+                    allLabel={tr('sectorRankTitle')}/>;
                 return <StockGroupDiscussionPanel {...visibility} key={`sectors:${market}`} scopeType="sector" market={market} directory={symbols}
                     weights={Object.fromEntries(marketSectors.flatMap(sector => sector.stocks.map(stock => [stock.symbol, stock.weight])))}
                     groups={marketSectors.map(sector => ({id: sector.name, market,

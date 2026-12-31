@@ -2618,6 +2618,8 @@
       "source": "Source: Yahoo Finance"
     },
     "groups": {
+      "allSectors": "All sectors",
+      "sectorCount": "{{count}} sectors",
       "groupCount": "{{count}} groups",
       "topPerSector": "Top stocks by market cap per sector",
       "topPerGroup": "Top stocks by market cap per group",
@@ -2717,6 +2719,8 @@
       "preparingCount": "{{completed}} / {{total}} stocks checked",
       "preparingUnavailable": "Some data is unavailable for {{count}} stocks. Analysis will use available data.",
       "selectSector": "Select sectors to analyze",
+      "selectionEmptyPlaceholder": "Select a stock above to ask a question",
+      "sectorEmptyPlaceholder": "No stocks are available for sector analysis",
       "sectorHint": "Compare sectors or ask about their stocks.",
       "sectorPlaceholder": "Ask about the selected sectors or their stocks",
       "selectGroup": "Select groups to analyze",

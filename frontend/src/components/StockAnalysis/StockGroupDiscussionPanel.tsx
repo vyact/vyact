@@ -10,8 +10,8 @@ import StockDiscussionSidebar from './StockDiscussionSidebar';
 import type {StockGroup} from './useStockGroups';
 import type {StockMarket, StockSymbol} from '../../services/stockAnalysis';
 
-export default function StockGroupDiscussionPanel({groups, market, directory, scopeType = 'group', weights, ...panelProps}: AnalysisPanelProps & {
-    weights?: Record<string, number>; scopeType?: 'group' | 'sector'; groups: StockGroup[]; market: StockMarket; directory: StockSymbol[];
+export default function StockGroupDiscussionPanel({groups, market, directory, scopeType = 'group', allLabel, emptyMessage, weights, ...panelProps}: AnalysisPanelProps & {
+    emptyMessage?: string; allLabel?: string; weights?: Record<string, number>; scopeType?: 'group' | 'sector'; groups: StockGroup[]; market: StockMarket; directory: StockSymbol[];
 }) {
     const {t} = useTranslation('main');
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -37,9 +37,10 @@ export default function StockGroupDiscussionPanel({groups, market, directory, sc
         : weights !== undefined && sampleSize !== 'all'
         ? sampleGroupStocks(scopeGroups, weights, sampleSize) : scopeGroups;
     const samplingLabel = t(`stockAnalysis.groups.${scopeType === 'sector' ? 'topPerSector' : 'topPerGroup'}`);
-    const groupCountLabel = (count: number) => t('stockAnalysis.groups.groupCount', {count});
+    const allName = allLabel ?? t(scopeType === 'sector' ? 'stockAnalysis.groups.allSectors' : 'stockAnalysis.groups.all');
+    const groupCountLabel = (count: number) => t(scopeType === 'sector' ? 'stockAnalysis.groups.sectorCount' : 'stockAnalysis.groups.groupCount', {count});
     const allCountLabel = `${groupCountLabel(groups.length)} · ${t('stockAnalysis.groups.stocks', {count: new Set(groups.flatMap(group => group.symbols)).size})}`;
-    const name = allSelected ? t('stockAnalysis.groups.all') : selectedGroups.map(group => group.name).join(', ');
+    const name = allSelected ? allName : selectedGroups.map(group => group.name).join(', ');
     const toggleGroup = (id: string) => {
         const current = selectedIds;
         const next = !id ? [] : !current.includes(id) ? [...current, id]
@@ -49,7 +50,7 @@ export default function StockGroupDiscussionPanel({groups, market, directory, sc
         setStockIds(stockIds.filter(symbol => available.has(symbol)));
     };
     const countLabel = (symbols: string[]) => t('stockAnalysis.groups.stocks', {count: new Set(symbols).size});
-    const options = [{value: '', label: t('stockAnalysis.groups.all'), description: allCountLabel},
+    const options = [{value: '', label: allName, description: allCountLabel},
         ...groups.map(group => ({value: group.id, label: group.name, description: countLabel(group.symbols)}))];
     const scopeCount = allSelected ? allCountLabel : countLabel(symbols);
     const renderLabel = (label: string, count: string) => <span className="stock-group-select-label">
@@ -57,7 +58,7 @@ export default function StockGroupDiscussionPanel({groups, market, directory, sc
     </span>;
     const symbol = `MARKET-${market}`;
     return <StockDiscussionSidebar {...panelProps} market={market} directory={directory}
-        stock={{symbol, name}} groups={contextGroups} scopeType={allSelected ? scopeType : 'selection'}
+        stock={{symbol, name}} groups={contextGroups} emptyMessage={allSelected ? emptyMessage : undefined} scopeType={allSelected ? scopeType : 'selection'}
         groupPicker={<CustomSelect dropdownClassName="stock-group-select-dropdown" value="" selectedValues={allSelected ? [''] : selectedGroups.map(group => group.id)} closeOnSelect={false} ariaLabel={t(`stockAnalysis.discussion.${scopeType === 'sector' ? 'selectSector' : 'selectGroup'}`)}
                 searchable options={options}
                 renderTrigger={(_label, open) => <>{renderLabel(name, scopeCount)}

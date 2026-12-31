@@ -2615,6 +2615,8 @@
       "source": "来源：Yahoo Finance"
     },
     "groups": {
+      "allSectors": "全部板块",
+      "sectorCount": "{{count}}个板块",
       "groupCount": "{{count}}个分组",
       "topPerSector": "每个板块按市值排名的头部股票数",
       "topPerGroup": "每组按市值排名的头部股票数",
@@ -2714,6 +2716,8 @@
       "preparingCount": "已检查 {{completed}} / {{total}} 只股票",
       "preparingUnavailable": "{{count}} 只股票的部分数据不可用，将使用已有数据分析。",
       "selectSector": "选择分析板块",
+      "selectionEmptyPlaceholder": "请先在上方选择股票再提问",
+      "sectorEmptyPlaceholder": "暂无可供板块分析的股票",
       "sectorHint": "比较板块走势，或询问板块内股票。",
       "sectorPlaceholder": "询问所选板块或板块内股票",
       "selectGroup": "选择分析组",

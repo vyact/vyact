@@ -2615,6 +2615,8 @@
       "source": "出典: Yahoo Finance"
     },
     "groups": {
+      "allSectors": "全セクター",
+      "sectorCount": "{{count}}セクター",
       "groupCount": "{{count}}グループ",
       "topPerSector": "セクター別の時価総額上位銘柄数",
       "topPerGroup": "グループ別の時価総額上位銘柄数",
@@ -2714,6 +2716,8 @@
       "preparingCount": "{{completed}} / {{total}} 銘柄の確認完了",
       "preparingUnavailable": "{{count}}銘柄の一部データを取得できませんでした。取得済みデータで分析します。",
       "selectSector": "分析するセクターを選択",
+      "selectionEmptyPlaceholder": "質問するには上で銘柄を選択してください",
+      "sectorEmptyPlaceholder": "セクター分析の対象銘柄がありません",
       "sectorHint": "セクターを比較したり、構成銘柄について質問できます。",
       "sectorPlaceholder": "選択したセクターや構成銘柄について質問してください",
       "selectGroup": "分析するグループを選択",

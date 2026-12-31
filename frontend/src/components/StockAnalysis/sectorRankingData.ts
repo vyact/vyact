@@ -21,6 +21,24 @@ export function rankedSectors(rows: SectorRankRow[], {key, descending}: Sort, id
     });
 }
 
+export function rankedSectorGroups(rows: SectorRankRow[], stocks: StockSymbol[], locale: string) {
+    const members = new Map<number, string[]>();
+    for (const {sectorId, symbol} of stocks) {
+        if (sectorId == null) continue;
+        const symbols = members.get(sectorId);
+        if (symbols) symbols.push(symbol);
+        else members.set(sectorId, [symbol]);
+    }
+    return rows.map(row => ({
+        id: String(row.sectorId), market: 'KR' as const,
+        name: sectorRankName(row, locale), symbols: members.get(row.sectorId) ?? [],
+    }));
+}
+
+export function sectorRankName(row: SectorRankRow, locale: string) {
+    return locale.startsWith('ko') ? row.name : row.nameEn || row.name;
+}
+
 export function sectorSearchStocks(directory: StockSymbol[], rows: SectorRankRow[], sectors: MarketSector[]) {
     const ids = new Set(rows.map(row => row.sectorId));
     const byName = new Map(rows.flatMap(row => [row.name, row.nameEn].flatMap(name =>

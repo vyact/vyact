@@ -33,6 +33,7 @@
 .stock-discussion-composer .mcp-prompt-input textarea {display: block; flex: none; width: 100%; min-height: 62px; max-height: 180px; padding: 0 3px; border: 0; border-radius: 0; outline: none; resize: none; background: transparent; box-shadow: none; font-size: 13px; line-height: 1.65;}
 .stock-discussion-composer .mcp-prompt-input textarea:focus-visible {outline: none;}
 .stock-discussion-composer textarea::placeholder {color: var(--muted); opacity: .75;}
+.stock-discussion-composer[data-empty-scope="true"] textarea::placeholder {color: var(--accent); opacity: 1; font-weight: 600;}
 .stock-discussion-composer .mcp-prompt-toolbar {gap: 8px;}
 .stock-discussion-composer .mcp-prompt-toolbar > .stock-discussion-send {display: grid; place-items: center; flex: 0 0 30px; width: 30px; height: 30px; min-height: 0; margin-inline-start: auto; padding: 0; border: 0; border-radius: 50%; background: var(--accent); color: var(--on-accent); cursor: pointer;}
 .stock-discussion-composer .stock-discussion-send:disabled {background: var(--surface2); color: var(--text-muted); cursor: default;}

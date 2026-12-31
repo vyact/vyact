@@ -2618,6 +2618,8 @@
       "source": "Fuente: Yahoo Finance"
     },
     "groups": {
+      "allSectors": "Todos los sectores",
+      "sectorCount": "{{count}} sectores",
       "groupCount": "{{count}} grupos",
       "topPerSector": "Acciones de mayor capitalización por sector",
       "topPerGroup": "Acciones de mayor capitalización por grupo",
@@ -2717,6 +2719,8 @@
       "preparingCount": "{{completed}} / {{total}} acciones comprobadas",
       "preparingUnavailable": "Faltan algunos datos de {{count}} acciones. Se analizarán los datos disponibles.",
       "selectSector": "Seleccionar sectores para analizar",
+      "selectionEmptyPlaceholder": "Selecciona una acción arriba para preguntar",
+      "sectorEmptyPlaceholder": "No hay acciones para el análisis sectorial",
       "sectorHint": "Compara sectores o pregunta por sus acciones.",
       "sectorPlaceholder": "Pregunta sobre los sectores seleccionados o sus acciones",
       "selectGroup": "Seleccionar grupo para analizar",
