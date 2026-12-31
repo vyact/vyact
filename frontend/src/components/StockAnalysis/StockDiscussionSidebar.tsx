@@ -456,7 +456,8 @@ export default function StockDiscussionSidebar({stock, tradePrices, onRequestDat
                 setQuestion(value); setSavedQuestionsOpen(false);
                 requestAnimationFrame(() => textarea.current?.focus());
             }}/>}
-        {historyOpen && <StockChatHistory symbol={stock.symbol} onClose={() => setHistoryOpen(false)}
+        {historyOpen && <StockChatHistory key={stock.symbol} symbol={stock.symbol} name={stock.name}
+            onDeleted={() => {setConversationId(crypto.randomUUID()); setMessages([]); setError(false);}} onClose={() => setHistoryOpen(false)}
             onSelect={(id, restoredMessages) => {draftAttachments.clearAll(); setPreviewIndex(null); setChartAttachment(null); setChartError(false); setConversationId(id); setMessages(restoredMessages); setQuestion(''); setError(false); setHistoryOpen(false);}}
 />}
     </aside>;

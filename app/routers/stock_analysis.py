@@ -32,7 +32,7 @@ from services.stock_analysis.market_indices import MARKET_INDEX_SYMBOLS, get_mar
 from services.stock_analysis.market_sessions import active_session, FUTURES_CALENDAR, MARKET_CASH_CALENDARS
 from services.stock_analysis.index_price_store import get_index_closes, get_index_prices, schedule_index_refresh
 from services.stock_analysis.regional_yahoo import korea_preferred_symbols
-from services.stock_analysis.chat_history import append_stock_conversation, list_stock_conversations, get_stock_conversation
+from services.stock_analysis.chat_history import append_stock_conversation, list_stock_conversations, get_stock_conversation, delete_stock_conversations
 from services.stock_analysis.chat_preparation import prepare_stock_chat
 from services.stock_analysis.group_chat_context import build_group_chat_context, select_context_prices
 from services.stock_analysis.financial_context import build_financial_chat_context
@@ -930,6 +930,16 @@ async def stock_financials(symbol: Symbol, response: Response, frequency: Litera
     except Exception as exc:
         logger.exception("Financial statements unavailable for %s", symbol)
         raise HTTPException(502, "financials_unavailable") from exc
+
+
+@router.delete("/conversations")
+async def delete_all_stock_history():
+    return await delete_stock_conversations(None)
+
+
+@router.delete("/conversations/{symbol}")
+async def delete_current_stock_history(symbol: Symbol):
+    return await delete_stock_conversations(symbol)
 
 
 @router.get("/conversations/{symbol}")

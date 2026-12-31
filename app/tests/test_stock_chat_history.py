@@ -1,10 +1,21 @@
 import unittest
 from unittest.mock import AsyncMock, patch
 
-from services.stock_analysis.chat_history import append_stock_conversation, get_stock_conversation, list_stock_conversations
+from services.stock_analysis.chat_history import append_stock_conversation, get_stock_conversation, list_stock_conversations, delete_stock_conversations, scope_query
 
 
 class StockChatHistoryTests(unittest.IsolatedAsyncioTestCase):
+    async def test_delete_current_or_all_analysis_history(self):
+        es = AsyncMock()
+        es.indices.exists.return_value = True
+        es.delete_by_query.return_value = {'deleted': 150}
+        with patch('services.stock_analysis.chat_history.get_es', return_value=es):
+            for symbol in ('005930.KS', 'MARKET-KR', None):
+                self.assertEqual(await delete_stock_conversations(symbol), {'deleted': 150})
+                es.delete_by_query.assert_awaited_with(
+                    index='stock_analysis_conversations', refresh=True,
+                    query=scope_query(symbol) if symbol else {'match_all': {}})
+
     async def test_list_filters_by_symbol_and_omits_messages(self):
         es = AsyncMock()
         es.indices.exists.return_value = True

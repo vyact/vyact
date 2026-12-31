@@ -44,6 +44,16 @@ async def list_stock_conversations(symbol):
     return [{'id': hit['_id'], **hit['_source']} for hit in result['hits']['hits']]
 
 
+async def delete_stock_conversations(symbol: str | None):
+    es = get_es()
+    await ensure_chat_index(es)
+    query = {'match_all': {}} if symbol is None else scope_query(symbol)
+    result = await es.delete_by_query(index=STOCK_CONVERSATIONS_INDEX, query=query, refresh=True)
+    if result.get('timed_out') or result.get('failures'):
+        raise RuntimeError('stock_history_delete_incomplete')
+    return {'deleted': result['deleted']}
+
+
 async def get_stock_conversation(symbol, conversation_id):
     es = get_es()
     await ensure_chat_index(es)

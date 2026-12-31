@@ -13,3 +13,9 @@
 .stock-chat-history-spinner {animation: stock-chat-history-spin 1.2s linear infinite;}
 @keyframes stock-chat-history-spin {to {transform: rotate(360deg);}}
 @media (prefers-reduced-motion: reduce) {.stock-chat-history-spinner {animation: none;}}
+
+.stock-history-actions {display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding-top: 14px; border-top: 1px solid var(--border);}
+.stock-history-actions button {padding: 8px 12px; border: 1px solid var(--border); border-radius: 8px; background: transparent; color: var(--text); font-size: 13px; cursor: pointer;}
+.stock-history-actions button:last-child {color: var(--danger);}
+.stock-history-actions button:hover:enabled {background: var(--surface2);}
+.stock-history-actions button:disabled {opacity: .45; cursor: default;}
