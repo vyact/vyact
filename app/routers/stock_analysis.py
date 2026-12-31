@@ -16,7 +16,7 @@ from prompts.system import current_date_instruction
 from routers.memo import MemoBody, store_memo_attachment, _cleanup_unreferenced_attachments
 from services.shutdown_guard import protected
 from routers.chart_drawings import router as chart_drawings_router
-from routers.stock_preferences import load_common_prompt, router as stock_preferences_router
+from routers.stock_preferences import TradeLeg, load_common_prompt, router as stock_preferences_router
 from logger import get_logger
 from services.investor_trends import RankQuery, RankRow, TrendQuery
 from services.llm.ai4all_sources import append_web_source
@@ -558,13 +558,18 @@ class SelectedTrendContext(BaseModel):
     items: list[SelectedTrendRow] = Field(min_length=1, max_length=1000)
 
 
+TRADE_CURRENCIES = {"KR": "krw", "US": "usd", "JP": "jpy", "HK": "hkd", "TW": "twd", "CN": "cny"}
+
+
 class TradePrice(BaseModel):
     symbol: str = Field(pattern=STOCK_SYMBOL_PATTERN)
-    average_buy: int | None = Field(gt=0)
-    held_shares: int | None = Field(default=None, ge=0)
-    close: int | None = Field(gt=0)
+    average_buy: int | float | None = Field(gt=0, allow_inf_nan=False)
+    held_shares: int | float | None = Field(default=None, ge=0, allow_inf_nan=False)
+    close: int | float | None = Field(gt=0, allow_inf_nan=False)
     buy_end_date: date | None = None
     planned_sell_date: date | None = None
+    purchases: list[TradeLeg] | None = None
+    sales: list[TradeLeg] | None = None
 
 
 class StockChatRequest(StockChatAttachments):
@@ -597,7 +602,10 @@ class StockChatRequest(StockChatAttachments):
     messages: list[StockChatMessage] = Field(default_factory=list, max_length=20)
 
     def trade_context(self):
-        return {"trade_prices_krw": [row.model_dump(mode="json", exclude_none=True) for row in self.trade_prices]} if self.trade_prices else {}
+        if not self.trade_prices:
+            return {}
+        currency = TRADE_CURRENCIES[self.symbol.removeprefix("MARKET-")]
+        return {f"trade_prices_{currency}": [row.model_dump(mode="json", exclude_none=True) for row in self.trade_prices]}
 
     @model_validator(mode="after")
     def validate_context_range(self):
@@ -606,8 +614,11 @@ class StockChatRequest(StockChatAttachments):
                 selected = {stock.symbol for stock in self.basic_stocks or []}
             else:
                 selected = {stock.symbol for group in self.groups or [] for stock in group.stocks}
-            if self.symbol != "MARKET-KR" or any(row.symbol not in selected or not (row.average_buy or row.close) for row in self.trade_prices):
-                raise ValueError("Trade prices require selected Korean stocks")
+            market = self.symbol.removeprefix("MARKET-")
+            if (not self.symbol.startswith("MARKET-") or market not in TRADE_CURRENCIES
+                    or (self.market and self.market != market)
+                    or any(row.symbol not in selected or not (row.average_buy or row.close) for row in self.trade_prices)):
+                raise ValueError("Trade prices require selected stocks in the requested market")
         if self.basic_only:
             allowed = {"attachments", "include_financials", "trade_prices", "basic_only", "basic_stocks", "selected_mcp_ids", "stream", "conversation_id", "symbol", "name", "question"}
             if self.symbol.startswith("MARKET-") and not self.basic_stocks:

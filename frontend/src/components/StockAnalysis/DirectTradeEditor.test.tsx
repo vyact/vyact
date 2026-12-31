@@ -24,7 +24,7 @@ it.each([1, 2])('keeps add sale enabled after selling %i of two shares', quantit
     expect(html).not.toContain('data-instant-tooltip="common:delete"');
     expect(html.match(/<button[^>]*class="journal-sale-add"[^>]*>/)?.[0]).toMatch(/^<button(?![^>]*disabled)/);
     expect(html.includes('stockAnalysis.journal.breakEven')).toBe(quantity === 1);
-    expect(html).toContain(quantity === 1 ? '$15.40' : '$30.80');
+    expect(html).toContain(quantity === 1 ? '15.40' : '30.80');
 });
 
 it('groups the displayed price and quantity while keeping native input values numeric', () => {
@@ -34,4 +34,14 @@ it('groups the displayed price and quantity while keeping native input values nu
     expect(html).toContain('value="176100.25"');
     expect(html).toContain('>176,100.25</span>');
     expect(html).toContain('>10,000</span>');
+});
+
+it('shows an additional editable purchase without treating it as a sale', () => {
+    const html = renderToStaticMarkup(<DirectTradeEditor stockKey="KR:005930" addBuy
+        money={new Intl.NumberFormat('ko', {style: 'currency', currency: 'KRW'})}
+        onSave={vi.fn()} onCancel={vi.fn()} entry={{id: '1', key: 'KR:005930', source: 'direct', side: 'BUY',
+            date: '2026-01-01', price: 175000, quantity: 10}}/>);
+    expect(html.match(/data-sale="false"/g)).toHaveLength(2);
+    expect(html).not.toContain('journal.sellAll');
+    expect(html).not.toMatch(/₩|KRW/);
 });

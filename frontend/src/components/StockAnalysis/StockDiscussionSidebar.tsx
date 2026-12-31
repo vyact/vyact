@@ -49,20 +49,24 @@ const HISTORY_LIMIT = 20;
 const DEFAULT_CONTEXT_DAYS = 60;
 const MAX_CONTEXT_DAYS = 500;
 const PREFERENCES_KEY = 'vyact:stock-discussion:preferences';
-function readPreferences(): {basicMode: boolean; includePrices: boolean; days: number; toolIds: string[] | undefined; includeFinancials: boolean; periodMode: 'recent' | 'range'; lastRange: StockContextRange} {
+function readPreferences(): {basicMode: boolean; includePrices: boolean; includeJournal: boolean; days: number; toolIds: string[] | undefined; includeFinancials: boolean; periodMode: 'recent' | 'range'; lastRange: StockContextRange} {
     try {
         const value = JSON.parse(localStorage.getItem(PREFERENCES_KEY) ?? '{}');
-        return {basicMode: value.basicMode === true, includePrices: value.includePrices === true, periodMode: value.periodMode === 'range' ? 'range' : 'recent', lastRange: normalizeContextRange(value.lastRange), includeFinancials: value.includeFinancials === true, days: Number.isInteger(value.days) && value.days >= 1 && value.days <= MAX_CONTEXT_DAYS ? value.days : DEFAULT_CONTEXT_DAYS,
+        return {basicMode: value.basicMode === true, includePrices: value.includePrices === true, includeJournal: value.includeJournal === true, periodMode: value.periodMode === 'range' ? 'range' : 'recent', lastRange: normalizeContextRange(value.lastRange), includeFinancials: value.includeFinancials === true, days: Number.isInteger(value.days) && value.days >= 1 && value.days <= MAX_CONTEXT_DAYS ? value.days : DEFAULT_CONTEXT_DAYS,
             toolIds: Array.isArray(value.toolIds) ? value.toolIds.filter((id: unknown): id is string => typeof id === 'string') : undefined};
-    } catch {return {basicMode: false, includePrices: false, days: DEFAULT_CONTEXT_DAYS, toolIds: undefined, includeFinancials: false, periodMode: 'recent', lastRange: null};}
+    } catch {return {basicMode: false, includePrices: false, includeJournal: false, days: DEFAULT_CONTEXT_DAYS, toolIds: undefined, includeFinancials: false, periodMode: 'recent', lastRange: null};}
 }
 
-export default function StockDiscussionSidebar({stock, tradePrices, onRequestDates, priceRows = [], groups, scopeType = 'group', groupPicker, groupSampling, trendContext, market, directory, captureChart, onReveal, isVisible = true}: {tradePrices?: TradePrice[]; isVisible?: boolean; captureChart?: RefObject<(() => ChartSnapshot) | null>; stock: StockSymbol; onRequestDates?: () => void; priceRows?: Pick<DailyPrice, 'day'>[]; scopeType?: 'group' | 'sector' | 'selection'; groups?: StockGroup[]; groupPicker?: ReactNode; groupSampling?: ReactNode; trendContext?: ReturnType<typeof selectedTrendContext>; onReveal?: () => void; market: StockMarket; directory: StockSymbol[]}) {
+export default function StockDiscussionSidebar({stock, tradePrices, onRequestDates, priceRows = [], groups, scopeType = 'group', groupPicker, groupSampling, trendContext, market, directory, captureChart, onReveal, isVisible = true}: {tradePrices?: TradePrice[] | ((signal: AbortSignal) => Promise<TradePrice[]>); isVisible?: boolean; captureChart?: RefObject<(() => ChartSnapshot) | null>; stock: StockSymbol; onRequestDates?: () => void; priceRows?: Pick<DailyPrice, 'day'>[]; scopeType?: 'group' | 'sector' | 'selection'; groups?: StockGroup[]; groupPicker?: ReactNode; groupSampling?: ReactNode; trendContext?: ReturnType<typeof selectedTrendContext>; onReveal?: () => void; market: StockMarket; directory: StockSymbol[]}) {
     const {t, i18n} = useTranslation('main');
     const tr = (key: string) => t(`stockAnalysis.discussion.${key}`);
     const prompts = useStockPrompts(isVisible);
     const [preferences, setPreferences] = useState(readPreferences);
-    const {basicMode: basicOnly, includePrices} = preferences;
+    const {basicMode: basicOnly} = preferences;
+    const isJournal = typeof tradePrices === 'function';
+    const pricePreference = isJournal ? 'includeJournal' : 'includePrices';
+    const includePrices = preferences[pricePreference];
+    const priceLabel = tr(isJournal ? 'journalPositions' : 'tradePrices');
     const basicHint = tr('basicOnly');
     const supportsFinancials = supportsStockFinancials(stock.symbol);
     const contextRange = preferences.periodMode === 'range' ? preferences.lastRange : null;
@@ -162,7 +166,9 @@ export default function StockDiscussionSidebar({stock, tradePrices, onRequestDat
         const assistantId = crypto.randomUUID();
         const startedAt = Date.now();
         const attachments: MessageAttachment[] = chartAttachment ? [chartAttachment] : [];
+        let prices: TradePrice[] | undefined;
         try {
+            if (includePrices) prices = typeof tradePrices === 'function' ? await tradePrices(request.signal) : tradePrices;
             for (const image of draftAttachments.images) {
                 const data = new FormData();
                 const extension = image.name.split('.').pop()?.toLowerCase();
@@ -214,7 +220,7 @@ export default function StockDiscussionSidebar({stock, tradePrices, onRequestDat
                 method: 'POST', signal: request.signal, headers: {'Content-Type': 'application/json'},
                 body: JSON.stringify({stream: true, conversation_id: conversationId, symbol: stock.symbol, name: basicOnly && groups ? '' : stock.name, question: text,
                     selected_mcp_ids: selectedServers.map(server => server.id),
-                    trade_prices: includePrices && tradePrices?.length ? tradePrices : undefined,
+                    trade_prices: prices?.length ? prices : undefined,
                     attachments, include_financials: supportsFinancials && preferences.includeFinancials,
                     ...(basicOnly ? {
                         basic_only: true,
@@ -378,8 +384,8 @@ export default function StockDiscussionSidebar({stock, tradePrices, onRequestDat
                         {!basicOnly && <StockContextPeriod onRequestDates={onRequestDates} groupScope={groups !== undefined} market={market} rows={priceRows} days={preferences.days} range={contextRange} lastRange={preferences.lastRange} onRangeChange={setContextRange}
                             onDaysChange={days => setPreferences(current => ({...current, days}))} disabled={busy}/>}
                         {tradePrices && <div className="stock-discussion-option">
-                            <span>{tr('tradePrices')}</span>
-                            <ToggleSwitch label={tr('tradePrices')} checked={includePrices} disabled={busy || attachingChart} onChange={includePrices => setPreferences(current => ({...current, includePrices}))}/>
+                            <span>{priceLabel}</span>
+                            <ToggleSwitch label={priceLabel} checked={includePrices} disabled={busy || attachingChart} onChange={includePrices => setPreferences(current => ({...current, [pricePreference]: includePrices}))}/>
                         </div>}
                         <Tooltip content={basicHint} multiline align="start">
                             <div className="stock-discussion-option">

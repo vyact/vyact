@@ -367,7 +367,7 @@ async def test_trade_prices_in_selected_group_prompt():
         await stock_chat(StockChatRequest(**fields))
     assert json.dumps({'trade_prices_krw': prices}) in model.call_args.args[0]
     prices[0]['symbol'] = '000660'
-    with pytest.raises(ValidationError, match='selected Korean stocks'):
+    with pytest.raises(ValidationError, match='selected stocks'):
         StockChatRequest(**fields)
 
 
@@ -396,3 +396,21 @@ async def test_stock_web_sources_are_merged_and_saved(basic):
     user, assistant = es.update.call_args.kwargs['upsert']['messages']
     assert 'articleSources' not in user
     assert assistant['articleSources'] == references
+
+
+@pytest.mark.parametrize('basic', [True, False])
+def test_fractional_journal_prices_match_selection_and_currency(basic):
+    stocks = [dict(symbol='NVDA', name='NVIDIA')]
+    prices = [dict(symbol='NVDA', average_buy=120.45, held_shares=0.25, close=130.55,
+                   purchases=[dict(date='2026-01-02', price=120.00, quantity=0.25),
+                              dict(date='2026-01-03', price=120.90, quantity=0.25)],
+                   sales=[dict(date='2026-01-04', price=130.00, quantity=0.25)])]
+    context = (dict(basic_only=True, stream=True, basic_stocks=stocks) if basic else
+               dict(market='US', groups=[dict(name='Journal', stocks=stocks)]))
+    fields = dict(symbol='MARKET-US', name='Journal', question='Compare', trade_prices=prices, **context)
+    assert StockChatRequest(**fields).trade_context() == {'trade_prices_usd': prices}
+    with pytest.raises(ValidationError):
+        StockChatRequest(**{**fields, 'symbol': 'NVDA'})
+    prices[0]['symbol'] = 'AAPL'
+    with pytest.raises(ValidationError):
+        StockChatRequest(**fields)

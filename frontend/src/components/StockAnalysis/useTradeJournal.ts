@@ -8,7 +8,11 @@ export interface TradeLeg {
     quantity: number;
 }
 
-export interface DirectEntry extends TradeLeg {
+export interface Purchase extends TradeLeg {
+    purchases?: TradeLeg[];
+}
+
+export interface DirectEntry extends Purchase {
     sales?: TradeLeg[];
     id: string;
     key: string;
@@ -30,6 +34,7 @@ function useDirectEntries() {
     const [failed, setFailed] = useState(false);
     const [version, setVersion] = useState(0);
     const pending = useRef<DirectEntry[] | null>(null);
+    const [saving, setSaving] = useState(false);
     const writes = useRef(Promise.resolve());
     const current = useRef<DirectEntry[]>([]);
 
@@ -52,6 +57,7 @@ function useDirectEntries() {
         const next = change(current.current);
         current.current = next;
         pending.current = next;
+        setSaving(true);
         writes.current = writes.current.then(async () => {
             await request('', {method: 'PUT', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({items: next})});
             const result = await request<{items: DirectEntry[] | null}>('');
@@ -62,22 +68,50 @@ function useDirectEntries() {
                 setItems(result.items);
                 setFailed(false);
             }
-        }).catch(() => {if (pending.current === next) setFailed(true);});
+        }).catch(() => {if (pending.current === next) setFailed(true);})
+            .finally(() => {if (!pending.current || pending.current === next) setSaving(false);});
     }
-    return {items, loaded, failed, save, retrySave: () => {
+    return {items, saving, loaded, failed, save, retrySave: () => {
         if (pending.current) save(rows => rows);
         else setVersion(value => value + 1);
     }};
 }
 
-export function latestTradeDate(row: DirectEntry) {
-    return (row.sales ?? []).reduce((date, sale) => sale.date > date ? sale.date : date, row.date);
+export function purchaseLegs(buy: Purchase) {
+    return [buy, ...(buy.purchases ?? [])];
 }
 
-export function saleSummary(buy: TradeLeg, sales: TradeLeg[]) {
-    const sold = sales.reduce((sum, sale) => sum + sale.quantity, 0);
-    const proceeds = sales.reduce((sum, sale) => sum + sale.price * sale.quantity, 0);
-    return {remaining: Number((buy.quantity - sold).toFixed(8)), proceeds, realized: proceeds - sold * buy.price};
+export function latestTradeDate(row: DirectEntry) {
+    return [...purchaseLegs(row), ...(row.sales ?? [])].reduce((date, leg) => leg.date > date ? leg.date : date, row.date);
+}
+
+// Legacy records keep the first purchase at the root. Same-day buys precede sales.
+export function orderedTrades(buy: Purchase, sales: TradeLeg[]) {
+    return [...purchaseLegs(buy).map(leg => ({leg, sale: false})),
+        ...sales.map(leg => ({leg, sale: true}))].sort((a, b) => a.leg.date.localeCompare(b.leg.date));
+}
+
+// Reserve shares required by later sales, even when later purchases are already entered.
+export function saleLimits(buy: Purchase, sales: TradeLeg[]) {
+    const trades = orderedTrades(buy, sales);
+    const balances = new Map<TradeLeg, number>();
+    let balance = 0;
+    for (const {leg, sale} of trades) {
+        balance += sale ? -leg.quantity : leg.quantity;
+        if (sale) balances.set(leg, balance);
+    }
+    let minimum = Infinity;
+    for (const {leg, sale} of trades.reverse()) {
+        if (!sale) continue;
+        minimum = Math.min(minimum, balances.get(leg)!);
+        balances.set(leg, Math.max(0, Number((minimum + leg.quantity).toFixed(8))));
+    }
+    return balances;
+}
+
+export function saleSummary(buy: Purchase, sales: TradeLeg[]) {
+    const {remaining, proceeds, realized} = directCosts(buy, sales, zeroFees);
+    return {remaining, proceeds, realized};
 }
 
 export interface JournalFees {buy: number; sell: number; tax: number}
@@ -92,7 +126,7 @@ export function settlementDigits(currency: string) {
 export function settlementMoney(money: Intl.NumberFormat) {
     const {locale, currency = 'USD'} = money.resolvedOptions();
     const digits = settlementDigits(currency);
-    return new Intl.NumberFormat(locale, {style: 'currency', currency, minimumFractionDigits: digits, maximumFractionDigits: digits});
+    return new Intl.NumberFormat(locale, {minimumFractionDigits: digits, maximumFractionDigits: digits});
 }
 
 function truncateCost(value: number, currency: string) {
@@ -120,21 +154,31 @@ function breakEvenPrice(outstanding: number, remaining: number, fees: JournalFee
     return gross / remaining;
 }
 
-export function directCosts(buy: TradeLeg, sales: TradeLeg[], fees: JournalFees, currency = 'USD') {
-    const {remaining, proceeds, realized} = saleSummary(buy, sales);
-    const cost = buy.price * buy.quantity;
-    const purchaseFee = tradeCharges(cost, 'BUY', fees, currency).total;
-    const saleFee = sales.reduce((sum, sale) =>
-        sum + tradeCharges(sale.price * sale.quantity, 'SELL', fees, currency).total, 0);
-    const allocatedFee = remaining > 0 && buy.quantity > 0
-        ? truncateCost(purchaseFee * (buy.quantity - remaining) / buy.quantity, currency)
-        : purchaseFee;
-    const outstanding = cost + purchaseFee - (proceeds - saleFee);
-    return {
-        remaining, charges: purchaseFee + saleFee,
-        realized: realized - saleFee - allocatedFee,
-        breakEven: breakEvenPrice(outstanding, remaining, fees, currency),
-    };
+export function directCosts(buy: Purchase, sales: TradeLeg[], fees: JournalFees = zeroFees, currency = 'USD') {
+    let remaining = 0, cost = 0, proceeds = 0, charges = 0, average = 0, realized = 0;
+    let heldFees = 0, oversold = false;
+    for (const {leg, sale} of orderedTrades(buy, sales)) {
+        const amount = leg.quantity * leg.price;
+        const fee = tradeCharges(amount, sale ? 'SELL' : 'BUY', fees, currency).total;
+        charges += fee;
+        if (!sale) {
+            const next = Number((remaining + leg.quantity).toFixed(8));
+            if (next > 0) average = (remaining * average + amount) / next;
+            remaining = next;
+            heldFees += fee;
+            cost += amount;
+        } else {
+            const next = Number((remaining - leg.quantity).toFixed(8));
+            if (next < 0) oversold = true;
+            const allocated = next > 0 ? truncateCost(heldFees * leg.quantity / remaining, currency) : heldFees;
+            heldFees -= allocated;
+            realized += amount - leg.quantity * average - allocated - fee;
+            remaining = next;
+            proceeds += amount;
+        }
+    }
+    return {remaining, cost, average, proceeds, charges, realized, oversold,
+        breakEven: breakEvenPrice(cost + charges - proceeds, remaining, fees, currency)};
 }
 
 function useJournalFees(market: StockMarket) {
@@ -176,7 +220,7 @@ function useJournalFees(market: StockMarket) {
 
 export function useTradeJournal(market: StockMarket) {
     const fees = useJournalFees(market);
-    const {items: direct, save, failed, retrySave, loaded} = useDirectEntries();
+    const {items: direct, saving, save, failed, retrySave, loaded} = useDirectEntries();
     const entries = useMemo(() => {
         const grouped = new Map<string, DirectEntry[]>();
         for (const row of [...direct].sort((a, b) => latestTradeDate(b).localeCompare(latestTradeDate(a)))) {
@@ -185,14 +229,14 @@ export function useTradeJournal(market: StockMarket) {
         }
         return grouped;
     }, [direct]);
-    return {entries, fees, save, loaded, failed, retrySave, loading: !loaded && !failed};
+    return {entries, fees, saving, save, loaded, failed, retrySave, loading: !loaded && !failed};
 }
 
 export function tradeTotals(rows: DirectEntry[]) {
     const totals = {BUY: 0, SELL: 0};
     for (const row of rows) {
-        totals[row.side] += row.price * row.quantity;
-        totals.SELL += saleSummary(row, row.sales ?? []).proceeds;
+        for (const leg of purchaseLegs(row)) totals[row.side] += leg.price * leg.quantity;
+        for (const sale of row.sales ?? []) totals.SELL += sale.price * sale.quantity;
     }
     return totals;
 }
@@ -201,13 +245,15 @@ export function journalGain(rows: DirectEntry[], price?: number | null, fees: Jo
     let gain = 0;
     let quantity = 0;
     for (const row of rows) {
-        const {remaining, proceeds} = saleSummary(row, row.sales ?? []);
-        const sign = row.side === 'BUY' ? 1 : -1;
-        quantity += sign * remaining;
-        const amount = row.quantity * row.price;
-        gain += row.side === 'BUY'
-            ? proceeds - amount - directCosts(row, row.sales ?? [], fees, currency).charges
-            : amount - tradeCharges(amount, 'SELL', fees, currency).total;
+        if (row.side === 'SELL') {
+            quantity -= row.quantity;
+            const amount = row.quantity * row.price;
+            gain += amount - tradeCharges(amount, 'SELL', fees, currency).total;
+            continue;
+        }
+        const result = directCosts(row, row.sales ?? [], fees, currency);
+        quantity += result.remaining;
+        gain += result.proceeds - result.cost - result.charges;
     }
     if (Math.abs(quantity) < 1e-9) return gain;
     if (quantity < 0 || !price) return null;

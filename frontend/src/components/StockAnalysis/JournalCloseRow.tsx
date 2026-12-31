@@ -4,7 +4,8 @@ import {type ReactNode, useEffect, useRef, useState} from 'react';
 import {stockAnalysis} from '../../services/stockAnalysis';
 import {historyClose, quoteClose, type JournalClose} from './journalClose';
 
-export default function JournalCloseRow({symbol, quote, through, number, children}: {
+export default function JournalCloseRow({closes, symbol, quote, through, number, children}: {
+    closes: Map<string, JournalClose>;
     children: (cell: ReactNode, price: JournalClose | null | undefined) => ReactNode;
     symbol: string; quote?: SidebarQuote; through: string; number: Intl.NumberFormat;
 }) {
@@ -32,6 +33,11 @@ export default function JournalCloseRow({symbol, quote, through, number, childre
         return () => {window.clearTimeout(timer); observer.disconnect(); controller.abort();};
     }, [needsHistory, symbol, through, delay]);
     const price = settled ?? recent;
+    useEffect(() => {
+        if (!price) return;
+        closes.set(symbol, price);
+        return () => {closes.delete(symbol);};
+    }, [closes, symbol, price]);
     const closeCell = <td ref={cell} className="journal-close">{price ? <>
         {number.format(price.close)}<ChartQuoteChange rate={price.change ?? null}/>
         <time dateTime={price.day}>{price.day}</time>

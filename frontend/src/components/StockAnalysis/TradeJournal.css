@@ -51,14 +51,14 @@
 .journal-summary td > .journal-gain {display: grid; justify-content: end; gap: 3px;}
 .journal-gain strong {font-size: 15px;}
 .journal-gain span {font-size: 12px;}
-.journal-summary [data-direction=up] {color: var(--stock-market-up);}
-.journal-summary [data-direction=down] {color: var(--stock-market-down);}
+:is(.journal-summary, .journal-totals) [data-direction=up] {color: var(--stock-market-up);}
+:is(.journal-summary, .journal-totals) [data-direction=down] {color: var(--stock-market-down);}
 .journal-summary[data-open=true] .journal-toggle {border-color: var(--accent); color: var(--accent);}
 .journal-summary[data-open=true] .trend-stock {color: var(--accent);}
 .journal-scroll .journal-expanded {padding-block: 2px;}
 
-.journal-summary [data-side=BUY], .trade-journal [data-sale=false] :is(.journal-side, output > small) {color: #e64c52;}
-.journal-summary [data-side=SELL], .trade-journal [data-sale=true] :is(.journal-side, output > small) {color: #438ae6;}
+:is(.journal-summary, .journal-totals) [data-side=BUY], .trade-journal [data-sale=false] :is(.journal-side, output > small) {color: #e64c52;}
+:is(.journal-summary, .journal-totals) [data-side=SELL], .trade-journal [data-sale=true] :is(.journal-side, output > small) {color: #438ae6;}
 .journal-editor, .journal-direct {display: grid; gap: 14px; padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px;}
 .journal-editor-title, .journal-editor footer, .journal-direct-head, .journal-editor footer > div,
 .journal-editor button:where(:not(.app-modal-close)), .journal-more {display: flex; align-items: center; gap: 8px;}
@@ -102,15 +102,18 @@
 .journal-fields > .app-modal-close {width: 24px; height: 24px; min-height: 24px; margin-block: 6px; justify-self: center;}
 .journal-fields > .app-modal-close svg {width: 16px; height: 16px;}
 .journal-shortcuts span > button:disabled {pointer-events: none;}
-.journal-editor .journal-sale-add {justify-self: start; border-style: dashed; color: var(--text-secondary);}
+.journal-add-actions {display: flex; gap: 6px;}
+.journal-add-actions button {border-style: dashed;}
+.trade-journal .journal-buy-add {color: #e64c52;}
+.trade-journal .journal-sale-add {color: #438ae6;}
 .journal-editor footer {border-top: 1px solid var(--border); padding-top: 14px; flex-wrap: wrap;}
 .journal-editor footer > div {margin-right: auto; flex-wrap: wrap;}
 .journal-editor footer button[type=submit] {background: var(--accent); color: white; border-color: transparent; font-weight: 600; padding-inline: 18px;}
 .trade-journal [data-direction=up] {color: var(--stock-market-up);}
 .trade-journal [data-direction=down] {color: var(--stock-market-down);}
 .journal-editor [role=alert] {color: #e64c52; font-size: 13px;}
-.journal-direct-head {flex-wrap: wrap;}
-.journal-direct-head button:first-of-type {margin-left: auto;}
+.journal-direct-head {flex-wrap: wrap; gap: 8px;}
+.journal-actions {display: flex; flex-wrap: wrap; gap: 5px; margin-inline-start: auto;}
 .journal-direct {grid-template-columns: minmax(0, 1fr);}
 .journal-direct-head :is(.journal-edit, .journal-delete) {
     display: inline-flex;
@@ -183,3 +186,22 @@
     .journal-legs tr > :is(td, th) {padding: 8px 10px;}
 }
 .journal-metric-label {display: inline-flex; align-items: center; gap: 6px; color: var(--trade-label);}
+
+.journal-overview, .trade-journal {position: relative;}
+.journal-overview .stock-loading, .trade-journal .stock-loading {z-index: 5;}
+.journal-totals {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 8px 0; padding: 12px 0;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    font-variant-numeric: tabular-nums; font-size: 12px; color: var(--muted);
+}
+.journal-totals span {display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex: 1 0 auto; padding-inline: 16px;}
+.journal-totals span + span {border-inline-start: 1px solid var(--border);}
+.journal-totals b {font-size: 15px; color: var(--text);}
+.journal-direct-head button {padding: 4px 7px; font-size: 12px; min-height: 28px; white-space: nowrap;}
+.journal-direct-head button svg {width: 13px; height: 13px;}
+.journal-shortcuts button, .journal-filters .trade-reset {
+    border-color: color-mix(in srgb, var(--text) 32%, transparent);
+    border-radius: 8px; font-size: 12px; font-weight: 600; color: var(--text);
+}
+.journal-shortcuts .trade-reset, .journal-filters .trade-reset {color: var(--accent);}
+.journal-filters .trade-reset {padding-inline: 10px; height: 36px;}

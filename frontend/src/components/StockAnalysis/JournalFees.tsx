@@ -4,7 +4,7 @@ import {Tooltip} from '../common/Tooltip/Tooltip';
 import {useId, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import type {Journal} from './TradeJournal';
-import {directCosts, settlementMoney, type JournalFees, type TradeLeg} from './useTradeJournal';
+import {directCosts, settlementMoney, type JournalFees, type Purchase, type TradeLeg} from './useTradeJournal';
 
 export function JournalFeeForm({fees}: {fees: Journal['fees']}) {
     const {t} = useTranslation('main');
@@ -52,13 +52,13 @@ export function JournalFeeForm({fees}: {fees: Journal['fees']}) {
 }
 
 export function DirectResults({buy, sales, rates, money}: {
-    buy: TradeLeg; sales: TradeLeg[]; rates: JournalFees; money: Intl.NumberFormat;
+    buy: Purchase; sales: TradeLeg[]; rates: JournalFees; money: Intl.NumberFormat;
 }) {
     const {t, i18n} = useTranslation('main');
     const tr = (key: string) => t('stockAnalysis.journal.' + key);
-    const {remaining, charges, realized, breakEven} = directCosts(buy, sales, rates, money.resolvedOptions().currency);
+    const {remaining, charges, realized, breakEven, average} = directCosts(buy, sales, rates, money.resolvedOptions().currency);
     const settled = settlementMoney(money);
-    const change = breakEven !== null && buy.price > 0 ? (breakEven - buy.price) / buy.price : null;
+    const change = breakEven !== null && average > 0 ? (breakEven - average) / average : null;
     return <div className="journal-results">
         <span><span className="journal-metric-label"><Layers size={14} aria-hidden/>{tr('remaining')}</span><b>{remaining.toLocaleString(i18n.language, {maximumFractionDigits: 8})}</b></span>
         <span><span className="journal-metric-label"><Receipt size={14} aria-hidden/>{tr('charges')}</span><b>{settled.format(charges)}</b></span>

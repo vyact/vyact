@@ -1,5 +1,5 @@
 import {expect, it} from 'vitest';
-import {tradeCharges, directCosts, latestTradeDate, saleSummary, journalGain, tradeTotals, type DirectEntry} from './useTradeJournal';
+import {tradeCharges, directCosts, latestTradeDate, saleLimits, saleSummary, journalGain, tradeTotals, type DirectEntry} from './useTradeJournal';
 
 it('uses a current quote only for the remaining direct shares', () => {
     const buy: DirectEntry = {id: 'a', key: 'US:ABC', date: '2026-01-01', source: 'direct', side: 'BUY', quantity: 2, price: 100};
@@ -57,4 +57,18 @@ it.each(['KRW', 'JPY', 'TWD', 'USD', 'HKD', 'CNY'])('uses settlement precision f
     const costs = tradeCharges(123.99, 'SELL', rates, currency);
     expect(costs.commission).toBe(whole ? 1 : 1.23);
     expect(costs.tax).toBe(whole ? 2 : 2.47);
+});
+
+it('uses the moving average at each sale and includes later purchases in the totals', () => {
+    const row: DirectEntry = {id: '1', key: 'KR:005930', source: 'direct', side: 'BUY',
+        date: '2026-01-01', price: 100, quantity: 10,
+        purchases: [{date: '2026-01-03', price: 200, quantity: 5}]};
+    const sales = [{date: '2026-01-02', price: 120, quantity: 5}];
+    const entries = [{...row, sales}];
+    expect(directCosts(row, sales)).toMatchObject({remaining: 10, average: 150, realized: 100, breakEven: 140});
+    expect(tradeTotals(entries)).toEqual({BUY: 2000, SELL: 600});
+    expect(journalGain(entries, 180)).toBe(400);
+    expect(saleLimits(row, sales).get(sales[0])).toBe(10);
+    expect(latestTradeDate(entries[0])).toBe('2026-01-03');
+    expect(directCosts(row, [{...sales[0], quantity: 11}]).oversold).toBe(true);
 });

@@ -81,14 +81,20 @@ class StockTradeEntry(TradeLeg):
     key: StockKey
     source: Literal['direct']
     side: Literal['BUY', 'SELL']
+    purchases: list[TradeLeg] = Field(default_factory=list, exclude_if=lambda purchases: not purchases)
     sales: list[TradeLeg] = Field(default_factory=list, exclude_if=lambda sales: not sales)
 
     @model_validator(mode='after')
     def validate_sales(self):
-        if self.sales and (self.side != 'BUY' or any(sale.date < self.date for sale in self.sales)):
-            raise ValueError('A sale must follow its purchase')
-        if sum(Decimal(str(sale.quantity)) for sale in self.sales) > Decimal(str(self.quantity)):
-            raise ValueError('Sale quantity exceeds purchase')
+        if (self.sales or self.purchases) and self.side != 'BUY':
+            raise ValueError('Only purchases may have additional trades')
+        balance = Decimal(0)
+        trades = [(leg.date, Decimal(str(leg.quantity))) for leg in [self, *self.purchases]]
+        trades.extend((leg.date, -Decimal(str(leg.quantity))) for leg in self.sales)
+        for _, change in sorted(trades, key=lambda item: item[0]):
+            balance += change
+            if balance < 0:
+                raise ValueError('Sale quantity exceeds available shares on the trade date')
         return self
 
 

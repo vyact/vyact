@@ -1,4 +1,5 @@
-import {historyClose, lastClosedDay} from './journalClose';
+import {journalPriceLoader} from './journalAnalysis';
+import {historyClose, lastClosedDay, type JournalClose} from './journalClose';
 import TradeJournalOverview from './TradeJournalOverview';
 import TradeJournal from './TradeJournal';
 import {useTradeJournal} from './useTradeJournal';
@@ -283,6 +284,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     const supportsMonthlyTrend = !!active?.trade || (canViewVyvow && !globalIndicator);
     const detailTab = selectedDetailTab === 'monthlyTrend' && !supportsMonthlyTrend ? 'chart' : selectedDetailTab;
     const journal = useTradeJournal(market);
+    const journalCloses = useMemo(() => new Map<string, JournalClose>(), [market, journalOnly]);
     const chartVisible = detailTab === 'chart';
     const directory = withMarketIndices(market, symbols, tr);
     const directoryByWatchlistKey = new Map(directory.map(item => [stockWatchlistKey(market, item.symbol), item]));
@@ -603,7 +605,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
             <StockDirectoryContext.Provider value={directoryByWatchlistKey}>
             <StockDetailContext.Provider value={openDetail}>
             {journalOnly && <div hidden={!!active} className="trend-workspace">
-                <TradeJournalOverview key={market} journal={journal} market={market} stocks={traded} directory={sectorDirectory}
+                <TradeJournalOverview closes={journalCloses} key={market} journal={journal} market={market} stocks={traded} directory={sectorDirectory}
                     query={query} onSearch={updateSearch} watchlist={watchlist} onOpen={openSymbol}
                     ready={directoryState === 'ready'} showSector={!!canViewVyvow}/>
             </div>}
@@ -723,6 +725,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                     captureChart={detailTab === 'chart' ? captureChart : undefined}/>;
                 if (journalOnly) return <StockSelectionDiscussion {...visibility} key={`journal:${market}`}
                     market={market} stocks={traded} title={tr('journal.title')}
+                    loadJournalPrices={journalPriceLoader(market, journal.entries, journalCloses)}
                     ids={journalAnalysisIds} onChange={setJournalAnalysisIds}/>;
                 if (forecastOpen || trendsOpen || tradeOpen) {
                     const title = tr(forecastOpen ? 'forecast.title' : trendsOpen ? analysisTitle : stockView === 'quarterly' ? 'trade.quarterly' : 'trade.title');

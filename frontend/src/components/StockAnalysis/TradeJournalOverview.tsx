@@ -12,10 +12,14 @@ import type {WatchlistActions} from './StockWatchlistButton';
 import TradeJournal, {JournalStatus, type Journal} from './TradeJournal';
 import {useSidebarQuotes} from './StockSidebarQuote';
 import JournalCloseRow from './JournalCloseRow';
-import {lastClosedDay} from './journalClose';
+import {lastClosedDay, type JournalClose} from './journalClose';
 import {latestTradeDate, journalGain, settlementMoney, tradeTotals} from './useTradeJournal';
 
+const direction = (value: number) => value > 0 ? 'up' : value < 0 ? 'down' : undefined;
+const formatRate = (rate: number) => (rate > 0 ? '+' : '') + rate.toFixed(2) + '%';
+
 interface Props {
+    closes: Map<string, JournalClose>;
     journal: Journal;
     stocks: StockSymbol[];
     directory: StockSymbol[];
@@ -28,7 +32,7 @@ interface Props {
     watchlist: WatchlistActions;
 }
 
-export default function TradeJournalOverview({journal, stocks, directory, market, query, onSearch, onOpen, ready, showSector, watchlist}: Props) {
+export default function TradeJournalOverview({closes, journal, stocks, directory, market, query, onSearch, onOpen, ready, showSector, watchlist}: Props) {
     const {t, i18n} = useTranslation('main');
     const tr = (key: string) => t('stockAnalysis.' + key);
     const [expanded, setExpanded] = useState<Set<string>>(new Set());
@@ -59,6 +63,13 @@ export default function TradeJournalOverview({journal, stocks, directory, market
         if (right === null) return -1;
         return (left < right ? -1 : 1) * (sort.descending ? -1 : 1);
     });
+    const aggregate = summaries.reduce((sum, row) => {
+        sum.buy += row.totals.BUY;
+        sum.sell += row.totals.SELL;
+        if (row.count && row.gain === null) sum.missing = true;
+        sum.gain += row.gain ?? 0;
+        return sum;
+    }, {buy: 0, sell: 0, gain: 0, missing: false});
     const visible = query.trim() ? summaries.slice(0, limit) : summaries;
     const toggle = (key: string) => setExpanded(previous => {
         const next = new Set(previous);
@@ -74,9 +85,15 @@ export default function TradeJournalOverview({journal, stocks, directory, market
         <div className="journal-filters">
             <label><Search size={16}/><input type="search" value={query} placeholder={tr('search')}
                 aria-label={tr('search')} onChange={event => {setLimit(50); onSearch(event.target.value);}}/></label>
-            <button className="modal-action-cancel" disabled={!query} onClick={() => onSearch('')}>{tr('ranking.reset')}</button>
+            <button className="modal-action-cancel trade-reset" disabled={!query} onClick={() => onSearch('')}>{tr('trade.budgetReset')}</button>
             <JournalFeeForm key={market} fees={journal.fees}/>
         </div>
+        {aggregate.buy > 0 && <div className="journal-totals">
+            <span>{tr('journal.totalBuy')} <b data-side="BUY">{settled.format(aggregate.buy)}</b></span>
+            <span>{tr('journal.totalSell')} <b data-side="SELL">{settled.format(aggregate.sell)}</b></span>
+            <span>{tr('trade.profit')} <b data-direction={direction(aggregate.gain)}>{aggregate.missing ? '–' : settled.format(aggregate.gain)}</b></span>
+            <span>{tr('trade.rate')} <b data-direction={direction(aggregate.gain)}>{aggregate.missing ? '–' : formatRate(aggregate.gain / aggregate.buy * 100)}</b></span>
+        </div>}
         <div className="journal-scroll">
             <table>
                 <thead><tr>
@@ -89,7 +106,7 @@ export default function TradeJournalOverview({journal, stocks, directory, market
                 <tbody>{visible.map(({stock, key, count, totals, gain, rate, latest}, index) => {
                     const open = expanded.has(key);
                     const sector = showSector ? directorySector(stock, i18n.language) : undefined;
-                    return <JournalCloseRow key={key} symbol={stock.symbol} quote={quotes.get(stockSymbolCode(stock.symbol))}
+                    return <JournalCloseRow closes={closes} key={key} symbol={stock.symbol} quote={quotes.get(stockSymbolCode(stock.symbol))}
                         through={through} number={closeNumber}>{(closeCell, closingPrice) => <>
                         <tr className="journal-summary" data-open={open}>
                             <td><TrendInstrument rank={index + 1} market={market} symbol={stock.symbol}
@@ -98,11 +115,11 @@ export default function TradeJournalOverview({journal, stocks, directory, market
                             {closeCell}
                             <td>{latest?.slice(0, 10) ?? '–'}</td>
                             {(['BUY', 'SELL'] as const).map(side => <td key={side} data-side={side}>
-                                {totals[side] ? money.format(totals[side]) : '–'}
+                                {totals[side] ? settled.format(totals[side]) : '–'}
                             </td>)}
                             <td>{gain !== null && rate !== null
-                                ? <div className="journal-gain" data-direction={gain > 0 ? 'up' : gain < 0 ? 'down' : undefined}>
-                                    <strong>{(gain > 0 ? '+' : '') + rate.toFixed(2)}%</strong>
+                                ? <div className="journal-gain" data-direction={direction(gain)}>
+                                    <strong>{formatRate(rate)}</strong>
                                     <span>{settled.format(gain)}</span>
                                 </div> : '–'}</td>
                             <td><button className="journal-toggle" aria-expanded={open} onClick={() => toggle(key)}
@@ -118,7 +135,7 @@ export default function TradeJournalOverview({journal, stocks, directory, market
             </table>
             {matches.length > visible.length && <button className="journal-more" onClick={() => setLimit(limit + 50)}>
                 {t("common:more")} · {visible.length} / {matches.length} <ChevronDown size={16}/></button>}
-            {!visible.length && ready && !journal.loading && <p className="journal-empty">
+            {!visible.length && ready && !journal.loading && !journal.saving && <p className="journal-empty">
                 {!query.trim() && <TradeJournalIcon size={26} strokeWidth={1.7} aria-hidden="true"/>}
                 {tr(query.trim() ? 'radarNoResults' : 'journal.empty')}
             </p>}

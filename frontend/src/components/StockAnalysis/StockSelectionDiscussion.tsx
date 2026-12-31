@@ -1,3 +1,4 @@
+import type {JournalPriceLoader} from './journalAnalysis';
 import type {TradePrice} from '../../services/manualTrade';
 import {useTranslation} from 'react-i18next';
 import type {StockMarket, StockSymbol} from '../../services/stockAnalysis';
@@ -5,7 +6,8 @@ import {selectedTrendContext, type TrendResult} from '../../services/investorTre
 import StockDiscussionSidebar from './StockDiscussionSidebar';
 import TradeMultiSelect from './TradeMultiSelect';
 
-export default function StockSelectionDiscussion({title, tradePrices, stocks, market = 'KR', result, isVisible, onReveal, ids, onChange}: {
+export default function StockSelectionDiscussion({title, loadJournalPrices, tradePrices, stocks, market = 'KR', result, isVisible, onReveal, ids, onChange}: {
+    loadJournalPrices?: JournalPriceLoader;
     tradePrices?: TradePrice[];
     ids: string[]; onChange: (ids: string[]) => void;
     market?: StockMarket; title: string; stocks: StockSymbol[]; result?: TrendResult | null;
@@ -21,7 +23,7 @@ export default function StockSelectionDiscussion({title, tradePrices, stocks, ma
             ({symbol, average_buy, held_shares, close, buy_end_date, planned_sell_date}));
     const label = t('stockAnalysis.groups.selectStocks');
     return <StockDiscussionSidebar market={market} directory={directory} isVisible={isVisible} onReveal={onReveal}
-        stock={{symbol: `MARKET-${market}`, name: title}} scopeType="selection" tradePrices={prices}
+        stock={{symbol: `MARKET-${market}`, name: title}} scopeType="selection" tradePrices={loadJournalPrices ? signal => loadJournalPrices(symbols, signal) : prices}
         groups={symbols.length ? [{id: 'selection', market, name: title, symbols}] : []}
         groupPicker={<TradeMultiSelect bulkActions label={label} placeholder={label} ids={symbols} onChange={onChange}
             options={directory.map(({symbol, name}) => ({value: symbol, label: name + ' · ' + symbol, shortLabel: name}))}/>}
