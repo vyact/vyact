@@ -5,7 +5,7 @@ import {useTranslation} from 'react-i18next';
 import DirectTradeEditor from './DirectTradeEditor';
 import {Pencil, Trash2} from 'lucide-react';
 import StockLoadingIndicator from './StockLoadingIndicator';
-import {orderedTrades, saleSummary, settlementMoney, tradeCharges, type JournalFees, type DirectEntry, type useTradeJournal} from './useTradeJournal';
+import {orderedTrades, settlementMoney, tradeCharges, type JournalFees, type DirectEntry, type useTradeJournal} from './useTradeJournal';
 import './TradeJournal.css';
 
 export type Journal = ReturnType<typeof useTradeJournal>;
@@ -24,7 +24,6 @@ export function JournalStatus({journal}: {journal: Journal}) {
 export default function TradeJournal({journal, stockKey, currency, onCancel, closingPrice, embedded = false}: {closingPrice?: JournalClose | null; onCancel?: () => void; embedded?: boolean; journal: Journal; stockKey: string; currency: string}) {
     const {t, i18n} = useTranslation('main');
 
-    const [append, setAppend] = useState<'buy' | 'sale' | null>(null);
     const [deleting, setDeleting] = useState('');
     const rows = journal.entries.get(stockKey) ?? [];
     const tr = (key: string) => t('stockAnalysis.journal.' + key);
@@ -46,21 +45,16 @@ export default function TradeJournal({journal, stockKey, currency, onCancel, clo
         {!editor && !rows.length && !journal.loading && !journal.saving && <p>{tr('empty')}</p>}
         {rows.map(row => {
             if (editor && editor !== 'new' && editor.id === row.id) return <DirectTradeEditor closingPrice={closingPrice} rates={journal.fees.rates} key={row.id}
-                entry={row} addSale={append === 'sale'} addBuy={append === 'buy'} stockKey={stockKey} money={money} onSave={save} onCancel={close}/>;
+                entry={row} stockKey={stockKey} money={money} onSave={save} onCancel={close}/>;
             const sales = row.sales ?? [];
-            const {remaining} = saleSummary(row, sales);
             return <article className="journal-direct" key={row.id}>
                 <div className="journal-direct-head">
                     {row.side === 'BUY' && journal.fees.rates &&
                         <DirectResults buy={row} sales={sales} rates={journal.fees.rates} money={money}/>}
                     <div className="journal-actions">
-                        {row.side === 'BUY' && <>
-                            <button className="journal-buy-add" disabled={!!editor} onClick={() => {setAppend('buy'); setEditor(row);}}>+ {tr('addBuy')}</button>
-                            {remaining > 0 && <button className="journal-sale-add" disabled={!!editor} onClick={() => {setAppend('sale'); setEditor(row);}}>
-                                + {tr('addSale')}
-                            </button>}
-                            <button className="journal-edit" disabled={!!editor} onClick={() => {setAppend(null); setEditor(row);}}><Pencil size={14}/>{t('common:edit')}</button>
-                        </>}
+                        {row.side === 'BUY' && <button className="journal-edit" disabled={!!editor} onClick={() => setEditor(row)}>
+                            <Pencil size={14}/>{t('common:edit')}
+                        </button>}
                         {deleting === row.id && <button onClick={() => setDeleting('')}>{t('common:cancel')}</button>}
                         <button className="journal-delete" disabled={!!editor} onClick={() => {
                             if (deleting !== row.id) return setDeleting(row.id);

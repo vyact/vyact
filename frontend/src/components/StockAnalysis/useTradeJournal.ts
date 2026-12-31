@@ -241,7 +241,7 @@ export function tradeTotals(rows: DirectEntry[]) {
     return totals;
 }
 
-export function journalGain(rows: DirectEntry[], price?: number | null, fees: JournalFees = zeroFees, currency = 'USD') {
+export function journalValuation(rows: DirectEntry[], price?: number | null, fees: JournalFees = zeroFees, currency = 'USD') {
     let gain = 0;
     let quantity = 0;
     for (const row of rows) {
@@ -255,8 +255,13 @@ export function journalGain(rows: DirectEntry[], price?: number | null, fees: Jo
         quantity += result.remaining;
         gain += result.proceeds - result.cost - result.charges;
     }
-    if (Math.abs(quantity) < 1e-9) return gain;
+    if (Math.abs(quantity) < 1e-9) return {gain, heldValue: 0};
     if (quantity < 0 || !price) return null;
     const value = quantity * price;
-    return gain + value - tradeCharges(value, 'SELL', fees, currency).total;
+    const heldValue = value - tradeCharges(value, 'SELL', fees, currency).total;
+    return {gain: gain + heldValue, heldValue};
+}
+
+export function journalGain(...args: Parameters<typeof journalValuation>) {
+    return journalValuation(...args)?.gain ?? null;
 }

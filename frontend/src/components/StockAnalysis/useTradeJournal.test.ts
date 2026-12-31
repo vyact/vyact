@@ -1,5 +1,7 @@
 import {expect, it} from 'vitest';
-import {tradeCharges, directCosts, latestTradeDate, saleLimits, saleSummary, journalGain, tradeTotals, type DirectEntry} from './useTradeJournal';
+import {tradeCharges, directCosts, latestTradeDate, saleLimits, saleSummary, journalGain, journalValuation, tradeTotals, type DirectEntry} from './useTradeJournal';
+
+import {recoveryRate} from '../../services/manualTrade';
 
 it('uses a current quote only for the remaining direct shares', () => {
     const buy: DirectEntry = {id: 'a', key: 'US:ABC', date: '2026-01-01', source: 'direct', side: 'BUY', quantity: 2, price: 100};
@@ -71,4 +73,15 @@ it('uses the moving average at each sale and includes later purchases in the tot
     expect(saleLimits(row, sales).get(sales[0])).toBe(10);
     expect(latestTradeDate(entries[0])).toBe('2026-01-03');
     expect(directCosts(row, [{...sales[0], quantity: 11}]).oversold).toBe(true);
+});
+
+it('recovers losses from remaining net holdings only, excluding prior sale proceeds', () => {
+    const buy: DirectEntry = {id: '1', key: 'KR:005930', source: 'direct', side: 'BUY',
+        date: '2026-01-01', price: 100, quantity: 10};
+    const sold = {...buy, price: 100, quantity: 5};
+    const partial = journalValuation([{...buy, sales: [sold]}], 80)!;
+    expect(partial).toEqual({gain: -100, heldValue: 400});
+    expect(recoveryRate({total: partial.heldValue, profit: partial.gain})).toBe(25);
+    expect(journalValuation([buy], 80, {buy: 1, sell: 1, tax: 2}, 'KRW')).toEqual({gain: -234, heldValue: 776});
+    expect(journalValuation([{...buy, sales: [{...buy, price: 80}]}])).toEqual({gain: -200, heldValue: 0});
 });

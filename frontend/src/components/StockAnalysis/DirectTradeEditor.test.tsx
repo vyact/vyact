@@ -37,11 +37,13 @@ it('groups the displayed price and quantity while keeping native input values nu
 });
 
 it('shows an additional editable purchase without treating it as a sale', () => {
-    const html = renderToStaticMarkup(<DirectTradeEditor stockKey="KR:005930" addBuy
+    const html = renderToStaticMarkup(<DirectTradeEditor stockKey="KR:005930"
         money={new Intl.NumberFormat('ko', {style: 'currency', currency: 'KRW'})}
         onSave={vi.fn()} onCancel={vi.fn()} entry={{id: '1', key: 'KR:005930', source: 'direct', side: 'BUY',
-            date: '2026-01-01', price: 175000, quantity: 10}}/>);
+            date: '2026-01-01', price: 175000, quantity: 10, purchases: [{date: '2026-01-02', price: 176000, quantity: 5}]}}/>);
     expect(html.match(/data-sale="false"/g)).toHaveLength(2);
+    expect(html).toContain('journal.addBuy');
+    expect(html).toContain('journal.addSale');
     expect(html).not.toContain('journal.sellAll');
     expect(html).not.toMatch(/₩|KRW/);
 });

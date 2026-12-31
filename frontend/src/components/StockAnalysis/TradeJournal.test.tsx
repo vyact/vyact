@@ -18,6 +18,7 @@ it('labels trade columns and shows whole won charges in the summary and rows', (
     const html = renderToStaticMarkup(<TradeJournal journal={journal} stockKey={key} currency="KRW"/>);
     expect(html.match(/scope="col"/g)).toHaveLength(7);
     expect(html).not.toContain('journal.direct');
+    expect(html).not.toMatch(/journal-(buy|sale)-add/);
     expect(html).toContain('journal-edit');
     expect(html).toContain('journal-delete');
     for (const amount of ['2,905', '2,641', '264', '35,220', '3,522', '44,552']) {

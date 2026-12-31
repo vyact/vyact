@@ -8,7 +8,7 @@ import type {JournalClose} from './journalClose';
 import {useTranslation} from 'react-i18next';
 import {ArrowDownLeft, ArrowUpRight, Check, Plus} from 'lucide-react';
 import {localTradeDay} from '../../services/manualTrade';
-import {directCosts, saleLimits, saleSummary, settlementMoney, type DirectEntry, type JournalFees, type TradeLeg} from './useTradeJournal';
+import {directCosts, saleLimits, settlementMoney, type DirectEntry, type JournalFees, type TradeLeg} from './useTradeJournal';
 
 type Draft = {date: string; price: string; quantity: string};
 const draft = (leg?: TradeLeg): Draft => ({
@@ -71,20 +71,15 @@ function TradeFields({sale = false, value, onChange, money, closingPrice, availa
     </div>;
 }
 
-export default function DirectTradeEditor({closingPrice, rates, entry, addSale, addBuy, stockKey, money, onSave, onCancel}: {
-    closingPrice?: JournalClose | null; rates?: JournalFees; entry?: DirectEntry; addSale?: boolean; addBuy?: boolean; stockKey: string; money: Intl.NumberFormat; onSave: (row: DirectEntry) => void; onCancel: () => void;
+export default function DirectTradeEditor({closingPrice, rates, entry, stockKey, money, onSave, onCancel}: {
+    closingPrice?: JournalClose | null; rates?: JournalFees; entry?: DirectEntry; stockKey: string; money: Intl.NumberFormat; onSave: (row: DirectEntry) => void; onCancel: () => void;
 }) {
     const {t} = useTranslation('main');
     const tr = (key: string) => t('stockAnalysis.journal.' + key);
     const [purchases, setPurchases] = useState(() => [
-        draft(entry), ...(entry?.purchases ?? []).map(draft), ...(addBuy ? [draft()] : []),
+        draft(entry), ...(entry?.purchases ?? []).map(draft),
     ]);
-    const [sales, setSales] = useState(() => {
-        const existing = entry?.sales ?? [];
-        const items = existing.map(draft);
-        if (entry && addSale) items.push({...draft(), quantity: String(saleSummary(entry, existing).remaining)});
-        return items;
-    });
+    const [sales, setSales] = useState(() => (entry?.sales ?? []).map(draft));
     const buy = {...parse(purchases[0]), purchases: purchases.slice(1).map(parse)};
     const firstDay = purchases.map(item => item.date).sort()[0];
     const legs = sales.map(parse);
