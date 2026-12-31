@@ -1,5 +1,5 @@
 .stock-context-period {position: relative; min-width: 0; flex: 1;}
-.stock-context-period-trigger {display: flex; align-items: center; gap: 4px; width: 100%; min-width: 0; padding: 5px 0; border: 0; background: transparent; color: var(--text-muted); font: inherit; font-size: 11px; cursor: pointer;}
+.stock-context-period-trigger {display: flex; align-items: center; gap: 4px; width: 100%; min-width: 0; padding: 5px 0; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 11px; cursor: pointer;}
 .stock-context-period-trigger span {overflow: hidden; text-overflow: ellipsis; white-space: nowrap;}
 .stock-context-period-trigger svg {flex-shrink: 0;}
 .stock-context-period-popup {position: fixed; box-sizing: border-box; width: 260px; max-width: calc(100vw - 32px); display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); box-shadow: 0 8px 24px #0004; z-index: 2147483000;}

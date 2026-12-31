@@ -34,14 +34,16 @@ export default function StockPromptList({items, disabled, onChange, onEdit, onDe
                         <strong>{index + 1}. {title}</strong>
                         <span>{item.text}</span>
                     </div>
-                    <ToggleSwitch checked={item.enabled} disabled={disabled} label={t('promptProcessing.include', {title})}
-                        onChange={enabled => onChange(items.map(row => row === item ? {...row, enabled} : row))}/>
-                    <button type="button" className="stock-discussion-header-action stock-prompt-edit" disabled={disabled}
-                        aria-label={t('common:edit') + ' ' + title}
-                        onClick={() => onEdit(item)}><Pencil size={16}/></button>
-                    <button type="button" className="stock-discussion-header-action stock-prompt-delete" disabled={disabled}
-                        aria-label={t('promptProcessing.deleteCustom') + ' ' + title}
-                        onClick={() => onDelete(item)}><Trash2 size={16}/></button>
+                    <div className="stock-prompt-actions">
+                        <ToggleSwitch checked={item.enabled} disabled={disabled} label={t('promptProcessing.include', {title})}
+                            onChange={enabled => onChange(items.map(row => row === item ? {...row, enabled} : row))}/>
+                        <button type="button" className="stock-discussion-header-action stock-prompt-edit" disabled={disabled}
+                            aria-label={t('common:edit') + ' ' + title}
+                            onClick={() => onEdit(item)}><Pencil size={16}/></button>
+                        <button type="button" className="stock-discussion-header-action stock-prompt-delete" disabled={disabled}
+                            aria-label={t('promptProcessing.deleteCustom') + ' ' + title}
+                            onClick={() => onDelete(item)}><Trash2 size={16}/></button>
+                    </div>
                 </li>;
             })}
         </ol>;

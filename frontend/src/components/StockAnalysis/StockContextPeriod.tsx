@@ -1,3 +1,4 @@
+import {CalendarDays, CalendarRange} from 'lucide-react';
 import {useEffect, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import StockContextDateInput from './StockContextDateInput';
@@ -43,7 +44,7 @@ export default function StockContextPeriod({rows, onRequestDates, groupScope, ma
     return <ActionMenu isOpen={open} onOpenChange={nextOpen => {setDaysDraft(null); setOpen(nextOpen);}} preferredSide="top" align="start" disabled={disabled}
         className="stock-context-period" triggerClassName="stock-context-period-trigger"
         menuClassName="stock-context-period-popup" ariaLabel={tr('periodSettings')}
-        trigger={<span>{range ? `${range.start} – ${range.end} · ${selectedCountLabel}` : `${countLabel} ${days}`}</span>}>
+        trigger={<>{range ? <CalendarRange size={16}/> : <CalendarDays size={16}/>}<span>{selectedCount}</span></>}>
             <CustomSelect value={range ? 'range' : 'recent'} disabled={disabled} ariaLabel={tr('periodSettings')}
                 options={[{value: 'recent', label: countLabel}, {value: 'range', label: tr('dateRange'), disabled: !min}]}
                 onChange={mode => onRangeChange(mode === 'range' && min && max ? clampContextRange(lastRange ?? {start: dates[Math.max(0, dates.length - days)], end: max}, min, max) : null)}/>

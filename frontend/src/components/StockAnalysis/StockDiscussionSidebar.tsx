@@ -15,6 +15,8 @@ import {useTranslation} from 'react-i18next';
 import StockSavedQuestionsDialog from './StockSavedQuestionsDialog';
 import StockChatPreparation, {type StockPreparationProgress} from './StockChatPreparation';
 import useStockHistoryShortcut from './useStockHistoryShortcut';
+import StockPromptQuick from './StockPromptQuick';
+import useStockPrompts from './useStockPrompts';
 import StockPromptSettings from './StockPromptSettings';
 import StockChatHistory from './StockChatHistory';
 import ImageAttachmentPreview from '../common/ImageAttachmentPreview/ImageAttachmentPreview';
@@ -58,6 +60,7 @@ function readPreferences(): {basicMode: boolean; includePrices: boolean; days: n
 export default function StockDiscussionSidebar({stock, tradePrices, onRequestDates, priceRows = [], groups, scopeType = 'group', groupPicker, groupSampling, trendContext, market, directory, captureChart, onReveal, isVisible = true}: {tradePrices?: TradePrice[]; isVisible?: boolean; captureChart?: RefObject<(() => ChartSnapshot) | null>; stock: StockSymbol; onRequestDates?: () => void; priceRows?: Pick<DailyPrice, 'day'>[]; scopeType?: 'group' | 'sector' | 'selection'; groups?: StockGroup[]; groupPicker?: ReactNode; groupSampling?: ReactNode; trendContext?: ReturnType<typeof selectedTrendContext>; onReveal?: () => void; market: StockMarket; directory: StockSymbol[]}) {
     const {t, i18n} = useTranslation('main');
     const tr = (key: string) => t(`stockAnalysis.discussion.${key}`);
+    const prompts = useStockPrompts(isVisible);
     const [preferences, setPreferences] = useState(readPreferences);
     const {basicMode: basicOnly, includePrices} = preferences;
     const basicHint = tr('basicOnly');
@@ -146,7 +149,7 @@ export default function StockDiscussionSidebar({stock, tradePrices, onRequestDat
 
     const send = async () => {
         const text = question.trim();
-        if (!text || emptyGroupScope || busy || attachingChart || controller.current) return;
+        if (prompts.pending || !text || emptyGroupScope || busy || attachingChart || controller.current) return;
         const names = new Map(directory.map(item => [item.symbol, item.name]));
         const identify = (symbol: string) => ({symbol, name: names.get(symbol) ?? symbol});
         const request = new AbortController();
@@ -310,7 +313,6 @@ export default function StockDiscussionSidebar({stock, tradePrices, onRequestDat
                 <button type="button" className="stock-discussion-header-action" aria-label={tr('historyTitle')} data-tooltip-disabled="" disabled={busy}
                     onClick={() => setHistoryOpen(true)}><History size={18} aria-hidden="true"/></button>
                 <button type="button" className="stock-discussion-header-action" disabled={busy} aria-label={tr('newConversation')} onClick={startNewConversation}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h7"/><path d="M19 2v6M16 5h6"/></svg></button>
-                <StockPromptSettings/>
             </div>
             {groupSampling}
         </header>
@@ -373,6 +375,7 @@ export default function StockDiscussionSidebar({stock, tradePrices, onRequestDat
                 {error && <p className="stock-discussion-error" role="alert">{tr('error')}</p>}
                 <form className="stock-discussion-composer" onSubmit={event => {event.preventDefault(); void send();}}>
                     <div className="stock-discussion-context-settings">
+                        <StockPromptQuick prompts={prompts} visible={isVisible} input={textarea}/>
                         {!basicOnly && <StockContextPeriod onRequestDates={onRequestDates} groupScope={groups !== undefined} market={market} rows={priceRows} days={preferences.days} range={contextRange} lastRange={preferences.lastRange} onRangeChange={setContextRange}
                             onDaysChange={days => setPreferences(current => ({...current, days}))} disabled={busy}/>}
                         {tradePrices && <div className="stock-discussion-option">
@@ -427,12 +430,13 @@ export default function StockDiscussionSidebar({stock, tradePrices, onRequestDat
                             </div>}
                             {busy ? <button className="stock-discussion-send stock-discussion-stop" type="button" aria-label={tr('stop')}
                                 onClick={() => {controller.current?.abort(); controller.current = null; setBusy(false); setPreparation(null);}}><Square size={12} fill="currentColor" strokeWidth={0} aria-hidden="true"/></button>
-                                : <button className="stock-discussion-send" type="submit" disabled={!question.trim() || emptyGroupScope || attachingChart} aria-label={tr('send')}><ArrowUp size={18}/></button>}
+                                : <button className="stock-discussion-send" type="submit" disabled={prompts.pending || !question.trim() || emptyGroupScope || attachingChart} aria-label={tr('send')}><ArrowUp size={18}/></button>}
                         </>}/>
 
                 </form>
 
         </div>
+        {prompts.panel === 'settings' && <StockPromptSettings prompts={prompts}/>}
         {zipConfirmation && <ConfirmModal title={t('zipLimit.title')}
             description={t('zipLimit.description', {name: zipConfirmation.original_name, total: zipConfirmation.total_eligible, limit: zipConfirmation.default_limit})}
             options={[{label: t('zipLimit.useDefault', {count: zipConfirmation.default_limit}), value: 'default'},

@@ -28,7 +28,7 @@
 .mcp-menu-header { display:flex; align-items:center; gap:7px; flex-shrink: 0; padding: 10px 14px 8px; border-bottom: 1px solid var(--border); color: var(--muted); font-size: 12px; font-weight: 600; }
 .mcp-menu-list { flex: 1; overflow-y: auto; }
 .mcp-menu-empty { padding: 14px; color: var(--muted); font-size: 13px; }
-.mcp-menu-server { display: flex; align-items: center; gap: 10px; padding: 11px 14px; cursor: pointer; transition: background .15s; }
+.mcp-menu-server { display: flex; align-items: center; gap: 10px; padding: 9px 14px; cursor: pointer; transition: background .15s; }
 .mcp-menu-server:hover { background: var(--button-neutral-hover); }
 .mcp-menu-server.busy { cursor: wait; }
 .mcp-menu-server-info { min-width: 0; flex: 1; }

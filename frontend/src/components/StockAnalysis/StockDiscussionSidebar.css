@@ -84,9 +84,8 @@
 .stock-discussion-option .settings-switch-slider::before {width: 12px; height: 12px;}
 .stock-discussion-option .settings-switch input:checked + .settings-switch-slider::before {transform: translateX(12px);}
 
-.stock-discussion-context-settings {display: flex; align-items: center; justify-content: flex-end; flex-wrap: nowrap; gap: 8px; padding: 0 4px 10px;}
+.stock-discussion-context-settings {position: relative; display: flex; align-items: center; justify-content: flex-end; flex-wrap: nowrap; gap: 8px; padding: 0 4px 10px;}
 .stock-discussion-context-settings:has(> .stock-discussion-option) {flex-wrap: wrap;}
-.stock-discussion-context-settings:has(> .stock-discussion-option) > .stock-context-period {flex-basis: 72px;}
 .stock-discussion-context-settings > * {flex-shrink: 0;}
 
 .stock-discussion-message-row {display: flex; min-width: 0; margin-bottom: 18px;}
@@ -166,7 +165,7 @@
 .stock-discussion.is-dragging-files {position: relative; outline: 2px dashed var(--accent); outline-offset: -4px;}
 .stock-discussion-file-drop-hint {position: absolute; inset: 8px 8px auto; z-index: 10; padding: 16px; border: 1px dashed var(--accent); border-radius: 10px; background: var(--surface); color: var(--accent); text-align: center; pointer-events: none;}
 
-.stock-discussion-context-settings > .stock-context-period {flex: 1; min-width: 0; flex-shrink: 1;}
+.stock-discussion-context-settings > .stock-context-period {flex: 1 0 auto;}
 
 .stock-discussion-empty-logo {width: 36px; height: 36px; object-fit: contain;}
 .stock-discussion-empty-shortcuts {border: 0; background: transparent; color: var(--muted); font-size: 12px; cursor: pointer;}
@@ -178,11 +177,12 @@
 .stock-prompt-settings label:not(.settings-switch) {display: grid; gap: 6px; color: var(--muted); margin-bottom: 14px;}
 .stock-prompt-settings input[type="text"], .stock-prompt-settings textarea {display: block; box-sizing: border-box; width: 100%; margin: 0; padding: 10px; resize: vertical; border: 1px solid var(--border); border-radius: var(--r); background: var(--surface2); color: var(--text); font: inherit; line-height: 1.6;}
 .stock-prompt-list {display: grid; gap: 10px; max-height: 50vh; overflow: auto; margin: 0; padding: 3px;}
-.stock-prompt-list li {display: grid; background: var(--surface); overflow: hidden; grid-template-columns: auto minmax(0, 1fr) repeat(3, auto); gap: 8px; align-items: center; padding: 8px 12px 12px; color: var(--muted); border: 1px solid var(--border); border-radius: var(--r);}
+.stock-prompt-list li {display: grid; background: var(--surface); overflow: hidden; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 8px 12px 12px; color: var(--muted); border: 1px solid var(--border); border-radius: var(--r);}
+.stock-prompt-actions {display: flex; align-items: center; gap: 2px;}
 .stock-prompt-list li[data-dragging="true"] {opacity: .35; cursor: grabbing;}
 .stock-prompt-list li[data-drop="true"] {border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent);}
-.stock-prompt-list .stock-prompt-edit:is(:hover, :focus-visible):not(:disabled) {color: var(--info); background: var(--interactive-hover);}
-.stock-prompt-list .stock-prompt-delete:is(:hover, :focus-visible):not(:disabled) {color: var(--action-delete); background: var(--action-delete-bg-hover);}
+.stock-prompt-list .stock-prompt-edit:is(:hover, :focus-visible):not(:disabled) {color: var(--info); background: transparent;}
+.stock-prompt-list .stock-prompt-delete:is(:hover, :focus-visible):not(:disabled) {color: var(--action-delete); background: transparent;}
 .stock-prompt-list .stock-prompt-grip {cursor: grab;}
 .stock-prompt-add {margin-inline-start: auto; display: flex; align-items: center; gap: 6px; padding: 8px 12px; border: 0; border-radius: var(--r); color: white; background: var(--accent); cursor: pointer;}
 .stock-prompt-summary {display: grid; min-width: 0; gap: 4px; color: var(--text);}
@@ -190,9 +190,18 @@
 .stock-prompt-summary span {color: var(--muted); font-size: 12px;}
 .stock-prompt-list:not(:empty) {margin-bottom: 14px;}
 
-.stock-prompt-browser {display: flex; flex-direction: column; height: min(90vh, 640px); box-sizing: border-box;}
+.stock-prompt-browser {display: flex; flex-direction: column; height: min(72vh, 512px); box-sizing: border-box;}
 .stock-prompt-browser .stock-prompt-list {flex: 1; max-height: none; min-height: 0; align-content: start;}
 .stock-prompt-empty {flex: 1; display: grid; place-items: center; align-content: center; gap: 12px; color: var(--muted); text-align: center;}
 .stock-prompt-empty p {margin: 0; font-size: 13px;}
 .stock-prompt-browser .confirm-modal-actions {margin-top: auto; justify-content: flex-end;}
 .stock-prompt-browser .confirm-modal-actions.horizontal .confirm-modal-btn {flex: none; width: auto; min-width: 76px; padding-inline: 16px;}
+
+.stock-prompt-quick {margin-inline-end: auto;}
+.stock-prompt-quick .stock-prompt-popover {bottom: calc(100% + 12px); width: 100%; min-width: 0; box-sizing: border-box; overflow: hidden;}
+.stock-prompt-popover .stock-discussion-header-action {margin-inline-start: auto; flex-shrink: 0;}
+.stock-prompt-popover .mcp-menu-list {overscroll-behavior: contain;}
+.stock-prompt-popover .mcp-menu-empty {text-align: center;}
+.stock-prompt-choice {width: 100%; text-align: start; border: 0; background: transparent; font: inherit;}
+.stock-prompt-choice .mcp-menu-server-name {font-size: 12px;}
+.stock-prompt-number {flex-shrink: 0; min-width: 18px; line-height: 18px; border-radius: 4px; background: var(--surface2); color: var(--muted); text-align: center; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;}
