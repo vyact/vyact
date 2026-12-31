@@ -1,10 +1,11 @@
 import type {StockMarket} from '../../services/stockAnalysis';
 import type {StockGroup} from './useStockGroups';
 
-export function reorderItems<T>(items: T[], source: T, target: T, after = items.indexOf(source) < items.indexOf(target)): T[] {
+export function reorderItems<T>(items: T[], source: T, target: T, after?: boolean): T[] {
     if (source === target || !items.includes(source) || !items.includes(target)) return items;
     const next = items.filter(item => item !== source);
-    next.splice(next.indexOf(target) + (after ? 1 : 0), 0, source);
+    const destination = after === undefined ? items.indexOf(target) : next.indexOf(target) + Number(after);
+    next.splice(destination, 0, source);
     return next;
 }
 

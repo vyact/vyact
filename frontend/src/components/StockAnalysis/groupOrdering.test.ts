@@ -3,6 +3,11 @@ import {reorderGroups, reorderItems} from './groupOrdering';
 import {normalizeStockGroups, type StockGroup} from './useStockGroups';
 
 describe('stock group drag ordering', () => {
+    it('moves to the target card’s original index for whole-card drops', () => {
+        const items = ['a', 'b', 'c', 'd'];
+        expect(reorderItems(items, 'a', 'c')).toEqual(['b', 'c', 'a', 'd']);
+        expect(reorderItems(items, 'd', 'b')).toEqual(['a', 'd', 'b', 'c']);
+    });
     it('inserts before or after a target in either direction without losing members', () => {
         expect(reorderItems(['a', 'b', 'c'], 'a', 'c', true)).toEqual(['b', 'c', 'a']);
         expect(reorderItems(['a', 'b', 'c'], 'c', 'a', false)).toEqual(['c', 'a', 'b']);
