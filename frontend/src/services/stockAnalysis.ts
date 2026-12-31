@@ -44,6 +44,7 @@ export interface StockInvestorTrade {
 export type ChartPage = {items: DailyPrice[]; hasMore: boolean; paged: boolean};
 export type IndexClose = Pick<DailyPrice, 'day' | 'close'> & {upCnt?: number | null; downCnt?: number | null; flatCnt?: number | null};
 export interface DailyPrice {
+    quoteOnly?: boolean;
     day: string;
     open: number;
     high: number;
@@ -78,6 +79,8 @@ function expandKeys(row: object, keys: Record<string, string>) {
 
 function decodePrice(row: object): DailyPrice {
     const price = expandKeys(row, priceKeys);
+    // A single price draws a horizontal tick without inventing a trading range.
+    if (price.quoteOnly) price.open = price.high = price.low = price.close;
     if (price.investors) {
         price.investors = Object.fromEntries(Object.entries(price.investors as Record<string, object>)
             .map(([group, trade]) => [group, expandKeys(trade, tradeKeys)]));

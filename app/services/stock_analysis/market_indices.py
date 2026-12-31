@@ -11,7 +11,7 @@ import yfinance as yf
 from yfinance.data import YfData
 
 from services.stock_analysis.daily_history import fetch_daily_history
-from services.stock_analysis.market_sessions import CASH_CALENDAR, FUTURES_CALENDAR, active_session, next_regular_open, JAPAN_CASH_CALENDAR, is_session_break
+from services.stock_analysis.market_sessions import COMMODITY_CALENDARS, commodity_trade_day, CASH_CALENDAR, FUTURES_CALENDAR, active_session, next_regular_open, JAPAN_CASH_CALENDAR, is_session_break
 
 MARKET_INDEX_SYMBOLS = {"US": ("^GSPC", "^IXIC", "^RUT"), "KR": ("^KS11", "^KQ11"), "JP": ("^N225",), "TW": ("^TWII",), "HK": ("^HSI",),
                         "CN": ("000001.SS", "399001.SZ",)}
@@ -82,6 +82,8 @@ def _fetch_index(symbol: str) -> dict:
     if not _positive(price) or not timestamp:
         raise ValueError(f"Missing index quote: {symbol}")
     day = datetime.fromtimestamp(timestamp, index_timezone(symbol)).date().isoformat()
+    if symbol in COMMODITY_CALENDARS:
+        day = commodity_trade_day(symbol, timestamp) or day
     quotes = result.get("indicators", {}).get("quote") or [{}]
     bars = quotes[0].get("close") or []
     daily_bars = [(datetime.fromtimestamp(stamp, index_timezone(symbol)).date().isoformat(), close)

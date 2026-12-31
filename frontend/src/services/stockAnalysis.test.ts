@@ -99,3 +99,10 @@ describe('concurrent stock reads', () => {
         expect(await stockAnalysis.prices('402340', new AbortController().signal)).toEqual([row]);
     });
 });
+
+it('keeps a price-only futures quote identifiable when drawing a flat tick', async () => {
+    const quote = {day: '2026-12-31', close: 80.94, volume: null, quoteOnly: true};
+    vi.stubGlobal('fetch', async () => Response.json({items: [quote], paged: false, hasMore: false}));
+    const page = await stockAnalysis.chart('CL=F', new AbortController().signal, '1d', undefined, 500);
+    expect(page.items).toEqual([{...quote, open: quote.close, high: quote.close, low: quote.close}]);
+});

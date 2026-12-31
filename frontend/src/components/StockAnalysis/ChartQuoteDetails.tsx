@@ -27,8 +27,8 @@ export default function ChartQuoteDetails({closeOnly, quote, previous, lines, qu
     const activityNumber = chartActivityFormatter(market);
     return <dl className={`stock-price-chart-quote${detailed ? ' stock-price-chart-quote-detailed' : ''}`} data-market={colorMarket}>
         {!detailed && <div><dt>{t('stockAnalysis.day')}</dt><dd>{formatDay(quote.day)}</dd></div>}
-        {(['open', 'high', 'low', 'close'] as const).filter(key => !closeOnly || key === 'close').map(key => <div key={key}>
-            <dt>{t(`stockAnalysis.${key}`)}</dt><dd>{number.format(quote[key])}
+        {(['open', 'high', 'low', 'close'] as const).filter(key => (!closeOnly && !quote.quoteOnly) || key === 'close').map(key => <div key={key}>
+            <dt>{t(quote.quoteOnly ? 'stockAnalysis.profile.current' : `stockAnalysis.${key}`)}</dt><dd>{number.format(quote[key])}
                 {(detailed || key === 'close') && <ChartQuoteChange rate={quoteChange(quote[key], previous?.close)}/>}
             </dd>
         </div>)}

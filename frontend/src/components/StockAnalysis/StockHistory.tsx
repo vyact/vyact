@@ -123,6 +123,7 @@ export default function StockHistory({rows, market, separateTradingValue = false
                 {hasLoanBalance && <th scope="col"><span className="stock-history-pair"><span>{tr('loanBalanceVolume')}</span><span>{tr('loanBalanceAmount')}</span></span></th>}
             </tr></thead><tbody>{visibleRows.map(row => <tr key={row.day}>
                 <th scope="row">{dateFormat.format(new Date(row.day))}</th>{priceFields.map(field => {
+                    if (row.quoteOnly && ['open', 'high', 'low'].includes(field)) return <td key={field}>{tr('unavailable')}</td>;
                     if (!hasInvestors) {
                         const change = historyChangePercent(row, previousByDay.get(row.day));
                         const value = field === 'changePercent' ? change : row[field];

@@ -4,7 +4,7 @@ from threading import Lock
 from time import time
 
 from services.stock_analysis.market_indices import BITCOIN_USD_SYMBOL, _safe_fetch_index
-from services.stock_analysis.market_sessions import CASH_CALENDAR, active_session, next_regular_open
+from services.stock_analysis.market_sessions import CASH_CALENDAR, COMMODITY_CALENDARS, active_session, next_regular_open
 
 GLOBAL_INDICATOR_CALENDARS = {
     'ACWI': CASH_CALENDAR,
@@ -13,9 +13,7 @@ GLOBAL_INDICATOR_CALENDARS = {
     BITCOIN_USD_SYMBOL: None,
     'DX-Y.NYB': 'ICEUS',
     '^TNX': 'Bond_Markets_US',
-    'CL=F': 'CMEGlobex_CL',
-    'HG=F': 'CMEGlobex_GC',
-    'GC=F': 'CMEGlobex_GC',
+    **COMMODITY_CALENDARS,
 }
 GLOBAL_INDICATOR_SYMBOLS = tuple(GLOBAL_INDICATOR_CALENDARS)
 GLOBAL_INDICATOR_CACHE_SECONDS = 60

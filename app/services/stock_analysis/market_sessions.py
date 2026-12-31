@@ -120,3 +120,19 @@ def is_session_break(calendar_name: str, now: float) -> bool:
         return False
     return any(row["break_start"].timestamp() <= now < row["break_end"].timestamp()
                for _, row in schedule.iterrows())
+
+
+COMMODITY_CALENDARS = {
+    'CL=F': 'CMEGlobex_CL',
+    'HG=F': 'CMEGlobex_GC',
+    'GC=F': 'CMEGlobex_GC',
+}
+
+
+def commodity_trade_day(symbol: str, timestamp: float) -> str | None:
+    calendar = COMMODITY_CALENDARS[symbol]
+    schedule = _daily_schedule(calendar, _local_day(calendar, timestamp))
+    for day, row in schedule.iterrows():
+        if row["market_open"].timestamp() <= timestamp <= row["market_close"].timestamp():
+            return day.date().isoformat()
+    return None

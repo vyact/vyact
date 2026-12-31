@@ -255,9 +255,16 @@ async def global_indicator_prices(symbol: Symbol, response: Response):
     return await daily_prices(symbol, response)
 
 
+class LivePriceResponse(BaseModel):
+    day: date
+    close: float = Field(gt=0, allow_inf_nan=False)
+    volume: None
+    quoteOnly: Literal[True]
+
+
 class ChartResponse(BaseModel):
     # Non-paged sources may return the entire history, exceeding MAX_CHART_LIMIT.
-    items: list[PriceResponse]
+    items: list[PriceResponse | LivePriceResponse]
     hasMore: bool
     paged: bool
 
@@ -297,7 +304,7 @@ async def index_closes(symbol: Symbol, response: Response, start: date, breadth:
         raise HTTPException(502, "price_unavailable") from exc
 
 
-@router.get("/prices/{symbol}", response_model=list[PriceResponse], response_model_exclude_unset=True)
+@router.get("/prices/{symbol}", response_model=list[PriceResponse | LivePriceResponse], response_model_exclude_unset=True)
 async def daily_prices(symbol: Symbol, response: Response, recent: bool = False):
     response.headers["Cache-Control"] = "no-store"
     custom = None

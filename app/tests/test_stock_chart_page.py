@@ -91,3 +91,13 @@ class ChartPageTests(IsolatedAsyncioTestCase):
         self.assertFalse(result['paged'])
         self.assertEqual(request.call_count, 1)
         self.assertEqual(request.call_args.args[1], 'https://example.org/prices?symbol=KQ11&period=max&interval=1d')
+
+    @patch('routers.stock_analysis.fetch_prices')
+    async def test_chart_returns_price_only_futures_quote(self, fetch):
+        app = FastAPI()
+        app.include_router(router, prefix='/api')
+        quote = dict(day='2026-12-31', close=80.94, volume=None, quoteOnly=True)
+        fetch.return_value = [self.bar, quote]
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url='http://test') as client:
+            response = await client.get('/api/stock-analysis/chart/CL%3DF')
+        self.assertEqual(response.json()['items'][-1], quote)
