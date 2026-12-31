@@ -651,6 +651,7 @@ export default function TradeWorkspace({mode, visible, watchlist, onStocks}: {on
     const publishPositions = useCallback((rows: Position[]) => {
         onStocks(rows.map(row => ({
             average_buy: averageBuyPrice(row) || null, held_shares: heldShares(row), close: row.lastP || null,
+            buy_end_date: row.endBuyDate?.slice(0, 10) || undefined, planned_sell_date: row.sellDate?.slice(0, 10) || undefined,
             symbol: row.stocksNo, name: i18n.resolvedLanguage === 'ko' ? row.stocksName : row.stocksNameEn || row.stocksName,
         })));
     }, [i18n.resolvedLanguage, onStocks]);

@@ -240,7 +240,8 @@ export function tradeCosts(cost: number, value: number, rate = DEFAULT_COMMISSIO
 
 const sellTicks = [[2000, 1], [5000, 5], [20000, 10], [50000, 50], [200000, 100], [500000, 500]] as const;
 
-export type TradePrice = {symbol: string; average_buy: number | null; held_shares: number; close: number | null};
+export type TradePrice = {symbol: string; average_buy: number | null; held_shares: number; close: number | null;
+    buy_end_date?: string; planned_sell_date?: string};
 
 export function averageBuyPrice(row: Position) {
     return row.buyTtVol > 0 ? Math.floor(row.buyTtP / row.buyTtVol) : 0;

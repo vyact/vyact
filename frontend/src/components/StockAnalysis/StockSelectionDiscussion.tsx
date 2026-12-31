@@ -17,7 +17,8 @@ export default function StockSelectionDiscussion({title, tradePrices, stocks, ma
     const symbols = selected.map(stock => stock.symbol);
     const selectedSymbols = new Set(symbols);
     const prices = tradePrices?.filter(row => selectedSymbols.has(row.symbol) && (row.average_buy || row.close))
-        .map(({symbol, average_buy, held_shares, close}) => ({symbol, average_buy, held_shares, close}));
+        .map(({symbol, average_buy, held_shares, close, buy_end_date, planned_sell_date}) =>
+            ({symbol, average_buy, held_shares, close, buy_end_date, planned_sell_date}));
     const label = t('stockAnalysis.groups.selectStocks');
     return <StockDiscussionSidebar market={market} directory={directory} isVisible={isVisible} onReveal={onReveal}
         stock={{symbol: `MARKET-${market}`, name: title}} scopeType="selection" tradePrices={prices}

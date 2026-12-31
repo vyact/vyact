@@ -563,6 +563,8 @@ class TradePrice(BaseModel):
     average_buy: int | None = Field(gt=0)
     held_shares: int | None = Field(default=None, ge=0)
     close: int | None = Field(gt=0)
+    buy_end_date: date | None = None
+    planned_sell_date: date | None = None
 
 
 class StockChatRequest(StockChatAttachments):
@@ -595,7 +597,7 @@ class StockChatRequest(StockChatAttachments):
     messages: list[StockChatMessage] = Field(default_factory=list, max_length=20)
 
     def trade_context(self):
-        return {"trade_prices_krw": [row.model_dump(exclude_none=True) for row in self.trade_prices]} if self.trade_prices else {}
+        return {"trade_prices_krw": [row.model_dump(mode="json", exclude_none=True) for row in self.trade_prices]} if self.trade_prices else {}
 
     @model_validator(mode="after")
     def validate_context_range(self):
