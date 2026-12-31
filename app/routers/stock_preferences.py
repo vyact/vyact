@@ -1,4 +1,5 @@
 """Elasticsearch-backed stock groups and watchlist settings."""
+from datetime import date as calendar_date
 from typing import Annotated, Literal
 
 from elasticsearch import NotFoundError
@@ -60,8 +61,33 @@ class StockGroupPreferences(BaseModel):
         return self
 
 
+StockKey = Annotated[str, Field(pattern=r'^(KR|US|JP|TW|HK|CN):[A-Z0-9][A-Z0-9.-]{0,15}$')]
+
+
+class StockTradeEntry(BaseModel):
+    id: str = Field(min_length=1, max_length=64)
+    key: StockKey
+    source: Literal['direct']
+    date: str = Field(pattern=r'^\d{4}-\d{2}-\d{2}$')
+    side: Literal['BUY', 'SELL']
+    price: float = Field(gt=0, allow_inf_nan=False, strict=True)
+    quantity: float = Field(gt=0, allow_inf_nan=False, strict=True)
+
+
+class StockTradeJournal(BaseModel):
+    items: list[StockTradeEntry]
+
+    @model_validator(mode='after')
+    def validate_entries(self):
+        if len({item.id for item in self.items}) != len(self.items):
+            raise ValueError('Duplicate trade id')
+        for item in self.items:
+            calendar_date.fromisoformat(item.date)
+        return self
+
+
 class StockWatchlistPreferences(BaseModel):
-    items: list[Annotated[str, Field(pattern=r'^(KR|US|JP|TW|HK|CN):[A-Z0-9][A-Z0-9.-]{0,15}$')]] = Field(max_length=10000)
+    items: list[StockKey] = Field(max_length=10000)
 
     @model_validator(mode='after')
     def normalize_items(self):
@@ -150,6 +176,17 @@ async def get_groups(response: Response):
 @router.put('/groups')
 async def put_groups(body: StockGroupPreferences):
     return await store_preferences('stock_analysis_groups', body)
+
+
+@router.get('/trade-journal')
+async def get_trade_journal(response: Response):
+    response.headers['Cache-Control'] = 'no-store'
+    return await load_preferences('stock_analysis_trade_journal', StockTradeJournal)
+
+
+@router.put('/trade-journal')
+async def put_trade_journal(body: StockTradeJournal):
+    return await store_preferences('stock_analysis_trade_journal', body)
 
 
 @router.get('/watchlist')

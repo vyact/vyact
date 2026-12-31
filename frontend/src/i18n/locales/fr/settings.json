@@ -348,6 +348,7 @@
       "chat_file_chunks": "Sections interrogeables des pièces jointes. Elles restent consultables dans la conversation sans nouveau téléversement et sont supprimées avec celle-ci.",
       "projects": "Configuration des projets (dossiers)",
       "system_prompts": "Prompts système personnalisés",
+      "stock_trade_journal": "Historique des transactions",
       "stock_watchlist": "Liste de suivi et ordre des titres",
       "stock_groups": "Groupes et titres associés",
       "stock_saved_questions": "Questions enregistrées sur les titres et les groupes",

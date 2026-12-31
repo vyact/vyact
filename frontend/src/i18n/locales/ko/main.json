@@ -3017,6 +3017,18 @@
 
     "listView": "종목 목록 보기",
     "allStocks": "전체",
+    "journal": {
+      "latest": "최근 거래일",
+      "title": "매매기록",
+      "date": "거래일",
+      "side": "구분",
+      "price": "단가",
+      "quantity": "수량",
+      "add": "기록 추가",
+      "direct": "직접 입력",
+      "confirm": "삭제 확인",
+      "empty": "매매기록이 없습니다. 종목의 매매기록 탭에서 추가하세요."
+    },
     "watchlist": "관심종목",
     "addToRadar": "{{name}} 관심종목 추가",
     "removeFromRadar": "{{name}} 관심종목 해제",

@@ -6,12 +6,16 @@ from elasticsearch import NotFoundError
 from fastapi import FastAPI, Response
 
 from routers import stock_preferences as preferences
-from services.db import SETTINGS_INDEX, STOCK_GROUPS_INDEX, STOCK_WATCHLIST_INDEX, STOCK_QUESTIONS_INDEX
+from services.db import SETTINGS_INDEX, STOCK_GROUPS_INDEX, STOCK_TRADE_JOURNAL_INDEX, STOCK_WATCHLIST_INDEX, STOCK_QUESTIONS_INDEX
+
+
+TRADE = dict(id='a', key='KR:005930', source='direct', date='2026-01-02', side='BUY', price=70000, quantity=2)
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize('endpoint,items,key', [
     ('groups', [{'id': 'kr-theme', 'market': 'KR', 'name': '반도체', 'symbols': ['005930', '000660']}], 'stock_analysis_groups'),
+    ('trade-journal', [TRADE], 'stock_analysis_trade_journal'),
     ('watchlist', ['KR:005930', 'US:NVDA', 'JP:7203.T'], 'stock_analysis_watchlist'),
     ('saved-questions/stock', [{'id': 'one', 'title': 'Review', 'question': 'Review this stock'}], 'stock_analysis_questions_stock'),
     ('saved-questions/groups', [{'id': 'one', 'title': 'Compare', 'question': 'Compare these groups'}], 'stock_analysis_questions_groups'),
@@ -27,7 +31,7 @@ async def test_preferences_roundtrip_and_empty_list(endpoint, items, key):
             assert response.json() == {'items': items}
             assert response.headers['cache-control'] == 'no-store'
             assert (await client.put('/' + endpoint, json={'items': items})).status_code == 200
-            target = {'groups': STOCK_GROUPS_INDEX, 'watchlist': STOCK_WATCHLIST_INDEX}.get(endpoint, STOCK_QUESTIONS_INDEX)
+            target = {'trade-journal': STOCK_TRADE_JOURNAL_INDEX, 'groups': STOCK_GROUPS_INDEX, 'watchlist': STOCK_WATCHLIST_INDEX}.get(endpoint, STOCK_QUESTIONS_INDEX)
             es.get.assert_awaited_with(index=target, id=key)
             es.index.assert_awaited_with(index=target, id=key,
                                         document={'key': key, 'value': {'items': items}}, refresh='wait_for')
@@ -55,6 +59,10 @@ async def test_only_a_missing_document_allows_cache_migration():
     ('groups', [{'id': 'a', 'market': 'KR', 'name': ' ', 'symbols': []}]),
     ('groups', [{'id': 'a', 'market': 'KR', 'name': 'Theme', 'symbols': ['../../bad']}]),
     ('watchlist', ['invalid']),
+    ('trade-journal', [TRADE, TRADE]),
+    ('trade-journal', [dict(TRADE, date='2026-02-30')]),
+    ('trade-journal', [dict(TRADE, quantity=0)]),
+    ('trade-journal', [dict(TRADE, source='manual')]),
     ('saved-questions/stock', [{'id': 'one', 'title': ' ', 'question': 'Review'}]),
     ('saved-questions/groups', [{'id': 'one', 'title': 'Review', 'question': 'x' * 4001}]),
 ])

@@ -3010,6 +3010,18 @@
 
     "listView": "Stock list view",
     "allStocks": "All",
+    "journal": {
+      "latest": "Last trade",
+      "title": "Trade history",
+      "date": "Date",
+      "side": "Side",
+      "price": "Unit price",
+      "quantity": "Quantity",
+      "add": "Add trade",
+      "direct": "Direct entry",
+      "confirm": "Confirm deletion",
+      "empty": "No trades yet. Add one in a stock’s Trade history tab."
+    },
     "watchlist": "Watchlist",
     "addToRadar": "Add {{name}} to watchlist",
     "removeFromRadar": "Remove {{name}} from watchlist",

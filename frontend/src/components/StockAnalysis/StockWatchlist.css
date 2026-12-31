@@ -17,25 +17,25 @@
     padding: 1px 5px; border-radius: 5px; background: color-mix(in srgb, var(--accent) 12%, transparent);
     color: var(--accent); font-size: 10px; font-variant-numeric: tabular-nums;
 }
-:is(.stock-analysis-symbols, .stock-group-members, .trend-instrument, .stock-analysis-chart-title, .trade-position) .stock-watchlist-star {
+:is(.stock-analysis-symbols, .stock-group-members, .journal-summary, .trend-instrument, .stock-analysis-chart-title, .trade-position) .stock-watchlist-star {
     display: grid; place-items: center; flex: 0 0 30px; width: 30px; height: 30px;
     padding: 0; border: 0; background: transparent; cursor: pointer; border-radius: 8px; color: var(--text-muted);
     transition: color .15s;
 }
-:is(.stock-analysis-symbols, .stock-group-members, .trend-instrument, .stock-analysis-chart-title, .trade-position) .stock-watchlist-star:not([data-has-memo]):hover {color: var(--warn);}
-:is(.stock-analysis-symbols, .stock-group-members, .trend-instrument, .stock-analysis-chart-title, .trade-position) .stock-watchlist-star[aria-pressed="true"] {color: var(--warn);}
+:is(.stock-analysis-symbols, .stock-group-members, .journal-summary, .trend-instrument, .stock-analysis-chart-title, .trade-position) .stock-watchlist-star:not([data-has-memo]):hover {color: var(--warn);}
+:is(.stock-analysis-symbols, .stock-group-members, .journal-summary, .trend-instrument, .stock-analysis-chart-title, .trade-position) .stock-watchlist-star[aria-pressed="true"] {color: var(--warn);}
 .stock-watchlist-star[aria-pressed="true"] svg {fill: currentColor;}
 .stock-watchlist-star:focus-visible, .stock-watchlist-switch button:focus-visible {outline: 2px solid var(--accent); outline-offset: 2px;}
 .stock-watchlist-empty {display: grid; justify-items: center; gap: 10px; padding: 28px 8px; text-align: center;}
 .stock-watchlist-empty > svg {color: var(--accent); opacity: .75;}
 .stock-watchlist-empty strong {font-size: 13px; font-weight: 600;}
 .stock-watchlist-empty p {font-size: 12px; line-height: 1.7;}
-:is(.stock-analysis-symbols, .stock-group-members, .trend-instrument, .stock-analysis-chart-title, .trade-position) .stock-actions {display: inline-flex; align-items: center; flex-shrink: 0; overflow: visible;}
+:is(.stock-analysis-symbols, .stock-group-members, .journal-summary, .trend-instrument, .stock-analysis-chart-title, .trade-position) .stock-actions {display: inline-flex; align-items: center; flex-shrink: 0; overflow: visible;}
 .stock-actions .stock-watchlist-star[data-has-memo] {color: var(--muted);}
 .stock-actions .stock-watchlist-star[data-has-memo]:is([data-has-memo="true"], :enabled:hover, :focus-visible) {color: var(--info);}
 .stock-actions .stock-watchlist-star:disabled {opacity: .4; cursor: wait;}
-:is(.stock-analysis-sidebar, .trend-instrument, .trade-position, .stock-analysis-chart-title) .stock-actions {gap: 1px;}
-:is(.stock-analysis-sidebar, .trend-instrument, .trade-position, .stock-analysis-chart-title) .stock-actions :is(.stock-watchlist-star, .stock-group-more) {flex-basis: 22px; height: 22px; width: 22px; border-radius: 6px;}
+:is(.stock-analysis-sidebar, .journal-summary, .trend-instrument, .trade-position, .stock-analysis-chart-title) .stock-actions {gap: 1px;}
+:is(.stock-analysis-sidebar, .journal-summary, .trend-instrument, .trade-position, .stock-analysis-chart-title) .stock-actions :is(.stock-watchlist-star, .stock-group-more) {flex-basis: 22px; height: 22px; width: 22px; border-radius: 6px;}
 
 .stock-analysis-sidebar .stock-actions {flex-direction: column-reverse;}
 .stock-analysis-chart-title .stock-actions {flex-direction: row-reverse;}

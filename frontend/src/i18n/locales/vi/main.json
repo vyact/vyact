@@ -3007,6 +3007,18 @@
 
     "listView": "Chế độ danh sách",
     "allStocks": "Tất cả",
+    "journal": {
+      "latest": "Giao dịch gần nhất",
+      "title": "Lịch sử giao dịch",
+      "date": "Ngày",
+      "side": "Loại",
+      "price": "Đơn giá",
+      "quantity": "Số lượng",
+      "add": "Thêm giao dịch",
+      "direct": "Nhập trực tiếp",
+      "confirm": "Xác nhận xóa",
+      "empty": "Chưa có giao dịch. Thêm trong lịch sử giao dịch của cổ phiếu."
+    },
     "watchlist": "Theo dõi",
     "addToRadar": "Theo dõi {{name}}",
     "removeFromRadar": "Bỏ theo dõi {{name}}",

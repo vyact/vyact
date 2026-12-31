@@ -348,6 +348,7 @@
       "chat_file_chunks": "チャット添付ファイルから抽出した検索用の本文断片です。再添付せず同じ会話で検索でき、会話の削除時に一緒に削除されます。",
       "projects": "プロジェクト（フォルダ）設定情報",
       "system_prompts": "カスタムシステムプロンプト",
+      "stock_trade_journal": "売買履歴",
       "stock_watchlist": "ウォッチリストと表示順",
       "stock_groups": "銘柄グループと所属銘柄",
       "stock_saved_questions": "銘柄・グループの保存済み質問",

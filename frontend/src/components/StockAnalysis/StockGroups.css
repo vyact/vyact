@@ -1,4 +1,4 @@
-.stock-watchlist-switch.stock-list-tabs {grid-template-columns: repeat(3, minmax(0, 1fr));}
+.stock-watchlist-switch.stock-list-tabs {grid-template-columns: repeat(4, minmax(0, 1fr));}
 .stock-group-list {display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; padding-block-end: 4px;}
 .stock-list-tabs + .stock-group-list {margin-block-start: -6px;}
 .stock-group-list-row {--stock-group-action-width: 22px; display: flex; min-width: 0; align-items: center; gap: 0;}

@@ -3011,6 +3011,18 @@
 
     "listView": "Vue des actions",
     "allStocks": "Toutes",
+    "journal": {
+      "latest": "Dernière transaction",
+      "title": "Historique des transactions",
+      "date": "Date",
+      "side": "Sens",
+      "price": "Prix unitaire",
+      "quantity": "Quantité",
+      "add": "Ajouter",
+      "direct": "Saisie directe",
+      "confirm": "Confirmer la suppression",
+      "empty": "Aucune transaction. Ajoutez-en une dans l’historique du titre."
+    },
     "watchlist": "Suivi",
     "addToRadar": "Suivre {{name}}",
     "removeFromRadar": "Ne plus suivre {{name}}",

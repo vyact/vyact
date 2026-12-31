@@ -10,7 +10,7 @@ from services.db import SETTINGS_INDEX, STOCK_GROUPS_INDEX, STOCK_WATCHLIST_INDE
 
 def test_user_data_is_included_in_normal_data_backups():
     assert migration.USER_DATA_INDICES == {
-        'wealth_lab', 'stock_groups', 'stock_watchlist', 'stock_saved_questions', 'stock_pinned_indices',
+        'wealth_lab', 'stock_trade_journal', 'stock_groups', 'stock_watchlist', 'stock_saved_questions', 'stock_pinned_indices',
     }
     assert migration.USER_DATA_INDICES.isdisjoint(_BACKUP_EXCLUDED_INDICES | _UPSERT_INDICES)
     assert migration.destination('fred_bank_credit') == 'runtime_state'

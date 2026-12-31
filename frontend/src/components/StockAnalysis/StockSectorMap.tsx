@@ -3,7 +3,7 @@ import {formatStockDate} from './formatStockDate';
 import type {MarketSummaryAttachmentAction} from '../common/CommunityChat/CommunityChat';
 import {useEffect, useLayoutEffect, useId, useMemo, useRef, useState, type CSSProperties} from 'react';
 import {hierarchy, treemap, type HierarchyRectangularNode} from 'd3-hierarchy';
-import {sectorIndexSymbol} from '../../utils/stockSymbols';
+import {stockCurrencies, sectorIndexSymbol} from '../../utils/stockSymbols';
 import {ChartNoAxesCombined, ArrowLeft, ChevronDown, Folders, LayoutGrid} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import {stockSnapshotCache} from '../../services/stockSnapshotCache';
@@ -57,7 +57,7 @@ export function SectorPreview({sector, focused, market, day, premarket = false, 
         style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2, signDisplay: 'exceptZero',
     });
     const price = new Intl.NumberFormat(i18n.resolvedLanguage, {
-        style: 'currency', currency: {US: 'USD', KR: 'KRW', JP: 'JPY', TW: 'TWD', HK: 'HKD', CN: 'CNY'}[market], currencyDisplay: 'narrowSymbol',
+        style: 'currency', currency: stockCurrencies[market], currencyDisplay: 'narrowSymbol',
         minimumFractionDigits: market === 'US' ? 2 : 0, maximumFractionDigits: market === 'KR' ? 0 : 2,
     });
     const focusedChange = focused && <strong data-direction={focused.change == null || focused.change === 0 ? 'flat' : focused.change > 0 ? 'up' : 'down'}>

@@ -57,3 +57,5 @@ export const GLOBAL_INDICATOR_KEYS = {
     'DX-Y.NYB': 'dollar', '^TNX': 'treasury', HYG: 'highYield',
     'CL=F': 'oil', 'HG=F': 'copper', 'GC=F': 'gold',
 } as const satisfies Record<typeof GLOBAL_INDICATOR_SYMBOLS[number], string>;
+
+export const stockCurrencies = {US: 'USD', KR: 'KRW', JP: 'JPY', TW: 'TWD', HK: 'HKD', CN: 'CNY'} as const;

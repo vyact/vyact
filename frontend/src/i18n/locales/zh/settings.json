@@ -348,6 +348,7 @@
       "chat_file_chunks": "从聊天附件提取的可搜索正文片段，无需再次上传即可在该对话中搜索；删除对话时会一并删除。",
       "projects": "项目（文件夹）配置信息",
       "system_prompts": "自定义系统提示词",
+      "stock_trade_journal": "交易记录",
       "stock_watchlist": "自选股及其排序",
       "stock_groups": "股票分组及组内股票",
       "stock_saved_questions": "已保存的个股和分组问题",

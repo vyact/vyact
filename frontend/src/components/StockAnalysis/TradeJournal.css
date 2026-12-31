@@ -1,0 +1,44 @@
+.trade-journal {overflow: auto; padding: 12px 4px; font-size: 13px;}
+.trade-journal form, .trade-journal article {display: flex; flex-wrap: wrap; align-items: end; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border);}
+.trade-journal label, .trade-journal article div {display: grid; gap: 6px;}
+.trade-journal input, .trade-journal select, .trade-journal article button {background: var(--surface); color: var(--text); font: inherit; padding: 7px; border: 1px solid var(--border); border-radius: 6px;}
+.trade-journal input[type=number] {width: 110px;}
+.trade-journal article {align-items: center;}
+.trade-journal article div:first-child {margin-right: auto;}
+.trade-journal small {color: var(--muted);}
+.trade-journal button {cursor: pointer;}
+
+.journal-overview {height: 100%; display: flex; flex-direction: column; gap: 12px; color: var(--text); font-size: 13px;}
+.journal-overview header, .journal-overview h2, .journal-filters, .journal-filters label,
+.journal-summary td > div, .journal-toggle {display: flex; align-items: center; gap: 10px;}
+.journal-overview header, .journal-summary td > div {justify-content: space-between;}
+.journal-overview h2 {font-size: 16px; margin: 0;}
+.journal-overview h2 svg, .journal-toggle svg, .journal-stock:hover {color: var(--accent);}
+.journal-overview small {color: var(--muted); font-size: 11px;}
+.journal-filters, .journal-scroll {border: 1px solid var(--border); border-radius: 10px;}
+.journal-filters {background: var(--surface); padding: 12px; flex-wrap: wrap;}
+.journal-filters label {flex: 1; max-width: 360px; padding: 8px 10px; background: var(--surface2); color: var(--muted); border: 1px solid var(--border); border-radius: 7px;}
+.journal-filters label:focus-within {border-color: var(--accent);}
+.journal-filters input {background: transparent; border: none; outline: none; color: var(--text); min-width: 0; width: 100%; font: inherit;}
+.journal-scroll {overflow: auto; flex: 1; font-variant-numeric: tabular-nums;}
+.journal-scroll table {width: 100%; border-spacing: 0; font-size: 13px;}
+.journal-scroll th, .journal-summary td {padding: 12px 14px; white-space: nowrap; border-bottom: 1px solid var(--border); text-align: right;}
+.journal-scroll th {position: sticky; top: 0; z-index: 2; background: var(--surface2); font-size: 12px;}
+.journal-scroll :is(th, td):first-child {text-align: left;}
+.journal-scroll :is(th, .journal-summary td):last-child, .journal-scroll > p {text-align: center;}
+.journal-summary:hover, .journal-summary[data-open=true] {background: var(--surface);}
+.journal-stock {display: grid; text-align: left; gap: 5px; border: none; background: none; font: inherit; color: inherit; padding: 0; cursor: pointer;}
+.journal-toggle, .journal-add {display: inline-flex; align-items: center; gap: 6px; padding: 5px 9px; border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent); border-radius: 6px; color: var(--text); background: color-mix(in srgb, var(--accent) 10%, transparent); font-size: 12px; cursor: pointer;}
+.journal-toggle[aria-expanded=true] svg {transform: rotate(180deg);}
+.journal-expanded {padding: 0 18px; border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--accent) 4%, transparent); box-shadow: inset 3px 0 var(--accent);}
+.journal-expanded .trade-journal {gap: 0; overflow: visible;}
+.journal-expanded .journal-add {align-self: flex-end;}
+.journal-expanded article:last-child {border-bottom: none;}
+.journal-expanded article {display: grid; grid-template-columns: minmax(180px, 1fr) minmax(160px, 1fr) auto auto;}
+.journal-summary [data-side=BUY], .trade-journal [data-side=BUY] strong {color: #e64c52;}
+.journal-summary [data-side=SELL], .trade-journal [data-side=SELL] strong {color: #438ae6;}
+.trade-journal article.journal-position {display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start;}
+@media (max-width: 720px) {
+    .trade-journal article.journal-position {grid-template-columns: repeat(2, minmax(0, 1fr));}
+    .journal-position > div:first-child {grid-column: 1 / -1;}
+}

@@ -3007,6 +3007,18 @@
 
     "listView": "銘柄リスト表示",
     "allStocks": "すべて",
+    "journal": {
+      "latest": "最終取引日",
+      "title": "売買履歴",
+      "date": "取引日",
+      "side": "区分",
+      "price": "単価",
+      "quantity": "数量",
+      "add": "記録を追加",
+      "direct": "直接入力",
+      "confirm": "削除を確定",
+      "empty": "売買履歴がありません。銘柄の売買履歴タブで追加できます。"
+    },
     "watchlist": "ウォッチリスト",
     "addToRadar": "{{name}}をウォッチリストに追加",
     "removeFromRadar": "{{name}}をウォッチリストから削除",

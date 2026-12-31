@@ -5,12 +5,13 @@ from elasticsearch.helpers import async_scan
 from logger import get_logger
 from services.db import (
     PLUGIN_STATE_INDEX, RUNTIME_STATE_INDEX, SETTINGS_INDEX, STOCK_GROUPS_INDEX,
-    STOCK_PINNED_INDICES_INDEX, STOCK_QUESTIONS_INDEX, STOCK_WATCHLIST_INDEX, WEALTH_LAB_INDEX,
+    STOCK_PINNED_INDICES_INDEX, STOCK_QUESTIONS_INDEX, STOCK_TRADE_JOURNAL_INDEX, STOCK_WATCHLIST_INDEX, WEALTH_LAB_INDEX,
 )
 
 logger = get_logger(__name__)
 MIGRATION_ID = "separate_settings_data_v1"
 STOCK_INDICES = {
+    "stock_analysis_trade_journal": STOCK_TRADE_JOURNAL_INDEX,
     "stock_analysis_groups": STOCK_GROUPS_INDEX,
     "stock_analysis_watchlist": STOCK_WATCHLIST_INDEX,
     "stock_analysis_questions_stock": STOCK_QUESTIONS_INDEX,

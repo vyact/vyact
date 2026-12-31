@@ -348,6 +348,7 @@
       "chat_file_chunks": "Các phần văn bản có thể tìm kiếm từ tệp đính kèm. Có thể dùng lại trong cùng hội thoại mà không cần đính kèm lại và sẽ bị xóa cùng hội thoại.",
       "projects": "Cấu hình dự án (thư mục)",
       "system_prompts": "Prompt hệ thống tùy chỉnh",
+      "stock_trade_journal": "Lịch sử giao dịch",
       "stock_watchlist": "Danh sách theo dõi và thứ tự",
       "stock_groups": "Nhóm và các mã cổ phiếu trong nhóm",
       "stock_saved_questions": "Câu hỏi đã lưu về cổ phiếu và nhóm",
