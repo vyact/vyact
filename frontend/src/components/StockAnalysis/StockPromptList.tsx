@@ -1,6 +1,6 @@
 import {GripVertical, Pencil, Trash2} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
-import {useCardDrag} from '../../hooks/useCardDrag';
+import {useStockListDrag} from './useStockListDrag';
 import ToggleSwitch from '../common/ToggleSwitch/ToggleSwitch';
 import {reorderItems} from './groupOrdering';
 
@@ -14,17 +14,13 @@ export default function StockPromptList({items, disabled, onChange, onEdit, onDe
     const move = (source: StockPrompt, target?: StockPrompt) => {
         if (target && !disabled) onChange(reorderItems(items, source, target));
     };
-    const drag = useCardDrag(items, (source, id) => move(source, items.find(item => item.id === id)));
+    const rowProps = useStockListDrag(items, disabled, onChange);
     return <ol className="stock-prompt-list">
             {items.map((item, index) => {
                 const title = item.title || `${t('main:stockAnalysis.discussion.commonPrompt')} ${index + 1}`;
-                const target = drag.targetId === item.id && drag.draggedId !== item.id;
-                return <li key={item.id} data-dragging={drag.draggedId === item.id}
-                    data-drop={target}
-                    onDragOver={event => drag.over(event, item.id)} onDrop={event => drag.drop(event, item.id)}>
+                return <li key={item.id} {...rowProps(item)}>
                     <button type="button" className="stock-discussion-header-action stock-prompt-grip"
-                        disabled={disabled} draggable={!disabled} aria-label={t('promptProcessing.drag', {title})}
-                        onDragStart={event => drag.start(event, item.id)} onDragEnd={drag.finish}
+                        disabled={disabled} aria-label={t('promptProcessing.drag', {title})}
                         onKeyDown={event => {
                             if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
                             event.preventDefault();

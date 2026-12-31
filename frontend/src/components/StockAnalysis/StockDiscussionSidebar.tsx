@@ -358,12 +358,11 @@ export default function StockDiscussionSidebar({stock, tradePrices, onRequestDat
                     </div>}
                     {messages.map((message, index) => preparation && busy && index === messages.length - 1 && message.role === 'assistant'
                         ? <StockChatPreparation key={message.id ?? index} {...preparation}/> : <div key={message.id ?? index} className={`stock-discussion-message-row ${message.role}`}>
-                        <Message disableActionTooltips isError={message.isError} errorMessage={message.isError ? message.content : undefined} role={message.role} content={message.content} timestamp={message.timestamp ?? ''}
+                        <Message isError={message.isError} errorMessage={message.isError ? message.content : undefined} role={message.role} content={message.content} timestamp={message.timestamp ?? ''}
                             isStreaming={busy && index === messages.length - 1 && message.role === 'assistant'}
                             attachments={message.attachments} articleSources={message.articleSources} model={message.model} stats={message.stats} activityLog={message.activityLog} toolStatus={message.toolStatus}
                             userFooterAction={message.role === 'user' && message.content.trim() && (
-                                <button type="button" className="stock-discussion-save-question"
-                                    title={t('stockAnalysis.savedQuestions.saveQuestion')}
+                                <button type="button" className="msg-copy-btn stock-discussion-save-question"
                                     aria-label={t('stockAnalysis.savedQuestions.saveQuestion')}
                                     onClick={() => {setSavedQuestionDraft(message.content); setSavedQuestionsOpen(true);}}>
                                     <Bookmark size={15} aria-hidden="true"/>
@@ -389,7 +388,7 @@ export default function StockDiscussionSidebar({stock, tradePrices, onRequestDat
                             </div>
                         </Tooltip>
 
-                        <button type="button" className="stock-discussion-header-action" aria-label={t('stockAnalysis.savedQuestions.title')} data-tooltip-disabled="" disabled={busy} onClick={() => {setSavedQuestionDraft(null); setSavedQuestionsOpen(true);}}>
+                        <button type="button" className="stock-discussion-header-action stock-question-list-button" aria-label={t('stockAnalysis.savedQuestions.title')} data-tooltip-disabled="" disabled={busy} onClick={() => {setSavedQuestionDraft(null); setSavedQuestionsOpen(true);}}>
                             <MessageSquareText size={16} aria-hidden="true"/></button>
                     </div>
                     {chartError && <p role="alert" className="stock-discussion-error">{tr('chartAttachError')}</p>}

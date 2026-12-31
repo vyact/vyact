@@ -4,7 +4,6 @@ import type {CodeFile} from '../../components/CodeFileViewer/CodeFileViewer';
 
 export interface MessageProps {
     userFooterAction?: ReactNode;
-    disableActionTooltips?: boolean;
     messageId?: string;
     role: 'user' | 'assistant';
     content: string;

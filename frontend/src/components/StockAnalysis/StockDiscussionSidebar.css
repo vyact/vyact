@@ -136,30 +136,19 @@
 
 .stock-discussion-message-row.user {flex-direction: column; align-items: flex-end; gap: 6px;}
 .stock-discussion-message-row .msg-meta.user:has(.stock-discussion-save-question) {
-    gap: 2px;
+    gap: 0;
     margin-top: 0;
     flex-wrap: wrap;
 }
-.stock-discussion-save-question + .msg-time {margin-inline-start: 6px;}
-.stock-discussion-save-question {
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    padding: 0;
-    border: 0;
-    border-radius: 7px;
-    background: transparent;
-    color: var(--muted);
-    cursor: pointer;
-    transition: color .15s, background-color .15s;
+.stock-discussion-message-row .msg-meta.user:has(.stock-discussion-save-question) .msg-copy-btn {width: 21px;}
+.stock-discussion-save-question + .msg-time {margin-inline-start: 4px;}
+.msg-copy-btn.stock-discussion-save-question:is(:hover, :focus-visible) {
+    color: var(--info);
 }
-.stock-discussion-save-question:is(:hover, :focus-visible) {
-    color: var(--accent);
-    background: color-mix(in srgb, var(--accent) 12%, transparent);
+.stock-discussion-save-question:focus-visible {outline: 2px solid currentColor;}
+@media (hover: none) {
+    .msg-copy-btn.stock-discussion-save-question {opacity: 1;}
 }
-.stock-discussion-save-question:focus-visible {outline: 2px solid var(--accent);}
-.stock-discussion-save-question:active svg {fill: currentColor;}
 .stock-discussion-message-row .msg-copy-btn:focus-visible {opacity: 1;}
 
 .stock-discussion.is-dragging-files {position: relative; outline: 2px dashed var(--accent); outline-offset: -4px;}
@@ -178,12 +167,15 @@
 .stock-prompt-settings input[type="text"], .stock-prompt-settings textarea {display: block; box-sizing: border-box; width: 100%; margin: 0; padding: 10px; resize: vertical; border: 1px solid var(--border); border-radius: var(--r); background: var(--surface2); color: var(--text); font: inherit; line-height: 1.6;}
 .stock-prompt-list {display: grid; gap: 10px; max-height: 50vh; overflow: auto; margin: 0; padding: 3px;}
 .stock-prompt-list li {display: grid; background: var(--surface); overflow: hidden; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 8px 12px 12px; color: var(--muted); border: 1px solid var(--border); border-radius: var(--r);}
+.stock-prompt-summary strong, .stock-saved-question-select strong {color: var(--info);}
+:is(.stock-prompt-list, .stock-saved-questions) li:is(:hover, :focus-within) {background: var(--interactive-hover);}
 .stock-prompt-actions {display: flex; align-items: center; gap: 2px;}
-.stock-prompt-list li[data-dragging="true"] {opacity: .35; cursor: grabbing;}
-.stock-prompt-list li[data-drop="true"] {border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent);}
-.stock-prompt-list .stock-prompt-edit:is(:hover, :focus-visible):not(:disabled) {color: var(--info); background: transparent;}
-.stock-prompt-list .stock-prompt-delete:is(:hover, :focus-visible):not(:disabled) {color: var(--action-delete); background: transparent;}
-.stock-prompt-list .stock-prompt-grip {cursor: grab;}
+:is(.stock-prompt-list, .stock-saved-questions) li[draggable="true"] {cursor: grab;}
+:is(.stock-prompt-list, .stock-saved-questions) li.is-dragging {opacity: .4; cursor: grabbing;}
+:is(.stock-prompt-list, .stock-saved-questions) li.is-drop-target {border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--interactive-hover);}
+:is(.stock-prompt-list, .stock-saved-questions) .stock-prompt-edit:is(:hover, :focus-visible):not(:disabled) {color: var(--info); background: transparent;}
+:is(.stock-prompt-list, .stock-saved-questions) .stock-prompt-delete:is(:hover, :focus-visible):not(:disabled) {color: var(--action-delete); background: transparent;}
+:is(.stock-prompt-list, .stock-saved-questions) .stock-prompt-grip {cursor: grab;}
 .stock-prompt-add {margin-inline-start: auto; display: flex; align-items: center; gap: 6px; padding: 8px 12px; border: 0; border-radius: var(--r); color: white; background: var(--accent); cursor: pointer;}
 .stock-prompt-summary {display: grid; min-width: 0; gap: 4px; color: var(--text);}
 .stock-prompt-summary span, .stock-prompt-summary strong {white-space: nowrap; overflow: hidden; text-overflow: ellipsis;}
@@ -205,3 +197,4 @@
 .stock-prompt-choice {width: 100%; text-align: start; border: 0; background: transparent; font: inherit;}
 .stock-prompt-choice .mcp-menu-server-name {font-size: 12px;}
 .stock-prompt-number {flex-shrink: 0; min-width: 18px; line-height: 18px; border-radius: 4px; background: var(--surface2); color: var(--muted); text-align: center; font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums;}
+.stock-discussion-header-action.stock-question-list-button:is(:hover, :focus-visible):not(:disabled) {color: var(--info); background: transparent;}

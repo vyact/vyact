@@ -1,4 +1,4 @@
-import {useEffect, useId, useRef, useState} from 'react';
+import {useEffect, useId, useState} from 'react';
 import {Bookmark, Pencil, Plus, Trash2, GripVertical} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import ModalOverlay from '../common/ModalOverlay/ModalOverlay';
@@ -7,6 +7,7 @@ import ConfirmModal from '../common/ConfirmModal/ConfirmModal';
 import {loadSavedQuestions, readSavedQuestionCache, saveQuestions, SAVED_QUESTION_LIMIT, SAVED_QUESTION_TEXT_LIMIT, SAVED_QUESTION_TITLE_LIMIT, type QuestionScope, type SavedStockQuestion} from './savedStockQuestions';
 import './StockSavedQuestionsDialog.css';
 import StockSavedQuestionPreview from './StockSavedQuestionPreview';
+import {useStockListDrag} from './useStockListDrag';
 import {reorderItems} from './groupOrdering';
 
 export default function StockSavedQuestionsDialog({scope, draft, onSelect, onClose, createOnOpen = false}: {
@@ -21,9 +22,6 @@ export default function StockSavedQuestionsDialog({scope, draft, onSelect, onClo
     const [saving, setSaving] = useState(false);
     const [attempt, setAttempt] = useState(0);
     const [editing, setEditing] = useState<SavedStockQuestion | null>(() => createOnOpen ? {id: crypto.randomUUID(), title: '', question: draft} : null);
-    const dragging = useRef<string | null>(null);
-    const [draggingId, setDraggingId] = useState<string | null>(null);
-    const [dropTarget, setDropTarget] = useState<{id: string; after: boolean} | null>(null);
     const [deleting, setDeleting] = useState<SavedStockQuestion | null>(null);
     useEffect(() => {
         const controller = new AbortController();
@@ -33,23 +31,6 @@ export default function StockSavedQuestionsDialog({scope, draft, onSelect, onClo
         }).catch(() => {if (!controller.signal.aborted) setError(true);});
         return () => controller.abort();
     }, [scope, attempt]);
-    const resetDrag = () => {
-        dragging.current = null; setDraggingId(null); setDropTarget(null);
-        if (document.activeElement instanceof HTMLElement && document.activeElement.closest('.stock-saved-questions li')) {
-            document.activeElement.blur();
-        }
-    };
-    useEffect(() => {
-        const finish = () => {if (dragging.current) resetDrag();};
-        window.addEventListener('dragend', finish);
-        window.addEventListener('drop', finish);
-        window.addEventListener('blur', finish);
-        return () => {
-            window.removeEventListener('dragend', finish);
-            window.removeEventListener('drop', finish);
-            window.removeEventListener('blur', finish);
-        };
-    }, []);
     const persist = async (next: SavedStockQuestion[], optimistic = false) => {
         if (!loaded || saving) return;
         const previous = items;
@@ -58,6 +39,7 @@ export default function StockSavedQuestionsDialog({scope, draft, onSelect, onClo
         try {await saveQuestions(scope, next); setItems(next); setEditing(null); setDeleting(null);}
         catch {if (optimistic) setItems(previous); setError(true); setDeleting(null);} finally {setSaving(false);}
     };
+    const rowProps = useStockListDrag(items, !loaded || saving, next => void persist(next, true));
     return <ModalOverlay onClose={saving ? undefined : onClose} closeOnBackdrop captureEscape aria-labelledby={`${id}-heading`}>
         <section className="stock-saved-questions">
             <header><div className="stock-saved-questions-heading"><h2 id={`${id}-heading`}>{tr('title')}</h2><span>{tr(scope === 'stock' ? 'stockScope' : 'groupScope')}</span></div>
@@ -83,27 +65,8 @@ export default function StockSavedQuestionsDialog({scope, draft, onSelect, onClo
                 <div className="stock-saved-questions-toolbar"><button type="button" className="modal-action-submit" disabled={!loaded || saving || items.length >= SAVED_QUESTION_LIMIT}
                     onClick={() => setEditing({id: crypto.randomUUID(), title: '', question: ''})}><Plus size={14} aria-hidden="true"/>{tr('add')}</button></div>
                 {!items.length && loaded && <div className="stock-saved-questions-empty"><Bookmark size={24} aria-hidden="true"/><p>{tr('empty')}</p></div>}
-                <ul>{items.map(item => <li key={item.id} className={`${draggingId === item.id ? 'is-dragging' : ''}${dropTarget?.id === item.id ? ' is-drop-target' : ''}`}
-                    draggable={loaded && !saving} onDragStart={event => {
-                        if ((event.target as HTMLElement).closest('.stock-saved-question-actions')) {event.preventDefault(); return;}
-                        dragging.current = item.id; setDraggingId(item.id);
-                        event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', item.id);
-                    }} onDragEnd={resetDrag}
-                    onDragLeave={event => {
-                        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDropTarget(previous => previous?.id === item.id ? null : previous);
-                    }}
-                    onDragOver={event => {
-                        if (!dragging.current || dragging.current === item.id || saving) return;
-                        event.preventDefault(); event.dataTransfer.dropEffect = 'move';
-                        const after = items.findIndex(entry => entry.id === dragging.current) < items.indexOf(item);
-                        setDropTarget(previous => previous?.id === item.id && previous.after === after ? previous : {id: item.id, after});
-                    }} onDrop={event => {
-                        event.preventDefault();
-                        const source = items.find(entry => entry.id === dragging.current);
-                        resetDrag();
-                        if (source && source !== item && !saving) void persist(reorderItems(items, source, item, items.indexOf(source) < items.indexOf(item)), true);
-                    }}>
-                    <button type="button" className="stock-saved-question-drag" disabled={!loaded || saving}
+                <ul>{items.map(item => <li key={item.id} {...rowProps(item)}>
+                    <button type="button" className="stock-discussion-header-action stock-prompt-grip" disabled={!loaded || saving}
                         aria-label={tr('reorder')}
                         onKeyDown={event => {
                             if (!event.altKey || !['ArrowUp', 'ArrowDown'].includes(event.key) || saving) return;
@@ -111,10 +74,10 @@ export default function StockSavedQuestionsDialog({scope, draft, onSelect, onClo
                             const index = items.indexOf(item); const after = event.key === 'ArrowDown';
                             const target = items[index + (after ? 1 : -1)];
                             if (target) void persist(reorderItems(items, item, target, after), true);
-                        }}><GripVertical size={14} aria-hidden="true"/></button>
+                        }}><GripVertical size={16} aria-hidden="true"/></button>
                     <button type="button" className="stock-saved-question-select" disabled={saving} onClick={() => onSelect(item.question)}><strong>{item.title}</strong><StockSavedQuestionPreview text={item.question}/></button>
-                    <div className="stock-saved-question-actions"><button type="button" disabled={!loaded || saving} aria-label={t('common:edit')} onClick={() => setEditing({...item})}><Pencil size={15}/></button>
-                        <button type="button" disabled={!loaded || saving} aria-label={t('common:delete')} onClick={() => setDeleting(item)}><Trash2 size={15}/></button></div>
+                    <div className="stock-prompt-actions"><button type="button" className="stock-discussion-header-action stock-prompt-edit" disabled={!loaded || saving} aria-label={t('common:edit')} onClick={() => setEditing({...item})}><Pencil size={16}/></button>
+                        <button type="button" className="stock-discussion-header-action stock-prompt-delete" disabled={!loaded || saving} aria-label={t('common:delete')} onClick={() => setDeleting(item)}><Trash2 size={16}/></button></div>
                 </li>)}</ul>
             </>}
             {deleting && <ConfirmModal title={tr('deleteConfirm')} description={deleting.title} actionLayout="horizontal" loading={saving} loadingValue="delete"

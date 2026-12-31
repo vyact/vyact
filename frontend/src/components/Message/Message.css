@@ -497,9 +497,31 @@
     margin-left: -8px;
 }
 
-.msg-speak-btn--active {
-    opacity: 1 !important;
-    color: var(--accent) !important;
+.msg-copy-btn.msg-speak-btn--active {
+    opacity: 1;
+    color: var(--accent);
+}
+
+.msg-stop-icon {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: color-mix(in srgb, currentColor 16%, transparent);
+    transition: background-color .15s ease;
+}
+
+.msg-stop-icon::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    background: currentColor;
+}
+
+.msg-speak-btn--active:is(:hover, :focus-visible) .msg-stop-icon {
+    background: color-mix(in srgb, currentColor 30%, transparent);
 }
 
 .sources {

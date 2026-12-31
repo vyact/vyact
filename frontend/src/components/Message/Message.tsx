@@ -5,7 +5,7 @@ import {useAutoReadMessage} from '../../services/tts/autoReadState';
 import React, {useMemo, useRef, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import ReferenceList from './ReferenceList';
-import {BookOpenCheck, Braces, ChevronDown, CircleAlert, RotateCcw, CircleStop, Settings} from 'lucide-react';
+import {BookOpenCheck, Braces, ChevronDown, CircleAlert, RotateCcw, Settings} from 'lucide-react';
 import 'katex/dist/katex.min.css';
 import {escapeHtml, nl2br, unwrapPastedText} from '../../utils/helpers';
 import {toast} from '../common/ToastNotifications/ToastNotifications';
@@ -79,7 +79,7 @@ const StreamingTextGroup: React.FC<{
 };
 
 const Message: React.FC<MessageProps> = ({
-                                             messageId, role, content, timestamp, sources, model, attachments, userFooterAction, disableActionTooltips = false,
+                                             messageId, role, content, timestamp, sources, model, attachments, userFooterAction,
                                              isError, errorTitle, errorMessage, errorCode, onRetry, onOpenModelSettings, retryDisabled = false, isGeneratedImage, articleSources,
                                              pdfFile, pdfParams, onPdfEdit, injectedContext, onShowInjectedContext, onOpenMemo, onOpenQuickMemo,
                                              isStreaming = false, pendingToolApproval, requestStartedAt, toolStatus, activityLog, memoryUpdates, progressMessages, stats,
@@ -820,8 +820,7 @@ const Message: React.FC<MessageProps> = ({
                 <div className={`msg-meta ${role === 'user' ? 'user' : 'bot'}`}>
                     {role === 'user' ? (
                         <>
-                            <button className="msg-copy-btn" onClick={handleCopy} aria-label={t(copied ? 'uiAudit.copied' : 'uiAudit.copy')}
-                                    data-instant-tooltip={disableActionTooltips ? undefined : t(copied ? 'uiAudit.copied' : 'uiAudit.copy')}>
+                            <button className="msg-copy-btn" onClick={handleCopy} aria-label={t(copied ? 'uiAudit.copied' : 'uiAudit.copy')} data-tooltip-disabled="">
                                 {copied ? (
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                          strokeWidth="2">
@@ -847,8 +846,7 @@ const Message: React.FC<MessageProps> = ({
                     ) : (
                         <>
                             <span className="msg-time">{formatTimestamp(timestamp)}{model && ` · ${formatModelDisplayName(model)}`}</span>
-                            <button className="msg-copy-btn" onClick={handleCopy} aria-label={t(copied ? 'uiAudit.copied' : 'uiAudit.copy')}
-                                    data-instant-tooltip={disableActionTooltips ? undefined : t(copied ? 'uiAudit.copied' : 'uiAudit.copy')}>
+                            <button className="msg-copy-btn" onClick={handleCopy} aria-label={t(copied ? 'uiAudit.copied' : 'uiAudit.copy')} data-tooltip-disabled="">
                                 {copied ? (
                                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                          strokeWidth="2">
@@ -869,7 +867,7 @@ const Message: React.FC<MessageProps> = ({
                                     aria-label={t(speaking || autoReading ? 'uiAudit.stopReading' : 'uiAudit.readAloud')}
                                 >
                                     {speaking || autoReading ? (
-                                        <CircleStop size={14} strokeWidth={1.8} aria-hidden="true"/>
+                                        <span className="msg-stop-icon" aria-hidden="true"/>
                                     ) : (
                                         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                                              strokeWidth="2">
