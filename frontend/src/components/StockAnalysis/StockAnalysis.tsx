@@ -1,3 +1,4 @@
+import QuickCalculators from '../QuickCalculators/QuickCalculators';
 import {journalPriceLoader} from './journalAnalysis';
 import {historyClose, lastClosedDay, type JournalClose} from './journalClose';
 import TradeJournalOverview from './TradeJournalOverview';
@@ -483,6 +484,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
         </div>
         {(stockGroups.failed || watchlist.failed) && <button type="button" className="modal-action-cancel" role="status"
             onClick={() => {if (stockGroups.failed) stockGroups.retry(); if (watchlist.failed) watchlist.retry();}}>{tr('preferencesSyncFailed')}</button>}
+        {journalOnly && <QuickCalculators kind="returns"/>}
         {listView === 'groups' && <div className="stock-group-list">
             <button type="button" className="modal-action-cancel stock-group-create" onClick={() => setEditingGroup('new')}><Plus size={14} aria-hidden="true"/>{tr('groups.create')}</button>
             {marketGroups.map(group => {

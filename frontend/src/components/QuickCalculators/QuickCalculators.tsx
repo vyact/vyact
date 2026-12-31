@@ -2,8 +2,8 @@ import '../common/WorkspaceLayout/WorkspaceBrand.css';
 import DateInput from '../common/DateInput/DateInput';
 import ChatAttachButton from '../common/ChatAttachButton/ChatAttachButton';
 import {addToChat} from '../../utils/chatDraft';
-import {useState, type CSSProperties} from 'react';
-import {CalendarDays, Percent, X} from 'lucide-react';
+import {useId, useState, type CSSProperties} from 'react';
+import {CalendarDays, Percent, RotateCcw, X} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import ModalTabs from '../common/ModalTabs/ModalTabs';
 import AmountButtons from '../CalcStudio/AmountButtons';
@@ -19,8 +19,9 @@ const today = () => {
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 };
 
-export default function QuickCalculators({kind, onClose, style}: {kind: 'returns' | 'travel'; onClose: () => void; style?: CSSProperties}) {
+export default function QuickCalculators({kind, onClose, style}: {kind: 'returns' | 'travel'; onClose?: () => void; style?: CSSProperties}) {
     const {t, i18n} = useTranslation('main');
+    const id = useId();
     const [tab, setTab] = useState(0);
     const [base, setBase] = useState('');
     const [current, setCurrent] = useState('');
@@ -59,12 +60,17 @@ export default function QuickCalculators({kind, onClose, style}: {kind: 'returns
         const attachmentTitle = t(`quickCalculators.${tabs[tab]}`);
         addToChat({title: attachmentTitle, text: [`## ${attachmentTitle}`, ...lines.map(line => `- ${line}`)].join('\n')});
     };
-    return <aside className="calc-studio quick-calculator" style={style} aria-labelledby="quick-calculator-title">
-        <header className="calc-studio-header">
+    const resetButton = <button type="button" className="modal-action-cancel" onClick={resetInputs}
+        disabled={!onClose && !base && !current && !years}>
+        {!onClose && <RotateCcw size={12} aria-hidden="true"/>}
+        {t('calcStudio.reset')}
+    </button>;
+    return <aside className={`calc-studio quick-calculator${onClose ? '' : ' quick-calculator--embedded'}`} style={style} aria-label={title}>
+        {onClose && <header className="calc-studio-header">
             <span className="workspace-brand-icon">{travel ? <CalendarDays size={18} aria-hidden="true"/> : <Percent size={18} aria-hidden="true"/>}</span>
-            <h2 id="quick-calculator-title">{title}</h2>
+            <h2>{title}</h2>
             <button className="titlebar-btn" onClick={onClose} aria-label={t('windowControls.close')}><X size={18}/></button>
-        </header>
+        </header>}
         <div className="quick-calculator-content">
             <div className="quick-calculator-tabs">
                 <ModalTabs tabs={tabs.map((key, index) => ({key: String(index), label: t(`quickCalculators.${key}`)}))}
@@ -74,7 +80,7 @@ export default function QuickCalculators({kind, onClose, style}: {kind: 'returns
                     }}/>
             </div>
             <div>
-                <p className="quick-calculator-hint">{t(`quickCalculators.${tabs[tab]}Hint`)}</p>
+                {onClose && <p className="quick-calculator-hint">{t(`quickCalculators.${tabs[tab]}Hint`)}</p>}
                 <div className={`calc-studio-fields quick-calculator-fields${travel ? ' quick-calculator-fields--travel' : ''}`}>
                     {travel ? <>
                         <label className="calc-studio-field" onClick={event => {if (event.target === event.currentTarget) event.preventDefault();}}>{t('quickCalculators.start')}<DateInput label={t('quickCalculators.start')} value={start} onChange={setStart}/></label>
@@ -83,8 +89,8 @@ export default function QuickCalculators({kind, onClose, style}: {kind: 'returns
                         <label className="quick-calculator-checkbox"><input type="checkbox" checked={inclusive} onChange={event => setInclusive(event.target.checked)}/>{t('quickCalculators.includeStart')}</label>
                     </> : <>
                         {[{key: 'base', value: base, setter: setBase}, {key: 'current', value: current, setter: setCurrent}].map(({key, value, setter}) => <div className="calc-studio-field" key={key}>
-                            <label htmlFor={`return-${key}`}>{t(`quickCalculators.${key}`)}</label>
-                            <input id={`return-${key}`} type="text" inputMode="decimal" value={formatAmountInput(value, i18n.language)} onChange={event => {
+                            <label htmlFor={`${id}-return-${key}`}>{t(`quickCalculators.${key}`)}</label>
+                            <input id={`${id}-return-${key}`} type="text" inputMode="decimal" placeholder={onClose ? undefined : '0'} value={formatAmountInput(value, i18n.language)} onChange={event => {
                                 const parsed = parseAmountInput(event.target.value, i18n.language);
                                 if (parsed !== null) setter(parsed);
                             }}/>
@@ -93,14 +99,18 @@ export default function QuickCalculators({kind, onClose, style}: {kind: 'returns
                         {tab === 1 && <label className="calc-studio-field">{t('quickCalculators.years')}<input type="number" min="0.01" step="any" value={years} onChange={event => setYears(event.target.value)}/></label>}
                     </>}
                 </div>
-                <div className={`quick-calculator-result${!travel && validRate !== null ? validRate > 0 ? ' is-positive' : validRate < 0 ? ' is-negative' : '' : ''}`} role="status" aria-live="polite">
-                    <span>{t(`quickCalculators.${travel ? tab === 0 ? 'days' : 'end' : tabs[tab]}`)}</span>
-                    <strong>{travel ? tab === 0 ? duration === null ? '—' : t('quickCalculators.dayCount', {count: duration}) : arrival ?? '—'
+                <div className={`quick-calculator-result${!travel && validRate !== null ? validRate > 0 ? ' is-positive' : validRate < 0 ? ' is-negative' : '' : ''}`} data-empty={!hasResult}>
+                    <div className="quick-calculator-result-header">
+                        <span>{t(`quickCalculators.${travel ? tab === 0 ? 'days' : 'end' : tabs[tab]}`)}</span>
+                        {!onClose && resetButton}
+                    </div>
+                    <strong role="status" aria-live="polite">{travel ? tab === 0 ? duration === null ? '—' : t('quickCalculators.dayCount', {count: duration}) : arrival ?? '—'
                         : validRate === null ? '—' : `${validRate > 0 ? '+' : ''}${format(validRate)}%`}</strong>
                 </div>
-                <div className="quick-calculator-footer"><button className="modal-action-cancel" onClick={resetInputs}>{t('calcStudio.reset')}</button>
+                {onClose && <div className="quick-calculator-footer">
+                    {resetButton}
                     <ChatAttachButton disabled={!hasResult} onClick={exportToChat}/>
-                </div>
+                </div>}
             </div>
         </div>
     </aside>;
