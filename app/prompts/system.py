@@ -11,6 +11,10 @@ from services.prompt_defaults import (
 )
 
 
+def current_date_instruction() -> str:
+    return CURRENT_DATE_TEMPLATE.format(date=datetime.now().strftime("%Y-%m-%d"))
+
+
 def build_system_message(
         system_prompt: str,
         format_instruction_override: str | None,
@@ -34,7 +38,7 @@ def build_system_message(
     context = {
         "length": RESPONSE_LENGTH_INSTRUCTION,
         "reasoning": REASONING_BUDGET_INSTRUCTION if reasoning_enabled else "",
-        "date": CURRENT_DATE_TEMPLATE.format(date=datetime.now().strftime("%Y-%m-%d")),
+        "date": current_date_instruction(),
         "profile": USER_PROFILE_TEMPLATE.format(profile=user_profile) if user_profile and allow_profile_and_skills else "",
         "summary": CONVERSATION_CONTEXT_TEMPLATE.format(summary=conversation_summary) if conversation_summary else "",
         "skills": SKILL_CONTEXT_TEMPLATE.format(skills=skill_context) if skill_context and allow_profile_and_skills else "",

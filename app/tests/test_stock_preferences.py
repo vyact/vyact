@@ -99,3 +99,33 @@ async def test_layout_keeps_order_and_visibility_when_cards_are_retired():
     es.get.return_value = {'_source': {'value': {'items': [retained[0], {'id': 'balance'}, retained[1]]}}}
     with patch.object(preferences, 'get_es', return_value=es):
         assert await preferences.get_global_indicator_layout(Response()) == {'items': retained}
+
+
+@pytest.mark.asyncio
+async def test_common_prompt_settings():
+    es = AsyncMock()
+    app = FastAPI()
+    app.include_router(preferences.router)
+    key = 'stock_analysis_common_prompt'
+    with patch.object(preferences, 'get_es', return_value=es):
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url='http://test') as client:
+            es.get.side_effect = NotFoundError('missing', {}, {})
+            assert await preferences.load_common_prompt() == ''
+            es.get.side_effect = None
+            first = dict(id='a', title='Title a', text='위험 요인', enabled=True)
+            second = dict(id='b', title='Title b', text='요약', enabled=True)
+            off = dict(id='c', title='Title c', text='비활성', enabled=False)
+            for items, expected in [([second, off, first], '요약\n\n위험 요인'),
+                                    ([first, second], '위험 요인\n\n요약'), ([off], ''), ([], '')]:
+                result = await client.put('/common-prompt', json={'items': items})
+                assert result.status_code == 200
+                document = {'key': key, 'value': {'items': items}}
+                es.index.assert_awaited_with(index=SETTINGS_INDEX, id=key, document=document, refresh='wait_for')
+                es.get.return_value = {'_source': document}
+                response = await client.get('/common-prompt')
+                assert response.json() == document['value']
+                assert response.headers['cache-control'] == 'no-store'
+                assert await preferences.load_common_prompt() == expected
+                es.get.assert_awaited_with(index=SETTINGS_INDEX, id=key)
+            for invalid in [[first, first], [dict(first, text=' ')], [dict(first, text='x' * 4001)]]:
+                assert (await client.put('/common-prompt', json={'items': invalid})).status_code == 422

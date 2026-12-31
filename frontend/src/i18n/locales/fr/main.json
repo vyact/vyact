@@ -2755,6 +2755,8 @@
       "endDate": "Date de fin",
       "rangeLimit": "Max. 500",
       "contextDays": "Séances récentes",
+      "commonPrompt": "Consignes communes pour l’analyse IA",
+      "commonPromptHint": "Les consignes actives s’appliquent de haut en bas à chaque analyse IA. Faites glisser les poignées pour changer l’ordre. Les champs vides ne sont pas enregistrés.",
       "toolScopeHelp": "Seuls les outils sélectionnés sont utilisés ici. Sélectionnez une recherche web ou actualités pour consulter les nouvelles récentes.",
       "title": "Discussion du titre",
       "ai": "Analyse IA",

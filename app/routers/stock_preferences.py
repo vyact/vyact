@@ -15,6 +15,7 @@ router = APIRouter()
 StockCode = Annotated[str, Field(pattern=r'^[A-Z0-9][A-Z0-9.-]{0,15}$')]
 
 
+COMMON_PROMPT_KEY = 'stock_analysis_common_prompt'
 CHART_SETTINGS_KEY = 'stock_analysis_chart_settings'
 
 
@@ -91,6 +92,42 @@ async def store_preferences(key, body):
         return {'ok': True}
     finally:
         await es.close()
+
+
+class StockPromptItem(BaseModel):
+    title: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] = ''
+    id: str = Field(min_length=1, max_length=64)
+    text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
+    enabled: bool = Field(strict=True)
+
+
+class StockCommonPrompts(BaseModel):
+    items: list[StockPromptItem]
+
+    @model_validator(mode='after')
+    def unique_ids(self):
+        if len({item.id for item in self.items}) != len(self.items):
+            raise ValueError('Duplicate stock prompt ID')
+        return self
+
+
+async def load_prompt_items():
+    return (await load_preferences(COMMON_PROMPT_KEY, StockCommonPrompts))['items'] or []
+
+
+async def load_common_prompt() -> str:
+    return '\n\n'.join(item['text'] for item in await load_prompt_items() if item['enabled'])
+
+
+@router.get('/common-prompt')
+async def get_common_prompt(response: Response):
+    response.headers['Cache-Control'] = 'no-store'
+    return {'items': await load_prompt_items()}
+
+
+@router.put('/common-prompt')
+async def put_common_prompt(body: StockCommonPrompts):
+    return await store_preferences(COMMON_PROMPT_KEY, body)
 
 
 @router.get('/chart-settings')

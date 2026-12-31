@@ -2754,6 +2754,8 @@
       "endDate": "End date",
       "rangeLimit": "Max 500",
       "contextDays": "Trading days",
+      "commonPrompt": "Shared AI analysis prompt",
+      "commonPromptHint": "Enabled prompts apply to every AI analysis from top to bottom. Drag the handles to reorder. Empty prompts are skipped when saving.",
       "toolScopeHelp": "Only selected tools are used in this stock discussion. Select news or web search tools to research current news.",
       "title": "Stock discussion",
       "ai": "AI analysis",

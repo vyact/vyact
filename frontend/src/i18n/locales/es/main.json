@@ -2754,6 +2754,8 @@
       "endDate": "Fecha final",
       "rangeLimit": "Máx. 500",
       "contextDays": "Sesiones",
+      "commonPrompt": "Instrucciones comunes para el análisis con IA",
+      "commonPromptHint": "Las instrucciones activas se aplican de arriba abajo a cada análisis con IA. Arrastra los controles para cambiar el orden. Los campos vacíos no se guardan.",
       "toolScopeHelp": "Solo se usan las herramientas seleccionadas. Selecciona búsqueda web o de noticias para consultar noticias recientes.",
       "title": "Conversación bursátil",
       "ai": "Análisis IA",

@@ -9,13 +9,14 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 from fastapi.responses import StreamingResponse
 from fastapi import APIRouter, Request, HTTPException, Path, Query, Response, UploadFile
 from elasticsearch import NotFoundError
-from pydantic import BaseModel, StringConstraints, Field, model_validator
+from pydantic import BaseModel, PrivateAttr, StringConstraints, Field, model_validator
 from yfinance.exceptions import YFPricesMissingError, YFRateLimitError, YFTzMissingError
 
+from prompts.system import current_date_instruction
 from routers.memo import MemoBody, store_memo_attachment, _cleanup_unreferenced_attachments
 from services.shutdown_guard import protected
 from routers.chart_drawings import router as chart_drawings_router
-from routers.stock_preferences import router as stock_preferences_router
+from routers.stock_preferences import load_common_prompt, router as stock_preferences_router
 from logger import get_logger
 from services.investor_trends import RankQuery, RankRow, TrendQuery
 from services.llm.ai4all_sources import append_web_source
@@ -565,6 +566,11 @@ class TradePrice(BaseModel):
 
 
 class StockChatRequest(StockChatAttachments):
+    _common_prompt: str = PrivateAttr(default="")
+
+    def with_common_prompt(self, system: str) -> str:
+        return f"{system}\n\n{self._common_prompt}" if self._common_prompt else system
+
     trade_prices: list[TradePrice] = Field(default_factory=list, max_length=100000)
 
     trend_context: SelectedTrendContext | None = None
@@ -669,6 +675,7 @@ def stock_chat_history(messages) -> list[dict]:
 
 @router.post("/chat")
 async def stock_chat(body: StockChatRequest):
+    body._common_prompt = await load_common_prompt()
     if body.stream:
         return StreamingResponse(stream_prepared_stock_answer(body), media_type="application/x-ndjson",
                                  headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
@@ -812,7 +819,7 @@ async def answer_stock_chat(body, prompt, system_prompt):
         scope_token = await mcp_manager.enable_request_scope(body.selected_mcp_ids, client_scope=True, explicit=True)
         answer = await query_llm(
             prompt, [],
-            system_prompt,
+            body.with_common_prompt(system_prompt),
             [attachment.model_dump(mode="json", exclude_none=True) for attachment in body.attachments if isinstance(attachment, StockChartAttachment)], stock_chat_history(body.messages),
             timeout=180.0, format_instruction_override="", inject_user_profile=False,
             use_tools=use_tools, reasoning=body.reasoning, include_skills=False,
@@ -837,6 +844,7 @@ async def stream_stock_answer(body, prompt, system_prompt):
         provider = await get_provider_config()
         response_model = provider.get("model")
         yield json.dumps({"type": "model", "model": response_model}) + "\n"
+        system_prompt = f"{body.with_common_prompt(system_prompt)}\n\n{current_date_instruction()}"
         async for event in chat_stream_with_tools(
             prompt, [], system_prompt, [attachment.model_dump(mode="json", exclude_none=True) for attachment in body.attachments if isinstance(attachment, StockChartAttachment)], stock_chat_history(body.messages),
             timeout=180.0, format_instruction_override="", inject_user_profile=False,

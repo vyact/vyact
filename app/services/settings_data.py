@@ -16,6 +16,7 @@ STOCK_INDICES = {
     "stock_analysis_questions_stock": STOCK_QUESTIONS_INDEX,
     "stock_analysis_questions_groups": STOCK_QUESTIONS_INDEX,
     "stock_analysis_pinned_indices": STOCK_PINNED_INDICES_INDEX,
+    "stock_analysis_common_prompt": SETTINGS_INDEX,
     "stock_analysis_chart_settings": SETTINGS_INDEX,
     "stock_analysis_global_indicator_layout": SETTINGS_INDEX,
 }

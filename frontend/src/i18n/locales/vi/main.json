@@ -2751,6 +2751,8 @@
       "endDate": "Ngày kết thúc",
       "rangeLimit": "Tối đa 500",
       "contextDays": "Phiên gần đây",
+      "commonPrompt": "Câu lệnh chung cho phân tích AI",
+      "commonPromptHint": "Mọi phân tích AI áp dụng các câu lệnh đã bật từ trên xuống. Kéo tay nắm để đổi thứ tự. Mục trống sẽ không được lưu.",
       "toolScopeHelp": "Chỉ dùng công cụ đã chọn trong cuộc trò chuyện này. Chọn công cụ tìm tin tức hoặc web để tìm tin mới.",
       "title": "Thảo luận cổ phiếu",
       "ai": "Phân tích AI",

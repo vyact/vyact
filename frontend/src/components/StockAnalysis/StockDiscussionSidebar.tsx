@@ -15,6 +15,7 @@ import {useTranslation} from 'react-i18next';
 import StockSavedQuestionsDialog from './StockSavedQuestionsDialog';
 import StockChatPreparation, {type StockPreparationProgress} from './StockChatPreparation';
 import useStockHistoryShortcut from './useStockHistoryShortcut';
+import StockPromptSettings from './StockPromptSettings';
 import StockChatHistory from './StockChatHistory';
 import ImageAttachmentPreview from '../common/ImageAttachmentPreview/ImageAttachmentPreview';
 import AttachmentPreview from '../ChatInput/AttachmentPreview';
@@ -309,6 +310,7 @@ export default function StockDiscussionSidebar({stock, tradePrices, onRequestDat
                 <button type="button" className="stock-discussion-header-action" aria-label={tr('historyTitle')} data-tooltip-disabled="" disabled={busy}
                     onClick={() => setHistoryOpen(true)}><History size={18} aria-hidden="true"/></button>
                 <button type="button" className="stock-discussion-header-action" disabled={busy} aria-label={tr('newConversation')} onClick={startNewConversation}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h7"/><path d="M19 2v6M16 5h6"/></svg></button>
+                <StockPromptSettings/>
             </div>
             {groupSampling}
         </header>

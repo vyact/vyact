@@ -1,3 +1,4 @@
+import {useScrollOnAdd} from '../../../hooks/useScrollOnAdd';
 import {useEffect, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {ArrowDown, ArrowUp, ArrowLeft, ArrowRight, ChevronDown, LockKeyhole, RotateCcw, Plus, Sparkles, UserRound, Trash2, Folder, MessageSquare, GripVertical, ScanSearch, MousePointer2} from 'lucide-react';
@@ -23,6 +24,7 @@ export default function PromptProcessingSection({registerNavigationGuard}: Promp
     const [scope, setScope] = useState<PromptScope>('general');
     const [pendingNavigation, setPendingNavigation] = useState<{proceed: () => void} | null>(null);
     const draft = drafts[scope];
+    const {list, scrollOnAdd} = useScrollOnAdd();
     const [expandedId, setExpandedId] = useState<string | null>(null);
     const [confirm, setConfirm] = useState<string | null>(null);
     const [storageFailed, setStorageFailed] = useState(false);
@@ -179,6 +181,7 @@ export default function PromptProcessingSection({registerNavigationGuard}: Promp
             <button className="modal-action-submit" onClick={() => {
                 const item: PromptDraft = {id: `custom:${crypto.randomUUID()}`, source: 'user', createdOrder: Math.max(-1, ...draft.filter(item => item.source === 'user').map(item => item.createdOrder ?? 0)) + 1, title: t('promptProcessing.customTitle'), content: '', enabled: false};
                 updateDraft([...draft, item]);
+                scrollOnAdd();
                 setExpandedId(item.id);
             }}><Plus size={14}/>{t('promptProcessing.addCustom')}</button>
             <button className="modal-action-cancel" onClick={() => setConfirm('all')}>
@@ -209,7 +212,7 @@ export default function PromptProcessingSection({registerNavigationGuard}: Promp
                                 drag.finish();
                             }}><ArrowLeft size={14}/>{t('promptProcessing.excludeAll')}</button>}
                     </div>
-                    <ol className={`prompt-processing-list${column.items.length ? '' : ' is-empty'}${drag.targetId === column.id ? ' drag-over' : ''}`} tabIndex={0} aria-label={t(`promptProcessing.${column.id}`)}
+                    <ol ref={column.id === 'excluded' ? list : undefined} className={`prompt-processing-list${column.items.length ? '' : ' is-empty'}${drag.targetId === column.id ? ' drag-over' : ''}`} tabIndex={0} aria-label={t(`promptProcessing.${column.id}`)}
                         onDragOver={event => drag.over(event, column.id === 'included')}
                         onDrop={event => drag.drop(event, column.id === 'included')}>
                         {column.items.map(renderItem)}

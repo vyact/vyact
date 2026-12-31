@@ -2751,6 +2751,8 @@
       "endDate": "结束日期",
       "rangeLimit": "最多500日",
       "contextDays": "最近交易日",
+      "commonPrompt": "AI 分析通用提示词",
+      "commonPromptHint": "所有 AI 分析均按从上到下的顺序应用已启用的提示词。拖动左侧手柄可排序。空白项不会保存。",
       "toolScopeHelp": "此股票讨论仅使用所选工具。查询最新新闻时请选择新闻或网页搜索工具。",
       "title": "股票讨论",
       "ai": "AI分析",

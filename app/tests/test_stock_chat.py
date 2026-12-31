@@ -1,9 +1,16 @@
 import json
+from datetime import date
 from unittest.mock import AsyncMock, patch
 
 import pytest
 from pydantic import ValidationError
 from routers.stock_analysis import StockChatRequest, stock_chat, stream_stock_answer, stock_chart_prompt, stock_chat_history
+
+
+@pytest.fixture(autouse=True)
+def stored_prompt():
+    with patch('routers.stock_analysis.load_common_prompt', new=AsyncMock(return_value='Explain risks')):
+        yield
 
 
 @pytest.mark.asyncio
@@ -16,6 +23,7 @@ async def test_chart_attachment_reaches_model_with_conversation_images(reasoning
             patch('routers.stock_analysis.daily_prices', new=AsyncMock(return_value=[])), \
             patch('routers.stock_analysis.query_llm', new=AsyncMock(return_value='Analysis')) as model:
         await stock_chat(body)
+    assert model.call_args.args[2].endswith('Explain risks')
     assert model.call_args.kwargs['reasoning'] == reasoning
     assert model.call_args.args[3] == [attachment]
     assert model.call_args.args[4][0]['attachments'] == [attachment]
@@ -43,6 +51,7 @@ async def test_streamed_chart_attachment_is_forwarded_and_saved(reasoning):
             patch('routers.stock_analysis.chat_stream_with_tools', side_effect=events) as model, \
             patch('routers.stock_analysis.append_stock_conversation', new=AsyncMock()) as save:
         result = [event async for event in stream_stock_answer(body, 'prompt', 'system')]
+    assert model.call_args.args[2] == f"system\n\nCurrent date: {date.today().isoformat()}"
     assert model.call_args.args[3] == [attachment]
     assert model.call_args.kwargs['reasoning'] == reasoning
     assert save.call_args.kwargs['attachments'] == [attachment]
@@ -278,6 +287,7 @@ async def test_basic_stock_chat_sends_identity_question_and_optional_prices(mult
         response = await stock_chat(body)
         result = [event async for event in response.body_iterator]
     prepare.assert_not_called()
+    assert model.call_args.args[2].endswith(f"Explain risks\n\nCurrent date: {date.today().isoformat()}")
     assert json.loads(model.call_args.args[0]) == expected
     assert model.call_args.args[3:5] == ([], [])
     scope.assert_awaited_once_with(tools, client_scope=True, explicit=True)
