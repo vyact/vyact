@@ -1,20 +1,19 @@
 import StockSortHeader, {type StockSort} from './StockSortHeader';
 import {JournalFeeForm} from './JournalFees';
-import StockListingBadges from './StockListingBadges';
-import StockExternalLinks from './StockExternalLinks';
-import {Fragment, useState} from 'react';
+import TrendInstrument from './TrendInstrument';
+import {useState} from 'react';
 import {ChevronDown, Search} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import type {StockMarket, StockSymbol} from '../../services/stockAnalysis';
 import {stockCurrencies, stockSymbolCode, stockWatchlistKey} from '../../utils/stockSymbols';
 import {TradeJournalIcon} from './stockMenuIcons';
 import {directorySector, journalStocks} from './stockDirectory';
-import StockWatchlistButton, {type WatchlistActions} from './StockWatchlistButton';
+import type {WatchlistActions} from './StockWatchlistButton';
 import TradeJournal, {JournalStatus, type Journal} from './TradeJournal';
 import {useSidebarQuotes} from './StockSidebarQuote';
-import JournalCloseCell from './JournalCloseCell';
+import JournalCloseRow from './JournalCloseRow';
 import {lastClosedDay} from './journalClose';
-import {latestTradeDate, journalGain, tradeTotals} from './useTradeJournal';
+import {latestTradeDate, journalGain, settlementMoney, tradeTotals} from './useTradeJournal';
 
 interface Props {
     journal: Journal;
@@ -23,7 +22,7 @@ interface Props {
     market: StockMarket;
     query: string;
     onSearch: (value: string) => void;
-    onOpen: (stock: StockSymbol, tab?: 'chart') => void;
+    onOpen: (stock: StockSymbol) => void;
     ready: boolean;
     showSector: boolean;
     watchlist: WatchlistActions;
@@ -34,7 +33,9 @@ export default function TradeJournalOverview({journal, stocks, directory, market
     const tr = (key: string) => t('stockAnalysis.' + key);
     const [expanded, setExpanded] = useState<Set<string>>(new Set());
     const currency = stockCurrencies[market];
+    const closeNumber = new Intl.NumberFormat(i18n.language, {maximumFractionDigits: 8});
     const money = new Intl.NumberFormat(i18n.language, {style: 'currency', currency, maximumFractionDigits: 8});
+    const settled = settlementMoney(money);
     const through = lastClosedDay(market);
     const [limit, setLimit] = useState(50);
     const matches = journalStocks(stocks, directory, query, showSector);
@@ -48,7 +49,7 @@ export default function TradeJournalOverview({journal, stocks, directory, market
         if (!rows?.length) return {stock, key, count: 0, latest: null, gain: null, rate: null, totals: {BUY: 0, SELL: 0}};
         const totals = tradeTotals(rows);
         const gain = journal.fees.rates && totals.BUY > 0
-            ? journalGain(rows, quotes.get(stockSymbolCode(stock.symbol))?.price, journal.fees.rates) : null;
+            ? journalGain(rows, quotes.get(stockSymbolCode(stock.symbol))?.price, journal.fees.rates, currency) : null;
         return {stock, key, count: rows.length, totals, latest: latestTradeDate(rows[0]), gain, rate: gain === null ? null : gain / totals.BUY * 100};
     });
     if (sort) summaries.sort((a, b) => {
@@ -85,28 +86,16 @@ export default function TradeJournalOverview({journal, stocks, directory, market
                     <StockSortHeader column="rate" label={tr('trade.profit') + ' · ' + tr('trade.rate')} sort={sort} onSort={setSort}/>
                     <th>{tr('journal.title')}</th>
                 </tr></thead>
-                <tbody>{visible.map(({stock, key, count, totals, gain, rate, latest}) => {
+                <tbody>{visible.map(({stock, key, count, totals, gain, rate, latest}, index) => {
                     const open = expanded.has(key);
-                    const sector = showSector && directorySector(stock, i18n.language);
-                    return <Fragment key={key}>
+                    const sector = showSector ? directorySector(stock, i18n.language) : undefined;
+                    return <JournalCloseRow key={key} symbol={stock.symbol} quote={quotes.get(stockSymbolCode(stock.symbol))}
+                        through={through} number={closeNumber}>{(closeCell, closingPrice) => <>
                         <tr className="journal-summary" data-open={open}>
-                            <td><div>
-                                <div className="journal-stock">
-                                    <button type="button" onClick={() => onOpen(stock)}>
-                                    <strong>{stock.name}</strong></button>
-                                    <small>{market === 'KR' && <StockListingBadges symbol={stock.symbol} type={stock.exchange} showTooltip={false}/>}
-                                        {sector && <button type="button" className="journal-sector"
-                                            aria-label={t('stockAnalysis.openIndexChart', {name: sector.name})}
-                                            onClick={() => onOpen(sector, 'chart')}>{sector.name}</button>}
-                                        <button type="button" onClick={() => onOpen(stock)}>{stock.symbol}</button></small>
-                                </div>
-                                <div className="journal-links">
-                                    <StockExternalLinks market={market} symbol={stock.symbol}/>
-                                    <StockWatchlistButton watchlist={watchlist} market={market} symbol={stock.symbol} name={stock.name}/>
-                                </div>
-                            </div></td>
-                            <JournalCloseCell symbol={stock.symbol} quote={quotes.get(stockSymbolCode(stock.symbol))}
-                                through={through} money={money}/>
+                            <td><TrendInstrument rank={index + 1} market={market} symbol={stock.symbol}
+                                name={stock.name} type={stock.exchange} sector={sector?.name} sectorId={stock.sectorId}
+                                onOpen={() => onOpen(stock)} watchlist={watchlist}/></td>
+                            {closeCell}
                             <td>{latest?.slice(0, 10) ?? '–'}</td>
                             {(['BUY', 'SELL'] as const).map(side => <td key={side} data-side={side}>
                                 {totals[side] ? money.format(totals[side]) : '–'}
@@ -114,7 +103,7 @@ export default function TradeJournalOverview({journal, stocks, directory, market
                             <td>{gain !== null && rate !== null
                                 ? <div className="journal-gain" data-direction={gain > 0 ? 'up' : gain < 0 ? 'down' : undefined}>
                                     <strong>{(gain > 0 ? '+' : '') + rate.toFixed(2)}%</strong>
-                                    <span>{money.format(gain)}</span>
+                                    <span>{settled.format(gain)}</span>
                                 </div> : '–'}</td>
                             <td><button className="journal-toggle" aria-expanded={open} onClick={() => toggle(key)}
                                 aria-label={stock.name + ' ' + (count ? tr('journal.title') + ' ' + count : tr('journal.add'))}>
@@ -122,9 +111,9 @@ export default function TradeJournalOverview({journal, stocks, directory, market
                             </button></td>
                         </tr>
                         {open && <tr><td colSpan={7} className="journal-expanded">
-                            <TradeJournal embedded onCancel={() => toggle(key)} journal={journal} stockKey={key} currency={currency}/>
+                            <TradeJournal embedded closingPrice={closingPrice} onCancel={() => toggle(key)} journal={journal} stockKey={key} currency={currency}/>
                         </td></tr>}
-                    </Fragment>;
+                    </>}</JournalCloseRow>;
                 })}</tbody>
             </table>
             {matches.length > visible.length && <button className="journal-more" onClick={() => setLimit(limit + 50)}>

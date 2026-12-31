@@ -1,10 +1,12 @@
+import {formatAmountInput} from '../CalcStudio/amountFormat';
+import ModalCloseButton from '../common/ModalOverlay/ModalCloseButton';
+import {Tooltip} from '../common/Tooltip/Tooltip';
 import StockContextDateInput from './StockContextDateInput';
 import {DirectResults} from './JournalFees';
-import {useEffect, useState} from 'react';
-import {stockAnalysis, type StockMarket} from '../../services/stockAnalysis';
-import {lastClosedDay} from './journalClose';
+import {Fragment, useState} from 'react';
+import type {JournalClose} from './journalClose';
 import {useTranslation} from 'react-i18next';
-import {Check, Plus, X} from 'lucide-react';
+import {ArrowDownLeft, ArrowUpRight, Check, Plus} from 'lucide-react';
 import {localTradeDay} from '../../services/manualTrade';
 import {saleSummary, type DirectEntry, type JournalFees, type TradeLeg} from './useTradeJournal';
 
@@ -14,47 +16,64 @@ const draft = (leg?: TradeLeg): Draft => ({
 });
 const parse = ({date, price, quantity}: Draft): TradeLeg => ({date, price: Number(price), quantity: Number(quantity)});
 
-function TradeFields({value, onChange, money, close, available, minDate, remove}: {
-    close?: number; available?: number; value: Draft; onChange: (value: Draft) => void; money: Intl.NumberFormat; minDate?: string; remove?: () => void;
+function TradeFields({value, onChange, money, closingPrice, available, minDate, remove}: {
+    closingPrice?: JournalClose | null; available?: number; value: Draft; onChange: (value: Draft) => void; money: Intl.NumberFormat; minDate?: string; remove?: () => void;
 }) {
-    const {t} = useTranslation('main');
+    const {t, i18n} = useTranslation('main');
     const sale = !!remove;
+    const SideIcon = sale ? ArrowDownLeft : ArrowUpRight;
+    const close = closingPrice?.close;
+    const closeHint = closingPrice === undefined ? t('common:loading')
+        : closingPrice ? closingPrice.day + ' · ' + closingPrice.close.toLocaleString(money.resolvedOptions().locale, {maximumFractionDigits: 8})
+        : t('stockAnalysis.journal.closeFailed');
     const setQuantity = (amount: number) => onChange({...value, quantity: amount > 0 ? String(Number(amount.toFixed(8))) : ''});
     const today = localTradeDay();
     const dateLabel = t('stockAnalysis.journal.date');
     const {price, quantity} = parse(value);
     return <div className="journal-fields" data-sale={sale}>
-        <strong>{t(sale ? 'stockAnalysis.trade.sell' : 'stockAnalysis.trade.buySide')}{!sale && ' *'}</strong>
+        <strong className="journal-side">
+            <SideIcon size={15} strokeWidth={2.5} aria-hidden="true"/>
+            {t(sale ? 'stockAnalysis.trade.sell' : 'stockAnalysis.trade.buySide')}
+            {!sale && <sup>*</sup>}
+        </strong>
         <div className="journal-date">
             {dateLabel}
             <StockContextDateInput label={dateLabel} value={value.date} min={minDate || undefined}
                 max={today} today={today} disabled={false} onChange={date => onChange({...value, date})}/>
         </div>
-        {(['price', 'quantity'] as const).map(key => <label key={key}>
-            {t('stockAnalysis.journal.' + key)}
-            <input type="number" required value={value[key]} min="0.00000001" step="0.00000001" placeholder="0"
-                onChange={event => onChange({...value, [key]: event.target.value})}/>
-        </label>)}
+        {(['price', 'quantity'] as const).map(key => <Fragment key={key}>
+            <label>
+                {t('stockAnalysis.journal.' + key)}
+                <span className="journal-number">
+                    <input type="number" required value={value[key]} min="0.00000001" step="0.00000001" placeholder="0"
+                        onChange={event => onChange({...value, [key]: event.target.value})}/>
+                    {value[key] && <span aria-hidden="true">{formatAmountInput(value[key], i18n.language)}</span>}
+                </span>
+            </label>
+            <div className="journal-shortcuts">
+                {key === 'price' ? <Tooltip content={closeHint}>
+                    <span tabIndex={close ? undefined : 0}>
+                        <button type="button" disabled={!close} onClick={() => close && onChange({...value, price: String(close)})}>
+                            {t('stockAnalysis.journal.useClose')}
+                        </button>
+                    </span>
+                </Tooltip> : <>
+                    {[10, 100, 1000, 10000].map(step => <button type="button" key={step} disabled={available != null && quantity + step > available}
+                        onClick={() => setQuantity(quantity + step)}>+{t('stockAnalysis.journal.step' + step)}</button>)}
+                    {available != null && <button type="button" disabled={available <= 0}
+                        onClick={() => setQuantity(available)}>{t('stockAnalysis.journal.sellAll')}</button>}
+                    <button type="button" onClick={() => setQuantity(0)}>{t('stockAnalysis.ranking.reset')}</button>
+                </>}
+            </div>
+        </Fragment>)}
         <output><small>{t(sale ? 'stockAnalysis.history.sellAmount' : 'stockAnalysis.history.buyAmount')}</small>
             <b>{price > 0 && quantity > 0 ? money.format(price * quantity) : '–'}</b></output>
-        {remove && <button type="button" aria-label={t('common:delete')} onClick={remove}><X size={16}/></button>}
-        <div className="journal-shortcuts">
-            <button type="button" disabled={!close} onClick={() => close && onChange({...value, price: String(close)})}>
-                {t('stockAnalysis.journal.useClose')}{close ? ' · ' + money.format(close) : ''}
-            </button>
-        </div>
-        <div className="journal-shortcuts">
-            {[1, 10, 100].map(step => <button type="button" key={step} disabled={available != null && quantity + step > available}
-                onClick={() => setQuantity(quantity + step)}>+{step}</button>)}
-            {available != null && <button type="button" disabled={available <= 0}
-                onClick={() => setQuantity(available)}>{t('stockAnalysis.journal.sellAll')}</button>}
-            <button type="button" onClick={() => setQuantity(0)}>{t('stockAnalysis.ranking.reset')}</button>
-        </div>
+        {remove && <ModalCloseButton aria-label={t('common:delete')} onClick={remove}/>}
     </div>;
 }
 
-export default function DirectTradeEditor({rates, entry, addSale, stockKey, money, onSave, onCancel}: {
-    rates?: JournalFees; entry?: DirectEntry; addSale?: boolean; stockKey: string; money: Intl.NumberFormat; onSave: (row: DirectEntry) => void; onCancel: () => void;
+export default function DirectTradeEditor({closingPrice, rates, entry, addSale, stockKey, money, onSave, onCancel}: {
+    closingPrice?: JournalClose | null; rates?: JournalFees; entry?: DirectEntry; addSale?: boolean; stockKey: string; money: Intl.NumberFormat; onSave: (row: DirectEntry) => void; onCancel: () => void;
 }) {
     const {t} = useTranslation('main');
     const tr = (key: string) => t('stockAnalysis.journal.' + key);
@@ -65,18 +84,6 @@ export default function DirectTradeEditor({rates, entry, addSale, stockKey, mone
         if (entry && addSale) items.push({...draft(), quantity: String(saleSummary(entry, existing).remaining)});
         return items;
     });
-    const [market, symbol] = stockKey.split(':', 2);
-    const through = lastClosedDay(market as StockMarket);
-    const [history, setHistory] = useState<{symbol: string; prices: Map<string, number>}>();
-    useEffect(() => {
-        const controller = new AbortController();
-        void stockAnalysis.prices(symbol, controller.signal).then(rows => {
-            const prices = new Map(rows.filter(row => row.day <= through && row.close > 0).map(row => [row.day, row.close]));
-            if (!controller.signal.aborted) setHistory({symbol, prices});
-        }).catch(() => { /* Manual entry remains available. */ });
-        return () => controller.abort();
-    }, [symbol, through]);
-    const closes = history?.symbol === symbol ? history.prices : undefined;
     const buy = parse(purchase);
     const legs = sales.map(parse);
     const {remaining} = saleSummary(buy, legs);
@@ -88,10 +95,10 @@ export default function DirectTradeEditor({rates, entry, addSale, stockKey, mone
         onSave({...buy, source: 'direct', side: 'BUY', id: entry?.id ?? crypto.randomUUID(), key: stockKey, sales: legs});
     }}>
         <div className="journal-editor-title"><strong>{entry ? t('common:edit') : tr('add')}</strong>
-            <span>{tr('direct')} · {money.resolvedOptions().currency}</span></div>
-        <TradeFields close={closes?.get(purchase.date)} value={purchase} onChange={setPurchase} money={money}/>
+            <span>{money.resolvedOptions().currency}</span></div>
+        <TradeFields closingPrice={closingPrice} value={purchase} onChange={setPurchase} money={money}/>
         {sales.map((sale, index) => <TradeFields key={index} value={sale} minDate={purchase.date} money={money}
-            close={closes?.get(sale.date)} available={Number((remaining + legs[index].quantity).toFixed(8))}
+            closingPrice={closingPrice} available={Number((remaining + legs[index].quantity).toFixed(8))}
             onChange={value => setSales(sales.map((item, i) => index === i ? value : item))}
             remove={() => setSales(sales.filter((_, i) => index !== i))}/>)}
         <button type="button" className="journal-sale-add"

@@ -38,11 +38,12 @@ export function TradeSectorLinks({children}: {children: ReactNode}) {
     return <SectorLinks sectors={sectors}>{children}</SectorLinks>;
 }
 
-export default function SectorChartLink({symbol, name, className}: {symbol: string; name: string; className: string}) {
+export default function SectorChartLink({symbol, name, className, sectorId}: {sectorId?: number | null; symbol: string; name: string; className: string}) {
     const {t} = useTranslation('main');
     const open = useContext(StockDetailContext);
     const listing = useContext(StockDirectoryContext).get(stockWatchlistKey('KR', symbol));
-    const id = useContext(SectorIds).get(name.trim()) ?? listing?.sectorId;
+    const ids = useContext(SectorIds);
+    const id = sectorId ?? ids.get(name.trim()) ?? listing?.sectorId;
     if (!id || !open) return <span className={className}>{name}</span>;
     return <button type="button" className={className} aria-label={t('stockAnalysis.openIndexChart', {name})}
         onClick={event => {

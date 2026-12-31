@@ -1,3 +1,4 @@
+import {historyClose, lastClosedDay} from './journalClose';
 import TradeJournalOverview from './TradeJournalOverview';
 import TradeJournal from './TradeJournal';
 import {useTradeJournal} from './useTradeJournal';
@@ -219,6 +220,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     const hasVyvowToken = useVyvowTokenStatus();
     const canViewVyvow = market === 'KR' && hasVyvowToken;
     const [stockView, setStockView] = useState<'overview' | 'sectorRank' | 'rank' | 'forecast' | 'backtest' | 'trends' | 'quarterly' | 'manual' | 'accounts'>('overview');
+    const [journalAnalysisIds, setJournalAnalysisIds] = useState<string[]>([]);
     const [favoriteAnalysisIds, setFavoriteAnalysisIds] = useState<string[]>([]);
     const [analysisIds, setAnalysisIds] = useState<string[]>([]);
     const [forecastStocks, setForecastStocks] = useState<StockSymbol[]>([]);
@@ -358,7 +360,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
     }, [market, directoryVersion, i18n.resolvedLanguage, i18n.language]);
 
     const {rows: liveRows, loading, priceError, interval, changeInterval, loadOlder, historyRows: liveHistory, historyError, requestContext} =
-        useChartPages(active?.snapshot ? undefined : activeSymbol, chartVisible, chartRefreshSeconds, refreshVersion, detailTab === 'history',
+        useChartPages(active?.snapshot ? undefined : activeSymbol, chartVisible, chartRefreshSeconds, refreshVersion, detailTab === 'history' || detailTab === 'journal',
             !!active?.buyDay || !!active?.sellDay);
     const chartWindow = active?.chartWindow;
     const source = active?.snapshot ?? liveRows;
@@ -379,6 +381,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
         closeVyvow();
         setMarket(value as StockMarket);
         setFavoriteAnalysisIds([]);
+        setJournalAnalysisIds([]);
         saveMarketPreference(value as StockMarket);
         setSymbols([]);
         setDirectoryState('loading');
@@ -653,6 +656,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
             </div>}
             {active && <StockDetailTabs supportsNews={!isSector} monthly={supportsMonthlyTrend} active={detailTab} onChange={setDetailTab} supportsFinancials={supportsFinancials}/>}
             {active && detailTab === 'journal' && <TradeJournal key={active.symbol} journal={journal}
+                closingPrice={historyRows ? historyClose(historyRows, lastClosedDay(instrumentMarket)) ?? null : historyError ? null : undefined}
                 stockKey={stockWatchlistKey(market, active.symbol)} currency={stockCurrencies[market]}/>}
             </StockDetailContext.Provider>
             </StockDirectoryContext.Provider>
@@ -717,6 +721,9 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                 if (active) return <StockDiscussionSidebar {...visibility} key={`${market}:${active.symbol}`}
                     stock={active} market={instrumentMarket} directory={symbols} priceRows={historyRows ?? []} onRequestDates={requestContext}
                     captureChart={detailTab === 'chart' ? captureChart : undefined}/>;
+                if (journalOnly) return <StockSelectionDiscussion {...visibility} key={`journal:${market}`}
+                    market={market} stocks={traded} title={tr('journal.title')}
+                    ids={journalAnalysisIds} onChange={setJournalAnalysisIds}/>;
                 if (forecastOpen || trendsOpen || tradeOpen) {
                     const title = tr(forecastOpen ? 'forecast.title' : trendsOpen ? analysisTitle : stockView === 'quarterly' ? 'trade.quarterly' : 'trade.title');
                     const stocks = forecastOpen ? forecastStocks : trendsOpen ? (trendResult?.trendItems ?? []).map(item => ({

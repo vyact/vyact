@@ -1,5 +1,5 @@
 import {expect, it} from 'vitest';
-import {directCosts, latestTradeDate, saleSummary, journalGain, tradeTotals, type DirectEntry} from './useTradeJournal';
+import {tradeCharges, directCosts, latestTradeDate, saleSummary, journalGain, tradeTotals, type DirectEntry} from './useTradeJournal';
 
 it('uses a current quote only for the remaining direct shares', () => {
     const buy: DirectEntry = {id: 'a', key: 'US:ABC', date: '2026-01-01', source: 'direct', side: 'BUY', quantity: 2, price: 100};
@@ -30,4 +30,31 @@ it('recovers buy, sale and tax costs at the remaining shares break-even price', 
     const closed = [...sales, {quantity: 6, price: 110, date: '2026-01-03'}];
     expect(directCosts(buy, closed, fees).breakEven).toBeNull();
     expect(journalGain([{...buy, sales: closed}], null, fees)).toBeCloseTo(95.8);
+});
+
+it.each([[0.022, 8135], [0.2, 42616]])('charges %s%% tax only on split sales', (tax, expected) => {
+    const buy = {price: 176100, quantity: 110, date: '2026-12-31'};
+    const sales = [100, 10].map(quantity => ({...buy, quantity}));
+    const rates = {buy: 0.01, sell: 0.01, tax};
+    const result = directCosts(buy, sales, rates, 'KRW');
+    expect(result.charges).toBeCloseTo(expected);
+    expect(result.realized).toBeCloseTo(-expected);
+    expect(directCosts(buy, [], rates, 'KRW').charges).toBe(1937);
+});
+
+it('truncates each KRW commission and sale tax before aggregating the journal', () => {
+    const buy: DirectEntry = {id: '1', key: 'KR:005930', source: 'direct', side: 'BUY',
+        price: 176100, quantity: 110, date: '2026-12-31'};
+    const sales = [100, 10].map(quantity => ({...buy, quantity}));
+    const fees = {buy: 0.015, sell: 0.015, tax: 0.2};
+    expect(directCosts(buy, sales, fees, 'KRW')).toMatchObject({charges: 44552, realized: -44552});
+    expect(journalGain([{...buy, sales}], null, fees, 'KRW')).toBe(-44552);
+});
+
+it.each(['KRW', 'JPY', 'TWD', 'USD', 'HKD', 'CNY'])('uses settlement precision for %s', currency => {
+    const whole = ['KRW', 'JPY', 'TWD'].includes(currency);
+    const rates = {buy: 1, sell: 1, tax: 2};
+    const costs = tradeCharges(123.99, 'SELL', rates, currency);
+    expect(costs.commission).toBe(whole ? 1 : 1.23);
+    expect(costs.tax).toBe(whole ? 2 : 2.47);
 });

@@ -17,5 +17,21 @@ export function lastClosedDay(market: StockMarket, now = new Date()) {
 export function quoteClose(quote: SidebarQuote | undefined, through: string) {
     if (!quote?.date || quote.date > through) return;
     const close = quote.session === 'premarket' ? quote.regularPrice : quote.regularPrice ?? quote.price;
-    if (close && close > 0) return {day: quote.date, close};
+    const change = quote.regularPrice != null ? quote.regularChange : quote.change;
+    if (close && close > 0) return {day: quote.date, close, change};
 }
+
+export function historyClose(rows: {day: string; close: number}[], through: string) {
+    let latest: typeof rows[number] | undefined;
+    let previous: typeof latest;
+    for (const row of rows) {
+        if (row.day > through || !(row.close > 0)) continue;
+        if (!latest || row.day > latest.day) {
+            previous = latest;
+            latest = row;
+        } else if (row.day < latest.day && (!previous || row.day > previous.day)) previous = row;
+    }
+    if (latest) return {day: latest.day, close: latest.close, change: previous ? (latest.close / previous.close - 1) * 100 : null};
+}
+
+export type JournalClose = {day: string; close: number; change?: number | null};

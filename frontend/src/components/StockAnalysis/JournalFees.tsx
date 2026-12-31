@@ -1,9 +1,10 @@
+import {Layers, Receipt, Target, TrendingUp} from 'lucide-react';
 import HelpIcon from '../common/HelpIcon';
 import {Tooltip} from '../common/Tooltip/Tooltip';
 import {useId, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import type {Journal} from './TradeJournal';
-import {directCosts, type JournalFees, type TradeLeg} from './useTradeJournal';
+import {directCosts, settlementMoney, type JournalFees, type TradeLeg} from './useTradeJournal';
 
 export function JournalFeeForm({fees}: {fees: Journal['fees']}) {
     const {t} = useTranslation('main');
@@ -55,11 +56,21 @@ export function DirectResults({buy, sales, rates, money}: {
 }) {
     const {t, i18n} = useTranslation('main');
     const tr = (key: string) => t('stockAnalysis.journal.' + key);
-    const {remaining, charges, realized, breakEven} = directCosts(buy, sales, rates);
+    const {remaining, charges, realized, breakEven} = directCosts(buy, sales, rates, money.resolvedOptions().currency);
+    const settled = settlementMoney(money);
+    const change = breakEven !== null && buy.price > 0 ? (breakEven - buy.price) / buy.price : null;
     return <div className="journal-results">
-        <span>{tr('remaining')} <b>{remaining.toLocaleString(i18n.language, {maximumFractionDigits: 8})}</b></span>
-        <span>{tr('charges')} <b>{money.format(charges)}</b></span>
-        {breakEven !== null && <span>{tr('breakEven')} <b>{money.format(breakEven)}</b></span>}
-        {!!sales.length && <span>{tr('realized')} <b data-direction={realized >= 0 ? 'up' : 'down'}>{money.format(realized)}</b></span>}
+        <span><span className="journal-metric-label"><Layers size={14} aria-hidden/>{tr('remaining')}</span><b>{remaining.toLocaleString(i18n.language, {maximumFractionDigits: 8})}</b></span>
+        <span><span className="journal-metric-label"><Receipt size={14} aria-hidden/>{tr('charges')}</span><b>{settled.format(charges)}</b></span>
+        {breakEven !== null && <span>
+            <span className="journal-metric-label"><Target size={14} aria-hidden/>{tr('breakEven')}</span>
+            <b>{settled.format(breakEven)}</b>
+            {change !== null && <strong data-direction={change > 0 ? 'up' : change < 0 ? 'down' : undefined}>
+                ({change.toLocaleString(i18n.language, {
+                    style: 'percent', signDisplay: 'exceptZero', minimumFractionDigits: 2, maximumFractionDigits: 2,
+                })})
+            </strong>}
+        </span>}
+        {!!sales.length && <span><span className="journal-metric-label"><TrendingUp size={14} aria-hidden/>{tr('realized')}</span><b data-direction={realized >= 0 ? 'up' : 'down'}>{settled.format(realized)}</b></span>}
     </div>;
 }

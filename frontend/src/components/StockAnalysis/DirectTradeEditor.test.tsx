@@ -9,13 +9,29 @@ vi.mock('../../services/vyvowStock', () => ({stockRequest: vi.fn()}));
 it.each([1, 2])('keeps add sale enabled after selling %i of two shares', quantity => {
     const html = renderToStaticMarkup(<DirectTradeEditor stockKey="US:ABC"
         money={new Intl.NumberFormat('en', {style: 'currency', currency: 'USD'})}
+        closingPrice={{day: "2025-12-30", close: 176100}}
         rates={{buy: 1, sell: 1, tax: 2}} onSave={vi.fn()} onCancel={vi.fn()}
         entry={{id: '1', key: 'US:ABC', source: 'direct', side: 'BUY', date: '2026-01-01', price: 100, quantity: 2,
             sales: [{date: '2026-01-02', price: 120, quantity}]}}/>);
-    expect(html.match(/stockAnalysis.journal.useClose/g)).toHaveLength(2);
+    const buttons = html.match(/<button[^>]*>stockAnalysis.journal.useClose/g);
+    expect(buttons).toHaveLength(2);
+    expect(buttons?.join('')).not.toContain('disabled');
+    expect(html.match(/2025-12-30 · 176,100/g)).toHaveLength(2);
     expect(html.match(/stockAnalysis.journal.sellAll/g)).toHaveLength(1);
-    expect(html.match(/>\+100</g)).toHaveLength(2);
+    for (const step of [10, 100, 1000, 10000]) {
+        expect(html.split('>+stockAnalysis.journal.step' + step + '<')).toHaveLength(3);
+    }
+    expect(html).not.toContain('data-instant-tooltip="common:delete"');
     expect(html.match(/<button[^>]*class="journal-sale-add"[^>]*>/)?.[0]).toMatch(/^<button(?![^>]*disabled)/);
     expect(html.includes('stockAnalysis.journal.breakEven')).toBe(quantity === 1);
     expect(html).toContain(quantity === 1 ? '$15.40' : '$30.80');
+});
+
+it('groups the displayed price and quantity while keeping native input values numeric', () => {
+    const html = renderToStaticMarkup(<DirectTradeEditor stockKey="KR:005930" money={new Intl.NumberFormat('ko')}
+        onSave={vi.fn()} onCancel={vi.fn()} entry={{id: '1', key: 'KR:005930', source: 'direct', side: 'BUY',
+            date: '2026-01-01', price: 176100.25, quantity: 10000}}/>);
+    expect(html).toContain('value="176100.25"');
+    expect(html).toContain('>176,100.25</span>');
+    expect(html).toContain('>10,000</span>');
 });

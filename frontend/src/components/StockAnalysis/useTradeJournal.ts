@@ -84,16 +84,56 @@ export interface JournalFees {buy: number; sell: number; tax: number}
 const zeroFees: JournalFees = {buy: 0, sell: 0, tax: 0};
 const saleRate = (fees: JournalFees) => (fees.sell + fees.tax) / 100;
 
-export function directCosts(buy: TradeLeg, sales: TradeLeg[], fees: JournalFees) {
+// Apply the journal's per-fill precision to each charge before summing.
+export function settlementDigits(currency: string) {
+    return ['KRW', 'JPY', 'TWD'].includes(currency) ? 0 : 2;
+}
+
+export function settlementMoney(money: Intl.NumberFormat) {
+    const {locale, currency = 'USD'} = money.resolvedOptions();
+    const digits = settlementDigits(currency);
+    return new Intl.NumberFormat(locale, {style: 'currency', currency, minimumFractionDigits: digits, maximumFractionDigits: digits});
+}
+
+function truncateCost(value: number, currency: string) {
+    const scale = 10 ** settlementDigits(currency);
+    // Remove floating point noise at exact minor-unit boundaries.
+    return Math.trunc(Number((value * scale).toPrecision(15))) / scale;
+}
+
+export function tradeCharges(amount: number, side: DirectEntry['side'], rates: JournalFees, currency: string) {
+    const commission = truncateCost(amount * (side === 'BUY' ? rates.buy : rates.sell) / 100, currency);
+    const tax = side === 'SELL' ? truncateCost(amount * rates.tax / 100, currency) : 0;
+    return {commission, tax, total: commission + tax};
+}
+
+function breakEvenPrice(outstanding: number, remaining: number, fees: JournalFees, currency: string) {
+    if (remaining <= 0) return null;
+    if (outstanding <= 0) return 0;
+    // Refine the continuous estimate using the same charges as a closing sale.
+    let gross = outstanding / (1 - saleRate(fees));
+    for (let i = 0; i < 32; i++) {
+        const next = outstanding + tradeCharges(gross, 'SELL', fees, currency).total;
+        if (next === gross) break;
+        gross = next;
+    }
+    return gross / remaining;
+}
+
+export function directCosts(buy: TradeLeg, sales: TradeLeg[], fees: JournalFees, currency = 'USD') {
     const {remaining, proceeds, realized} = saleSummary(buy, sales);
     const cost = buy.price * buy.quantity;
-    const purchaseFee = cost * fees.buy / 100;
-    const saleFee = proceeds * saleRate(fees);
+    const purchaseFee = tradeCharges(cost, 'BUY', fees, currency).total;
+    const saleFee = sales.reduce((sum, sale) =>
+        sum + tradeCharges(sale.price * sale.quantity, 'SELL', fees, currency).total, 0);
+    const allocatedFee = remaining > 0 && buy.quantity > 0
+        ? truncateCost(purchaseFee * (buy.quantity - remaining) / buy.quantity, currency)
+        : purchaseFee;
     const outstanding = cost + purchaseFee - (proceeds - saleFee);
     return {
         remaining, charges: purchaseFee + saleFee,
-        realized: realized - saleFee - (buy.quantity - remaining) * buy.price * fees.buy / 100,
-        breakEven: remaining > 0 ? Math.max(0, outstanding / (remaining * (1 - saleRate(fees)))) : null,
+        realized: realized - saleFee - allocatedFee,
+        breakEven: breakEvenPrice(outstanding, remaining, fees, currency),
     };
 }
 
@@ -157,7 +197,7 @@ export function tradeTotals(rows: DirectEntry[]) {
     return totals;
 }
 
-export function journalGain(rows: DirectEntry[], price?: number | null, fees: JournalFees = zeroFees) {
+export function journalGain(rows: DirectEntry[], price?: number | null, fees: JournalFees = zeroFees, currency = 'USD') {
     let gain = 0;
     let quantity = 0;
     for (const row of rows) {
@@ -166,10 +206,11 @@ export function journalGain(rows: DirectEntry[], price?: number | null, fees: Jo
         quantity += sign * remaining;
         const amount = row.quantity * row.price;
         gain += row.side === 'BUY'
-            ? proceeds - amount - directCosts(row, row.sales ?? [], fees).charges
-            : amount * (1 - saleRate(fees));
+            ? proceeds - amount - directCosts(row, row.sales ?? [], fees, currency).charges
+            : amount - tradeCharges(amount, 'SELL', fees, currency).total;
     }
     if (Math.abs(quantity) < 1e-9) return gain;
     if (quantity < 0 || !price) return null;
-    return gain + quantity * price * (1 - saleRate(fees));
+    const value = quantity * price;
+    return gain + value - tradeCharges(value, 'SELL', fees, currency).total;
 }
