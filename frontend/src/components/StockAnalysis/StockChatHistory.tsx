@@ -1,6 +1,6 @@
 import {useEffect, useState} from 'react';
 import {useTranslation} from 'react-i18next';
-import {History, LoaderCircle, CircleAlert} from 'lucide-react';
+import {History, LoaderCircle, CircleAlert, ListX, Trash2} from 'lucide-react';
 import ConfirmModal from '../common/ConfirmModal/ConfirmModal';
 import ModalOverlay from '../common/ModalOverlay/ModalOverlay';
 import ModalCloseButton from '../common/ModalOverlay/ModalCloseButton';
@@ -69,8 +69,14 @@ export default function StockChatHistory({symbol, name, onClose, onSelect, onDel
             </button></li>)}</ul>}
             {deleteError && <p role="alert">{tr('historyDeleteError')}</p>}
             <footer className="stock-history-actions">
-                <button type="button" disabled={loading || selecting || !rows.length} onClick={() => setScope('current')}>{tr('deleteCurrent')}</button>
-                <button type="button" disabled={loading || selecting} onClick={() => setScope('all')}>{tr('deleteAll')}</button>
+                <button className="confirm-modal-btn" type="button" disabled={loading || selecting || !rows.length} onClick={() => setScope('current')}>
+                    <ListX size={16} aria-hidden="true"/>
+                    <span className="confirm-modal-btn-label">{tr('deleteCurrent')}</span>
+                </button>
+                <button className="confirm-modal-btn danger" type="button" disabled={loading || selecting} onClick={() => setScope('all')}>
+                    <Trash2 size={16} aria-hidden="true"/>
+                    <span className="confirm-modal-btn-label">{tr('deleteAll')}</span>
+                </button>
             </footer>
         </section>
     </ModalOverlay>

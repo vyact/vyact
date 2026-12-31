@@ -20,7 +20,7 @@ import IndicatorLegends from './IndicatorLegends';
 import {readIndicatorSettings, INDICATOR_SETTINGS_KEY} from './indicatorSettings';
 import {useEffect, useMemo, useRef, useState, type RefObject} from 'react';
 import {CandlestickSeries, CrosshairMode, createChart, HistogramSeries, LineSeries, LineStyle, type AutoscaleInfoProvider, type IChartApi, type ISeriesApi, type MouseEventParams} from 'lightweight-charts';
-import {ChevronDown, ChevronUp, ListX, Pencil, Settings} from 'lucide-react';
+import {ListX, Pencil, PencilLine, Settings} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 import {stockAnalysis, type DailyPrice, type StockMarket, type StockMemo, type StockMemoDraft, type StockSymbol} from '../../services/stockAnalysis';
 import StockComparison from './StockComparison';
@@ -83,6 +83,7 @@ const includeZero: AutoscaleInfoProvider = base => {
     return {...info, priceRange: {minValue: Math.min(0, minValue), maxValue: Math.max(0, maxValue)}};
 };
 
+const TOOLS_OPEN_KEY = 'vyact:stock-analysis:chart-tools-open';
 const PATTERN_STORAGE_KEY = 'vyact:stock-analysis:patterns';
 const INDICATOR_STORAGE_KEY = 'vyact:stock-analysis:indicators';
 
@@ -134,7 +135,16 @@ export default function StockPriceChart({closeOnly = false, backtest, fitBacktes
     const [returnMode, setReturnMode] = useState(false);
     const [resetVersion, setResetVersion] = useState(0);
     const [measuring, setMeasuring] = useState(false);
-    const [toolsOpen, setToolsOpen] = useState(true);
+    const [toolsOpen, setToolsOpen] = useState(() => {
+        try {return localStorage.getItem(TOOLS_OPEN_KEY) !== 'false';} catch {return true;}
+    });
+    const toggleTools = () => {
+        const next = !toolsOpen;
+        setToolsOpen(next);
+        setMeasuring(false);
+        setDrawingMode(null);
+        try {localStorage.setItem(TOOLS_OPEN_KEY, String(next));} catch { /* Keep the current session usable. */ }
+    };
     const [settingsOpen, setSettingsOpen] = useState(false);
     const [memos, setMemos] = useState<StockMemo[]>([]);
     const [memosReady, setMemosReady] = useState(false);
@@ -632,10 +642,9 @@ export default function StockPriceChart({closeOnly = false, backtest, fitBacktes
             }}/>
             <button type="button" className="modal-action-cancel stock-chart-settings-button"
                     onClick={() => setSettingsOpen(true)}><Settings size={16}/>{t('stockAnalysis.chartSettings')}</button>
-            <button type="button" className="modal-action-cancel" aria-expanded={toolsOpen}
-                    aria-label={t('stockAnalysis.analysisTools')} title={t('stockAnalysis.analysisTools')}
-                    onClick={() => {setToolsOpen(!toolsOpen); setMeasuring(false); setDrawingMode(null);}}>
-                {toolsOpen ? <ChevronUp/> : <ChevronDown/>}
+            <button type="button" className="modal-action-cancel stock-chart-tools-toggle" aria-expanded={toolsOpen}
+                    aria-label={t('stockAnalysis.analysisTools')} data-tooltip-disabled="" onClick={toggleTools}>
+                <PencilLine aria-hidden="true" strokeWidth={1.8}/>
             </button>
         </StockComparison>
         <div hidden={!toolsOpen} className="stock-price-chart-toolbar stock-chart-analysis-tools">
