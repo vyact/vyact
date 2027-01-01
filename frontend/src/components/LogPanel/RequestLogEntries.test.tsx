@@ -9,6 +9,11 @@ describe('request log entries', () => {
         expect(entries[1].summary).toBe('hello');
         expect(entries[2].value).toBe('{"unfinished":');
     });
+    it('shows the count immediately after history in existing logs', () => {
+        const content = JSON.stringify({history: [], tools_used: null, tool_trace: {}, history_count: 0});
+        const html = renderToStaticMarkup(<RequestLogEntries content={content} onInspect={() => {}}/>);
+        expect(html).toMatch(/>history<.*>\[\]<.*>history_count<.*>0<.*>tools_used<.*>tool_trace</);
+    });
     it('preserves record identity after earlier entries leave the buffer', () => {
         const first = '{"request_id":"first","timestamp":"1"}';
         const second = '{"request_id":"second","timestamp":"2"}';

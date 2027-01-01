@@ -40,8 +40,15 @@ export function parseRequestLogs(content: string) {
 
 function JsonFields({value, depth = 1}: {value: unknown; depth?: number}) {
     if (value === null || typeof value !== 'object') return <span className="request-log-value">{valueText(value)}</span>;
+    if (Array.isArray(value) && !value.length) return <span className="request-log-value">[]</span>;
+    const fields = Object.entries(value);
+    if (depth === 1 && 'history' in value && 'history_count' in value) {
+        const index = fields.findIndex(([key]) => key === 'history_count');
+        const [count] = fields.splice(index, 1);
+        fields.splice(fields.findIndex(([key]) => key === 'history') + 1, 0, count);
+    }
     return <div className="request-log-fields">
-        {Object.entries(value).map(([key, child]) => <div className="request-log-field" key={key}>
+        {fields.map(([key, child]) => <div className="request-log-field" key={key}>
             <span className="request-log-key">{key}</span>
             {depth < MAX_TREE_DEPTH && child !== null && typeof child === 'object'
                 ? <JsonFields value={child} depth={depth + 1}/>
