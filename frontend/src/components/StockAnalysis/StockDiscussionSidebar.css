@@ -110,6 +110,10 @@
 .stock-discussion-attach-plus {position: absolute; top: -3px; inset-inline-end: -4px;}
 
 .stock-discussion-header {--stock-discussion-header-control-size: 34px; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 6px 12px;}
+.stock-discussion-detail-actions {grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px;}
+.stock-discussion-detail-actions button {display: inline-flex; align-items: center; gap: 3px; max-width: 100%; overflow-wrap: anywhere; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 7px; padding: 5px 9px; color: var(--accent); background: transparent; font-size: 12px; cursor: pointer;}
+.stock-discussion-detail-actions button:hover:not(:disabled) {background: color-mix(in srgb, var(--accent) 12%, transparent);}
+.stock-discussion-detail-actions button:disabled {opacity: .5; cursor: default;}
 .stock-discussion-header > .stock-group-sampling {grid-column: 1 / -1;}
 .stock-discussion-header > .custom-select-wrap {min-width: 0;}
 .stock-discussion-header > .custom-select-wrap .custom-select-trigger,

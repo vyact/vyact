@@ -1,3 +1,4 @@
+import {detailStockAction} from './detailStockAction';
 import type {AnalysisPanelProps} from './StockDiscussionPanel';
 import type {JournalPriceLoader} from './journalAnalysis';
 import type {TradePrice} from '../../services/manualTrade';
@@ -7,7 +8,8 @@ import {selectedTrendContext, type TrendResult} from '../../services/investorTre
 import StockDiscussionSidebar from './StockDiscussionSidebar';
 import TradeMultiSelect from './TradeMultiSelect';
 
-export default function StockSelectionDiscussion({title, loadJournalPrices, tradePrices, stocks, market = 'KR', result, ids, onChange, ...panelProps}: AnalysisPanelProps & {
+export default function StockSelectionDiscussion({detailStock, onSelectMissing, title, loadJournalPrices, tradePrices, stocks, market = 'KR', result, ids, onChange, ...panelProps}: AnalysisPanelProps & {
+    detailStock?: StockSymbol | null; onSelectMissing?: (stock: StockSymbol) => void;
     loadJournalPrices?: JournalPriceLoader;
     tradePrices?: TradePrice[];
     ids: string[]; onChange: (ids: string[]) => void;
@@ -15,6 +17,7 @@ export default function StockSelectionDiscussion({title, loadJournalPrices, trad
 }) {
     const {t} = useTranslation('main');
     const directory = [...new Map(stocks.map(stock => [stock.symbol, stock])).values()];
+    const listed = detailStock && directory.some(stock => stock.symbol === detailStock.symbol);
     const selected = directory.filter(stock => ids.includes(stock.symbol));
     const symbols = selected.map(stock => stock.symbol);
     const selectedSymbols = new Set(symbols);
@@ -25,6 +28,10 @@ export default function StockSelectionDiscussion({title, loadJournalPrices, trad
     return <StockDiscussionSidebar market={market} directory={directory} {...panelProps}
         stock={{symbol: `MARKET-${market}`, name: title}} scopeType="selection" tradePrices={loadJournalPrices ? signal => loadJournalPrices(symbols, signal) : prices}
         groups={symbols.length ? [{id: 'selection', market, name: title, symbols}] : []}
+        detailAction={detailStock && (listed || onSelectMissing) ? detailStockAction(detailStock, symbols, next => {
+            if (!listed) onSelectMissing?.({symbol: detailStock.symbol, name: detailStock.name});
+            onChange(next);
+        }) : undefined}
         groupPicker={<TradeMultiSelect bulkActions label={label} placeholder={label} ids={symbols} onChange={onChange}
             options={directory.map(({symbol, name}) => ({value: symbol, label: name + ' · ' + symbol, shortLabel: name}))}/>}
         trendContext={result ? selectedTrendContext(result, symbols) : undefined}/>;

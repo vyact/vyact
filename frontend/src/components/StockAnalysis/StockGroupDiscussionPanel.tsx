@@ -1,3 +1,4 @@
+import {detailStockAction} from './detailStockAction';
 import type {AnalysisPanelProps} from './StockDiscussionPanel';
 import {useState} from 'react';
 import {sampleGroupStocks, GROUP_SAMPLE_SIZES, DEFAULT_GROUP_SAMPLE_SIZE} from './groupSampling';
@@ -10,19 +11,12 @@ import StockDiscussionSidebar from './StockDiscussionSidebar';
 import type {StockGroup} from './useStockGroups';
 import type {StockMarket, StockSymbol} from '../../services/stockAnalysis';
 
-export default function StockGroupDiscussionPanel({selection, groups, market, directory, scopeType = 'group', allLabel, emptyMessage, weights, ...panelProps}: AnalysisPanelProps & {
-    selection?: {
-        selectedIds: string[] | undefined; setSelectedIds: (ids: string[]) => void;
-        stockIds: string[]; setStockIds: (ids: string[]) => void;
-    };
-    emptyMessage?: string; allLabel?: string; weights?: Record<string, number>; scopeType?: 'group' | 'sector'; groups: StockGroup[]; market: StockMarket; directory: StockSymbol[];
+export default function StockGroupDiscussionPanel({detailStock, groups, market, directory, scopeType = 'group', allLabel, emptyMessage, weights, ...panelProps}: AnalysisPanelProps & {
+    detailStock?: StockSymbol | null; emptyMessage?: string; allLabel?: string; weights?: Record<string, number>; scopeType?: 'group' | 'sector'; groups: StockGroup[]; market: StockMarket; directory: StockSymbol[];
 }) {
     const {t} = useTranslation('main');
-    const [localGroups, setLocalGroups] = useState<string[]>([]);
-    const [localStocks, setLocalStocks] = useState<string[]>([]);
-    const {selectedIds: explicitIds, setSelectedIds, stockIds, setStockIds} = selection ?? {
-        selectedIds: localGroups, setSelectedIds: setLocalGroups, stockIds: localStocks, setStockIds: setLocalStocks,
-    };
+    const [selectedIds, setSelectedIds] = useState<string[]>([]);
+    const [stockIds, setStockIds] = useState<string[]>([]);
     const sampleKey = `vyact:stock-analysis:${scopeType}-sample:${market}`;
     const [sampleSize, setSampleSize] = useState<number | 'all'>(() => {
         try {
@@ -32,9 +26,7 @@ export default function StockGroupDiscussionPanel({selection, groups, market, di
             return GROUP_SAMPLE_SIZES.some(option => option === size) ? size : DEFAULT_GROUP_SAMPLE_SIZE;
         } catch { return DEFAULT_GROUP_SAMPLE_SIZE; }
     });
-    // Sector membership can arrive after the stock detail opens.
-    const selectedGroups = groups.filter(group => explicitIds
-        ? explicitIds.includes(group.id) : group.symbols.some(symbol => stockIds.includes(symbol)));
+    const selectedGroups = groups.filter(group => selectedIds.includes(group.id));
     const allSelected = selectedGroups.length === 0;
     const scopeGroups = allSelected ? groups : selectedGroups;
     const symbols = [...new Set(scopeGroups.flatMap(group => group.symbols))];
@@ -51,7 +43,7 @@ export default function StockGroupDiscussionPanel({selection, groups, market, di
     const allCountLabel = `${groupCountLabel(groups.length)} · ${t('stockAnalysis.groups.stocks', {count: new Set(groups.flatMap(group => group.symbols)).size})}`;
     const name = allSelected ? allName : selectedGroups.map(group => group.name).join(', ');
     const toggleGroup = (id: string) => {
-        const current = explicitIds ?? selectedGroups.map(group => group.id);
+        const current = selectedIds;
         const next = !id ? [] : !current.includes(id) ? [...current, id]
             : current.length > 1 ? current.filter(value => value !== id) : current;
         setSelectedIds(next);
@@ -65,9 +57,14 @@ export default function StockGroupDiscussionPanel({selection, groups, market, di
     const renderLabel = (label: string, count: string) => <span className="stock-group-select-label">
         <span className="stock-group-select-name">{label}</span><span className="stock-group-select-count">{count}</span>
     </span>;
+    const detailGroup = detailStock && groups.find(group => group.symbols.includes(detailStock.symbol));
     const symbol = `MARKET-${market}`;
     return <StockDiscussionSidebar {...panelProps} market={market} directory={directory}
         stock={{symbol, name}} groups={contextGroups} emptyMessage={allSelected ? emptyMessage : undefined} scopeType={allSelected ? scopeType : 'selection'}
+        detailAction={detailStock && detailGroup ? detailStockAction(detailStock, stockIds.filter(id => symbols.includes(id)), next => {
+            setSelectedIds(next.length === 1 ? [detailGroup.id] : [...new Set([...selectedIds, detailGroup.id])]);
+            setStockIds(next);
+        }) : undefined}
         groupPicker={<CustomSelect dropdownClassName="stock-group-select-dropdown" value="" selectedValues={allSelected ? [''] : selectedGroups.map(group => group.id)} closeOnSelect={false} ariaLabel={t(`stockAnalysis.discussion.${scopeType === 'sector' ? 'selectSector' : 'selectGroup'}`)}
                 searchable options={options}
                 renderTrigger={(_label, open) => <>{renderLabel(name, scopeCount)}
@@ -76,10 +73,7 @@ export default function StockGroupDiscussionPanel({selection, groups, market, di
                 onChange={toggleGroup} portal/>}
         groupSampling={!allSelected ? <div className="stock-group-sampling stock-group-stocks">
             <TradeMultiSelect bulkActions label={t('stockAnalysis.groups.selectStocks')} placeholder={t('stockAnalysis.groups.selectStocks')}
-                ids={stockIds.filter(id => symbols.includes(id))} onChange={ids => {
-                    if (!explicitIds) setSelectedIds(selectedGroups.map(group => group.id));
-                    setStockIds(ids);
-                }}
+                ids={stockIds.filter(id => symbols.includes(id))} onChange={setStockIds}
                 options={symbols.map(value => {
                     const name = names.get(value);
                     return {value, label: name ? name + ' · ' + value : value, shortLabel: name};

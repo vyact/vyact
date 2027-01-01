@@ -2716,6 +2716,8 @@
       "preparingCount": "ตรวจสอบแล้ว {{completed}} / {{total}} หุ้น",
       "preparingUnavailable": "ข้อมูลบางส่วนของ {{count}} หุ้นไม่พร้อมใช้งาน จะวิเคราะห์จากข้อมูลที่มี",
       "selectSector": "เลือกภาคธุรกิจที่จะวิเคราะห์",
+      "addDetail": "เพิ่ม",
+      "selectOnly": "เลือกเฉพาะ {{name}}",
       "selectionEmptyPlaceholder": "เลือกหุ้นด้านบนก่อนถามคำถาม",
       "sectorEmptyPlaceholder": "ไม่มีหุ้นสำหรับการวิเคราะห์รายกลุ่มอุตสาหกรรม",
       "sectorHint": "เปรียบเทียบภาคธุรกิจหรือถามเกี่ยวกับหุ้นในภาคธุรกิจ",

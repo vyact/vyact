@@ -1,3 +1,4 @@
+import type {DetailStockAction} from './detailStockAction';
 import HelpIcon from '../common/HelpIcon';
 import type {TradePrice} from '../../services/manualTrade';
 import type {selectedTrendContext} from '../../services/investorTrends';
@@ -57,7 +58,7 @@ function readPreferences(): {basicMode: boolean; includePrices: boolean; include
     } catch {return {basicMode: false, includePrices: false, includeJournal: false, days: DEFAULT_CONTEXT_DAYS, toolIds: undefined, includeFinancials: false, periodMode: 'recent', lastRange: null};}
 }
 
-export default function StockDiscussionSidebar({prompts, stock, tradePrices, onRequestDates, priceRows = [], groups, emptyMessage, scopeType = 'group', groupPicker, groupSampling, trendContext, market, directory, captureChart, onReveal, isVisible = true}: {prompts: StockPrompts; tradePrices?: TradePrice[] | ((signal: AbortSignal) => Promise<TradePrice[]>); isVisible?: boolean; captureChart?: RefObject<(() => ChartSnapshot) | null>; stock: StockSymbol; onRequestDates?: () => void; priceRows?: Pick<DailyPrice, 'day'>[]; scopeType?: 'group' | 'sector' | 'selection'; groups?: StockGroup[]; emptyMessage?: string; groupPicker?: ReactNode; groupSampling?: ReactNode; trendContext?: ReturnType<typeof selectedTrendContext>; onReveal?: () => void; market: StockMarket; directory: StockSymbol[]}) {
+export default function StockDiscussionSidebar({prompts, stock, tradePrices, onRequestDates, priceRows = [], groups, emptyMessage, scopeType = 'group', groupPicker, groupSampling, detailAction, trendContext, market, directory, captureChart, onReveal, isVisible = true}: {prompts: StockPrompts; tradePrices?: TradePrice[] | ((signal: AbortSignal) => Promise<TradePrice[]>); isVisible?: boolean; captureChart?: RefObject<(() => ChartSnapshot) | null>; stock: StockSymbol; onRequestDates?: () => void; priceRows?: Pick<DailyPrice, 'day'>[]; scopeType?: 'group' | 'sector' | 'selection'; groups?: StockGroup[]; emptyMessage?: string; groupPicker?: ReactNode; groupSampling?: ReactNode; detailAction?: DetailStockAction; trendContext?: ReturnType<typeof selectedTrendContext>; onReveal?: () => void; market: StockMarket; directory: StockSymbol[]}) {
     const {t, i18n} = useTranslation('main');
     const tr = (key: string) => t(`stockAnalysis.discussion.${key}`);
     const [preferences, setPreferences] = useState(readPreferences);
@@ -324,6 +325,14 @@ export default function StockDiscussionSidebar({prompts, stock, tradePrices, onR
                 <button type="button" className="stock-discussion-header-action" disabled={busy} aria-label={tr('newConversation')} onClick={startNewConversation}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h7"/><path d="M19 2v6M16 5h6"/></svg></button>
             </div>
             {groupSampling}
+            {detailAction && <div className="stock-discussion-detail-actions">
+                <button type="button" disabled={busy} onClick={detailAction.select}>
+                    {t('stockAnalysis.discussion.selectOnly', {name: detailAction.name})}
+                </button>
+                {detailAction.add && <button type="button" disabled={busy} onClick={detailAction.add}>
+                    <Plus size={14} aria-hidden="true"/>{tr('addDetail')}
+                </button>}
+            </div>}
         </header>
         {!groups && !basicOnly && <section className="stock-discussion-references" aria-label={tr('references')}>
             <div className="stock-discussion-reference-picker">

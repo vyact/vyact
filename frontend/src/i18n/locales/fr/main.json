@@ -2720,6 +2720,8 @@
       "preparingCount": "{{completed}} / {{total}} actions vérifiées",
       "preparingUnavailable": "Certaines données manquent pour {{count}} actions. L’analyse utilisera les données disponibles.",
       "selectSector": "Sélectionner les secteurs à analyser",
+      "addDetail": "Ajouter",
+      "selectOnly": "Sélectionner uniquement {{name}}",
       "selectionEmptyPlaceholder": "Sélectionnez une action ci-dessus pour poser une question",
       "sectorEmptyPlaceholder": "Aucune action disponible pour l’analyse sectorielle",
       "sectorHint": "Comparez les secteurs ou posez des questions sur leurs actions.",

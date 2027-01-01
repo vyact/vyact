@@ -2716,6 +2716,8 @@
       "preparingCount": "Đã kiểm tra {{completed}} / {{total}} cổ phiếu",
       "preparingUnavailable": "Thiếu một số dữ liệu của {{count}} cổ phiếu. Sẽ phân tích với dữ liệu hiện có.",
       "selectSector": "Chọn ngành để phân tích",
+      "addDetail": "Thêm",
+      "selectOnly": "Chỉ chọn {{name}}",
       "selectionEmptyPlaceholder": "Chọn cổ phiếu ở trên trước khi đặt câu hỏi",
       "sectorEmptyPlaceholder": "Không có cổ phiếu để phân tích ngành",
       "sectorHint": "So sánh các ngành hoặc hỏi về cổ phiếu trong ngành.",

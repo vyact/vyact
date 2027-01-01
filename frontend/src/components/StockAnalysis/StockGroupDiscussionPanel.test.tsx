@@ -102,24 +102,28 @@ it('labels the ranking picker separately from the market map and user groups', (
     expect(state.props.stock).toMatchObject({name: '섹터순위'});
 });
 
-it('keeps the opened stock in its sector and allows manual selection changes', () => {
+it('changes the sector and stock only when the detail action is clicked', () => {
     const groups = [{id: 'tech', market: 'KR' as const, name: 'Tech', symbols: ['A', 'B']}];
-    const selection = {
-        selectedIds: undefined as string[] | undefined, stockIds: ['B'],
-        setSelectedIds: (ids: string[]) => {selection.selectedIds = ids;},
-        setStockIds: (ids: string[]) => {selection.stockIds = ids;},
-    };
     const render = () => renderToStaticMarkup(<StockGroupDiscussionPanel prompts={prompts} market="KR"
-        directory={[]} groups={groups} scopeType="sector" selection={selection}/>);
-    render();
-    expect(state.props.groups).toEqual([{...groups[0], symbols: ['B']}]);
-    state.onStockChange('B');
-    render();
-    expect(state.props.groups).toEqual([]);
-    state.onStockChange('A');
-    render();
-    expect(state.props.groups).toEqual([{...groups[0], symbols: ['A']}]);
-    state.onChange('');
+        directory={[]} groups={groups} scopeType="sector" detailStock={{symbol: 'B', name: 'Beta'}}/>);
     render();
     expect(state.props.scopeType).toBe('sector');
+    (state.props.detailAction as {select: () => void}).select();
+    render();
+    expect(state.props.groups).toEqual([{...groups[0], symbols: ['B']}]);
+    state.onStockChange('A');
+    render();
+    expect(state.props.groups).toEqual(groups);
+});
+
+it('adds a stock from a different sector without losing the original selection', () => {
+    const groups = ['A', 'B'].map(id => ({id, market: 'KR' as const, name: id, symbols: [id]}));
+    state.selectedIds = ['A'];
+    state.stockIds = ['A'];
+    const render = () => renderToStaticMarkup(<StockGroupDiscussionPanel prompts={prompts} market="KR"
+        directory={[]} groups={groups} scopeType="sector" detailStock={{symbol: 'B', name: 'Beta'}}/>);
+    render();
+    (state.props.detailAction as {add: () => void}).add();
+    render();
+    expect(state.props.groups).toEqual(groups);
 });

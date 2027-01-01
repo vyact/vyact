@@ -1,3 +1,4 @@
+import type {DetailStockAction} from './detailStockAction';
 import {prompts} from './stockDiscussion.fixture';
 import {renderToStaticMarkup} from 'react-dom/server';
 import type {ReactNode} from 'react';
@@ -5,12 +6,14 @@ import {beforeEach, expect, it, vi} from 'vitest';
 import StockSelectionDiscussion from './StockSelectionDiscussion';
 
 const state = vi.hoisted(() => ({
-    bulkActions: false, ids: [] as string[], groups: [] as {symbols: string[]}[], toggle: (_id: string) => {},
+    detailAction: undefined as DetailStockAction | undefined, bulkActions: false, ids: [] as string[], groups: [] as {symbols: string[]}[], toggle: (_id: string) => {},
 }));
 vi.mock('react-i18next', () => ({useTranslation: () => ({t: (key: string) => key})}));
-vi.mock('./StockDiscussionSidebar', () => ({default: ({groups, groupPicker}: {
+vi.mock('./StockDiscussionSidebar', () => ({default: ({groups, groupPicker, detailAction}: {
+    detailAction?: typeof state.detailAction;
     groups: typeof state.groups; groupPicker: ReactNode;
 }) => {
+    state.detailAction = detailAction;
     state.groups = groups;
     return groupPicker;
 }}));
@@ -50,4 +53,24 @@ it('offers bulk actions and keeps the watchlist market for selected stocks', () 
     expect(html).toBe('NVIDIA · NVDA');
     expect(state.bulkActions).toBe(true);
     expect(state.groups).toEqual([{id: 'selection', market: 'US', name: 'Favorites', symbols: ['NVDA']}]);
+});
+
+it('preserves multiple stocks until the detail action is clicked and keeps the result on return', () => {
+    const stocks = ['A', 'B', 'C'].map(symbol => ({symbol, name: symbol}));
+    state.ids = ['A', 'B'];
+    const render = (detailStock?: typeof stocks[number]) => renderToStaticMarkup(
+        <StockSelectionDiscussion prompts={prompts} title="Rank" stocks={stocks} detailStock={detailStock}
+            ids={state.ids} onChange={ids => {state.ids = ids;}}/>);
+    render(stocks[2]);
+    expect(state.groups[0].symbols).toEqual(['A', 'B']);
+    state.detailAction!.add!();
+    render(stocks[2]);
+    expect(state.groups[0].symbols).toEqual(['A', 'B', 'C']);
+    expect(state.detailAction?.add).toBeUndefined();
+    state.detailAction!.select();
+    render(stocks[2]);
+    expect(state.detailAction).toBeUndefined();
+    render();
+    expect(state.detailAction).toBeUndefined();
+    expect(state.groups[0].symbols).toEqual(['C']);
 });
