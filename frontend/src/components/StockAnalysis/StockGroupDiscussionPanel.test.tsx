@@ -1,3 +1,4 @@
+import {prompts} from './stockDiscussion.fixture';
 import {renderToStaticMarkup} from 'react-dom/server';
 import type {ReactElement, ReactNode} from 'react';
 import {beforeEach, expect, it, vi} from 'vitest';
@@ -33,7 +34,7 @@ vi.mock('../CustomSelect/CustomSelect', () => ({default: ({ariaLabel, options, o
 it('offers all groups and individual groups and passes their complete membership', () => {
     const groups = [{id: 'ai', market: 'KR' as const, name: 'AI', symbols: ['005930', '000660']},
         {id: 'power', market: 'KR' as const, name: 'Power', symbols: ['267260']}];
-    const html = renderToStaticMarkup(<StockGroupDiscussionPanel groups={groups} market="KR" directory={[]}/>);
+    const html = renderToStaticMarkup(<StockGroupDiscussionPanel prompts={prompts} groups={groups} market="KR" directory={[]}/>);
     expect(html).toContain('stockAnalysis.groups.all');
     expect(html).toContain('AI');
     expect(html).toContain('Power');
@@ -45,7 +46,7 @@ it('samples all sectors but lets users pick individual stocks in a selected sect
     const groups = [{id: 'tech', market: 'KR' as const, name: 'Tech', symbols: ['A', 'B', 'C', 'D']}];
     const weights = {A: 1, B: 3, C: 2, D: 4};
     const render = () => renderToStaticMarkup(
-        <StockGroupDiscussionPanel groups={groups} market="KR" directory={[]} scopeType="sector" weights={weights}/>,
+        <StockGroupDiscussionPanel prompts={prompts} groups={groups} market="KR" directory={[]} scopeType="sector" weights={weights}/>,
     );
     expect(render()).toContain('<option value="all">stockAnalysis.allStocks</option>');
     expect(state.props.groups).toEqual([{...groups[0], symbols: ['D', 'B', 'C'], totalStocks: 4, selectionLimit: 3}]);
@@ -72,7 +73,7 @@ it('combines selected groups, toggles them, and restores all groups', () => {
     const groups = [{id: 'ai', market: 'KR' as const, name: 'AI', symbols: ['005930']},
         {id: 'power', market: 'KR' as const, name: 'Power', symbols: ['005930', '267260']},
         {id: 'ships', market: 'KR' as const, name: 'Ships', symbols: ['009540']}];
-    const render = () => renderToStaticMarkup(<StockGroupDiscussionPanel groups={groups} market="KR" directory={[]}/>);
+    const render = () => renderToStaticMarkup(<StockGroupDiscussionPanel prompts={prompts} groups={groups} market="KR" directory={[]}/>);
     render(); state.onChange('ai'); render();
     expect(state.props.groups).toEqual([]);
     expect(state.props.scopeType).toBe('selection');
@@ -94,9 +95,31 @@ it('combines selected groups, toggles them, and restores all groups', () => {
 });
 
 it('labels the ranking picker separately from the market map and user groups', () => {
-    const render = (allLabel?: string) => renderToStaticMarkup(<StockGroupDiscussionPanel market="KR"
+    const render = (allLabel?: string) => renderToStaticMarkup(<StockGroupDiscussionPanel prompts={prompts} market="KR"
         directory={[]} groups={[]} scopeType="sector" allLabel={allLabel}/>);
     expect(render()).toContain('stockAnalysis.groups.allSectors');
     expect(render('섹터순위')).toContain('섹터순위');
     expect(state.props.stock).toMatchObject({name: '섹터순위'});
+});
+
+it('keeps the opened stock in its sector and allows manual selection changes', () => {
+    const groups = [{id: 'tech', market: 'KR' as const, name: 'Tech', symbols: ['A', 'B']}];
+    const selection = {
+        selectedIds: undefined as string[] | undefined, stockIds: ['B'],
+        setSelectedIds: (ids: string[]) => {selection.selectedIds = ids;},
+        setStockIds: (ids: string[]) => {selection.stockIds = ids;},
+    };
+    const render = () => renderToStaticMarkup(<StockGroupDiscussionPanel prompts={prompts} market="KR"
+        directory={[]} groups={groups} scopeType="sector" selection={selection}/>);
+    render();
+    expect(state.props.groups).toEqual([{...groups[0], symbols: ['B']}]);
+    state.onStockChange('B');
+    render();
+    expect(state.props.groups).toEqual([]);
+    state.onStockChange('A');
+    render();
+    expect(state.props.groups).toEqual([{...groups[0], symbols: ['A']}]);
+    state.onChange('');
+    render();
+    expect(state.props.scopeType).toBe('sector');
 });

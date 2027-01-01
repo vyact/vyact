@@ -1,3 +1,4 @@
+import {prompts} from './stockDiscussion.fixture';
 import {renderToStaticMarkup} from 'react-dom/server';
 import type {ReactNode} from 'react';
 import {beforeEach, expect, it, vi} from 'vitest';
@@ -26,7 +27,7 @@ beforeEach(() => {state.ids = [];});
 
 it('sends only explicitly selected stocks, deduplicating positions and excluding stale selections', () => {
     const stocks = ['A', 'B', 'C', 'D', 'A'].map(symbol => ({symbol, name: symbol}));
-    const render = () => renderToStaticMarkup(<StockSelectionDiscussion title="Rank" stocks={stocks} ids={state.ids} onChange={ids => {state.ids = ids;}}/>);
+    const render = () => renderToStaticMarkup(<StockSelectionDiscussion prompts={prompts} title="Rank" stocks={stocks} ids={state.ids} onChange={ids => {state.ids = ids;}}/>);
     expect(render()).toBe('A · A,B · B,C · C,D · D');
     expect(state.groups).toEqual([]);
     state.toggle('D');
@@ -44,7 +45,7 @@ it('sends only explicitly selected stocks, deduplicating positions and excluding
 
 it('offers bulk actions and keeps the watchlist market for selected stocks', () => {
     const stocks = [{symbol: 'NVDA', name: 'NVIDIA'}];
-    const html = renderToStaticMarkup(<StockSelectionDiscussion market="US" title="Favorites"
+    const html = renderToStaticMarkup(<StockSelectionDiscussion prompts={prompts} market="US" title="Favorites"
         stocks={stocks} ids={['NVDA', '005930']} onChange={() => {}}/>);
     expect(html).toBe('NVIDIA · NVDA');
     expect(state.bulkActions).toBe(true);
