@@ -1,4 +1,5 @@
-import ImageConversionStatus from '../common/ImageConversionStatus';
+import {MailBodySelection, selectBodyEnd, signatureStart} from './mailBodySelection';
+import AttachmentProgress from '../common/AttachmentProgress';
 import {IMAGE_ACCEPT, isAttachmentImage, isHeifImage, prepareImage} from '../../utils/attachmentImage';
 import {toast} from '../common/ToastNotifications/ToastNotifications';
 import {forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState} from 'react';
@@ -6,7 +7,7 @@ import {useTranslation} from 'react-i18next';
 import {getMarkRange, mergeAttributes, Node as TiptapNode} from '@tiptap/core';
 import {useEditor, EditorContent, Editor} from '@tiptap/react';
 import {Fragment, Node as ProseMirrorNode, Slice} from '@tiptap/pm/model';
-import {NodeSelection, Plugin, TextSelection} from '@tiptap/pm/state';
+import {NodeSelection, Plugin} from '@tiptap/pm/state';
 import StarterKit from '@tiptap/starter-kit';
 import Placeholder from '@tiptap/extension-placeholder';
 import Link from '@tiptap/extension-link';
@@ -16,7 +17,7 @@ import CodeBlockLowlight from '@tiptap/extension-code-block-lowlight';
 import {createLowlight, common} from 'lowlight';
 import {AlignCenter, AlignLeft, AlignRight, ImagePlus, Link as LinkIcon, Undo2, Redo2, X} from 'lucide-react';
 import {MemoTextAlign} from '../MemoModal/MemoTextAlign';
-import {RichTextImage, RichTextImageLayout} from '../common/RichTextImage/RichTextImage';
+import {RICH_TEXT_IMAGE_INITIAL_HEIGHT, RichTextImage, RichTextImageLayout} from '../common/RichTextImage/RichTextImage';
 import ModalOverlay from '../common/ModalOverlay/ModalOverlay';
 import './EmailEditor.css';
 
@@ -156,18 +157,9 @@ const MailSignature = TiptapNode.create({
         if (!this.options.locked) return {} as Record<string, () => boolean>;
         return {
             'Mod-a': () => {
-                let signaturePosition: number | null = null;
-                this.editor.state.doc.descendants((node, position) => {
-                    if (node.type.name !== this.name) return true;
-                    signaturePosition = position;
-                    return false;
-                });
-                if (signaturePosition === null) return false;
-
-                const selectionEnd = Math.max(1, signaturePosition - 1);
-                this.editor.view.dispatch(this.editor.state.tr.setSelection(
-                    TextSelection.create(this.editor.state.doc, 1, selectionEnd),
-                ));
+                const {state, view} = this.editor;
+                if (signatureStart(state.doc) === state.doc.content.size) return false;
+                view.dispatch(state.tr.setSelection(new MailBodySelection(state.doc)));
                 return true;
             },
         };
@@ -183,6 +175,16 @@ const MailSignature = TiptapNode.create({
         };
         return [
             new Plugin({
+                props: {
+                    attributes: state => ({
+                        'data-body-selected': String(state.selection instanceof MailBodySelection),
+                    }),
+                },
+                appendTransaction: (_, _old, state) => {
+                    const end = signatureStart(state.doc);
+                    if (end === state.doc.content.size || !state.selection.empty || state.selection.from < end) return null;
+                    return selectBodyEnd(state.tr);
+                },
                 filterTransaction: transaction => {
                     if (!transaction.docChanged) return true;
                     return JSON.stringify(getSignatures(transaction.before))
@@ -258,7 +260,7 @@ const EmailEditor = forwardRef<EmailEditorHandle, EmailEditorProps>(({content, o
 
     const editor = useEditor({
         extensions: [
-            StarterKit.configure({codeBlock: false, link: false}),
+            StarterKit.configure({codeBlock: false, link: false, trailingNode: {notAfter: ['mailSignature']}}),
             Placeholder.configure({placeholder: placeholder || ''}),
             Link.configure({openOnClick: false, autolink: true}),
             Table.configure({resizable: false, HTMLAttributes: {style: 'border-collapse: collapse; border: 0;'}}),
@@ -397,6 +399,8 @@ const EmailEditor = forwardRef<EmailEditorHandle, EmailEditorProps>(({content, o
             const converting = isHeifImage(file);
             if (converting) setConversions(count => count + 1);
             try {
+                // Paint the status before HEIF decoding occupies the main thread.
+                if (converting) await new Promise<void>(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
                 const image = await prepareImage(file);
                 const src = await new Promise<string>((resolve, reject) => {
                     const reader = new FileReader();
@@ -426,14 +430,30 @@ const EmailEditor = forwardRef<EmailEditorHandle, EmailEditorProps>(({content, o
                     }).focus('end').run();
                     continue;
                 }
-                editor.chain().focus().insertContent({type: 'memoImage', attrs: {src}}).run();
+                const photo = new Image();
+                photo.src = src;
+                await photo.decode();
+                if (editor.isDestroyed) return;
+                const width = Math.round(Math.min(360, photo.naturalWidth * 0.75,
+                    RICH_TEXT_IMAGE_INITIAL_HEIGHT * photo.naturalWidth / photo.naturalHeight));
+                const {doc, selection} = editor.state;
+                const end = signatureStart(doc);
+                if (lockMailSignature && selection.to > end && end < doc.content.size) {
+                    editor.view.dispatch(selectBodyEnd(editor.state.tr));
+                }
+                const before = editor.state.doc;
+                const node = {type: 'memoImage', attrs: {src, width: Math.max(1, width)}};
+                // Keep a caret after the last image so the next file cannot replace it.
+                const atEnd = editor.state.selection.to >= signatureStart(before) - 1;
+                editor.chain().focus().insertContent(atEnd ? [node, {type: 'paragraph'}] : node).run();
+                if (editor.state.doc === before) toast.warning(t('fileUpload.failed', {name: file.name}));
             } catch {
                 toast.warning(t('fileUpload.failed', {name: file.name}));
             } finally {
                 if (converting) setConversions(count => count - 1);
             }
         }
-    }, [editor, inlineImages, t]);
+    }, [editor, inlineImages, lockMailSignature, t]);
 
     const onImageSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
         void insertImages(Array.from(e.target.files ?? []));
@@ -446,6 +466,16 @@ const EmailEditor = forwardRef<EmailEditorHandle, EmailEditorProps>(({content, o
         if (!files.length) return;
         event.preventDefault();
         event.stopPropagation();
+        if ('dataTransfer' in event && editor && !inlineImages) {
+            const {view, state} = editor;
+            const hit = view.posAtCoords({left: event.clientX, top: event.clientY});
+            const end = signatureStart(state.doc);
+            if (hit && hit.pos < end && state.doc.resolve(hit.pos).parent.isTextblock) {
+                editor.commands.setTextSelection(hit.pos);
+            } else {
+                view.dispatch(selectBodyEnd(state.tr));
+            }
+        }
         void insertImages(files);
     };
 
@@ -510,18 +540,15 @@ const EmailEditor = forwardRef<EmailEditorHandle, EmailEditorProps>(({content, o
         if (browserSelection && !browserSelection.isCollapsed
             && (editor.view.dom.contains(browserSelection.anchorNode)
                 || editor.view.dom.contains(browserSelection.focusNode))) return;
-        let signaturePosition: number | null = null;
-        let lastTextPosition: number | null = null;
-        editor.state.doc.descendants((node, position) => {
-            if (node.isTextblock && node.textContent.trim()) lastTextPosition = position + node.content.size;
-            if (node.type.name !== 'mailSignature') return true;
-            signaturePosition = position;
-            return false;
-        });
-        if (signaturePosition !== null) {
-            editor.chain().focus().setTextSelection(Math.max(1, signaturePosition - 1)).run();
+        if (signatureStart(editor.state.doc) < editor.state.doc.content.size) {
+            editor.view.dispatch(selectBodyEnd(editor.state.tr));
+            editor.view.focus();
             return;
         }
+        let lastTextPosition: number | null = null;
+        editor.state.doc.descendants((node, position) => {
+            if (node.isTextblock && node.textContent.trim()) lastTextPosition = position + 1 + node.content.size;
+        });
         if (lastTextPosition !== null) {
             editor.chain().focus().setTextSelection(lastTextPosition).run();
             return;
@@ -573,50 +600,66 @@ const EmailEditor = forwardRef<EmailEditorHandle, EmailEditorProps>(({content, o
             <button type="button" onClick={() => editor.chain().focus().undo().run()} disabled={!editor.can().undo()} title={t('googleWorkspace.editorToolbar.undo')}><Undo2 size={15}/></button>
             <button type="button" onClick={() => editor.chain().focus().redo().run()} disabled={!editor.can().redo()} title={t('googleWorkspace.editorToolbar.redo')}><Redo2 size={15}/></button>
         </div>
-        {conversions > 0 && <ImageConversionStatus/>}
-        <div className="email-editor-body" ref={editorBodyRef} onDropCapture={handleImages} onClick={event => {
-            if (event.target === event.currentTarget) focusBodyEnd();
-        }}>
-            <div className="email-editor-content" style={isOriginalExpanded && expandedBodyHeight !== null ? {minHeight: expandedBodyHeight} : undefined} onClick={event => {
+        <div className="email-editor-viewport">
+            {conversions > 0 && <AttachmentProgress contained message={t('fileUpload.convertingImage')}/>}
+            <div className="email-editor-body" ref={editorBodyRef} onDragOverCapture={event => {
+                if (!event.dataTransfer.types.includes('Files')) return;
+                event.preventDefault();
+                event.stopPropagation();
+                event.dataTransfer.dropEffect = 'copy';
+            }} onMouseDownCapture={event => {
+                if (!lockMailSignature || event.button !== 0 || event.shiftKey) return;
+                const root = editor.view.dom;
+                if (event.target !== root && event.target !== root.parentElement) return;
+                const signature = root.querySelector('[data-mail-signature]');
+                if (!signature || event.clientY < (signature.previousElementSibling?.getBoundingClientRect().bottom ?? 0)) return;
+                event.preventDefault();
+                editor.view.dispatch(selectBodyEnd(editor.state.tr));
+                editor.view.focus();
+            }} onDropCapture={handleImages} onClick={event => {
                 if (event.target === event.currentTarget) focusBodyEnd();
             }}>
-                <EditorContent
-                    onPasteCapture={handleImages}
-                    editor={editor}
-                    onCompositionStart={() => { isComposingRef.current = true; }}
-                    onCompositionEnd={() => {
-                        isComposingRef.current = false;
-                        queueMicrotask(() => onChange(editor.getHTML()));
-                    }}
-                />
-            </div>
-            {originalHtmlSrcDoc && (isOriginalExpanded ? <div className="email-editor-original" style={originalExpandedOffset ? {marginTop: originalExpandedOffset} : undefined}>
-                <iframe aria-label={t('googleWorkspace.originalEmail')} sandbox="allow-same-origin" scrolling="no" srcDoc={originalHtmlSrcDoc} onLoad={e => {
-                    const iframe = e.currentTarget;
-                    try {
-                        const doc = iframe.contentDocument;
-                        if (doc) {
-                            // Override restrictive table styles from createEmailDocument
-                            const fix = doc.createElement('style');
-                            fix.textContent = 'table { table-layout: auto !important; } body * { max-width: none; }';
-                            doc.head.appendChild(fix);
+                <div className="email-editor-content" style={isOriginalExpanded && expandedBodyHeight !== null ? {minHeight: expandedBodyHeight} : undefined} onClick={event => {
+                    if (event.target === event.currentTarget) focusBodyEnd();
+                }}>
+                    <EditorContent
+                        onPasteCapture={handleImages}
+                        editor={editor}
+                        onCompositionStart={() => { isComposingRef.current = true; }}
+                        onCompositionEnd={() => {
+                            isComposingRef.current = false;
+                            queueMicrotask(() => onChange(editor.getHTML()));
+                        }}
+                    />
+                </div>
+                {originalHtmlSrcDoc && (isOriginalExpanded ? <div className="email-editor-original" style={originalExpandedOffset ? {marginTop: originalExpandedOffset} : undefined}>
+                    <iframe aria-label={t('googleWorkspace.originalEmail')} sandbox="allow-same-origin" scrolling="no" srcDoc={originalHtmlSrcDoc} onLoad={e => {
+                        const iframe = e.currentTarget;
+                        try {
+                            const doc = iframe.contentDocument;
+                            if (doc) {
+                                // Override restrictive table styles from createEmailDocument
+                                const fix = doc.createElement('style');
+                                fix.textContent = 'table { table-layout: auto !important; } body * { max-width: none; }';
+                                doc.head.appendChild(fix);
+                            }
+                        } catch {
+                            // Cross-origin email content cannot be inspected.
                         }
-                    } catch {
-                        // Cross-origin email content cannot be inspected.
-                    }
-                    const resize = () => { try { const h = iframe.contentDocument?.documentElement.scrollHeight; if (h) iframe.style.height = h + 'px'; } catch { /* The iframe is not accessible. */ } };
-                    resize();
-                    try { iframe.contentDocument?.querySelectorAll('img').forEach(img => { if (!img.complete) img.addEventListener('load', resize); }); } catch { /* The iframe is not accessible. */ }
-                }}/>
-            </div> : <button type="button" className="email-editor-original-expand" style={originalExpandTop === null ? undefined : {top: originalExpandTop}} aria-label={t('googleWorkspace.originalEmail')} title={t('googleWorkspace.originalEmail')} onClick={() => {
-                const collapsedBodyHeight = editorBodyRef.current?.clientHeight ?? null;
-                // Preserve the existing editable area so its auto-positioned
-                // signature remains fixed, then pull only the original-email
-                // block up to the collapsed ellipsis position.
-                setExpandedBodyHeight(collapsedBodyHeight === null ? null : Math.max(0, collapsedBodyHeight - EMAIL_EDITOR_VERTICAL_PADDING));
-                setOriginalExpandedOffset(originalExpandTop === null || collapsedBodyHeight === null ? 0 : originalExpandTop - collapsedBodyHeight);
-                setIsOriginalExpanded(true);
-            }}>•••</button>)}
+                        const resize = () => { try { const h = iframe.contentDocument?.documentElement.scrollHeight; if (h) iframe.style.height = h + 'px'; } catch { /* The iframe is not accessible. */ } };
+                        resize();
+                        try { iframe.contentDocument?.querySelectorAll('img').forEach(img => { if (!img.complete) img.addEventListener('load', resize); }); } catch { /* The iframe is not accessible. */ }
+                    }}/>
+                </div> : <button type="button" className="email-editor-original-expand" style={originalExpandTop === null ? undefined : {top: originalExpandTop}} aria-label={t('googleWorkspace.originalEmail')} title={t('googleWorkspace.originalEmail')} onClick={() => {
+                    const collapsedBodyHeight = editorBodyRef.current?.clientHeight ?? null;
+                    // Preserve the existing editable area so its auto-positioned
+                    // signature remains fixed, then pull only the original-email
+                    // block up to the collapsed ellipsis position.
+                    setExpandedBodyHeight(collapsedBodyHeight === null ? null : Math.max(0, collapsedBodyHeight - EMAIL_EDITOR_VERTICAL_PADDING));
+                    setOriginalExpandedOffset(originalExpandTop === null || collapsedBodyHeight === null ? 0 : originalExpandTop - collapsedBodyHeight);
+                    setIsOriginalExpanded(true);
+                }}>•••</button>)}
+            </div>
         </div>
         {isLinkOpen && <ModalOverlay className="email-editor-link-overlay" onClose={() => setIsLinkOpen(false)} closeOnBackdrop>
             <section className="email-editor-link-dialog">

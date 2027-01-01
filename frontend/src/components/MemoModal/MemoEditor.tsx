@@ -1,3 +1,4 @@
+import AttachmentProgress from '../common/AttachmentProgress';
 import {insertWithImagePreview} from './memoImagePreview';
 import {clipboardImages, IMAGE_ACCEPT, isAttachmentImage, prepareImage} from '../../utils/attachmentImage';
 import React, { useEffect, useCallback } from 'react';
@@ -16,7 +17,7 @@ import { Details, DetailsSummary, DetailsContent } from '@tiptap/extension-detai
 import { Table, TableRow, TableHeader, TableCell } from '@tiptap/extension-table';
 import TaskList from '@tiptap/extension-task-list';
 import TaskItem from '@tiptap/extension-task-item';
-import { AlignCenter, AlignLeft, AlignRight, ImagePlus, Link as LinkIcon, ListCollapse, LoaderCircle, Paperclip, Redo2, Table2, Undo2, X } from 'lucide-react';
+import { AlignCenter, AlignLeft, AlignRight, ImagePlus, Link as LinkIcon, ListCollapse, Paperclip, Redo2, Table2, Undo2, X } from 'lucide-react';
 
 import { api, type MemoTarget } from '../../services/api';
 import ModalOverlay from '../common/ModalOverlay/ModalOverlay';
@@ -760,14 +761,7 @@ const MemoEditor: React.FC<{
             }} onClickCapture={event => {
                 selectAttachment(event);
             }} onKeyDownCapture={handleAttachmentKeyDown} />
-            {uploadCount > 0 && (
-                <div className="memo-attachment-upload-overlay" role="status" aria-live="polite">
-                    <div className="memo-attachment-upload-dialog">
-                        <LoaderCircle className="memo-attachment-upload-spinner" aria-hidden="true" size={28} />
-                        <span>{t('memoModal.uploading')}</span>
-                    </div>
-                </div>
-            )}
+            {uploadCount > 0 && <AttachmentProgress message={t('memoModal.uploading')}/>}
             {uploadError && <div className="memo-attachment-error" role="alert">{uploadError}</div>}
             {tableContextMenu && (
                 <div className="memo-table-context-menu" style={{left: tableContextMenu.x, top: tableContextMenu.y}} onMouseDown={event => event.preventDefault()}>
