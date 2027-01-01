@@ -1,3 +1,4 @@
+import {isChatDropTarget, useChatFileDrag} from './useChatFileDrag';
 import {getReasoningRequestValue, REASONING_CHANGED_EVENT} from '../../utils/reasoning';
 import {WorkspaceRightSidebarContext, WorkspaceSidebarContext, type WorkspaceRightSidebarControl, type WorkspaceSidebarControl} from '../../contexts/WorkspaceSidebarContext';
 import Gov24DataModal from '../Gov24DataModal';
@@ -266,7 +267,6 @@ const MainPage: React.FC<MainPageProps> = ({onModelChange}) => {
         if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
         hoverTimeoutRef.current = setTimeout(() => setSidebarHover(false), 120);
     }, []);
-    const [globalDragging, setGlobalDragging] = useState(false);
     const [externalDropFiles, setExternalDropFiles] = useState<File[]>([]);
     const [documentModalDropFiles, setDocumentModalDropFiles] = useState<File[]>([]);
     const focusTrigger = 0;
@@ -513,6 +513,7 @@ const MainPage: React.FC<MainPageProps> = ({onModelChange}) => {
         requestModelDownloadConfirmation,
         () => beforeModelChangeRef.current(),
     );
+    const chatFileDrag = useChatFileDrag(!models.isImageMode);
     const conv = useConversation();
 
     const chat = useChat({
@@ -734,20 +735,11 @@ const MainPage: React.FC<MainPageProps> = ({onModelChange}) => {
                     <div
                         className="main-page"
                         onDragOver={e => e.preventDefault()}
-                        onDragEnter={e => {
-                            e.preventDefault();
-                            if (!(e.target as HTMLElement).closest('.workspace-layout') && !models.isImageMode) setGlobalDragging(true);
-                        }}
-                        onDragLeave={e => {
-                            const related = e.relatedTarget as HTMLElement | null;
-                            if (!e.currentTarget.contains(related) || related?.closest?.('.gwp-drive')) {
-                                setGlobalDragging(false);
-                            }
-                        }}
+                        onDragEnterCapture={chatFileDrag.onDragEnterCapture}
+                        onDragLeave={chatFileDrag.onDragLeave}
                         onDrop={e => {
                             e.preventDefault();
-                            setGlobalDragging(false);
-                            if ((e.target as HTMLElement).closest('.workspace-layout')) return;
+                            if (!isChatDropTarget(e.target)) return;
                             const files = Array.from(e.dataTransfer.files);
                             if (files.length > 0) {
                                 if (showDocumentModal) setDocumentModalDropFiles(files);
@@ -892,7 +884,7 @@ const MainPage: React.FC<MainPageProps> = ({onModelChange}) => {
                                     isModelLoading={models.isModelLoading}
                                     focusTrigger={focusTrigger}
                                     resetTrigger={resetTrigger}
-                                    externalDragging={globalDragging}
+                                    externalDragging={chatFileDrag.dragging}
                                     externalDropFiles={externalDropFiles}
                                     onExternalDropHandled={() => setExternalDropFiles([])}
                                     articles={conv.pendingArticles}

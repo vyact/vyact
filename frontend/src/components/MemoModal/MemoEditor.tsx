@@ -1,3 +1,4 @@
+import {insertWithImagePreview} from './memoImagePreview';
 import {clipboardImages, IMAGE_ACCEPT, isAttachmentImage, prepareImage} from '../../utils/attachmentImage';
 import React, { useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -200,11 +201,12 @@ const MemoEditor: React.FC<{
         setUploadCount(count => count + 1);
         try {
             const targetMemoId = memoId || await onEnsureMemoId();
-            const attachment = await api.uploadMemoAttachment(targetMemoId, isImage ? await prepareImage(file) : file);
+            const upload = isImage ? await prepareImage(file) : file;
+            const attachment = await api.uploadMemoAttachment(targetMemoId, upload);
+            if (editor.isDestroyed) return;
             // 메일 작성 에디터와 같이 이미지를 원자형 노드로 직접 추가한다.
             // 컨테이너로 감싸면 선택된 이미지의 Backspace/Delete 처리가 브라우저별로 달라질 수 있다.
-            const insertPosition = editor.state.selection.to;
-            editor.chain().focus().insertContentAt(insertPosition, isImage
+            const insert = () => editor.chain().focus().insertContentAt(editor.state.selection.to, isImage
                 ? {
                     type: 'memoImage',
                     attrs: {
@@ -216,6 +218,8 @@ const MemoEditor: React.FC<{
                 }
                 : { type: 'memoAttachment', attrs: { href: attachment.url, filename: attachment.filename, mimeType: attachment.mime_type } }
             ).run();
+            if (isImage) await insertWithImagePreview(editor, attachment.url, upload, insert);
+            else insert();
         } catch (error) {
             setUploadError(error instanceof Error ? error.message : t('uiAuditSecond.attachmentUploadFailed'));
         } finally {

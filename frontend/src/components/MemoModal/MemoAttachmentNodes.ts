@@ -1,3 +1,4 @@
+import {takeImagePreview} from './memoImagePreview';
 import i18n from '../../i18n';
 import { Node, mergeAttributes } from '@tiptap/core';
 import { NodeSelection, TextSelection } from '@tiptap/pm/state';
@@ -95,12 +96,31 @@ export const MemoImage = Node.create({
             wrapper.dataset.memoImage = '';
             wrapper.contentEditable = 'false';
 
-            const image = document.createElement('img');
-            image.loading = node.attrs.src?.startsWith('/api/memo/') && !editor.isEditable ? 'eager' : 'lazy';
+            const preview = editor.isEditable && takeImagePreview(editor, node.attrs.src);
+            const image = preview || document.createElement('img');
+            const previewUrl = preview && preview.src;
+            const isMemo = (src: string) => src.startsWith('/api/memo/');
+            image.loading = preview || isMemo(node.attrs.src || '') ? 'eager' : 'lazy';
+            image.onload = () => wrapper.removeAttribute('aria-busy');
+            image.onerror = () => {
+                if (image.srcset) image.removeAttribute('srcset');
+                else wrapper.removeAttribute('aria-busy');
+            };
             let frame: HTMLSpanElement | null = null;
             const render = (currentNode: typeof node) => {
-                const src = currentNode.attrs.src || '';
-                if (image.getAttribute('src') !== src) image.src = src;
+                const src = previewUrl && currentNode.attrs.src === node.attrs.src
+                    ? previewUrl : currentNode.attrs.src || '';
+                if (image.getAttribute('src') !== src) {
+                    if (isMemo(src) && /\.(jpe?g|png|webp)$/i.test(src)) {
+                        // Keep src pointing to the original for the full-screen viewer.
+                        wrapper.setAttribute('aria-busy', 'true');
+                        image.srcset = new URL(src, document.baseURI).href + '?preview=true 1x';
+                    } else {
+                        image.removeAttribute('srcset');
+                        wrapper.removeAttribute('aria-busy');
+                    }
+                    image.src = src;
+                }
                 image.alt = currentNode.attrs.alt || '';
                 image.style.cssText = currentNode.attrs.imageStyle || '';
                 const width = currentNode.attrs.width ? `${currentNode.attrs.width}px` : '';
@@ -208,6 +228,7 @@ export const MemoImage = Node.create({
                     return true;
                 },
                 destroy() {
+                    if (previewUrl) URL.revokeObjectURL(previewUrl);
                     i18n.off('languageChanged', updateResizeLabel);
                     window.removeEventListener('pointermove', resize);
                     window.removeEventListener('pointerup', finishResize);

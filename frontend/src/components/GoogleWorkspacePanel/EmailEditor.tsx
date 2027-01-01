@@ -574,7 +574,7 @@ const EmailEditor = forwardRef<EmailEditorHandle, EmailEditorProps>(({content, o
             <button type="button" onClick={() => editor.chain().focus().redo().run()} disabled={!editor.can().redo()} title={t('googleWorkspace.editorToolbar.redo')}><Redo2 size={15}/></button>
         </div>
         {conversions > 0 && <ImageConversionStatus/>}
-        <div className="email-editor-body" ref={editorBodyRef} onClick={event => {
+        <div className="email-editor-body" ref={editorBodyRef} onDropCapture={handleImages} onClick={event => {
             if (event.target === event.currentTarget) focusBodyEnd();
         }}>
             <div className="email-editor-content" style={isOriginalExpanded && expandedBodyHeight !== null ? {minHeight: expandedBodyHeight} : undefined} onClick={event => {
@@ -582,7 +582,6 @@ const EmailEditor = forwardRef<EmailEditorHandle, EmailEditorProps>(({content, o
             }}>
                 <EditorContent
                     onPasteCapture={handleImages}
-                    onDropCapture={handleImages}
                     editor={editor}
                     onCompositionStart={() => { isComposingRef.current = true; }}
                     onCompositionEnd={() => {

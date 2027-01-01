@@ -398,7 +398,7 @@ async def export_backup(req: ExportRequest = None):
                             logger.info("[backup] 파일 포함: %s", f.name)
                 if include_files and MEMO_ATTACHMENTS_DIR.exists():
                     for f in MEMO_ATTACHMENTS_DIR.rglob("*"):
-                        if f.is_file():
+                        if f.is_file() and f.parent.name != ".previews":
                             zf.write(f, f"memo_attachments/{f.relative_to(MEMO_ATTACHMENTS_DIR)}")
                             logger.info("[backup] 메모 첨부 포함: %s", f.name)
                 if include_files and include_knowledge_mail_images and KNOWLEDGE_MAIL_IMAGES_DIR.exists():
@@ -716,7 +716,7 @@ async def export_backup_to_drive(req: ExportRequest = None):
                             zf.write(f, f"documents/{f.name}")
                 if include_files and MEMO_ATTACHMENTS_DIR.exists():
                     for f in MEMO_ATTACHMENTS_DIR.rglob("*"):
-                        if f.is_file():
+                        if f.is_file() and f.parent.name != ".previews":
                             zf.write(f, f"memo_attachments/{f.relative_to(MEMO_ATTACHMENTS_DIR)}")
             file_bytes = zip_buf.getvalue()
             filename = f"vyact_backup_{ts}.zip"

@@ -7,6 +7,7 @@ PUT    /api/memo/{id}     → 메모 수정
 DELETE /api/memo/{id}     → 메모 삭제
 """
 from services.shutdown_guard import protected
+import asyncio
 import shutil
 import unicodedata
 import uuid
@@ -24,6 +25,7 @@ from logger import get_logger
 from services.db import MEMO_INDEX, find_document_index, get_es, get_language_index
 from services.language_detection import detect_language
 from services.indexer import get_embedding
+from services.memo_preview import memo_preview, preview_path
 from services.knowledge_collection_references import remove_source_references_from_collections
 from bs4 import BeautifulSoup
 
@@ -88,6 +90,11 @@ def _cleanup_unreferenced_attachments(memo_id: str, content_html: str) -> None:
     for path in attachment_dir.iterdir():
         if path.is_file() and path.name not in referenced_names:
             path.unlink(missing_ok=True)
+            preview_path(path).unlink(missing_ok=True)
+    try:
+        (attachment_dir / ".previews").rmdir()
+    except OSError:
+        pass
     try:
         attachment_dir.rmdir()
     except OSError:
@@ -205,11 +212,13 @@ async def store_memo_attachment(memo_id: str, file: UploadFile):
 
 
 @router.get("/memo/{memo_id}/attachments/{stored_name}")
-async def get_memo_attachment(memo_id: str, stored_name: str):
+async def get_memo_attachment(memo_id: str, stored_name: str, preview: bool = False):
     attachment_dir = _attachment_dir(memo_id)
     path = attachment_dir / Path(stored_name).name
     if not path.is_file():
         raise HTTPException(status_code=404, detail="첨부 파일을 찾을 수 없습니다.")
+    if preview and path.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp"}:
+        path = await asyncio.to_thread(memo_preview, path)
     # Each upload has a unique filename and is never overwritten.
     return FileResponse(path, filename=path.name.split("_", 1)[-1],
                         headers={"Cache-Control": "private, max-age=300"})

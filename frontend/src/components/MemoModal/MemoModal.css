@@ -1012,3 +1012,22 @@ details:not([open]) > .details-content-nodeview {
 .memo-row-edit svg { width: 14px; height: 14px; stroke-width: 1.75; }
 .memo-item:hover .memo-row-edit, .memo-item:focus-within .memo-row-edit { opacity: 1; }
 .memo-row-edit:disabled { cursor: default; opacity: .35; }
+
+.memo-image-wrapper[aria-busy="true"] {
+    min-width: min(100%, 320px);
+    min-height: 48px;
+    background: var(--bg-secondary);
+}
+
+.memo-image-wrapper[aria-busy="true"]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--border);
+    border-top-color: currentColor;
+    border-radius: 50%;
+    animation: memo-attachment-spin 0.9s linear infinite;
+}
