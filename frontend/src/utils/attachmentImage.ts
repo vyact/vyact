@@ -21,3 +21,9 @@ export async function prepareImage(file: File): Promise<File> {
         type: jpeg.type, lastModified: file.lastModified,
     });
 }
+
+export async function prepareEditorImage(file: File): Promise<File> {
+    // Let the editor paint its progress indicator before HEIF decoding starts.
+    if (isHeifImage(file)) await new Promise<void>(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
+    return prepareImage(file);
+}

@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Ellipsis, FileText, LoaderCircle, Pencil, Search, Trash2, X } from 'lucide-react';
+import { Ellipsis, FileText, LoaderCircle, Pencil, Plus, Search, SquarePen, Trash2, X } from 'lucide-react';
 
 import { getTopmostModalOverlay } from '../common/ModalOverlay/modalStack';
 import { toast } from '../common/ToastNotifications/ToastNotifications';
@@ -211,6 +211,7 @@ const MemoModal: React.FC<MemoModalProps> = ({ onClose, initialMemoId }) => {
             toast.error(error instanceof Error ? error.message : t('localOperationErrors.memoPrepareFailed'));
         } finally { navigationBusyRef.current = false; setNavigationBusy(false); }
     };
+    const startNewMemo = () => requestMemoNavigation(handleNew);
     const closeMemoModal = () => requestMemoNavigation(onClose);
 
     const handleDelete = (id: string, title: string, e: React.MouseEvent) => {
@@ -289,7 +290,7 @@ const MemoModal: React.FC<MemoModalProps> = ({ onClose, initialMemoId }) => {
                 <div className="memo-modal-body">
                     {/* 사이드바 - 목록 */}
                     <div className="memo-sidebar">
-                        <button className="memo-new-btn" onClick={() => requestMemoNavigation(handleNew)}>{t('memoModal.newMemo')}</button>
+                        <button type="button" className="memo-new-btn" onClick={startNewMemo} disabled={navigationBusy}>{t('memoModal.newMemo')}</button>
                         <div className="memo-search-wrap">
                             <Search className="memo-search-icon" aria-hidden="true" />
                             <input
@@ -349,7 +350,14 @@ const MemoModal: React.FC<MemoModalProps> = ({ onClose, initialMemoId }) => {
                             <MemoViewer memoId={selectedId} onEdit={() => handleEdit(selectedId)} />
                         ) : (
                             <div className="memo-placeholder">
-                                {t('memoModal.selectOrCreate')}
+                                <span className="memo-placeholder-icon" aria-hidden="true">
+                                    <SquarePen size={28} strokeWidth={1.65}/>
+                                </span>
+                                <p>{t('memoModal.selectOrCreate')}</p>
+                                <button type="button" className="memo-new-btn" onClick={startNewMemo} disabled={navigationBusy}>
+                                    <Plus size={17} aria-hidden="true"/>
+                                    {t('memoModal.createMemo')}
+                                </button>
                             </div>
                         )}
                     </div>

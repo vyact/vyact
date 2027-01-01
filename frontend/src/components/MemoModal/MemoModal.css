@@ -293,7 +293,46 @@
     flex-direction: column;
 }
 
+.memo-new-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+.memo-placeholder-icon {
+    display: grid;
+    place-items: center;
+    width: 58px;
+    height: 58px;
+    border-radius: 18px;
+    background: color-mix(in srgb, var(--accent) 11%, transparent);
+    color: var(--accent);
+}
+
+.memo-placeholder p {
+    margin: 0;
+    line-height: 1.6;
+    text-wrap: balance;
+    word-break: keep-all;
+}
+
+.memo-placeholder .memo-new-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    width: auto;
+    min-height: 38px;
+    height: auto;
+    margin: 2px 0 0;
+    padding: 8px 18px;
+    font-size: 14px;
+}
+
 .memo-placeholder {
+    flex-direction: column;
+    gap: 16px;
+    padding: 24px;
+    overflow: auto;
     flex: 1;
     display: flex;
     align-items: center;

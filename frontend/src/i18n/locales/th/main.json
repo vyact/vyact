@@ -481,6 +481,7 @@
   },
   "memoModal": {
     "title": "บันทึก",
+    "createMemo": "สร้างบันทึกใหม่",
     "newMemo": "+ บันทึกใหม่",
     "searchPlaceholder": "ค้นหา...",
     "loading": "กำลังโหลด...",

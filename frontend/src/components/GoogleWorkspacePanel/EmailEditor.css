@@ -49,17 +49,7 @@
     flex-shrink: 0;
 }
 
-.email-editor-viewport {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-height: 0;
-    min-width: 0;
-}
-
 .email-editor-viewport > .attachment-progress-overlay {
-    position: absolute;
     border-radius: 0 0 6px 6px;
 }
 
@@ -333,9 +323,3 @@
 .email-editor-link-apply { border: 0 !important; background: var(--accent) !important; color: var(--on-accent) !important; }
 .email-editor-link-apply:hover:not(:disabled) { background: var(--button-primary-hover) !important; }
 .email-editor-link-apply:disabled { cursor: not-allowed; opacity: .45; }
-
-.email-editor-content [data-body-selected="true"] > .memo-image-wrapper img {
-    opacity: .65;
-    outline: 2px solid var(--email-selection-bg);
-    outline-offset: -2px;
-}

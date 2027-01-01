@@ -1,6 +1,6 @@
 import {MailBodySelection, selectBodyEnd, signatureStart} from './mailBodySelection';
 import AttachmentProgress from '../common/AttachmentProgress';
-import {IMAGE_ACCEPT, isAttachmentImage, isHeifImage, prepareImage} from '../../utils/attachmentImage';
+import {IMAGE_ACCEPT, isAttachmentImage, isHeifImage, prepareEditorImage} from '../../utils/attachmentImage';
 import {toast} from '../common/ToastNotifications/ToastNotifications';
 import {forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState} from 'react';
 import {useTranslation} from 'react-i18next';
@@ -399,9 +399,7 @@ const EmailEditor = forwardRef<EmailEditorHandle, EmailEditorProps>(({content, o
             const converting = isHeifImage(file);
             if (converting) setConversions(count => count + 1);
             try {
-                // Paint the status before HEIF decoding occupies the main thread.
-                if (converting) await new Promise<void>(resolve => requestAnimationFrame(() => setTimeout(resolve, 0)));
-                const image = await prepareImage(file);
+                const image = await prepareEditorImage(file);
                 const src = await new Promise<string>((resolve, reject) => {
                     const reader = new FileReader();
                     reader.onload = () => resolve(reader.result as string);
@@ -600,8 +598,8 @@ const EmailEditor = forwardRef<EmailEditorHandle, EmailEditorProps>(({content, o
             <button type="button" onClick={() => editor.chain().focus().undo().run()} disabled={!editor.can().undo()} title={t('googleWorkspace.editorToolbar.undo')}><Undo2 size={15}/></button>
             <button type="button" onClick={() => editor.chain().focus().redo().run()} disabled={!editor.can().redo()} title={t('googleWorkspace.editorToolbar.redo')}><Redo2 size={15}/></button>
         </div>
-        <div className="email-editor-viewport">
-            {conversions > 0 && <AttachmentProgress contained message={t('fileUpload.convertingImage')}/>}
+        <div className="email-editor-viewport attachment-progress-viewport">
+            {conversions > 0 && <AttachmentProgress message={t('fileUpload.convertingImage')}/>}
             <div className="email-editor-body" ref={editorBodyRef} onDragOverCapture={event => {
                 if (!event.dataTransfer.types.includes('Files')) return;
                 event.preventDefault();

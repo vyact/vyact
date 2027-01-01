@@ -481,6 +481,7 @@
   },
   "memoModal": {
     "title": "备忘录",
+    "createMemo": "新建备忘录",
     "newMemo": "+ 新建备忘录",
     "searchPlaceholder": "搜索...",
     "loading": "加载中...",

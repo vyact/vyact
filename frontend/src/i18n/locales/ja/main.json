@@ -481,6 +481,7 @@
   },
   "memoModal": {
     "title": "メモ",
+    "createMemo": "新しいメモを作成",
     "newMemo": "+ 新しいメモ",
     "searchPlaceholder": "検索...",
     "loading": "読み込み中...",

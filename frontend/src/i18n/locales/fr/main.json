@@ -481,6 +481,7 @@
   },
   "memoModal": {
     "title": "Notes",
+    "createMemo": "Créer une note",
     "newMemo": "+ Nouvelle note",
     "searchPlaceholder": "Rechercher...",
     "loading": "Chargement...",

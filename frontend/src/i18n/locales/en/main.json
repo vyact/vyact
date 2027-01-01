@@ -481,6 +481,7 @@
   },
   "memoModal": {
     "title": "Memo",
+    "createMemo": "Create a memo",
     "newMemo": "+ New Memo",
     "searchPlaceholder": "Search...",
     "loading": "Loading...",

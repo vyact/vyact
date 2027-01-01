@@ -1,6 +1,6 @@
 import AttachmentProgress from '../common/AttachmentProgress';
 import {insertWithImagePreview} from './memoImagePreview';
-import {clipboardImages, IMAGE_ACCEPT, isAttachmentImage, prepareImage} from '../../utils/attachmentImage';
+import {clipboardImages, IMAGE_ACCEPT, isAttachmentImage, isHeifImage, prepareEditorImage} from '../../utils/attachmentImage';
 import React, { useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useEditor, EditorContent } from '@tiptap/react';
@@ -60,6 +60,7 @@ const MemoEditor: React.FC<{
     const imageInputRef = React.useRef<HTMLInputElement>(null);
     const fileInputRef = React.useRef<HTMLInputElement>(null);
     const [uploadError, setUploadError] = React.useState('');
+    const [conversionCount, setConversionCount] = React.useState(0);
     const [uploadCount, setUploadCount] = React.useState(0);
     const [tableContextMenu, setTableContextMenu] = React.useState<{x: number; y: number} | null>(null);
     const [selectedTablePosition, setSelectedTablePosition] = React.useState<number | null>(null);
@@ -69,6 +70,11 @@ const MemoEditor: React.FC<{
 
     const editor = useEditor({
         immediatelyRender: false,
+        editorProps: {
+            attributes: ({doc, selection}) => ({
+                'data-body-selected': String(selection.from === 0 && selection.to === doc.content.size),
+            }),
+        },
         extensions: [
             StarterKit.configure({
                 codeBlock: false,
@@ -202,7 +208,14 @@ const MemoEditor: React.FC<{
         setUploadCount(count => count + 1);
         try {
             const targetMemoId = memoId || await onEnsureMemoId();
-            const upload = isImage ? await prepareImage(file) : file;
+            const converting = isImage && isHeifImage(file);
+            if (converting) setConversionCount(count => count + 1);
+            let upload = file;
+            try {
+                if (isImage) upload = await prepareEditorImage(file);
+            } finally {
+                if (converting) setConversionCount(count => count - 1);
+            }
             const attachment = await api.uploadMemoAttachment(targetMemoId, upload);
             if (editor.isDestroyed) return;
             // 메일 작성 에디터와 같이 이미지를 원자형 노드로 직접 추가한다.
@@ -746,22 +759,25 @@ const MemoEditor: React.FC<{
                 <button onClick={triggerUndo} title={t('memoModal.toolbar.undo')} aria-label={t('memoModal.toolbar.undo')}><Undo2 size={17} aria-hidden="true" /></button>
                 <button onClick={triggerRedo} title={t('memoModal.toolbar.redo')} aria-label={t('memoModal.toolbar.redo')}><Redo2 size={17} aria-hidden="true" /></button>
             </div>
-            <EditorContent editor={editor} className="memo-editor-content" onDropCapture={handleFileDrop} onDragOverCapture={event => {
-                if (!Array.from(event.dataTransfer.types).includes('Files')) return;
-                event.preventDefault();
-                event.stopPropagation();
-                event.dataTransfer.dropEffect = 'copy';
-            }} onPasteCapture={handleEditorPaste} onContextMenuCapture={openTableContextMenu} onMouseDownCapture={event => {
-                if (!(event.target as HTMLElement).closest('table')) {
-                    setSelectedTablePosition(null);
-                }
-                selectTableByBorder(event);
-                selectDetailsByBorder(event);
-                selectAttachment(event);
-            }} onClickCapture={event => {
-                selectAttachment(event);
-            }} onKeyDownCapture={handleAttachmentKeyDown} />
-            {uploadCount > 0 && <AttachmentProgress message={t('memoModal.uploading')}/>}
+            <div className="attachment-progress-viewport">
+                <EditorContent editor={editor} className="memo-editor-content" onDropCapture={handleFileDrop} onDragOverCapture={event => {
+                    if (!Array.from(event.dataTransfer.types).includes('Files')) return;
+                    event.preventDefault();
+                    event.stopPropagation();
+                    event.dataTransfer.dropEffect = 'copy';
+                }} onPasteCapture={handleEditorPaste} onContextMenuCapture={openTableContextMenu} onMouseDownCapture={event => {
+                    if (!(event.target as HTMLElement).closest('table')) {
+                        setSelectedTablePosition(null);
+                    }
+                    selectTableByBorder(event);
+                    selectDetailsByBorder(event);
+                    selectAttachment(event);
+                }} onClickCapture={event => {
+                    selectAttachment(event);
+                }} onKeyDownCapture={handleAttachmentKeyDown} />
+                {uploadCount > 0 && <AttachmentProgress message={conversionCount > 0
+                    ? t('fileUpload.convertingImage') : t('memoModal.uploading')}/>}
+            </div>
             {uploadError && <div className="memo-attachment-error" role="alert">{uploadError}</div>}
             {tableContextMenu && (
                 <div className="memo-table-context-menu" style={{left: tableContextMenu.x, top: tableContextMenu.y}} onMouseDown={event => event.preventDefault()}>

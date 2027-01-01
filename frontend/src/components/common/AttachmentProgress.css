@@ -1,5 +1,14 @@
+.attachment-progress-viewport {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+    min-width: 0;
+}
+
 .attachment-progress-overlay {
-    position: fixed;
+    position: absolute;
     inset: 0;
     z-index: 1200;
     display: grid;

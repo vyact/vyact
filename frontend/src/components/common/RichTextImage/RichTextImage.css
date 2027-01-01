@@ -1,0 +1,5 @@
+[data-body-selected="true"] .memo-image-wrapper img {
+    opacity: .65;
+    outline: 2px solid var(--email-selection-bg, #245ea8);
+    outline-offset: -2px;
+}

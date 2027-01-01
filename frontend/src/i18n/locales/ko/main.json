@@ -481,6 +481,7 @@
   },
   "memoModal": {
     "title": "메모",
+    "createMemo": "새 메모 작성",
     "newMemo": "+ 새 메모",
     "searchPlaceholder": "검색...",
     "loading": "불러오는 중...",

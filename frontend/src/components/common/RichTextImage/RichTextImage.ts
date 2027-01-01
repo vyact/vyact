@@ -1,3 +1,5 @@
+import './RichTextImage.css';
+
 /**
  * Shared rich-text image extensions used by memo and email editors.
  *

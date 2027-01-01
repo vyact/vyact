@@ -481,6 +481,7 @@
   },
   "memoModal": {
     "title": "Ghi chú",
+    "createMemo": "Tạo ghi chú mới",
     "newMemo": "+ Ghi chú mới",
     "searchPlaceholder": "Tìm kiếm...",
     "loading": "Đang tải...",
