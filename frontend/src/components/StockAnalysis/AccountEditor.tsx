@@ -1,3 +1,4 @@
+import DateInput from '../common/DateInput/DateInput';
 import MemoEditor from '../MemoModal/LazyMemoEditor';
 import {useState} from 'react';
 import CustomSelect from '../CustomSelect/CustomSelect';
@@ -37,7 +38,7 @@ export default function AccountEditor({view, cancel, save, busy}: {
             {(['appKey', 'appSecret'] as const).map(key => <label key={key}>{tr(key)}
                 <input name={key} type="password" autoComplete="new-password" required={!row} placeholder={row ? tr('keepKey') : undefined}/>
             </label>)}
-            <label>{tr('expires')}<input required name="expireDate" type="date" defaultValue={row?.expireDate || localTradeDay()}/></label>
+            <label>{tr('expires')}<DateInput label={tr('expires')} required name="expireDate" defaultValue={row?.expireDate || localTradeDay()}/></label>
             <div className="trade-line">{(['isTest', 'isActive'] as const).map(key => <span key={key} className="trade-line" data-account-flag={key}>
                 <ToggleSwitch checked={flags[key]} label={tr(key)} onChange={enabled => setFlags({...flags, [key]: enabled})}/>{tr(key)}
             </span>)}</div>

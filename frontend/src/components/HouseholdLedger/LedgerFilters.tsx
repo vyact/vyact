@@ -1,3 +1,4 @@
+import DateInput from '../common/DateInput/DateInput';
 import {useId, useState} from 'react';
 import {createPortal} from 'react-dom';
 import {CalendarRange, Tag, X} from 'lucide-react';
@@ -33,8 +34,8 @@ export default function LedgerFilters({filter, firstTag, onChange}: {
                 <form className="ledger-entry-form" onSubmit={event => {event.preventDefault(); onChange({kind: 'range', from, to}); setShowRange(false);}}>
                     <fieldset>
                         <div className="ledger-form-grid">
-                            <label>{t('vyvowLedger.fromDate')}<input autoFocus type="date" required value={from} onChange={event => {setFrom(event.target.value); if (to < event.target.value) setTo('');}}/></label>
-                            <label>{t('vyvowLedger.toDate')}<input type="date" required min={from} max={maxDate ? localDate(maxDate) : undefined} value={to} onChange={event => setTo(event.target.value)}/></label>
+                            <label>{t('vyvowLedger.fromDate')}<DateInput autoFocus label={t('vyvowLedger.fromDate')} required value={from} onChange={day => {setFrom(day); if (to < day) setTo('');}}/></label>
+                            <label>{t('vyvowLedger.toDate')}<DateInput label={t('vyvowLedger.toDate')} required min={from} max={maxDate ? localDate(maxDate) : undefined} value={to} onChange={setTo}/></label>
                         </div>
                         <p className="ledger-status">{t('vyvowLedger.rangeLimit')}</p>
                         <div className="ledger-form-actions"><button type="button" className="modal-action-cancel" onClick={() => setShowRange(false)}>{t('vyvowLedger.cancel')}</button><button className="modal-action-submit" type="submit">{t('vyvowLedger.applyFilter')}</button></div>

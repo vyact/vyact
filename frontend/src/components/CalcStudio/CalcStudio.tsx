@@ -91,8 +91,8 @@ export default function CalcStudio({onClose, style}: {onClose: () => void; style
     const format = (value: number) => new Intl.NumberFormat(i18n.language, {maximumFractionDigits: 2}).format(value);
     useEffect(() => {
         const previousFocus = document.activeElement as HTMLElement | null;
-        panelRef.current?.querySelector<HTMLInputElement>('input')?.focus();
-        return () => previousFocus?.focus();
+        panelRef.current?.querySelector<HTMLInputElement>('input')?.focus({preventScroll: true});
+        return () => previousFocus?.focus({preventScroll: true});
     }, []);
     useEffect(() => { bodyRef.current?.scrollTo({top: 0}); }, [results]);
     const totals = results ? summarizeProjection(results) : null;

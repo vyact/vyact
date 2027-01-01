@@ -1,6 +1,7 @@
 export const CHAT_DRAFT_EVENT = 'vyact:chat-draft';
 
 export interface ChatDraft {
+    calculation?: {result: string; arrivalTime?: number};
     text: string;
     title: string;
 }

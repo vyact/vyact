@@ -1,3 +1,4 @@
+import type {ChatDraft} from '../../utils/chatDraft';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {isAudioChatFile, isSupportedChatFile} from '../../utils/fileValidation';
@@ -10,6 +11,7 @@ const MAX_FILE_ATTACHMENTS = 10;
 const MAX_IMAGE_ATTACHMENTS = 5;
 
 export interface PastedText {
+    calculation?: ChatDraft['calculation'];
     id: string;
     label: string;  // 첫 줄 또는 앞 30자
     content: string;
@@ -32,10 +34,10 @@ export function useAttachments(
     const [fileAttachments, setFileAttachments] = useState<FileAttachment[]>([]);
     const [pastedTexts, setPastedTexts] = useState<PastedText[]>([]);
     const fileInputRef = useRef<HTMLInputElement>(null);
-    const addPastedText = useCallback((text: string, customLabel?: string) => {
+    const addPastedText = useCallback((text: string, customLabel?: string, calculation?: ChatDraft['calculation']) => {
         const firstLine = text.split('\n').find(line => line.trim()) || text;
         const label = customLabel || firstLine.trim().slice(0, 80) + (firstLine.length > 80 ? '...' : '');
-        setPastedTexts(previous => [...previous, {id: `paste-${crypto.randomUUID()}`, label, content: text}]);
+        setPastedTexts(previous => [...previous, {id: `paste-${crypto.randomUUID()}`, label, content: text, calculation}]);
     }, []);
 
     const isMediaSupported = useCallback((file: File) => {

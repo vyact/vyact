@@ -700,6 +700,7 @@
     "title": "Atajos",
     "hint": "Pulsa ⌘ + / o Ctrl + / para ver los atajos",
     "toggleSidebar": "Barra lateral",
+    "closeRightSidebar": "Cerrar la barra lateral derecha",
     "quickLaunch": "Inicio rápido",
     "newChat": "Chat nuevo",
     "showShortcuts": "Ver atajos",

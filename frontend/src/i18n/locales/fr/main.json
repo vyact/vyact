@@ -701,6 +701,7 @@
     "title": "Raccourcis",
     "hint": "Appuyez sur ⌘ + / ou Ctrl + / pour voir les raccourcis",
     "toggleSidebar": "Barre latérale",
+    "closeRightSidebar": "Fermer la barre latérale droite",
     "quickLaunch": "Lancement rapide",
     "newChat": "Nouveau chat",
     "showShortcuts": "Voir les raccourcis",

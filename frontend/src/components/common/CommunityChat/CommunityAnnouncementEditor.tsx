@@ -1,3 +1,4 @@
+import DateInput from '../DateInput/DateInput';
 import {useEffect, useId, useRef, useState, type FormEvent} from 'react';
 import {useTranslation} from 'react-i18next';
 import ModalCloseButton from '../ModalOverlay/ModalCloseButton';
@@ -161,7 +162,7 @@ export default function CommunityAnnouncementEditor({request, onClose}: {
                             <fieldset key={field} aria-describedby={timezoneId}>
                                 <legend>{label}</legend>
                                 <div className="community-announcement-date-fields">
-                                    <input name={`${field}Date`} type="date" defaultValue={date} aria-label={typeof labels.date === 'string' ? labels.date : label} required disabled={busy}/>
+                                    <DateInput name={`${field}Date`} defaultValue={date} label={typeof labels.date === 'string' ? labels.date : label} required disabled={busy}/>
                                     <input name={`${field}Time`} type="time" aria-label={typeof labels.time === 'string' ? labels.time : label} step={announcement ? 1 : undefined} defaultValue={time} required disabled={busy}/>
                                 </div>
                             </fieldset>

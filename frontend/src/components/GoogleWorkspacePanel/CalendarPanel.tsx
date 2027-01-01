@@ -1,3 +1,5 @@
+import MonthCalendar from '../common/DateInput/MonthCalendar';
+import {GRID_DAYS, localDay as dateToStr, monthKey} from '../common/DateInput/calendarDays';
 import WorkspaceLoadError from './WorkspaceLoadError';
 import {workspaceLoadErrorMessage} from '../../utils/workspaceError';
 import {Fragment, useCallback, useEffect, useMemo, useRef, useState} from 'react';
@@ -9,10 +11,6 @@ import {
     CircleCheck,
     CircleDot,
     ChevronDown,
-    ChevronLeft,
-    ChevronRight,
-    ChevronsLeft,
-    ChevronsRight,
     Clock,
     LoaderCircle,
     MapPin,
@@ -116,14 +114,6 @@ const getSystemTimeZone = (): string => {
     }
 };
 
-const getWeekdayNames = (locale: string): string[] => {
-    const base = new Date(2024, 0, 7); // Sunday
-    return Array.from({length: 7}, (_, i) => {
-        const d = new Date(base);
-        d.setDate(base.getDate() + i);
-        return d.toLocaleDateString(locale, {weekday: 'short'});
-    });
-};
 
 const toLocalTime = (dt: string | undefined, locale: string): string => {
     if (!dt) return '';
@@ -160,28 +150,7 @@ const formatDateRange = (event: CalendarEvent, locale: string, allDayLabel: stri
     return endTime ? `${startTime} – ${endTime}` : startTime;
 };
 
-const getMonthDays = (year: number, month: number): {date: Date; isCurrentMonth: boolean}[] => {
-    const first = new Date(year, month, 1);
-    const last = new Date(year, month + 1, 0);
-    const startDay = first.getDay();
-    const days: {date: Date; isCurrentMonth: boolean}[] = [];
-    for (let i = startDay - 1; i >= 0; i--) {
-        days.push({date: new Date(year, month, -i), isCurrentMonth: false});
-    }
-    for (let d = 1; d <= last.getDate(); d++) {
-        days.push({date: new Date(year, month, d), isCurrentMonth: true});
-    }
-    const remaining = 7 - (days.length % 7);
-    if (remaining < 7) {
-        for (let i = 1; i <= remaining; i++) {
-            days.push({date: new Date(year, month + 1, i), isCurrentMonth: false});
-        }
-    }
-    return days;
-};
-
 const pad2 = (n: number) => String(n).padStart(2, '0');
-const dateToStr = (d: Date) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 
 const getEventBoundaryTime = (boundary?: CalendarEvent['start']): number => {
     const value = boundary?.dateTime ?? (boundary?.date ? `${boundary.date}T00:00:00` : '');
@@ -352,9 +321,8 @@ export default function CalendarPanel({selectedEvent, onSelectedEventHandled}: {
             // Fetch from start of first visible week to end of last visible week
             const startDay = firstDay.getDay();
             const viewStart = new Date(year, month, 1 - startDay);
-            const endDays = getMonthDays(year, month).length;
             const viewEnd = new Date(viewStart);
-            viewEnd.setDate(viewStart.getDate() + endDays);
+            viewEnd.setDate(viewStart.getDate() + GRID_DAYS);
             const res = await api.getGoogleCalendarEvents({
                 time_min: viewStart.toISOString(),
                 time_max: viewEnd.toISOString(),
@@ -394,25 +362,13 @@ export default function CalendarPanel({selectedEvent, onSelectedEventHandled}: {
         return set;
     }, [events]);
 
-    const prevMonth = () => {
-        if (month === 0) { setYear(y => y - 1); setMonth(11); }
-        else setMonth(m => m - 1);
-    };
-    const nextMonth = () => {
-        if (month === 11) { setYear(y => y + 1); setMonth(0); }
-        else setMonth(m => m + 1);
-    };
-    const previousYear = () => setYear(currentYear => currentYear - 1);
-    const nextYear = () => setYear(currentYear => currentYear + 1);
     const goToday = () => {
         setYear(today.getFullYear());
         setMonth(today.getMonth());
         setSelectedDate(dateToStr(today));
     };
 
-    const days = useMemo(() => getMonthDays(year, month), [year, month]);
     const todayStr = dateToStr(today);
-    const weekdays = useMemo(() => getWeekdayNames(currentLanguage), [currentLanguage]);
 
     const openCreateForm = () => {
         setEditingEvent(null);
@@ -622,13 +578,6 @@ export default function CalendarPanel({selectedEvent, onSelectedEventHandled}: {
     return <div className="gwp-calendar">
         {/* Calendar Header */}
         <div className="gwp-cal-header">
-            <div className="gwp-cal-nav">
-                <button onClick={previousYear} aria-label={t('googleWorkspace.calendar.prevYear')}><ChevronsLeft size={16}/></button>
-                <button onClick={prevMonth} aria-label={t('googleWorkspace.calendar.prevMonth')}><ChevronLeft size={16}/></button>
-                <strong>{new Date(year, month).toLocaleDateString(currentLanguage, {year: 'numeric', month: 'long'})}</strong>
-                <button onClick={nextMonth} aria-label={t('googleWorkspace.calendar.nextMonth')}><ChevronRight size={16}/></button>
-                <button onClick={nextYear} aria-label={t('googleWorkspace.calendar.nextYear')}><ChevronsRight size={16}/></button>
-            </div>
             <div className="gwp-cal-actions">
                 <button className="gwp-cal-today-btn" onClick={goToday}>{t('googleWorkspace.calendar.today')}</button>
                 <button className="gwp-cal-refresh-btn" onClick={() => fetchEvents(true)} disabled={refreshing} aria-label={t('common:refresh')}>
@@ -643,37 +592,13 @@ export default function CalendarPanel({selectedEvent, onSelectedEventHandled}: {
 
         {/* Calendar Grid */}
         <div className="gwp-cal-grid">
-            <div className="gwp-cal-weekdays">
-                {weekdays.map((d, i) => <span key={d} className={i === 0 ? 'sun' : i === 6 ? 'sat' : ''}>{d}</span>)}
-            </div>
-            {loadError ? <WorkspaceLoadError message={loadError} onRetry={() => void fetchEvents(true)} busy={loading || refreshing}/> : loading ? (
-                <div className="gwp-cal-loading"><LoaderCircle size={20} className="gwp-spin"/></div>
-            ) : (
-                <div className="gwp-cal-days">
-                    {days.map(({date, isCurrentMonth}, i) => {
-                        const ds = dateToStr(date);
-                        const isToday = ds === todayStr;
-                        const isSelected = ds === selectedDate;
-                        const hasEvents = eventDates.has(ds);
-                        const dayOfWeek = date.getDay();
-                        return <button
-                            key={i}
-                            className={[
-                                'gwp-cal-day',
-                                !isCurrentMonth && 'other-month',
-                                isToday && 'today',
-                                isSelected && 'selected',
-                                dayOfWeek === 0 && 'sun',
-                                dayOfWeek === 6 && 'sat',
-                            ].filter(Boolean).join(' ')}
-                            onClick={() => setSelectedDate(ds)}
-                        >
-                            <span>{date.getDate()}</span>
-                            {hasEvents && <i className="gwp-cal-dot"/>}
-                        </button>;
-                    })}
-                </div>
-            )}
+            <MonthCalendar month={monthKey(year, month)} value={selectedDate} marked={eventDates}
+                onMonthChange={key => {
+                    setYear(Number(key.slice(0, 4)));
+                    setMonth(Number(key.slice(5)) - 1);
+                }} onChange={setSelectedDate}/>
+            {loadError && <WorkspaceLoadError message={loadError} onRetry={() => void fetchEvents(true)} busy={loading || refreshing}/>}
+            {loading && <div className="gwp-cal-loading"><LoaderCircle size={20} className="gwp-spin"/></div>}
         </div>
 
         {/* Event List for Selected Date */}
@@ -756,9 +681,7 @@ export default function CalendarPanel({selectedEvent, onSelectedEventHandled}: {
                         <LocalizedDateTimePicker
                             value={form.start}
                             language={currentLanguage}
-                            todayLabel={t('googleWorkspace.calendar.today')}
-                            previousMonthLabel={t('googleWorkspace.calendar.prevMonth')}
-                            nextMonthLabel={t('googleWorkspace.calendar.nextMonth')}
+                            label={t('googleWorkspace.calendar.startTime')}
                             onChange={start => setForm(f => ({...f, start}))}
                         />
                     </label>
@@ -768,9 +691,7 @@ export default function CalendarPanel({selectedEvent, onSelectedEventHandled}: {
                             <LocalizedDateTimePicker
                                 value={form.end}
                                 language={currentLanguage}
-                                todayLabel={t('googleWorkspace.calendar.today')}
-                                previousMonthLabel={t('googleWorkspace.calendar.prevMonth')}
-                                nextMonthLabel={t('googleWorkspace.calendar.nextMonth')}
+                                label={t('googleWorkspace.calendar.endTime')}
                                 invalid={hasAttemptedSave && isEndBeforeStart}
                                 onChange={end => setForm(f => ({...f, end}))}
                             />

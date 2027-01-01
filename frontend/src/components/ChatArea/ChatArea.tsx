@@ -1,6 +1,7 @@
+import {CLOSE_RIGHT_SIDEBAR_SHORTCUT_KEY} from '../MainPage/keyboardShortcuts';
+import {useChatSplitMotion} from './useChatSplitMotion';
 import {STOCK_ANALYSIS_PANEL_ID} from '../../services/stockAnalysis';
 import {NOVEL_STUDIO_PANEL_ID} from '../NovelStudio/storyStorage';
-import QuickCalculators, {RETURN_CALCULATOR_PANEL_ID, TRAVEL_CALCULATOR_PANEL_ID} from '../QuickCalculators/QuickCalculators';
 import HouseholdLedger from '../HouseholdLedger/HouseholdLedger';
 import {HOUSEHOLD_LEDGER_PANEL_ID} from '../../services/vyvow';
 import CalcStudio from '../CalcStudio/CalcStudio';
@@ -215,8 +216,27 @@ const ChatArea: React.FC<ChatAreaProps> = ({selectedModel = '',
         setWorkspacePanelWidth(DEFAULT_WORKSPACE_PANEL_WIDTH);
         try { localStorage.removeItem(WORKSPACE_PANEL_WIDTH_KEY); } catch { /* ignore */ }
     }, []);
-    const {panel, closePanel, openPanel: openCodePanel} = useCodePanel();
+    const {panel, closePanel} = useCodePanel();
     const panels = usePanelManager();
+    const sidePanelId = panels.activePanel === NOVEL_STUDIO_PANEL_ID || panels.activePanel === STOCK_ANALYSIS_PANEL_ID
+        ? null : panels.activePanel;
+    // Keep the workspace column mounted until the split and its animation change together.
+    const workspaceActive = sidePanelId === 'google-workspace';
+    const columnRef = useChatSplitMotion(sidePanelId);
+    const closeSidePanel = panels.close;
+    useEffect(() => {
+        if (!sidePanelId) return;
+        const handleCloseShortcut = (event: KeyboardEvent) => {
+            if (event.metaKey === event.ctrlKey || !event.shiftKey || event.altKey
+                || event.code !== `Key${CLOSE_RIGHT_SIDEBAR_SHORTCUT_KEY}`
+                || event.defaultPrevented || event.isComposing || document.querySelector('.app-modal-overlay')) return;
+            event.preventDefault();
+            event.stopPropagation();
+            if (!event.repeat) closeSidePanel(sidePanelId);
+        };
+        window.addEventListener('keydown', handleCloseShortcut, true);
+        return () => window.removeEventListener('keydown', handleCloseShortcut, true);
+    }, [sidePanelId, closeSidePanel]);
     const {sidePanels} = usePluginExtensions();
 
     useEffect(() => {
@@ -267,17 +287,6 @@ const ChatArea: React.FC<ChatAreaProps> = ({selectedModel = '',
         }
     }, [convId]);
 
-    // user 메시지 PASTED chip 클릭 → 코드패널 열기
-    useEffect(() => {
-        const handler = (e: Event) => {
-            const {files, activeIdx, viewerId} = (e as CustomEvent).detail;
-            openCodePanel(files, activeIdx, viewerId);
-            panels.open('code');
-        };
-        window.addEventListener('open-code-panel', handler);
-        return () => window.removeEventListener('open-code-panel', handler);
-    }, [openCodePanel, panels.open]);
-
     useEffect(() => {
         const googleWorkspaceWasOpen = googleWorkspaceWasOpenRef.current;
         if (googleWorkspaceOpen && !googleWorkspaceWasOpen) {
@@ -294,16 +303,15 @@ const ChatArea: React.FC<ChatAreaProps> = ({selectedModel = '',
 
     useEffect(() => {
         if (panels.activePanel !== 'code' && panel) closePanel();
-        const googlePanelIsActive = panels.activePanel === 'google-workspace';
         if (
             googlePanelWasActiveRef.current
-            && !googlePanelIsActive
+            && !workspaceActive
             && googleWorkspaceOpen
         ) {
             onGoogleWorkspaceClose?.();
         }
-        googlePanelWasActiveRef.current = googlePanelIsActive;
-    }, [closePanel, googleWorkspaceOpen, onGoogleWorkspaceClose, panel, panels.activePanel]);
+        googlePanelWasActiveRef.current = workspaceActive;
+    }, [closePanel, googleWorkspaceOpen, onGoogleWorkspaceClose, panel, panels.activePanel, workspaceActive]);
 
     // 사용자가 직접 바닥에 "확실히" 닿았을 때만 re-attach (히스테리시스: 작게 잡아 살짝 올림을 존중)
     const REATTACH_THRESHOLD = 8;
@@ -496,7 +504,7 @@ const ChatArea: React.FC<ChatAreaProps> = ({selectedModel = '',
                 </nav>
             )}
             {/* 왼쪽: 채팅 + 인풋 컬럼 */}
-            <div className="chat-col">
+            <div className="chat-col" ref={columnRef}>
                 <div className="chat-area" ref={chatRef}>
                     <div className="chat-area-content">
                         {isEmpty && !isLoading && <WelcomeGreeting projectName={projectName}/>}
@@ -575,15 +583,14 @@ const ChatArea: React.FC<ChatAreaProps> = ({selectedModel = '',
             </div>
 
             {/* 리사이저 + 오른쪽 패널 */}
-            {panels.activePanel && panels.activePanel !== NOVEL_STUDIO_PANEL_ID && panels.activePanel !== STOCK_ANALYSIS_PANEL_ID && (
-                <PanelResizer onWidthChange={googleWorkspaceOpen ? handleWorkspacePanelResize : handlePanelResize} onReset={googleWorkspaceOpen ? resetWorkspacePanelWidth : undefined}/>
+            {sidePanelId && (
+                <PanelResizer onWidthChange={workspaceActive ? handleWorkspacePanelResize : handlePanelResize} onReset={workspaceActive ? resetWorkspacePanelWidth : undefined}/>
             )}
             {panels.activePanel === 'code' && panel && (
-                <React.Suspense fallback={null}>
+                <React.Suspense fallback={<div style={{flex: `0 0 ${panelWidth}%`}}/>}>
                     <CodePanel style={{width: `${panelWidth}%`}}/>
                 </React.Suspense>
             )}
-            {(panels.activePanel === RETURN_CALCULATOR_PANEL_ID || panels.activePanel === TRAVEL_CALCULATOR_PANEL_ID) && <QuickCalculators key={panels.activePanel} kind={panels.activePanel === RETURN_CALCULATOR_PANEL_ID ? 'returns' : 'travel'} style={{width: `${panelWidth}%`}} onClose={() => panels.close(panels.activePanel!)}/>}
             {panels.activePanel === WEALTH_LAB_PANEL_ID && <CalcStudio style={{width: `${panelWidth}%`}} onClose={() => panels.close(WEALTH_LAB_PANEL_ID)}/>}
             {panels.activePanel === HOUSEHOLD_LEDGER_PANEL_ID && <HouseholdLedger style={{width: `${panelWidth}%`}} onClose={() => panels.close(HOUSEHOLD_LEDGER_PANEL_ID)}/>}
             {panels.activePanel === 'logs' && <LogPanel model={selectedModel} style={{width: `${panelWidth}%`}}/>}
@@ -607,7 +614,7 @@ const ChatArea: React.FC<ChatAreaProps> = ({selectedModel = '',
                         })}
                     </div>
                 ))}
-            {panels.activePanel === 'google-workspace' && googleWorkspaceOpen && (
+            {workspaceActive && (
                 <div className="chat-workspace-panel" style={{width: `${workspacePanelWidth}%`}}>
                     <React.Suspense fallback={null}>
                         <GoogleWorkspacePanel restoreMailFocusRef={restoreMailFocusRef} onAccountSwitch={onWorkspaceAccountSwitch} key={`${workspaceProvider}:${workspaceAccountId}:${workspaceRequestId}`} requestedAccountId={workspaceAccountId} provider={workspaceProvider} embedded selectedMessageId={selectedGoogleMailId}

@@ -41,7 +41,7 @@
 .chat-input-wrap.panel-open {
     width: 100%;
     min-width: 0;
-    align-self: stretch;
+    align-self: center;
     background: transparent;
     border-top: 0;
     padding: 4px 18px 14px;
@@ -85,7 +85,7 @@
 }
 
 .pasted-text-preview:hover { background:var(--interactive-active); border-color:var(--text-secondary); }
-.pasted-text-preview__content { display:flex; align-items:center; gap:9px; width:100%; min-width:0; padding:8px 38px 8px 9px; cursor:pointer; }
+.pasted-text-preview__content { background:transparent; border:0; text-align:start; font:inherit; display:flex; align-items:center; gap:9px; width:100%; min-width:0; padding:8px 38px 8px 9px; cursor:pointer; }
 .pasted-text-preview__icon { display:grid; place-items:center; width:36px; height:36px; flex:0 0 36px; border-radius:10px; background:var(--bg); color:var(--text-secondary); }
 .pasted-text-preview__copy { display:flex; flex-direction:column; gap:4px; min-width:0; }
 .pasted-text-preview__title { overflow:hidden; color:var(--text); font-size:12px; font-weight:600; text-overflow:ellipsis; white-space:nowrap; }
@@ -995,3 +995,7 @@
 
 .chat-input-clear-icon { position: relative; display: grid; place-items: center; width: 20px; height: 20px; }
 .chat-input-clear-icon__cross { position: absolute; right: -1px; bottom: -1px; stroke-width: 2.5; }
+
+@media (prefers-reduced-motion: no-preference) {
+    .chat-input-wrap { transition: padding-inline 240ms cubic-bezier(.22, .75, .25, 1); }
+}

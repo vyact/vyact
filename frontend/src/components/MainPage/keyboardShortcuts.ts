@@ -1,1 +1,2 @@
 export const NEW_CONVERSATION_SHORTCUT_KEY = 'N';
+export const CLOSE_RIGHT_SIDEBAR_SHORTCUT_KEY = 'I';

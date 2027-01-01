@@ -701,6 +701,7 @@
     "title": "快捷键",
     "hint": "Nhấn ⌘ + / hoặc Ctrl + / để xem phím tắt",
     "toggleSidebar": "切换侧边栏",
+    "closeRightSidebar": "关闭右侧边栏",
     "quickLaunch": "快速启动",
     "newChat": "开始新对话",
     "showShortcuts": "查看快捷键列表",

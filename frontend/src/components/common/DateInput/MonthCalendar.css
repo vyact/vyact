@@ -1,0 +1,30 @@
+.date-calendar {box-sizing: border-box; width: 300px; max-width: calc(100vw - 16px); max-height: calc(100vh - 16px); overflow: visible; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); color: var(--text); box-shadow: 0 8px 24px #0004;}
+.date-calendar-header {display: flex; align-items: center; gap: 4px; margin-bottom: 8px;}
+.date-calendar-header .custom-select-wrap {flex: 1; min-width: 0;}
+.date-calendar-header > button, .date-calendar-grid button {display: grid; place-items: center; padding: 0; min-height: 32px; border: 0; border-radius: 6px; background: transparent; color: var(--text); font: inherit; font-size: 12px; cursor: pointer;}
+.date-calendar-grid {display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px;}
+.date-calendar-weekday {padding: 6px 0; color: var(--text); font-size: 10px; text-align: center;}
+.date-calendar-grid button[data-outside-month="true"] {color: var(--muted);}
+.date-calendar button:disabled {opacity: .35; cursor: default;}
+.date-calendar-grid button:hover:not(:disabled), .date-calendar-header > button:hover:not(:disabled) {background: var(--interactive-hover);}
+.date-calendar-grid button[aria-pressed="true"] {background: var(--accent); color: var(--on-accent);}
+.date-calendar-latest {display: block; margin: 10px 0 0 auto; padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface2); color: var(--accent); font: inherit; font-size: 12px; cursor: pointer;}
+.date-calendar button:focus-visible {outline: 2px solid var(--accent); outline-offset: 2px;}
+.date-calendar-actions {display: flex; justify-content: space-between; margin-top: 6px;}
+.date-calendar-actions > button {color: var(--accent); padding: 5px 10px; background: none; border: none; cursor: pointer;}
+.date-calendar-actions > button:disabled {opacity: .45; cursor: default;}
+.date-calendar-grid button {position: relative; font-variant-numeric: tabular-nums;}
+.date-calendar-grid button[data-outside-month=true]:not(:disabled):not([aria-pressed=true]) {opacity: .55;}
+.date-calendar-grid button[aria-current=date] {box-shadow: inset 0 0 0 1px var(--accent);}
+.date-calendar-grid button[aria-pressed=true]:hover:not(:disabled) {background: var(--accent);}
+.date-calendar-grid button[data-marked=true]::after {content: ''; position: absolute; bottom: 2px; width: 4px; height: 4px; border-radius: 50%; background: currentColor;}
+.date-calendar-header > button {width: 22px;}
+.date-calendar-header .custom-select-trigger {min-height: 32px; font-size: 12px; padding: 5px 10px;}
+@media (max-height: 740px) {
+    .date-calendar .date-calendar-grid button {min-height: 26px;}
+    .date-calendar .date-calendar-weekday {padding: 3px 0;}
+}
+@media (max-height: 390px) {
+    .date-calendar {overflow-y: auto;}
+    .date-calendar .date-calendar-grid button {min-height: 24px;}
+}

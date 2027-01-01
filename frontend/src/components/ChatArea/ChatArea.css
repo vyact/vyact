@@ -1,11 +1,14 @@
 /* split 컨테이너 */
 .chat-area-wrap {
+    min-height: 0;
+    min-width: 0;
     flex: 1;
     display: flex;
     flex-direction: row;
-    overflow: hidden;
+    /* Keep focus changes in the entering panel from scrolling the entire split. */
+    overflow: clip;
     width: 100%;
-    justify-content: center;
+    justify-content: flex-start;
     position: relative;
 }
 
@@ -96,18 +99,6 @@
     overflow: hidden;
     flex: 1; /* 100% 전체 너비 → 스크롤바 맨 우측 */
     min-width: 0;
-}
-
-/* 패널(코드/유튜브) 열릴 때: chat-col 나머지 공간 차지 */
-.chat-area-split .chat-col {
-    flex: 1;
-    min-width: 0;
-    overflow: hidden;
-}
-
-/* 코드패널 열릴 때 justify-content 리셋 */
-.chat-area-split {
-    justify-content: flex-start;
 }
 
 /* chat-area: 전체 너비 → 스크롤바 맨 우측 */

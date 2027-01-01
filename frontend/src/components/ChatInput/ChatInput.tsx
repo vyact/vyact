@@ -5,7 +5,6 @@ import React, {KeyboardEvent, useEffect, useLayoutEffect, useCallback, useRef, u
 import ImageViewer from '../ImageViewer/ImageViewer';
 import type {ArticleAttachment, KnowledgeCollection} from '../../types';
 import {api} from '../../services/api';
-import {useCodePanel} from '../../contexts/CodePanelContext';
 import {Check, Database, FileText, Settings, Paperclip, WandSparkles, Wrench, X} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
 
@@ -131,7 +130,6 @@ const ChatInput: React.FC<ChatInputProps> = ({
                                                  onOpenSystemPromptSettings,
                                              }) => {
     const {t, i18n} = useTranslation(['main', 'settings']);
-    const {panel: codePanel} = useCodePanel();
     const panels = usePanelManager();
     const {sidePanels} = usePluginExtensions();
     const [value, setValue] = useState('');
@@ -288,7 +286,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
         const appendDraft = (event: Event) => {
             const draft = (event as CustomEvent<ChatDraft>).detail;
             if (!draft || typeof draft.text !== 'string' || !draft.text.trim()) return;
-            attach.addPastedText(draft.text, draft.title);
+            attach.addPastedText(draft.text, draft.title, draft.calculation);
             textareaRef.current?.focus();
         };
         window.addEventListener(CHAT_DRAFT_EVENT, appendDraft);
@@ -487,7 +485,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
     return (
         <>
             <div
-                className={`chat-input-wrap${codePanel || panels.activePanel ? ' panel-open' : ''}`}
+                className={`chat-input-wrap${panels.activePanel ? ' panel-open' : ''}`}
                 onDragOver={e => e.preventDefault()}
                 style={{position: 'relative'}}
             >

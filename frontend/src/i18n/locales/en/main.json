@@ -700,6 +700,7 @@
     "title": "Shortcuts",
     "hint": "Press ⌘ + / or Ctrl + / to view shortcuts",
     "toggleSidebar": "Toggle sidebar",
+    "closeRightSidebar": "Close right sidebar",
     "quickLaunch": "Quick launch",
     "newChat": "Start new chat",
     "showShortcuts": "Show shortcuts",

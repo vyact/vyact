@@ -1,7 +1,9 @@
+import CalendarDate from '../common/DateInput/CalendarDate';
 import {formatLocalizedNumber} from '../../utils/localizedNumber';
+import {pastedTextFile} from '../../utils/pastedTextFile';
 import React from 'react';
 import ImageAttachmentPreview from '../common/ImageAttachmentPreview/ImageAttachmentPreview';
-import { Braces, FileText, X } from 'lucide-react';
+import { Braces, Calculator, FileText, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useCodePanel } from '../../contexts/CodePanelContext';
 import type { PastedText, FileAttachment } from './useAttachments';
@@ -33,31 +35,24 @@ const AttachmentPreview: React.FC<AttachmentPreviewProps> = ({
 
     if ((images.length === 0 && fileAttachments.length === 0 && pastedTexts.length === 0) || modelType === 'image_gen') return null;
 
-    const handlePastedTextClick = (p: PastedText) => {
-        const firstLine = p.content.split('\n')[0].trim();
-        const langMap: [string, string][] = [
-            ['import ', 'tsx'], ['from ', 'tsx'], ['const ', 'tsx'], ['function ', 'tsx'],
-            ['def ', 'python'], ['class ', 'tsx'], ['public ', 'java'], ['package ', 'java'],
-            ['#', 'python'], ['<', 'html'],
-        ];
-        const lang = langMap.find(([k]) => firstLine.startsWith(k))?.[1] || 'text';
-        openPanel([{ name: p.label, lang, code: p.content }], 0, p.id);
-    };
-
     return (
         <div className="attachment-preview-list">
             {pastedTexts.map(p => (
                 <div key={p.id} className="pasted-text-preview">
-                    <div
-                        onClick={() => handlePastedTextClick(p)}
+                    <button type="button"
+                        onClick={() => openPanel([pastedTextFile(p)], 0, p.id)}
                         className="pasted-text-preview__content"
                     >
-                        <span className="pasted-text-preview__icon"><Braces size={18}/></span>
-                        <div className="pasted-text-preview__copy">
+                        <span className="pasted-text-preview__icon">{p.calculation ? <Calculator size={18}/> : <Braces size={18}/>}</span>
+                        <span className="pasted-text-preview__copy">
                             <span className="pasted-text-preview__title">{p.label}</span>
-                            <span className="pasted-text-preview__meta">{t('message.pastedText')} · {t('uiAuditFinal.characterCount', {count: p.content.length.toLocaleString(i18n.resolvedLanguage || i18n.language)})} · {t('attachmentPreview.analysis')}</span>
-                        </div>
-                    </div>
+                            <span className="pasted-text-preview__meta">
+                                {p.calculation?.arrivalTime !== undefined
+                                    ? <CalendarDate timestamp={p.calculation.arrivalTime} long/>
+                                    : p.calculation?.result ?? <>{t('message.pastedText')} · {t('uiAuditFinal.characterCount', {count: p.content.length.toLocaleString(i18n.resolvedLanguage || i18n.language)})} · {t('attachmentPreview.analysis')}</>}
+                            </span>
+                        </span>
+                    </button>
                     <button type="button" disabled={disabled} className="attachment-remove-btn" onClick={e => { e.stopPropagation(); onRemovePastedText(p.id); }} aria-label={t('sidebar.delete')}>
                         <X size={10}/>
                     </button>

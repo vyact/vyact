@@ -1,6 +1,6 @@
 import {STOCK_ANALYSIS_PANEL_ID} from '../../services/stockAnalysis';
 import {NOVEL_STUDIO_PANEL_ID} from '../NovelStudio/storyStorage';
-import {RETURN_CALCULATOR_PANEL_ID, TRAVEL_CALCULATOR_PANEL_ID} from '../QuickCalculators/QuickCalculators';
+import QuickCalculators, {type CalculatorKind} from '../QuickCalculators/QuickCalculators';
 import {lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {ChartLine, Feather, CalendarDays, Percent, ChartNoAxesCombined, LayoutGrid, PiggyBank} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
@@ -17,14 +17,15 @@ const QUICK_MENU_ITEMS = [
     {id: STOCK_ANALYSIS_PANEL_ID, icon: ChartLine, title: 'stockAnalysis.title', description: 'stockAnalysis.subtitle'},
     {id: NOVEL_STUDIO_PANEL_ID, icon: Feather, title: 'novelStudio.title', description: 'novelStudio.subtitle'},
     {id: WEALTH_LAB_PANEL_ID, icon: ChartNoAxesCombined, title: 'calcStudio.title', description: 'quickMenu.calculatorDescription'},
-    {id: RETURN_CALCULATOR_PANEL_ID, icon: Percent, title: 'quickCalculators.returnTitle', description: 'quickCalculators.returnDescription'},
-    {id: TRAVEL_CALCULATOR_PANEL_ID, icon: CalendarDays, title: 'quickCalculators.travelTitle', description: 'quickCalculators.travelDescription'},
+    {id: 'returns', icon: Percent, title: 'quickCalculators.returnTitle', description: 'quickCalculators.returnDescription'},
+    {id: 'travel', icon: CalendarDays, title: 'quickCalculators.travelTitle', description: 'quickCalculators.travelDescription'},
     {id: HOUSEHOLD_LEDGER_PANEL_ID, icon: PiggyBank, title: 'vyvowLedger.title', description: 'vyvowLedger.description'},
 ];
 
 export default function QuickMenu({isMac, onOpen, shortcutDialog}: {isMac: boolean; onOpen: () => void; shortcutDialog?: ShortcutDialogOptions}) {
     const {t} = useTranslation('main');
     const [open, setOpen] = useState(false);
+    const [calculator, setCalculator] = useState<CalculatorKind | null>(null);
     const panels = usePanelManager();
     const hasVyvowToken = useVyvowTokenStatus();
     useEffect(() => {
@@ -46,7 +47,9 @@ export default function QuickMenu({isMac, onOpen, shortcutDialog}: {isMac: boole
             setOpen(false);
             triggerRef.current?.focus();
         }
-        if (toggle && panels.activePanel === id && id !== STOCK_ANALYSIS_PANEL_ID) {
+        if (id === 'returns' || id === 'travel') {
+            setCalculator(id);
+        } else if (toggle && panels.activePanel === id && id !== STOCK_ANALYSIS_PANEL_ID) {
             panels.close(id);
         } else {
             panels.open(id);
@@ -108,6 +111,7 @@ export default function QuickMenu({isMac, onOpen, shortcutDialog}: {isMac: boole
                 })}
             </div>}
         </div>
+        {calculator && <QuickCalculators kind={calculator} onClose={() => setCalculator(null)}/>}
         {shortcutDialog && <Suspense fallback={null}>
             <ShortcutModal {...shortcutDialog} menuItems={items}/>
         </Suspense>}

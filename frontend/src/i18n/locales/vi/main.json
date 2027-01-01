@@ -701,6 +701,7 @@
     "title": "Phím tắt",
     "hint": "กด ⌘ + / หรือ Ctrl + / เพื่อดูแป้นลัด",
     "toggleSidebar": "Thanh bên",
+    "closeRightSidebar": "Đóng thanh bên phải",
     "quickLaunch": "Mở nhanh",
     "newChat": "Chat mới",
     "showShortcuts": "Xem phím tắt",

@@ -1,3 +1,4 @@
+import {pastedTextFile} from '../../utils/pastedTextFile';
 import {updateAnswer} from './updateAnswer';
 import DocumentAttachmentCard from '../DocumentPreviewPanel/DocumentAttachmentCard';
 import {formatLocalizedNumber} from '../../utils/localizedNumber';
@@ -87,7 +88,7 @@ const Message: React.FC<MessageProps> = ({
                                              codeChanges,
                                          }) => {
     const {t, i18n} = useTranslation('main');
-    const {panel} = useCodePanel();
+    const {panel, openPanel} = useCodePanel();
     const visibleContent = useMemo(
         () => role === 'assistant' ? stripHiddenMetadata(content) : content,
         [role, content],
@@ -270,18 +271,7 @@ const Message: React.FC<MessageProps> = ({
                             className={`msg-pasted-preview${panel?.viewerId === `${pastedViewerId}-${i}` ? ' msg-pasted-preview--active' : ''}`}
                         >
                             <div
-                                onClick={() => {
-                                    const firstLine = chip.content.split('\n').find(l => l.trim()) || '';
-                                    const langMap: [string, string][] = [
-                                        ['import ', 'tsx'], ['from ', 'tsx'], ['const ', 'tsx'], ['function ', 'tsx'],
-                                        ['def ', 'python'], ['class ', 'tsx'], ['public ', 'java'], ['package ', 'java'],
-                                        ['#', 'python'], ['<', 'html'],
-                                    ];
-                                    const lang = langMap.find(([k]) => firstLine.startsWith(k))?.[1] || 'text';
-                                    window.dispatchEvent(new CustomEvent('open-code-panel', {
-                                        detail: { files: [{ name: chip.label, lang, code: chip.content }], activeIdx: 0, viewerId: `${pastedViewerId}-${i}` }
-                                    }));
-                                }}
+                                onClick={() => openPanel([pastedTextFile(chip)], 0, `${pastedViewerId}-${i}`)}
                                 className="msg-pasted-preview__content"
                             >
                                 <span className="msg-pasted-preview__icon"><Braces size={18}/></span>

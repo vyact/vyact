@@ -86,8 +86,8 @@ export default function AccountHistory({account, refresh}: {account: Account; re
         </div>}
         {edit && <form className="trade-form trade-card" inert={saving} onSubmit={event => {event.preventDefault(); void save(edit);}}>
             <div className="trade-columns">
-                <label>{tr('entryDate')}<input type="date" required disabled={!!edit.id} value={edit.createdAt}
-                    onChange={event => setEdit({...edit, createdAt: event.target.value})}/></label>
+                <label>{tr('entryDate')}<DateInput label={tr('entryDate')} required disabled={!!edit.id} value={edit.createdAt}
+                    onChange={createdAt => setEdit({...edit, createdAt})}/></label>
                 {(['depositAmount', 'withdrawalAmount'] as const).map(key => {
                     const label = tr(key === 'depositAmount' ? 'DEPOSIT' : 'WITHDRAW');
                     const updateAmount = (amount: number) => setEdit({...edit, [key]: amount});

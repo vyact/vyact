@@ -40,7 +40,7 @@ const ModalOverlay = ({
         if (!onClose || !closeOnEscape) return;
 
         const handleKeyDown = (event: KeyboardEvent) => {
-            if (event.key !== 'Escape') return;
+            if (event.key !== 'Escape' || document.querySelector('[data-menu-escape="local"]')) return;
             if (getTopmostModalOverlay() !== overlayRef.current) return;
             event.preventDefault();
             event.stopImmediatePropagation();

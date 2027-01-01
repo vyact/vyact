@@ -701,6 +701,7 @@
     "title": "ショートカット",
     "hint": "⌘ + / または Ctrl + / でショートカットを表示",
     "toggleSidebar": "サイドバー開閉",
+    "closeRightSidebar": "右サイドバーを閉じる",
     "quickLaunch": "クイック起動",
     "newChat": "新規チャット開始",
     "showShortcuts": "ショートカット一覧",

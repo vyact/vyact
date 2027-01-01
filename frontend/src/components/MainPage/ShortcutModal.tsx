@@ -3,7 +3,7 @@ import React, {useEffect, useRef} from 'react';
 import {useTranslation} from 'react-i18next';
 import {STOCK_ANALYSIS_SHORTCUT_KEY, STOCK_MARKETS} from '../../services/stockAnalysis';
 import ModalOverlay from '../common/ModalOverlay/ModalOverlay';
-import {NEW_CONVERSATION_SHORTCUT_KEY} from './keyboardShortcuts';
+import {CLOSE_RIGHT_SIDEBAR_SHORTCUT_KEY, NEW_CONVERSATION_SHORTCUT_KEY} from './keyboardShortcuts';
 import './ShortcutModal.css';
 
 export interface ShortcutDialogOptions {
@@ -50,6 +50,7 @@ const ShortcutModal: React.FC<ShortcutModalProps> = ({onClose, scope, menuItems}
         {keys: ['Cmd', 'Shift', 'A'], desc: t('shortcutModal.notifications')},
         {keys: ['Cmd', 'Shift', 'J'], desc: t('shortcutModal.chatSummary')},
         {keys: ['Cmd', 'Shift', 'S'], desc: t('shortcutModal.toggleSidebar')},
+        {keys: ['Cmd', 'Shift', CLOSE_RIGHT_SIDEBAR_SHORTCUT_KEY], desc: t('shortcutModal.closeRightSidebar')},
         {keys: ['Cmd', 'Shift', ','], desc: t('shortcutModal.openSettings')},
     ];
     const sortedShortcuts = [...SHORTCUTS].sort((first, second) => first.keys.length - second.keys.length);

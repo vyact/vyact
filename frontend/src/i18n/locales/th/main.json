@@ -701,6 +701,7 @@
     "title": "คีย์ลัด",
     "hint": "按 ⌘ + / 或 Ctrl + / 查看快捷键",
     "toggleSidebar": "แถบข้าง",
+    "closeRightSidebar": "ปิดแถบด้านขวา",
     "quickLaunch": "เปิดด่วน",
     "newChat": "แชตใหม่",
     "showShortcuts": "ดูคีย์ลัด",
