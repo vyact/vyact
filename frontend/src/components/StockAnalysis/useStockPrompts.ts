@@ -4,7 +4,7 @@ import type {StockPrompt} from './StockPromptList';
 
 const endpoint = '/api/stock-analysis/common-prompt';
 
-export default function useStockPrompts(visible: boolean) {
+export default function useStockPrompts(visible: boolean, menu: string) {
     const [items, setItems] = useState<StockPrompt[] | null>(null);
     const [panel, setPanel] = useState<'quick' | 'settings' | null>(null);
     const [pending, setPending] = useState(false);
@@ -67,12 +67,16 @@ export default function useStockPrompts(visible: boolean) {
         return result;
     }, []);
 
+    const isEnabled = useCallback((item: StockPrompt) => item.enabledByMenu?.[menu] ?? item.enabled, [menu]);
+
     const toggle = useCallback((index: number) => {
         const rows = latest.current;
-        if (rows?.[index]) void save(rows.map((row, i) => i === index ? {...row, enabled: !row.enabled} : row));
-    }, [save]);
+        if (rows?.[index]) void save(rows.map((row, i) => i === index ? {
+            ...row, enabledByMenu: {...row.enabledByMenu, [menu]: !isEnabled(row)},
+        } : row));
+    }, [save, menu, isEnabled]);
 
-    return {items, panel, setPanel, pending, failed, setFailed, load, save, toggle};
+    return {menu, isEnabled, items, panel, setPanel, pending, failed, setFailed, load, save, toggle};
 }
 
 export type StockPrompts = ReturnType<typeof useStockPrompts>;

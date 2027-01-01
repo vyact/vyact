@@ -2767,7 +2767,7 @@
       "rangeLimit": "Max. 500",
       "contextDays": "Séances récentes",
       "commonPrompt": "Consignes communes pour l’analyse IA",
-      "commonPromptHint": "Les consignes actives s’appliquent de haut en bas à chaque analyse IA.",
+      "commonPromptHint": "Chaque menu mémorise les consignes activées. L’analyse IA les applique de haut en bas.",
       "commonPromptEmpty": "Aucune consigne commune pour le moment.",
       "toolScopeHelp": "Seuls les outils sélectionnés sont utilisés ici. Sélectionnez une recherche web ou actualités pour consulter les nouvelles récentes.",
       "title": "Discussion du titre",

@@ -4,9 +4,10 @@ import {useStockListDrag} from './useStockListDrag';
 import ToggleSwitch from '../common/ToggleSwitch/ToggleSwitch';
 import {reorderItems} from './groupOrdering';
 
-export type StockPrompt = {id: string; title: string; text: string; enabled: boolean};
+export type StockPrompt = {id: string; title: string; text: string; enabled: boolean; enabledByMenu?: Record<string, boolean>};
 
-export default function StockPromptList({items, disabled, onChange, onEdit, onDelete}: {
+export default function StockPromptList({isEnabled, toggle, items, disabled, onChange, onEdit, onDelete}: {
+    isEnabled: (item: StockPrompt) => boolean; toggle: (index: number) => void;
     onEdit: (item: StockPrompt) => void; onDelete: (item: StockPrompt) => void;
     items: StockPrompt[]; disabled: boolean; onChange: (next: StockPrompt[]) => void;
 }) {
@@ -31,8 +32,8 @@ export default function StockPromptList({items, disabled, onChange, onEdit, onDe
                         <span>{item.text}</span>
                     </div>
                     <div className="stock-prompt-actions">
-                        <ToggleSwitch checked={item.enabled} disabled={disabled} label={t('promptProcessing.include', {title})}
-                            onChange={enabled => onChange(items.map(row => row === item ? {...row, enabled} : row))}/>
+                        <ToggleSwitch checked={isEnabled(item)} disabled={disabled} label={t('promptProcessing.include', {title})}
+                            onChange={() => toggle(index)}/>
                         <button type="button" className="stock-discussion-header-action stock-prompt-edit" disabled={disabled}
                             aria-label={t('common:edit') + ' ' + title}
                             onClick={() => onEdit(item)}><Pencil size={16}/></button>

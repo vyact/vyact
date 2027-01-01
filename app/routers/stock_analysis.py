@@ -16,7 +16,7 @@ from prompts.system import current_date_instruction
 from routers.memo import MemoBody, store_memo_attachment, _cleanup_unreferenced_attachments
 from services.shutdown_guard import protected
 from routers.chart_drawings import router as chart_drawings_router
-from routers.stock_preferences import TradeLeg, load_common_prompt, router as stock_preferences_router
+from routers.stock_preferences import PromptMenu, TradeLeg, load_common_prompt, router as stock_preferences_router
 from logger import get_logger
 from services.investor_trends import RankQuery, RankRow, TrendQuery
 from services.llm.ai4all_sources import append_web_source
@@ -580,6 +580,7 @@ class TradePrice(BaseModel):
 
 
 class StockChatRequest(StockChatAttachments):
+    prompt_menu: PromptMenu | None = None
     _common_prompt: str = PrivateAttr(default="")
 
     def with_common_prompt(self, system: str) -> str:
@@ -695,7 +696,7 @@ def stock_chat_history(messages) -> list[dict]:
 
 @router.post("/chat")
 async def stock_chat(body: StockChatRequest):
-    body._common_prompt = await load_common_prompt()
+    body._common_prompt = await load_common_prompt(body.prompt_menu)
     if body.stream:
         return StreamingResponse(stream_prepared_stock_answer(body), media_type="application/x-ndjson",
                                  headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})

@@ -73,7 +73,7 @@ export default function StockPromptSettings({prompts}: {prompts: StockPrompts}) 
                 <MessageSquareText size={32} strokeWidth={1.5} aria-hidden="true"/>
                 <p>{t('stockAnalysis.discussion.commonPromptEmpty')}</p>
             </div>}
-            {!!items?.length && <StockPromptList items={items} disabled={pending} onChange={sync} onEdit={setEditing} onDelete={setRemoving}/>}
+            {!!items?.length && <StockPromptList isEnabled={prompts.isEnabled} toggle={prompts.toggle} items={items} disabled={pending} onChange={sync} onEdit={setEditing} onDelete={setRemoving}/>}
             {error}
     </ConfirmModal>;
 }

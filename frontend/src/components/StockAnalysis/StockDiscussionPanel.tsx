@@ -1,3 +1,4 @@
+import useStockPrompts from './useStockPrompts';
 import {useRef, useCallback, useContext, useEffect, useState, type CSSProperties, type ComponentProps, type ReactNode, type RefObject} from 'react';
 import {analysisPanelKey, WorkspaceRightSidebarContext} from '../../contexts/WorkspaceSidebarContext';
 import {useTranslation} from 'react-i18next';
@@ -32,9 +33,9 @@ function readLayout(): {width: number; collapsed: boolean} {
     } catch {return {width: DEFAULT_WIDTH, collapsed: false};}
 }
 
-export type AnalysisPanelProps = Pick<ComponentProps<typeof StockDiscussionSidebar>, 'isVisible' | 'onReveal' | 'captureChart'>;
+export type AnalysisPanelProps = Pick<ComponentProps<typeof StockDiscussionSidebar>, 'prompts' | 'isVisible' | 'onReveal' | 'captureChart'>;
 
-export default function StockDiscussionPanel({market, directory, workspaceFocusTarget, captureChart, captureMap, captureMarketSummary, onMarketSummaryAttachmentChange, onOpenStockList, stockListShares, renderAnalysis}: {
+export default function StockDiscussionPanel({promptMenu, market, directory, workspaceFocusTarget, captureChart, captureMap, captureMarketSummary, onMarketSummaryAttachmentChange, onOpenStockList, stockListShares, renderAnalysis}: {
     market: StockMarket;
     directory: StockSymbol[];
     workspaceFocusTarget: RefObject<HTMLElement | null>;
@@ -44,6 +45,7 @@ export default function StockDiscussionPanel({market, directory, workspaceFocusT
     onMarketSummaryAttachmentChange: (attach: MarketSummaryAttachmentAction | null) => void;
     captureMap?: (() => HTMLCanvasElement | null) | null;
     captureChart?: ComponentProps<typeof StockDiscussionSidebar>['captureChart'];
+    promptMenu: string;
     renderAnalysis: (props: AnalysisPanelProps) => ReactNode;
 }) {
     const {t} = useTranslation('main');
@@ -53,6 +55,8 @@ export default function StockDiscussionPanel({market, directory, workspaceFocusT
     }, [captureChart, captureMap]);
     const [layout, setLayout] = useState(readLayout);
     const [activeTab, setActiveTab] = useState(readActiveTab);
+    const isVisible = !layout.collapsed && activeTab === 'ai';
+    const prompts = useStockPrompts(isVisible, promptMenu);
     const [chatLoaded, setChatLoaded] = useState(activeTab === 'chat');
     const selectTab = (tab: DiscussionTab) => {
         setActiveTab(tab);
@@ -105,8 +109,9 @@ export default function StockDiscussionPanel({market, directory, workspaceFocusT
                 tabs={[{key: 'ai', label: t('stockAnalysis.discussion.ai')}, {key: 'chat', label: t('stockAnalysis.community.chat')}]}/></div>
             <div className="stock-community-tab-content" hidden={activeTab !== 'ai'}>
                 {renderAnalysis({
+                    prompts,
                     captureChart,
-                    isVisible: !layout.collapsed && activeTab === 'ai',
+                    isVisible,
                     onReveal: () => {
                         selectTab('ai');
                         if (layout.collapsed) updateLayout({...layout, collapsed: false});

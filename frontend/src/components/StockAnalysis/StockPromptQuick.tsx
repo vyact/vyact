@@ -37,7 +37,7 @@ export default function StockPromptQuick({prompts, visible, input}: {
         };
     }, [visible, open, setPanel, input]);
 
-    const count = items?.filter(item => item.enabled).length ?? 0;
+    const count = items?.filter(prompts.isEnabled).length ?? 0;
     return <div ref={root} className="stock-prompt-quick">
         <button type="button" aria-expanded={open} aria-label={`${title} (${count})`}
             className={`mcp-menu-trigger stock-prompt-trigger${open || count ? ' active' : ''}`}
@@ -59,10 +59,10 @@ export default function StockPromptQuick({prompts, visible, input}: {
                 {!items && !failed && <div className="mcp-menu-empty">{t('common:loading')}</div>}
                 {items?.length === 0 && <div className="mcp-menu-empty">{t('stockAnalysis.discussion.commonPromptEmpty')}</div>}
                 {items?.map((item, index) => <button key={item.id} className="mcp-menu-server stock-prompt-choice"
-                    type="button" role="switch" aria-checked={item.enabled} onClick={() => toggle(index)}>
+                    type="button" role="switch" aria-checked={prompts.isEnabled(item)} onClick={() => toggle(index)}>
                     <span className="stock-prompt-number">{index + 1}</span>
                     <span className="mcp-menu-server-info mcp-menu-server-name">{item.title || item.text}</span>
-                    <span className={`mcp-menu-switch${item.enabled ? ' enabled' : ''}`} aria-hidden="true">
+                    <span className={`mcp-menu-switch${prompts.isEnabled(item) ? ' enabled' : ''}`} aria-hidden="true">
                         <span className="mcp-menu-switch-knob"/>
                     </span>
                 </button>)}

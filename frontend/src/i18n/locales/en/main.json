@@ -2766,7 +2766,7 @@
       "rangeLimit": "Max 500",
       "contextDays": "Trading days",
       "commonPrompt": "Shared AI analysis prompt",
-      "commonPromptHint": "Enabled prompts apply to every AI analysis from top to bottom.",
+      "commonPromptHint": "Each menu remembers which prompts are on. AI analysis applies them from top to bottom.",
       "commonPromptEmpty": "No shared prompts yet.",
       "toolScopeHelp": "Only selected tools are used in this stock discussion. Select news or web search tools to research current news.",
       "title": "Stock discussion",

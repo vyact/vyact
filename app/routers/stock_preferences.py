@@ -142,11 +142,17 @@ async def store_preferences(key, body, *, index=None):
         await es.close()
 
 
+PromptMenu = Annotated[str, Field(pattern=r'^[a-zA-Z]{1,32}$')]
+
+
 class StockPromptItem(BaseModel):
     title: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)] = ''
     id: str = Field(min_length=1, max_length=64)
     text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
     enabled: bool = Field(strict=True)
+    enabledByMenu: dict[PromptMenu, Annotated[bool, Field(strict=True)]] = Field(
+        default_factory=dict, exclude_if=lambda value: not value, max_length=64,
+    )
 
 
 class StockCommonPrompts(BaseModel):
@@ -163,8 +169,11 @@ async def load_prompt_items():
     return (await load_preferences(COMMON_PROMPT_KEY, StockCommonPrompts))['items'] or []
 
 
-async def load_common_prompt() -> str:
-    return '\n\n'.join(item['text'] for item in await load_prompt_items() if item['enabled'])
+async def load_common_prompt(menu: PromptMenu | None = None) -> str:
+    return '\n\n'.join(
+        item['text'] for item in await load_prompt_items()
+        if item.get('enabledByMenu', {}).get(menu, item['enabled'])
+    )
 
 
 @router.get('/common-prompt')

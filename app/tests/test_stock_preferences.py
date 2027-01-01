@@ -144,7 +144,14 @@ async def test_common_prompt_settings():
                 assert response.headers['cache-control'] == 'no-store'
                 assert await preferences.load_common_prompt() == expected
                 es.get.assert_awaited_with(index=SETTINGS_INDEX, id=key)
-            for invalid in [[first, first], [dict(first, text=' ')], [dict(first, text='x' * 4001)]]:
+            scoped = [dict(first, enabledByMenu={'rank': False}), dict(off, enabledByMenu={'rank': True})]
+            assert (await client.put('/common-prompt', json={'items': scoped})).status_code == 200
+            es.get.return_value = {'_source': es.index.await_args.kwargs['document']}
+            assert (await client.get('/common-prompt')).json()['items'] == scoped
+            assert await preferences.load_common_prompt('rank') == '비활성'
+            assert await preferences.load_common_prompt('watchlist') == '위험 요인'
+            assert await preferences.load_common_prompt() == '위험 요인'
+            for invalid in [[dict(first, enabledByMenu={'rank': 1})], [first, first], [dict(first, text=' ')], [dict(first, text='x' * 4001)]]:
                 assert (await client.put('/common-prompt', json={'items': invalid})).status_code == 422
 
 

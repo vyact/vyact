@@ -16,7 +16,7 @@ import StockSavedQuestionsDialog from './StockSavedQuestionsDialog';
 import StockChatPreparation, {type StockPreparationProgress} from './StockChatPreparation';
 import useStockHistoryShortcut from './useStockHistoryShortcut';
 import StockPromptQuick from './StockPromptQuick';
-import useStockPrompts from './useStockPrompts';
+import type {StockPrompts} from './useStockPrompts';
 import StockPromptSettings from './StockPromptSettings';
 import StockChatHistory from './StockChatHistory';
 import ImageAttachmentPreview from '../common/ImageAttachmentPreview/ImageAttachmentPreview';
@@ -57,10 +57,9 @@ function readPreferences(): {basicMode: boolean; includePrices: boolean; include
     } catch {return {basicMode: false, includePrices: false, includeJournal: false, days: DEFAULT_CONTEXT_DAYS, toolIds: undefined, includeFinancials: false, periodMode: 'recent', lastRange: null};}
 }
 
-export default function StockDiscussionSidebar({stock, tradePrices, onRequestDates, priceRows = [], groups, emptyMessage, scopeType = 'group', groupPicker, groupSampling, trendContext, market, directory, captureChart, onReveal, isVisible = true}: {tradePrices?: TradePrice[] | ((signal: AbortSignal) => Promise<TradePrice[]>); isVisible?: boolean; captureChart?: RefObject<(() => ChartSnapshot) | null>; stock: StockSymbol; onRequestDates?: () => void; priceRows?: Pick<DailyPrice, 'day'>[]; scopeType?: 'group' | 'sector' | 'selection'; groups?: StockGroup[]; emptyMessage?: string; groupPicker?: ReactNode; groupSampling?: ReactNode; trendContext?: ReturnType<typeof selectedTrendContext>; onReveal?: () => void; market: StockMarket; directory: StockSymbol[]}) {
+export default function StockDiscussionSidebar({prompts, stock, tradePrices, onRequestDates, priceRows = [], groups, emptyMessage, scopeType = 'group', groupPicker, groupSampling, trendContext, market, directory, captureChart, onReveal, isVisible = true}: {prompts: StockPrompts; tradePrices?: TradePrice[] | ((signal: AbortSignal) => Promise<TradePrice[]>); isVisible?: boolean; captureChart?: RefObject<(() => ChartSnapshot) | null>; stock: StockSymbol; onRequestDates?: () => void; priceRows?: Pick<DailyPrice, 'day'>[]; scopeType?: 'group' | 'sector' | 'selection'; groups?: StockGroup[]; emptyMessage?: string; groupPicker?: ReactNode; groupSampling?: ReactNode; trendContext?: ReturnType<typeof selectedTrendContext>; onReveal?: () => void; market: StockMarket; directory: StockSymbol[]}) {
     const {t, i18n} = useTranslation('main');
     const tr = (key: string) => t(`stockAnalysis.discussion.${key}`);
-    const prompts = useStockPrompts(isVisible);
     const [preferences, setPreferences] = useState(readPreferences);
     const {basicMode: basicOnly} = preferences;
     const isJournal = typeof tradePrices === 'function';
@@ -229,6 +228,7 @@ export default function StockDiscussionSidebar({stock, tradePrices, onRequestDat
                         basic_only: true,
                         basic_stocks: groups && [...new Set(groups.flatMap(group => group.symbols))].map(identify),
                     } : {market,
+                    prompt_menu: prompts.menu,
                     trend_context: trendContext,
                     groups: groups?.map(group => ({name: group.name, total_stocks: group.totalStocks, selection_limit: group.selectionLimit, stocks: group.symbols.map(identify)})),
                     reference_stocks: referenceStocks.map(item => ({symbol: item.symbol, name: item.name})),

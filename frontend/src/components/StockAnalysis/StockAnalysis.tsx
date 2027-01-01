@@ -734,7 +734,7 @@ function StockAnalysisContent({onClose, onApiSaved}: {onClose: () => void; onApi
                 });
                 return true;
             }}/>}
-        <StockDiscussionPanel workspaceFocusTarget={marketContent} stockListShares={stockListShares} onOpenStockList={openStockList}
+        <StockDiscussionPanel promptMenu={analysisView} workspaceFocusTarget={marketContent} stockListShares={stockListShares} onOpenStockList={openStockList}
             market={active ? instrumentMarket : market} directory={symbols}
             captureMarketSummary={(overview && !showEmptyGroups) || (active && supportsFinancials && detailTab === 'financials') ? captureSummary : undefined}
             onMarketSummaryAttachmentChange={registerMarketSummaryAttachment}
