@@ -31,6 +31,7 @@ def sse(msg: str, type: str = "info", progress: int = None,
 
 async def load_config_async() -> dict:
     """ES system_settings에서 config 로드."""
+    from services.ai4all_room import room_config
     try:
         from services.db import get_es, SETTINGS_INDEX
         es = get_es()
@@ -38,7 +39,7 @@ async def load_config_async() -> dict:
             res = await es.options(ignore_status=404).get(index=SETTINGS_INDEX, id="config")
             if res.get("found"):
                 config = res["_source"].get("value", {})
-                return config if isinstance(config, dict) else {}
+                return room_config(config if isinstance(config, dict) else {})
         finally:
             await es.close()
     except Exception as e:
@@ -47,7 +48,7 @@ async def load_config_async() -> dict:
             logger.warning("[config] ES load failed: %s", e)
         else:
             logger.debug("[config] ES not available (initial setup)")
-    return {"type": "vyact", "model": "", "vyact_config": {}}
+    return room_config({"type": "vyact", "model": "", "vyact_config": {}})
 
 
 @protected("saving")

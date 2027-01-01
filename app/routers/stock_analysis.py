@@ -1,4 +1,6 @@
 import asyncio
+from contextlib import asynccontextmanager
+from services.ai4all_room import Room, room_scope
 import json
 import re
 from datetime import date, datetime, timezone
@@ -694,14 +696,50 @@ def stock_chat_history(messages) -> list[dict]:
     return history
 
 
+def stock_scope(body):
+    return f'MARKET-{body.market}' if body.groups is not None else body.symbol
+
+
+@asynccontextmanager
+async def stock_room(body):
+    room = None
+    if body.conversation_id:
+        key = str(body.conversation_id)
+        try:
+            saved = await get_stock_conversation(stock_scope(body), key)
+        except NotFoundError:
+            saved = {"messages": []}
+        if saved is None:
+            raise HTTPException(404, "Stock conversation not found")
+        messages = saved["messages"]
+        binding = next((m["ai4all"] for m in reversed(messages) if m.get("ai4all")), {})
+        room = Room.restore(key, binding, bool(messages or body.messages))
+        room.instruction = body.question
+        if not body.messages:
+            room.history = [{"role": m["role"], "content": m["content"]} for m in messages]
+    with room_scope(room):
+        yield room
+
+
+async def stream_stock_room(body):
+    async with stock_room(body):
+        async for event in stream_prepared_stock_answer(body):
+            yield event
+
+
 @router.post("/chat")
 async def stock_chat(body: StockChatRequest):
     body._common_prompt = await load_common_prompt(body.prompt_menu)
     if body.stream:
-        return StreamingResponse(stream_prepared_stock_answer(body), media_type="application/x-ndjson",
+        return StreamingResponse(stream_stock_room(body), media_type="application/x-ndjson",
                                  headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
-    prompt, system_prompt = await build_stock_chat_prompts(body)
-    return await answer_stock_chat(body, prompt, system_prompt)
+    async with stock_room(body):
+        prompt, system_prompt = await build_stock_chat_prompts(body)
+        result = await answer_stock_chat(body, prompt, system_prompt)
+        if body.conversation_id:
+            await append_stock_conversation(stock_scope(body), str(body.conversation_id), body.question,
+                                            result["answer"], model=(await get_provider_config()).get("model"))
+        return result
 
 
 async def load_stock_chat_observations(symbol):
@@ -892,7 +930,7 @@ async def stream_stock_answer(body, prompt, system_prompt):
             sources = [dict(row, content="") for row in sources]
             yield json.dumps({"type": "sources", "sources": sources}, ensure_ascii=False) + "\n"
         if body.conversation_id:
-            await append_stock_conversation(f'MARKET-{body.market}' if body.groups is not None else body.symbol, str(body.conversation_id), body.question, "".join(answer_parts), question_timestamp, response_stats, response_model,
+            await append_stock_conversation(stock_scope(body), str(body.conversation_id), body.question, "".join(answer_parts), question_timestamp, response_stats, response_model,
                                             sources=sources, attachments=[attachment.model_dump(mode="json", exclude_none=True) for attachment in body.attachments])
         yield json.dumps({"type": "done"}) + "\n"
     except Exception:

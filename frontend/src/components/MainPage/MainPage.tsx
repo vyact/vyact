@@ -513,16 +513,20 @@ const MainPage: React.FC<MainPageProps> = ({onModelChange}) => {
         requestModelDownloadConfirmation,
         () => beforeModelChangeRef.current(),
     );
-    const chatFileDrag = useChatFileDrag(!models.isImageMode);
     const conv = useConversation();
+    const pinnedModel = (conv.conversations.find(c => c.conv_id === conv.currentConvId)
+        ?? conv.favoriteConversations.find(c => c.conv_id === conv.currentConvId))?.ai4all?.model;
+    const chatModel = pinnedModel ?? models.selectedModel;
+    const imageMode = !pinnedModel && models.isImageMode;
+    const chatFileDrag = useChatFileDrag(!imageMode);
 
     const chat = useChat({
         currentConvId: conv.currentConvId,
         activeProjectId: conv.activeProjectId,
         currentConvIdRef: conv.currentConvIdRef,
         messagesRef: conv.messagesRef,
-        selectedModel: models.selectedModel,
-        isImageMode: models.isImageMode,
+        selectedModel: chatModel,
+        isImageMode: imageMode,
         pendingArticles: conv.pendingArticles,
         showVoiceChatModalRef,
         setConvId: conv.setConvId,
@@ -743,7 +747,7 @@ const MainPage: React.FC<MainPageProps> = ({onModelChange}) => {
                             const files = Array.from(e.dataTransfer.files);
                             if (files.length > 0) {
                                 if (showDocumentModal) setDocumentModalDropFiles(files);
-                                else if (!models.isImageMode) setExternalDropFiles(files);
+                                else if (!imageMode) setExternalDropFiles(files);
                             }
                         }}
                     >
@@ -759,7 +763,7 @@ const MainPage: React.FC<MainPageProps> = ({onModelChange}) => {
                             dflash2Active={models.dflash2Active}
                             visionSupported={models.visionSupported}
                             audioSupported={models.audioSupported}
-                            selectedModel={models.selectedModel}
+                            selectedModel={chatModel}
                             openModelSettingsRequest={openModelSettingsRequest}
                             isModelLoading={models.isModelLoading}
                             isChatBusy={isChatBusy}
@@ -773,6 +777,7 @@ const MainPage: React.FC<MainPageProps> = ({onModelChange}) => {
                             initialHistoryLoaded={conv.initialHistoryLoaded}
                             onLoadMoreHistory={conv.loadMoreHistory}
                             onRefreshHistory={conv.loadHistory}
+                            pinnedModel={pinnedModel}
                             activeConvId={conv.currentConvId}
                             activeConversationIds={chat.activeConversationIds}
                             onConversationSelect={convId => conv.loadConversation(
@@ -810,7 +815,7 @@ const MainPage: React.FC<MainPageProps> = ({onModelChange}) => {
 
                         <div className="chat-main">
                             <ChatArea
-                                selectedModel={models.selectedModel}
+                                selectedModel={chatModel}
                                 messages={conv.messages}
                                 isLoading={chat.isLoading}
                                 streamingMessageId={chat.streamingMessageId}
@@ -818,7 +823,7 @@ const MainPage: React.FC<MainPageProps> = ({onModelChange}) => {
                                 isEmpty={conv.messages.length === 0}
                                 projectName={activeProjectName}
                                 onRetry={handleRetry}
-                                onOpenModelSettings={models.installed.includes(models.selectedModel)
+                                onOpenModelSettings={models.installed.includes(chatModel)
                                     ? () => setOpenModelSettingsRequest(request => request + 1)
                                     : undefined}
                                 retryDisabled={chat.hasActiveRequests || models.isModelLoading}
@@ -873,13 +878,13 @@ const MainPage: React.FC<MainPageProps> = ({onModelChange}) => {
                                     }}
                                     onStop={chat.hasActiveRequests ? chat.handleStop : undefined}
                                     disabled={chat.hasActiveRequests || models.isModelLoading}
-                                    isImageMode={models.isImageMode}
-                                    selectedModel={models.selectedModel}
+                                    isImageMode={imageMode}
+                                    selectedModel={chatModel}
                                     loadingModel={models.loadingModel}
                                     isDecisionModelUnloading={models.isDecisionModelUnloading}
-                                    isLocalModel={models.installed.includes(models.selectedModel)}
-                                    supportsImageInput={!models.installed.includes(models.selectedModel) || models.modelType === 'image_edit' || models.visionSupported.includes(models.selectedModel)}
-                                    supportsAudioInput={!models.installed.includes(models.selectedModel) || models.audioSupported.includes(models.selectedModel)}
+                                    isLocalModel={models.installed.includes(chatModel)}
+                                    supportsImageInput={!models.installed.includes(chatModel) || models.modelType === 'image_edit' || models.visionSupported.includes(chatModel)}
+                                    supportsAudioInput={!models.installed.includes(chatModel) || models.audioSupported.includes(chatModel)}
                                     modelType={models.modelType}
                                     isModelLoading={models.isModelLoading}
                                     focusTrigger={focusTrigger}

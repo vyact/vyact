@@ -121,6 +121,9 @@ async def chat_stream_with_tools(
 
     if provider_type in _STREAMERS:
         model = provider_config["model"]
+        if provider_type == ai4all.PROVIDER:
+            conversation_history = ai4all.chat_history(model, call_reason, conversation_history)
+            conversation_summary = ""
         collected: list[str] = []
         tools_used: list[str] = []
         trace = {"executions": [], "model_requests": []} if (await load_config_async()).get("llm_logging", False) else None
@@ -143,6 +146,7 @@ async def chat_stream_with_tools(
             )
             log_entry["system_message"] = sys_msg
             log_entry["user_prompt"] = usr_msg
+            log_entry["history"] = [] if provider_type == ai4all.PROVIDER else history_messages
             output_token_limit = request_output_limit.get()
 
             async def budget_post_tool_prompt(extra_docs, required_messages, tool_definitions):
@@ -184,7 +188,7 @@ async def chat_stream_with_tools(
                                history_messages, valid_slice, attachments,
                                timeout, use_tools=use_tools, on_event=_on_tool_event, usage=usage,
                                call_reason=call_reason, reasoning=reasoning,
-                               **({"sources_out": provider_sources} if provider_type == ai4all.PROVIDER else {}),
+                               **({"sources_out": provider_sources, "history_out": log_entry["history"]} if provider_type == ai4all.PROVIDER else {}),
                                **({
                                    "post_tool_docs": post_tool_docs,
                                    "post_tool_prompt": budget_post_tool_prompt,
@@ -401,6 +405,9 @@ async def query_llm(
     num_predict = runtime["llm_num_predict"] if num_predict is None else num_predict
     provider_type = provider_config["type"]
     model = provider_config["model"]
+    if provider_type == ai4all.PROVIDER:
+        conversation_history = ai4all.chat_history(model, call_reason, conversation_history)
+        conversation_summary = ""
     log_entry["provider"] = provider_config.get("connection_name", provider_type)
     log_entry["model"] = model
 
@@ -415,13 +422,15 @@ async def query_llm(
     )
     log_entry["system_message"] = system_message
     log_entry["user_prompt"] = user_prompt
+    log_entry["history"] = [] if provider_type == ai4all.PROVIDER else history_messages
 
     async with httpx.AsyncClient(timeout=timeout) as client:
         try:
             if provider_type == ai4all.PROVIDER:
                 pieces = [piece async for piece in ai4all.stream(
                     client, model, api_key, system_message, user_prompt, history_messages,
-                    valid_slice, attachments, timeout, sources_out=sources_out,
+                    valid_slice, attachments, timeout, sources_out=sources_out, call_reason=call_reason,
+                    history_out=log_entry["history"],
                 )]
                 log_entry["response"] = "".join(pieces)
                 return log_entry["response"]

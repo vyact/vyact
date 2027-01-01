@@ -233,6 +233,7 @@ export interface ChatSource {
 
 // 대화 관련 타입
 export interface Conversation {
+    ai4all?: {model: string};
     conv_id: string;
     title: string;
     created_at?: string;
@@ -257,6 +258,7 @@ export interface ChatResponse {
     response_type?: 'action' | 'simple';
     assistant_message?: Message;
     conversation_title?: string;
+    ai4all_model?: string;
 }
 
 export interface HistoryResponse {

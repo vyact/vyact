@@ -1,6 +1,7 @@
 """
 history.py – 대화 히스토리 CRUD
 """
+from services.ai4all_room import current_room
 from services.shutdown_guard import protected
 from datetime import datetime, timezone
 import re
@@ -79,11 +80,13 @@ async def save_conversation(conv_id: str, messages: list[dict], title: str = "",
         attachment_summaries = None
         existing_project_id = None
         existing_is_favorite = False
+        binding = None
         existing_title = None
         existing_messages: list[dict] = []
         try:
             existing = await es.get(index=HIST_INDEX, id=conv_id)
             created_at = existing["_source"]["created_at"]
+            binding = existing["_source"].get("ai4all")
             existing_title = existing["_source"].get("title")
             conv_summary = existing["_source"].get("conv_summary")
             attachment_summaries = existing["_source"].get("attachment_summaries")
@@ -111,6 +114,11 @@ async def save_conversation(conv_id: str, messages: list[dict], title: str = "",
             "updated_at": now,
             "is_favorite": existing_is_favorite,
         }
+        room = current_room.get()
+        if room and room.conv_id == conv_id and room.binding():
+            document.update(room.binding())
+        elif binding:
+            document["ai4all"] = binding
         if conv_summary is not None:
             document["conv_summary"] = conv_summary
         if attachment_summaries is not None:
@@ -145,7 +153,7 @@ async def list_conversations(
             "from": offset,
             "size": size,
             "track_total_hits": True,
-            "_source": ["conv_id", "title", "updated_at", "created_at", "project_id", "conv_summary", "is_favorite"],
+            "_source": ["conv_id", "title", "updated_at", "created_at", "project_id", "conv_summary", "is_favorite", "ai4all.model"],
         })
         total_raw = res["hits"].get("total", 0)
         total = total_raw.get("value", 0) if isinstance(total_raw, dict) else total_raw
@@ -157,6 +165,7 @@ async def list_conversations(
                 "project_id": h["_source"].get("project_id"),
                 "is_favorite": bool(h["_source"].get("is_favorite")),
                 "has_summary": bool(h["_source"].get("conv_summary")),
+                **({"ai4all": h["_source"]["ai4all"]} if "ai4all" in h["_source"] else {}),
             } for h in res["hits"]["hits"]],
             "total": total,
         }
@@ -176,7 +185,7 @@ async def list_favorite_conversations() -> list[dict]:
             sort=[{"updated_at": {"order": "desc"}}],
             source_includes=[
                 "conv_id", "title", "updated_at", "created_at", "project_id",
-                "conv_summary", "is_favorite",
+                "conv_summary", "is_favorite", "ai4all.model",
             ],
         )
         return [{
@@ -187,6 +196,7 @@ async def list_favorite_conversations() -> list[dict]:
             "project_id": hit["_source"].get("project_id"),
             "is_favorite": True,
             "has_summary": bool(hit["_source"].get("conv_summary")),
+            **({"ai4all": hit["_source"]["ai4all"]} if "ai4all" in hit["_source"] else {}),
         } for hit in result["hits"]["hits"]]
     except Exception:
         return []
@@ -203,6 +213,17 @@ async def set_conversation_favorite(conv_id: str, is_favorite: bool) -> None:
             doc={"is_favorite": is_favorite},
             refresh=True,
         )
+    finally:
+        await es.close()
+
+
+async def get_room_binding(conv_id: str) -> dict:
+    es = get_es()
+    try:
+        result = await es.get(index=HIST_INDEX, id=conv_id, source_includes=["ai4all"])
+        return result["_source"].get("ai4all") or {}
+    except NotFoundError:
+        return {}
     finally:
         await es.close()
 

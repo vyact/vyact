@@ -35,6 +35,7 @@ from services.llm import ai4all, ai4all_files
 from services.llm.config import get_model_display_name
 from services.llm.stats import format_generation_stats
 from services.llm.warmup import warm_vyact_voice_prefix
+from services.ai4all_room import chat_room, current_room, room_metadata
 from services.llm.core import chat_stream_with_tools
 from services.llm.tools import tool_result_failed
 from services.startup_activity import begin_chat_activity, end_chat_activity
@@ -514,7 +515,8 @@ async def query(req: QueryRequest, request: Request = None):
         return await _query_response(req)
     async def run_queued():
         async with chat_request_lock:
-            return await _query_serialized(req)
+            async with chat_room(req.conv_id, req.no_history, bool(req.messages)):
+                return await _query_serialized(req)
     if request is not None:
         return await await_while_connected(request, run_queued())
     return await run_queued()
@@ -608,8 +610,11 @@ async def _query_response(req: QueryRequest):
 
     # 4) conv_id 확정 + 첨부파일 임베딩 인덱싱 (백그라운드)
     conv_id = req.conv_id or str(uuid.uuid4())
+    room = current_room.get()
+    if room:
+        room.conv_id = conv_id
     from services.conv_summary import get_prior_conv_summary
-    conversation_summary = await get_prior_conv_summary(conv_id)
+    conversation_summary = "" if cfg.get("type") == ai4all.PROVIDER else await get_prior_conv_summary(conv_id)
     request_conversation_title = not req.messages and not conversation_summary
     _chat_file_batches = _trigger_chat_file_indexing(conv_id, req.attachments) if not req.no_history else []
 
@@ -734,6 +739,7 @@ async def _query_response(req: QueryRequest):
     messages = req.messages + [user_message, assistant_msg]
     result["conv_id"] = conv_id
     generated_conversation_title = _new_conversation_title(_conv_title, _conv_summary, original_question)
+    result.update(room_metadata())
     result["conversation_title"] = generated_conversation_title if not req.messages else None
 
     if not req.no_history:
@@ -913,6 +919,9 @@ async def query_stream(req: QueryRequest):
         prompt_token = None
         _saved = False
         conv_id = req.conv_id or str(uuid.uuid4())
+        room = current_room.get()
+        if room:
+            room.conv_id = conv_id
         user_ts = req.user_timestamp or datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
         original_question = req.question
         articles = req.articles or []
@@ -973,7 +982,9 @@ async def query_stream(req: QueryRequest):
             file_context_docs, media_attachments = await _split_chat_attachments(req.attachments)
 
             from services.conv_summary import get_prior_conv_summary
-            conversation_summary = "" if req.minimal_prompt or not enabled("summary") else await get_prior_conv_summary(conv_id)
+            conversation_summary = ""
+            if cfg.get("type") != ai4all.PROVIDER and not req.minimal_prompt and enabled("summary"):
+                conversation_summary = await get_prior_conv_summary(conv_id)
             request_conversation_title = not req.messages and not conversation_summary
 
             # 첨부파일 임베딩 인덱싱은 LLM 호출 '전에' 끝까지 마친다. (예전엔 LLM 호출과
@@ -1326,9 +1337,13 @@ async def query_stream(req: QueryRequest):
                         except Exception as e:
                             logger.warning("[query_stream] 히스토리 저장 실패(일반채팅, 백그라운드): %s", e)
 
-                    _run_in_background(_save_history_bg())
+                    if room and room.binding():
+                        await _save_history_bg()
+                    else:
+                        _run_in_background(_save_history_bg())
 
                 yield _sse("done", {"conv_id": conv_id, "answer": answer, "stats": gen_stats,
+                                    **room_metadata(),
                                     "truncated": response_truncated, "error_code": assistant_error_code, "code_changes": code_changes,
                                     "memory_updates": memory_updates,
                                     "conversation_title": conversation_title if not req.messages else None})
@@ -1432,6 +1447,7 @@ async def query_stream(req: QueryRequest):
             _saved = True
 
             yield _sse("done", {"conv_id": conv_id, "answer": answer, "stats": stats,
+                                **room_metadata(),
                                 "truncated": response_truncated,
                                 "conversation_title": conversation_title if not req.messages else None})
         except (asyncio.CancelledError, GeneratorExit):
@@ -1457,11 +1473,11 @@ async def query_stream(req: QueryRequest):
                     if partial:
                         msgs.append({"role": "assistant", "content": partial + "\n\n*(중단됨)*",
                                      "timestamp": now, "model": display_model if 'display_model' in dir() else ""})
-                    _run_in_background(save_conversation(
-                        conv_id,
-                        msgs,
-                        project_id=req.project_id or None,
-                    ))
+                    save = save_conversation(conv_id, msgs, project_id=req.project_id or None)
+                    if room and room.binding():
+                        await save
+                    else:
+                        _run_in_background(save)
                 except Exception as e:
                     logger.warning("[query_stream] 중단 시 저장 실패: %s", e)
 
@@ -1470,7 +1486,7 @@ async def query_stream(req: QueryRequest):
             yield _sse("queue", {"waiting": True})
         async with chat_request_lock:
             yield _sse("queue", {"waiting": False})
-            async with aclosing(stream()) as response:
+            async with chat_room(req.conv_id, req.no_history, bool(req.messages)), aclosing(stream()) as response:
                 async for event in response:
                     yield event
 

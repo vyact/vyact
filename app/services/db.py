@@ -196,6 +196,7 @@ async def wait_for_es(es, retries=30):
 
 
 NOVEL_STORY_OPTIONAL_PROPERTIES = {
+    "writing_rooms": {"type": "object", "enabled": False},
     "selectedMcpIds": {"type": "keyword"},
     "pinnedAt": {"type": "long"},
     "settingsCandidates": {"type": "object", "enabled": False},

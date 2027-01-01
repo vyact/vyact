@@ -1,4 +1,4 @@
-"""AI for All adapters. Each call uses Vyact's own conversation history."""
+"""AI for All adapters. Reuse remote threads for saved chat turns."""
 import asyncio
 import json
 import mimetypes
@@ -8,6 +8,7 @@ from uuid import UUID
 import httpx
 
 from services import vyvow_credentials
+from services.ai4all_room import request_room
 from services.conv_summary import CONV_SUMMARY_TAG_RE, CONV_TITLE_TAG_RE
 from services.prompt_processing import current_composition
 from services.tool_messages import get_tool_language
@@ -97,14 +98,17 @@ def _chat_instructions(system: str) -> str:
     return "\n\n".join(filter(None, [context, project]))
 
 
-def build_prompt(system, history, question, model=MODEL):
+def build_prompt(system, history, question, model=MODEL, *, history_out=None):
     system = _chat_instructions(system or "")
     if model in ADAPTERS:
         if not system and not history:
             return question
         turns = [_turn("system", system)] if system else []
-        turns.extend(_turn(m["role"], m["content"]) for m in history
-                     if m["role"] in ("user", "assistant") and m.get("content"))
+        for message in history:
+            if message["role"] in ("user", "assistant") and message.get("content"):
+                turns.append(_turn(message["role"], message["content"]))
+                if history_out is not None:
+                    history_out.append({"role": message["role"], "content": message["content"]})
         turns.append(_turn("user", question))
         return "[" + ",".join(turns) + "]"
     question = _prefix(question, PROMPT_LIMIT)
@@ -114,7 +118,9 @@ def build_prompt(system, history, question, model=MODEL):
     remaining = PROMPT_LIMIT - _length(current)
     if remaining <= 2:
         return question
-    instructions = _prefix(system, remaining - 2)
+    # Leave space for the latest exchange even with long application instructions.
+    reserve = min(300, remaining // 2) if history else 0
+    instructions = _prefix(system, remaining - 2 - reserve)
     if instructions:
         remaining -= _length(instructions) + 2
     previous = []
@@ -130,7 +136,11 @@ def build_prompt(system, history, question, model=MODEL):
         if not suffix:
             break
         previous.append(label + suffix)
+        if history_out is not None:
+            history_out.append({"role": role, "content": suffix})
         remaining -= _length(previous[-1]) + 2
+    if history_out is not None:
+        history_out.reverse()
     if not instructions and not previous:
         return question
     return "\n\n".join(filter(None, [instructions, *reversed(previous), current]))
@@ -146,12 +156,14 @@ def _collect_sources(part, sources):
         append_web_source(sources, source.get("url"), source.get("title"), source.get("siteName"))
 
 
-async def _load_thread_sources(client, headers, thread_id, sources):
-    # A fresh thread contains only this request. Citations can arrive after the text.
+async def _load_thread_sources(client, headers, thread_id, sources, message_id):
+    # Citations may arrive late. Never merge citations from previous answers.
     try:
         response = await client.get(f"{THREADS}/{thread_id}/messages", headers=headers, timeout=3)
         response.raise_for_status()
         for message in response.json()["messages"]:
+            if message_id and message.get("id") != message_id:
+                continue
             if message.get("type") == "assistant_message" and message.get("visibility") == "VISIBLE":
                 for part in message.get("contents") or []:
                     _collect_sources(part, sources)
@@ -166,6 +178,7 @@ async def response_text(response, sources_out=None, load_sources=None, on_event=
     emitted = False
     used_search = False
     searching = False
+    message_id = None
     initial_count = len(sources_out or [])
     async for line in response.aiter_lines():
         if not line.startswith("data:") or not line[5:].strip():
@@ -175,12 +188,13 @@ async def response_text(response, sources_out=None, load_sources=None, on_event=
         if kind == "turn.ended":
             if emitted:
                 if used_search and load_sources and sources_out is not None and len(sources_out) == initial_count:
-                    await load_sources()
+                    await load_sources(message_id)
                 return
             break
         if kind == "thread.item.done":
             item = event.get("item", {})
             if item.get("type") == "assistant_message" and item.get("visibility", "VISIBLE") == "VISIBLE":
+                message_id = item.get("id")
                 streamed = emitted
                 for part in item.get("contents", []):
                     used_search |= part.get("type") == "tool_result" or bool(part.get("inline_widgets"))
@@ -291,13 +305,39 @@ async def _validated_answer(chunks, model=MODEL):
     yield pending
 
 
+def chat_history(model, reason, history):
+    conversation = request_room(reason)
+    if conversation:
+        if conversation.model or model in conversation.threads:
+            return []
+        return conversation.history or history
+    return history
+
+
 async def stream(client, model, api_key, system, question, history, valid_slice, attachments, timeout, **kwargs):
+    conversation = request_room(kwargs.get("call_reason", ""))
+    room = None
+    if conversation:
+        model = conversation.model or model
+        room = conversation.select(model)
+        if room.thread_id or conversation.model:
+            history = []
     headers = await request_headers(model)
     if not headers:
         raise ValueError(llm_message("invalid_key", await get_tool_language(), provider=model))
-    prompt = build_prompt(system, history, question, model)
+    if model == MODEL and conversation and conversation.instruction:
+        # Stock and writing requests can place the actual question after long context.
+        limit = PROMPT_LIMIT - (400 if history else 150)
+        if _length(question) > limit:
+            instruction = conversation.instruction
+            context = question.replace(instruction, "", 1)
+            space = max(0, limit - _length(instruction) - 2)
+            question = (_prefix(context, space) + "\n\n" if space else "") + instruction
+    prompt = build_prompt(system, history, question, model, history_out=kwargs.get("history_out"))
     if model in ADAPTERS:
         options = {"attachments": attachments, "on_event": kwargs.get("on_event")}
+        if room:
+            options["room"] = room
         if model == eeumcube.MODEL:
             options["sources_out"] = kwargs.get("sources_out")
         chunks = ADAPTERS[model].stream(client, headers, timeout, prompt, **options)
@@ -305,9 +345,15 @@ async def stream(client, model, api_key, system, question, history, valid_slice,
             yield text
         return
     uploaded = await _upload_kakao(client, headers, timeout, attachments)
-    created = await client.post(THREADS, headers=headers, timeout=timeout)
-    created.raise_for_status()
-    thread_id = UUID(created.json()["id"])
+    continuing = bool(room and room.thread_id)
+    if continuing:
+        thread_id = UUID(room.thread_id)
+    else:
+        created = await client.post(THREADS, headers=headers, timeout=timeout)
+        created.raise_for_status()
+        thread_id = UUID(created.json()["id"])
+        if room:
+            room.thread_id = str(thread_id)
     body = {"input": {"prompt": prompt, "metadata": {"inputMode": "TEXT"}}}
     if uploaded:
         body["input"]["attachments"] = uploaded
@@ -320,8 +366,12 @@ async def stream(client, model, api_key, system, question, history, valid_slice,
             await response.aread()
         response.raise_for_status()
         sources = kwargs.get("sources_out")
+        async def load_sources(message_id):
+            if message_id or not continuing:
+                await _load_thread_sources(client, headers, thread_id, sources, message_id)
+
         chunks = response_text(
-            response, sources, lambda: _load_thread_sources(client, headers, thread_id, sources),
+            response, sources, load_sources,
             on_event=on_event,
         )
         async for text in _validated_answer(chunks):

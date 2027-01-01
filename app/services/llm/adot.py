@@ -55,8 +55,8 @@ async def response_text(response):
     if not emitted:
         if not any(fallback):
             raise RuntimeError(llm_message("unavailable", await get_tool_language(), provider=MODEL))
-        for text in fallback:
-            yield text
+        # A reused conversation may include earlier assistant messages.
+        yield fallback[-1]
 
 
 async def _upload_images(client, headers, timeout, attachments):
@@ -79,14 +79,19 @@ async def _upload_images(client, headers, timeout, attachments):
              "mime_type": item["mimeType"], "expires_at": data["expiresAt"]} for item in results]
 
 
-async def stream(client, headers, timeout, prompt, attachments=(), *, on_event=None):
+async def stream(client, headers, timeout, prompt, attachments=(), *, on_event=None, room=None):
     if on_event:
         await on_event({"phase": "judging", "activity": "understanding"})
     images = await _upload_images(client, headers, timeout, attachments)
-    created = await client.post(f"{API}/conversations", headers=headers,
-                                json={"agent_id": AGENT}, timeout=timeout)
-    created.raise_for_status()
-    conversation_id = str(UUID(created.json()["id"]))
+    if room and room.thread_id:
+        conversation_id = str(UUID(room.thread_id))
+    else:
+        created = await client.post(f"{API}/conversations", headers=headers,
+                                    json={"agent_id": AGENT}, timeout=timeout)
+        created.raise_for_status()
+        conversation_id = str(UUID(created.json()["id"]))
+        if room:
+            room.thread_id = conversation_id
     content = [{"type": "text", "text": prompt}]
     if images:
         complete = await client.post(

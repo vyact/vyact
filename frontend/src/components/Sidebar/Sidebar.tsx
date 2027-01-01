@@ -62,6 +62,7 @@ interface SidebarProps {
     onLoadMoreHistory?: () => void;
     onRefreshHistory: () => Promise<void> | void;
     activeConvId: string;
+    pinnedModel?: string;
     activeConversationIds?: string[];
     onConversationSelect: (convId: string) => void;
     onConversationDelete: (convId: string) => void;
@@ -266,7 +267,7 @@ blockquote{border-left:3px solid var(--accent);padding:8px 14px;margin:10px 0;co
 }
 
 const Sidebar: React.FC<SidebarProps> = ({
-                                             decisionInstalled, decisionModel, onDecisionModelChange, installed, mtpSupported, mtpActive, dflash2Supported, dflash2Active, visionSupported, audioSupported, selectedModel, openModelSettingsRequest = 0, isModelLoading = false, isChatBusy = false, onModelLoadingChange, onModelChange, onProviderChange,
+                                             decisionInstalled, decisionModel, onDecisionModelChange, installed, mtpSupported, mtpActive, dflash2Supported, dflash2Active, visionSupported, audioSupported, selectedModel, pinnedModel, openModelSettingsRequest = 0, isModelLoading = false, isChatBusy = false, onModelLoadingChange, onModelChange, onProviderChange,
                                              onBeforeModelContextChange,
                                              conversations, favoriteConversations = [], activeConvId, activeConversationIds = [], onConversationSelect, onConversationDelete,
                                              historyTotal = 0, onLoadMoreHistory, onRefreshHistory,
@@ -453,7 +454,8 @@ const Sidebar: React.FC<SidebarProps> = ({
     const [showAi4All, setShowAi4All] = useState(false);
     const providerIds = ['vyact', ...API_PROVIDER_IDS.filter(id => id !== 'ai4all' || showAi4All)];
     const providerLabel = (id: string) => id === 'ai4all' ? t('ai4all.name') : PROVIDER_LABELS[id];
-    const [currentProvider, setCurrentProvider] = useState<string>('vyact');
+    const [globalProvider, setCurrentProvider] = useState<string>('vyact');
+    const currentProvider = pinnedModel ? 'ai4all' : globalProvider;
     const [customProviders, setCustomProviders] = useState<CustomProviderSettings[]>([]);
     const [lastCustomProviderId, setLastCustomProviderId] = useState<string | null>(null);
     const providerGroup = currentProvider.startsWith('custom:') ? CUSTOM_GROUP : currentProvider;
@@ -486,7 +488,7 @@ const Sidebar: React.FC<SidebarProps> = ({
         }
         handledModelSettingsRequestRef.current = openModelSettingsRequest;
     }, [openModelSettingsRequest, currentProvider, selectedModel, customProviders]);
-    const modelContextSelectionDisabled = isModelLoading || isChatBusy;
+    const modelContextSelectionDisabled = isModelLoading || isChatBusy || !!pinnedModel;
 
 
 
@@ -618,7 +620,7 @@ const Sidebar: React.FC<SidebarProps> = ({
                 },
                 manage: () => setCustomProviderEditor('manage'),
             } : undefined}
-            disabled={modelContextSelectionDisabled}
+            disabled={role === 'llm' ? modelContextSelectionDisabled : isModelLoading || isChatBusy}
             onModelChange={async (m, d, modelType) => {
                 if (currentProvider === 'ai4all') {
                     if (m === selectedModel) return;

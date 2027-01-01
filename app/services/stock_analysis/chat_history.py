@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 from elasticsearch import BadRequestError
 
 from services.db import get_es
+from services.ai4all_room import current_room
 from services.stock_analysis.symbols import public_symbol
 
 STOCK_CONVERSATIONS_INDEX = 'stock_analysis_conversations'
@@ -71,6 +72,10 @@ async def append_stock_conversation(symbol, conversation_id, question, answer, q
     now = datetime.now(timezone.utc).isoformat()
     messages = [{'role': 'user', 'content': question, 'timestamp': question_timestamp or now},
                 {'role': 'assistant', 'content': answer, 'timestamp': now}]
+    room = current_room.get()
+    if room and room.conv_id == conversation_id:
+        # The messages object is unindexed, including on older strict indices.
+        messages[-1].update(room.binding())
     if attachments:
         messages[0]['attachments'] = attachments
     if sources:

@@ -63,9 +63,11 @@ ACTIVITY_CODES = {"understanding", "planning", "analyzing", "outlining", "writin
 CITATION = re.compile(r" ?\[cite-(\d+)\](?!\()")
 
 
-async def stream(client, headers, timeout, prompt, attachments=(), *, on_event=None, sources_out=None):
+async def stream(client, headers, timeout, prompt, attachments=(), *, on_event=None, sources_out=None, room=None):
     body = {"q": prompt, "turn": 1, "delivery": "delta", "keep_running": True,
             "client_message_id": str(uuid4())}
+    if room and room.thread_id:
+        body.update(thread_id=room.thread_id, turn=room.turn + 1)
     file_ids = await _upload(client, headers, timeout, attachments)
     if file_ids:
         body["file_ids"] = file_ids
@@ -85,6 +87,14 @@ async def stream(client, headers, timeout, prompt, attachments=(), *, on_event=N
             if not data or data == "[DONE]":
                 continue
             event = json.loads(data)
+            if room:
+                item = event.get("item") or {}
+                thread_id = event.get("thread_id") or item.get("thread_id")
+                if thread_id:
+                    if room.thread_id and room.thread_id != thread_id:
+                        raise ValueError("Unexpected KT thread ID")
+                    room.thread_id = thread_id
+                    room.turn = item.get("turn_seq") or body["turn"]
             activity = event.get("activity") or {}
             code = activity.get("code")
             count = activity.get("count") if code == "analyzing" else None

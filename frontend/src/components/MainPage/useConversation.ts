@@ -76,8 +76,9 @@ export function useConversation() {
     };
 
     const completeLocalConversation = (
-        convId: string, title: string, projectId: string | null = null, replaceTitle = false,
+        convId: string, title: string, projectId: string | null = null, replaceTitle = false, ai4allModel?: string,
     ) => {
+        const binding = ai4allModel ? {ai4all: {model: ai4allModel}} : {};
         const wasKnown = conversations.some(conversation => conversation.conv_id === convId)
             || optimisticConversationIdsRef.current.has(convId);
         if (!wasKnown) {
@@ -97,7 +98,7 @@ export function useConversation() {
                     updated_at: updatedAt,
                     project_id: projectId || undefined,
                 };
-            return [updated, ...previous.filter(conversation => conversation.conv_id !== convId)];
+            return [{...updated, ...binding}, ...previous.filter(conversation => conversation.conv_id !== convId)];
         });
         setFavoriteConversations(previous => {
             const existing = previous.find(conversation => conversation.conv_id === convId);
@@ -105,6 +106,7 @@ export function useConversation() {
             const normalizedTitle = normalizeConversationTitle(title).slice(0, 50);
             return [{
                 ...existing,
+                ...binding,
                 ...(replaceTitle ? {title: normalizedTitle} : {}),
                 updated_at: updatedAt,
             }, ...previous.filter(conversation => conversation.conv_id !== convId)];

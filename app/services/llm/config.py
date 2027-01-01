@@ -202,6 +202,7 @@ async def log_llm_interaction(log_data: dict):
             return
         # thinking 필드 제거 (용량 절감)
         save_data = {k: v for k, v in log_data.items() if k != "origin_response"}
+        save_data["history_count"] = len(save_data.setdefault("history", []))
         if isinstance(save_data.get("response"), dict):
             resp = dict(save_data["response"])
             if isinstance(resp.get("message"), dict):
