@@ -1,7 +1,16 @@
-import type {LedgerEntry, LedgerPeriod} from '../../services/vyvow';
+import type {LedgerEntry, LedgerFilter, LedgerPeriod} from '../../services/vyvow';
 
 export const localDate = (date = new Date()) =>
     `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+
+export function entryDefaults(month: string, period: LedgerPeriod, filter: LedgerFilter, today = localDate()) {
+    if (filter.kind === 'tag') return {createdAt: today, tag: filter.tag};
+    if (filter.kind === 'range') {
+        return {createdAt: today < filter.from || today > filter.to ? filter.from : today, tag: ''};
+    }
+    const prefix = period === 'monthly' ? month.slice(0, 4) : month;
+    return {createdAt: today.startsWith(prefix) ? today : `${month}-01`, tag: ''};
+}
 
 export function convertedAmount(entry: LedgerEntry, currency: string): number | null {
     if (entry.currency === currency) return entry.amount;

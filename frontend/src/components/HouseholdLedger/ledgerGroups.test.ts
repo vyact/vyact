@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vitest';
-import {categoryGroups, convertedAmount, groupEntries, ledgerTotals} from './ledgerGroups';
+import {categoryGroups, convertedAmount, entryDefaults, groupEntries, ledgerTotals} from './ledgerGroups';
 import type {LedgerEntry} from '../../services/vyvow';
 
 const entry = (id: number, createdAt: string): LedgerEntry => ({id, createdAt, txType: 'EXPENSE', houseLedgerOptionId: 1, memberBoardFileId: 0, currency: 'USD', amount: 10, memo: '', tag: ''});
@@ -34,4 +34,12 @@ describe('category aggregation', () => {
             {...entry(2, '2026-10-01'), txType: 'INCOME' as const, currency: 'KRW', amount: 20000}];
         expect(ledgerTotals(rows, 'KRW')).toEqual({income: 20000, expense: 13500, balance: 6500, missing: false});
     });
+});
+
+it('starts new transactions inside the selected view', () => {
+    const today = '2027-01-20';
+    expect(entryDefaults('2026-12', 'daily', {kind: 'default'}, today).createdAt).toBe('2026-12-01');
+    expect(entryDefaults('2027-04', 'monthly', {kind: 'default'}, today).createdAt).toBe(today);
+    expect(entryDefaults('2027-01', 'weekly', {kind: 'range', from: '2027-01-02', to: '2027-01-10'}, today).createdAt).toBe('2027-01-02');
+    expect(entryDefaults('2026-12', 'daily', {kind: 'tag', tag: 'trip'}, today)).toEqual({createdAt: today, tag: 'trip'});
 });

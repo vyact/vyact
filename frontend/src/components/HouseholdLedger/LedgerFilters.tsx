@@ -25,8 +25,8 @@ export default function LedgerFilters({filter, firstTag, onChange}: {
     return <>
         <footer className="ledger-filter-bar">
             {filter.kind !== 'default' && <button className="ledger-filter-clear" onClick={() => onChange({kind: 'default'})}><X size={14}/>{t('vyvowLedger.clearFilter')}</button>}
-            <button className={`ledger-filter-button${filter.kind === 'range' ? ' is-active' : ''}`} aria-label={t('vyvowLedger.dateRange')} aria-pressed={filter.kind === 'range'} onClick={openRange}><CalendarRange size={18}/></button>
-            <button className={`ledger-filter-button${filter.kind === 'tag' ? ' is-active' : ''}`} aria-label={t('vyvowLedger.tagOnly')} aria-pressed={filter.kind === 'tag'} onClick={() => onChange(filter.kind === 'tag' ? {kind: 'default'} : {kind: 'tag', tag: firstTag})}><Tag size={18}/></button>
+            <button className={`ledger-filter-button${filter.kind === 'range' ? ' is-active' : ''}`} title={t('vyvowLedger.dateRange')} aria-label={t('vyvowLedger.dateRange')} aria-pressed={filter.kind === 'range'} onClick={openRange}><CalendarRange size={18}/></button>
+            <button className={`ledger-filter-button${filter.kind === 'tag' ? ' is-active' : ''}`} title={t('vyvowLedger.tagOnly')} aria-label={t('vyvowLedger.tagOnly')} aria-pressed={filter.kind === 'tag'} onClick={() => onChange(filter.kind === 'tag' ? {kind: 'default'} : {kind: 'tag', tag: firstTag})}><Tag size={18}/></button>
         </footer>
         {showRange && createPortal(<ModalOverlay aria-labelledby={titleId} onClose={() => setShowRange(false)} closeOnBackdrop captureEscape>
             <div className="ledger-entry-modal">

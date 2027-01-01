@@ -3,7 +3,8 @@
 .ledger-header h2 { flex: 1; margin: 0; font-size: 16px; }
 .ledger-add-button { display: inline-flex; align-items: center; gap: 5px; padding: 7px 10px; background: var(--accent); color: var(--on-accent); border: 0; border-radius: 7px; font: inherit; font-size: 12px; cursor: pointer; }
 .ledger-add-button:disabled { opacity: .4; cursor: default; }
-.ledger-body { flex: 1; min-height: 0; padding: 18px 20px; overflow: auto; }
+.ledger-body > * { flex-shrink: 0; }
+.ledger-body { display: flex; flex-direction: column; scrollbar-gutter: stable; flex: 1; min-height: 0; padding: 18px 20px; overflow: auto; }
 .ledger-toolbar { display: flex; align-items: center; gap: 8px; }
 .ledger-toolbar > .custom-select-wrap { width: 152px; }
 .ledger-period-nav { flex: 1; display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 18px; }
@@ -22,7 +23,50 @@
 .ledger-balance { color: var(--text); }
 .ledger-expense { color: var(--del-fg); }
 .ledger-status { color: var(--text-secondary); font-size: 12px; line-height: 1.6; }
-.ledger-empty { text-align: center; padding: 32px 8px; }
+.ledger-loading, .ledger-empty {
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 8px;
+    text-align: center;
+}
+.ledger-loading { color: var(--accent); }
+.ledger-loading svg { animation: ledger-spin .85s linear infinite; }
+@keyframes ledger-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ledger-loading svg { animation: none; } }
+.ledger-empty { gap: 18px; word-break: keep-all; overflow-wrap: anywhere; }
+.ledger-empty-art {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    color: var(--accent);
+}
+.ledger-empty-art svg:last-child { position: absolute; top: 1px; right: 1px; }
+.ledger-empty h3 { margin: 0; font-size: 16px; font-weight: 600; }
+.ledger-empty p { margin: 6px 0 0; font-size: 13px; line-height: 1.6; color: var(--text-secondary); }
+.ledger-empty .ledger-add-button { padding: 10px 16px; border-radius: 9px; font-size: 13px; font-weight: 600; }
+.ledger-add-button:enabled:hover { filter: brightness(1.08); }
+.ledger-filter-button:hover, .ledger-tabs button[aria-pressed="false"]:hover { color: var(--text); background: var(--surface); }
+.household-ledger button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ledger-summary .ledger-currency-flag { display: none; }
+@container (min-width: 520px) {
+    .ledger-toolbar { display: grid; grid-template-columns: 1fr minmax(0, 1.6fr) 1fr; }
+    .ledger-toolbar > .titlebar-btn { justify-self: end; }
+}
+@container (max-width: 440px) {
+    .ledger-summary { grid-template-columns: 1fr; gap: 8px; }
+    .ledger-summary > div { flex-direction: row; align-items: baseline; justify-content: space-between; padding: 0; border: 0; }
+    .ledger-toolbar { flex-wrap: wrap; justify-content: space-between; }
+    .ledger-period-nav { order: 1; flex-basis: 100%; }
+    .ledger-tabs button { padding-inline: 4px; }
+    .ledger-header { flex-wrap: wrap; gap: 6px; }
+}
 .ledger-error { color: var(--del-fg); font-size: 13px; }
 .ledger-groups { display: flex; flex-direction: column; gap: 20px; }
 .ledger-group { border: 1px solid var(--border); border-radius: 11px; overflow: hidden; }
@@ -66,7 +110,7 @@ button.ledger-group-header { cursor: pointer; }
 
 .ledger-money { display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ledger-currency-flag { font-size: .85em; }
-.ledger-summary .ledger-money { color: inherit; font-size: inherit; }
+.ledger-summary .ledger-money { max-width: 100%; white-space: normal; color: inherit; font-size: inherit; }
 .ledger-conversion { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 5px; }
 .ledger-conversion > svg { color: var(--text-secondary); flex-shrink: 0; }
 .ledger-entry-amount { flex-shrink: 1; min-width: 0; max-width: 65%; }

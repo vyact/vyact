@@ -3,12 +3,13 @@ import ChatAttachButton from '../common/ChatAttachButton/ChatAttachButton';
 import {addToChat} from '../../utils/chatDraft';
 import {useEffect, useMemo, useRef, useState, type CSSProperties} from 'react';
 import {useTranslation} from 'react-i18next';
-import {ChevronLeft, ChevronRight, Plus, RefreshCw, PiggyBank, X} from 'lucide-react';
+import {ChevronLeft, ChevronRight, LoaderCircle, Plus, RefreshCw, PiggyBank, X} from 'lucide-react';
 import CustomSelect from '../CustomSelect/CustomSelect';
+import LedgerEmptyState from './LedgerEmptyState';
 import LedgerFilters from './LedgerFilters';
 import LedgerCurrencySelect from './LedgerCurrencySelect';
 import {searchLedger, VYVOW_TOKEN_CHANGED, type LedgerFilter, type LedgerData, type LedgerEntry, type LedgerPeriod} from '../../services/vyvow';
-import {groupEntries, ledgerBalanceClass, ledgerTotals, localDate} from './ledgerGroups';
+import {entryDefaults, groupEntries, ledgerBalanceClass, ledgerTotals, localDate} from './ledgerGroups';
 import ToggleSwitch from '../common/ToggleSwitch/ToggleSwitch';
 import LedgerMoney from './LedgerMoney';
 import LedgerTransactionList from './LedgerTransactionList';
@@ -83,10 +84,17 @@ export default function HouseholdLedger({onClose, style}: {onClose: () => void; 
         };
         addToChat({title, text: `## ${title}\n\n` + JSON.stringify(snapshot, null, 2)});
     };
+    const empty = !error && !groups.length;
+    const filtered = filter.kind !== 'default' || (period !== 'daily' && excludeTagged);
+    const clearFilters = () => {
+        setExcludeTagged(false);
+        if (filter.kind !== 'default') setFilter({kind: 'default'});
+    };
+    const addButton = <button className="ledger-add-button" disabled={loading || !!error || editing !== undefined} onClick={() => setEditing(null)}><Plus size={15}/>{t('vyvowLedger.add')}</button>;
     return <aside className="household-ledger" style={style} aria-labelledby="household-ledger-title">
         <header className="ledger-header"><span className="workspace-brand-icon"><PiggyBank size={18} aria-hidden="true"/></span><h2 id="household-ledger-title">{t('vyvowLedger.title')}</h2>
-            <ChatAttachButton disabled={loading || !!error || !data || !visibleEntries.length || editing !== undefined} onClick={exportToChat}/>
-            <button className="ledger-add-button" disabled={loading || !!error || editing !== undefined} onClick={() => setEditing(null)}><Plus size={15}/>{t('vyvowLedger.add')}</button>
+            {!empty && <ChatAttachButton disabled={loading || !!error || !data || !visibleEntries.length || editing !== undefined} onClick={exportToChat}/>}
+            {(!empty || filtered) && addButton}
             <button className="titlebar-btn" onClick={onClose} aria-label={t('windowControls.close')}><X size={18}/></button></header>
         <div className="ledger-body">
             <div className="ledger-toolbar">
@@ -103,16 +111,18 @@ export default function HouseholdLedger({onClose, style}: {onClose: () => void; 
             <div className="ledger-view-controls">{filter.kind === 'tag' ? <CustomSelect searchable ariaLabel={t('vyvowLedger.tag')} placeholder={t('vyvowLedger.tag')} value={filter.tag} options={(data?.tags || []).map(tag => ({value: tag, label: tag}))} onChange={tag => setFilter({kind: 'tag', tag})}/> : <div className="ledger-tabs" role="group" aria-label={t('vyvowLedger.period')}>
                 {(['daily', 'weekly', 'monthly'] as const).map(value => <button key={value} aria-pressed={period === value} onClick={() => setPeriod(value)}>{t(`vyvowLedger.${value}`)}</button>)}
             </div>}{filter.kind !== 'tag' && period !== 'daily' && <div className="ledger-tag-filter"><span>{t('vyvowLedger.excludeTagged')}</span><ToggleSwitch checked={excludeTagged} onChange={setExcludeTagged} label={t('vyvowLedger.excludeTagged')}/></div>}</div>
-            {loading && <p role="status" className="ledger-status">{t('vyvowLedger.loading')}</p>}
+            {loading && <div role="status" className="ledger-loading" aria-label={t('vyvowLedger.loading')}>
+                <LoaderCircle size={28} aria-hidden="true"/>
+            </div>}
             {error && <p role="alert" className="ledger-error">{t(error)}</p>}
             {!loading && !error && data && <>
 
-                <div className="ledger-summary">{(['income', 'expense', 'balance'] as const).map(key => <div key={key}><span>{t(`vyvowLedger.${key === 'balance' ? 'balance' : key === 'income' ? 'INCOME' : 'EXPENSE'}`)}</span><strong className={key === 'balance' ? ledgerBalanceClass(totals.balance, totals.missing) : `ledger-${key}`}>{totals.missing ? '—' : <LedgerMoney amount={totals[key]} currency={currency} currencies={data.currencies}/>}</strong></div>)}</div>
+                {!empty && <div className="ledger-summary">{(['income', 'expense', 'balance'] as const).map(key => <div key={key}><span>{t(`vyvowLedger.${key === 'balance' ? 'balance' : key === 'income' ? 'INCOME' : 'EXPENSE'}`)}</span><strong className={key === 'balance' ? ledgerBalanceClass(totals.balance, totals.missing) : `ledger-${key}`}>{totals.missing ? '—' : <LedgerMoney amount={totals[key]} currency={currency} currencies={data.currencies}/>}</strong></div>)}</div>}
                 {totals.missing && <p className="ledger-status">{t('vyvowLedger.missingRate')}</p>}
-                {editing !== undefined && <LedgerEntryForm key={editing?.id || 'new'} entry={editing} currency={currency} currencies={data.currencies} tags={data.tags}
+                {editing !== undefined && <LedgerEntryForm key={editing?.id || 'new'} entry={editing} defaults={entryDefaults(month, period, filter)} currency={currency} currencies={data.currencies} tags={data.tags}
                     onCancel={() => setEditing(undefined)} onSaved={() => {setEditing(undefined); setRevision(value => value + 1);}}/>}
-                {!groups.length && <p className="ledger-status ledger-empty">{t('vyvowLedger.empty')}</p>}
-                <LedgerTransactionList key={`${month}-${period}-${currency}-${excludeTagged}-${JSON.stringify(filter)}`} groups={groups} period={filter.kind === 'tag' ? 'weekly' : period} currency={currency} currencies={data.currencies} onEdit={setEditing}/>
+                {empty ? <LedgerEmptyState onClear={filtered ? clearFilters : undefined}>{addButton}</LedgerEmptyState>
+                    : <LedgerTransactionList key={`${month}-${period}-${currency}-${excludeTagged}-${JSON.stringify(filter)}`} groups={groups} period={filter.kind === 'tag' ? 'weekly' : period} currency={currency} currencies={data.currencies} onEdit={setEditing}/>}
             </>}
         </div>
         <LedgerFilters filter={filter} firstTag={data?.tags[0] || ''} onChange={setFilter}/>

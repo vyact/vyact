@@ -9,15 +9,14 @@ import LedgerCurrencySelect from './LedgerCurrencySelect';
 import CustomSelect from '../CustomSelect/CustomSelect';
 import ConfirmModal from '../common/ConfirmModal/ConfirmModal';
 import {deleteLedgerEntry, EXPENSE_CATEGORIES, INCOME_CATEGORIES, saveLedgerEntry, type LedgerCurrency, type LedgerEntry} from '../../services/vyvow';
-import {localDate} from './ledgerGroups';
 import {ApiError} from '../../utils/apiError';
 
 export function ledgerErrorKey(error: unknown) {
     return error instanceof ApiError && error.detail?.startsWith('vyvowLedger.') ? error.detail : 'vyvowLedger.requestFailed';
 }
 
-export default function LedgerEntryForm({entry, currency, currencies, tags, onSaved, onCancel}: {
-    entry: LedgerEntry | null; currency: string; currencies: LedgerCurrency[]; tags: string[];
+export default function LedgerEntryForm({entry, defaults, currency, currencies, tags, onSaved, onCancel}: {
+    defaults: Pick<LedgerEntry, 'createdAt' | 'tag'>; entry: LedgerEntry | null; currency: string; currencies: LedgerCurrency[]; tags: string[];
     onSaved: () => void; onCancel: () => void;
 }) {
     const {t} = useTranslation('main');
@@ -30,7 +29,7 @@ export default function LedgerEntryForm({entry, currency, currencies, tags, onSa
     }, []);
     const [draft, setDraft] = useState<LedgerEntry>(() => entry || {
         id: 0, txType: 'EXPENSE', houseLedgerOptionId: EXPENSE_CATEGORIES[0], memberBoardFileId: 0,
-        currency, amount: 0, memo: '', tag: '', createdAt: localDate(),
+        currency, amount: 0, memo: '', ...defaults,
     });
     const [amount, setAmount] = useState(entry ? String(entry.amount) : '');
     const [busy, setBusy] = useState(false);
