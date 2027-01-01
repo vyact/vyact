@@ -1,3 +1,4 @@
+import {clipboardImages, IMAGE_ACCEPT, isAttachmentImage, prepareImage} from '../../utils/attachmentImage';
 import React, { useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useEditor, EditorContent } from '@tiptap/react';
@@ -199,7 +200,7 @@ const MemoEditor: React.FC<{
         setUploadCount(count => count + 1);
         try {
             const targetMemoId = memoId || await onEnsureMemoId();
-            const attachment = await api.uploadMemoAttachment(targetMemoId, file);
+            const attachment = await api.uploadMemoAttachment(targetMemoId, isImage ? await prepareImage(file) : file);
             // 메일 작성 에디터와 같이 이미지를 원자형 노드로 직접 추가한다.
             // 컨테이너로 감싸면 선택된 이미지의 Backspace/Delete 처리가 브라우저별로 달라질 수 있다.
             const insertPosition = editor.state.selection.to;
@@ -231,7 +232,7 @@ const MemoEditor: React.FC<{
             try {
                 const memoId = await onEnsureMemoId();
                 for (const file of files) {
-                    await uploadAttachment(file, isImage ?? file.type.startsWith('image/'), memoId);
+                    await uploadAttachment(file, isImage ?? isAttachmentImage(file), memoId);
                 }
             } catch (error) {
                 setUploadError(error instanceof Error ? error.message : t('uiAuditSecond.attachmentUploadFailed'));
@@ -313,13 +314,12 @@ const MemoEditor: React.FC<{
                 return;
             }
         }
-        const imageItem = Array.from(event.clipboardData.items).find(item => item.type.startsWith('image/'));
-        const imageFile = imageItem?.getAsFile();
-        if (!imageFile) return;
+        const images = clipboardImages(event.clipboardData);
+        if (!images.length) return;
 
         event.preventDefault();
-        void uploadAttachment(imageFile, true);
-    }, [editor, uploadAttachment]);
+        uploadFiles(images, true);
+    }, [editor, uploadFiles]);
 
     const selectAttachment = useCallback((event: React.MouseEvent<HTMLDivElement>) => {
         const attachment = (event.target as HTMLElement).closest('a[href*="/memo/"][href*="/attachments/"], [data-memo-attachment], .memo-attachment-link');
@@ -731,7 +731,7 @@ const MemoEditor: React.FC<{
                 <button onClick={() => setTextAlign('right')} title={t('memoModal.toolbar.alignRight')}><AlignRight size={17} /></button>
                 <span className="toolbar-sep"/>
                 {onEnsureMemoId && <>
-                    <input ref={imageInputRef} className="memo-attachment-input" type="file" accept="image/*" multiple onChange={event => handleFileSelect(event, true)} />
+                    <input ref={imageInputRef} className="memo-attachment-input" type="file" accept={IMAGE_ACCEPT} multiple onChange={event => handleFileSelect(event, true)} />
                     <button onClick={() => imageInputRef.current?.click()} title={t('memoModal.toolbar.addImage')} aria-label={t('memoModal.toolbar.addImage')}><ImagePlus size={17} aria-hidden="true" /></button>
                     <input ref={fileInputRef} className="memo-attachment-input" type="file" multiple onChange={event => handleFileSelect(event, false)} />
                     <button onClick={() => fileInputRef.current?.click()} title={t('memoModal.toolbar.addFile')} aria-label={t('memoModal.toolbar.addFile')}><Paperclip size={17} aria-hidden="true" /></button>

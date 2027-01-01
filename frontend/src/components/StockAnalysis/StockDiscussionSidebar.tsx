@@ -1,3 +1,4 @@
+import ImageConversionStatus from '../common/ImageConversionStatus';
 import type {DetailStockAction} from './detailStockAction';
 import HelpIcon from '../common/HelpIcon';
 import type {TradePrice} from '../../services/manualTrade';
@@ -157,6 +158,7 @@ export default function StockDiscussionSidebar({prompts, stock, tradePrices, onR
     const send = async () => {
         const text = question.trim();
         if (prompts.pending || !text || emptyGroupScope || busy || attachingChart || controller.current) return;
+        if (!draftAttachments.validateAttachments()) return;
         const names = new Map(directory.map(item => [item.symbol, item.name]));
         const identify = (symbol: string) => ({symbol, name: names.get(symbol) ?? symbol});
         const request = new AbortController();
@@ -412,7 +414,8 @@ export default function StockDiscussionSidebar({prompts, stock, tradePrices, onR
                     {chartError && <p role="alert" className="stock-discussion-error">{tr('chartAttachError')}</p>}
                     <input type="file" hidden accept={DOCUMENT_FILE_ACCEPT} multiple ref={draftAttachments.fileInputRef}
                         disabled={busy} onChange={draftAttachments.handleFileSelect}/>
-                    <McpPromptInput preview={(chartAttachment || draftAttachments.images.length > 0 || draftAttachments.fileAttachments.length > 0) && <>
+                    <McpPromptInput preview={(draftAttachments.isConverting || chartAttachment || draftAttachments.images.length > 0 || draftAttachments.fileAttachments.length > 0) && <>
+                        {draftAttachments.isConverting && <ImageConversionStatus/>}
                         <AttachmentPreview disabled={busy} images={draftAttachments.images} fileAttachments={draftAttachments.fileAttachments} pastedTexts={[]}
                             modelType="chat" onRemoveImage={draftAttachments.removeImage} onRemoveFile={draftAttachments.removeFileAttachment}
                             onRemovePastedText={() => {}} onImageClick={index => setPreviewIndex(index)}/>
@@ -447,7 +450,7 @@ export default function StockDiscussionSidebar({prompts, stock, tradePrices, onR
                             </div>}
                             {busy ? <button className="stock-discussion-send stock-discussion-stop" type="button" aria-label={tr('stop')}
                                 onClick={() => {controller.current?.abort(); controller.current = null; setBusy(false); setPreparation(null);}}><Square size={12} fill="currentColor" strokeWidth={0} aria-hidden="true"/></button>
-                                : <button className="stock-discussion-send" type="submit" disabled={prompts.pending || !question.trim() || emptyGroupScope || attachingChart} aria-label={tr('send')}><ArrowUp size={18}/></button>}
+                                : <button className="stock-discussion-send" type="submit" disabled={draftAttachments.isConverting || prompts.pending || !question.trim() || emptyGroupScope || attachingChart} aria-label={tr('send')}><ArrowUp size={18}/></button>}
                         </>}/>
 
                 </form>

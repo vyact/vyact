@@ -1091,6 +1091,7 @@
     }
   },
   "fileUpload": {
+    "convertingImage": "Conversion de l’image…",
     "audioConversionFailed": "Impossible de convertir le fichier audio. Vérifiez qu’il se lit correctement.",
     "imageNotSupported": "Le modèle sélectionné ne prend pas en charge les images en entrée. Sélectionnez un modèle compatible.",
     "audioNotSupported": "Le modèle sélectionné ne prend pas en charge l’audio en entrée. Sélectionnez un modèle compatible.",

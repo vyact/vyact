@@ -1091,6 +1091,7 @@
     }
   },
   "fileUpload": {
+    "convertingImage": "正在转换图片…",
     "audioConversionFailed": "无法转换音频文件。请检查文件是否能正常播放。",
     "imageNotSupported": "所选模型不支持图像输入。请选择支持图像的模型。",
     "audioNotSupported": "所选模型不支持音频输入。请选择支持音频的模型。",

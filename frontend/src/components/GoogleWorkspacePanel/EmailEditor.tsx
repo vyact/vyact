@@ -1,3 +1,6 @@
+import ImageConversionStatus from '../common/ImageConversionStatus';
+import {IMAGE_ACCEPT, isAttachmentImage, isHeifImage, prepareImage} from '../../utils/attachmentImage';
+import {toast} from '../common/ToastNotifications/ToastNotifications';
 import {forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {getMarkRange, mergeAttributes, Node as TiptapNode} from '@tiptap/core';
@@ -232,11 +235,12 @@ export interface EmailEditorProps {
     autoFocus?: boolean;
     lockMailSignature?: boolean;
     inlineImages?: boolean;
+    onConversionChange?: (busy: boolean) => void;
     /** Ready-to-use srcDoc string for the original email iframe */
     originalHtmlSrcDoc?: string;
 }
 
-const EmailEditor = forwardRef<EmailEditorHandle, EmailEditorProps>(({content, onChange, placeholder, autoFocus, lockMailSignature = false, inlineImages = false, originalHtmlSrcDoc}, ref) => {
+const EmailEditor = forwardRef<EmailEditorHandle, EmailEditorProps>(({content, onChange, placeholder, autoFocus, lockMailSignature = false, inlineImages = false, onConversionChange, originalHtmlSrcDoc}, ref) => {
     const {t} = useTranslation('main');
     const [isColorOpen, setIsColorOpen] = useState(false);
     const [isLinkOpen, setIsLinkOpen] = useState(false);
@@ -381,37 +385,70 @@ const EmailEditor = forwardRef<EmailEditorHandle, EmailEditorProps>(({content, o
         imageInputRef.current?.click();
     }, []);
 
-    const onImageSelected = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (!file || !editor) return;
-        const reader = new FileReader();
-        reader.onload = () => {
-            if (inlineImages) {
-                const {selection} = editor.state;
-                if (selection instanceof NodeSelection && selection.node.type.name === 'signatureImage') {
-                    editor.commands.command(({tr}) => {
-                        tr.setNodeMarkup(selection.from, undefined, {
-                            ...selection.node.attrs,
-                            src: reader.result as string,
+    const [conversions, setConversions] = useState(0);
+    useEffect(() => {
+        onConversionChange?.(conversions > 0);
+    }, [conversions, onConversionChange]);
+    useEffect(() => () => onConversionChange?.(false), [onConversionChange]);
+
+    const insertImages = useCallback(async (files: File[]) => {
+        if (!editor) return;
+        for (const file of files) {
+            const converting = isHeifImage(file);
+            if (converting) setConversions(count => count + 1);
+            try {
+                const image = await prepareImage(file);
+                const src = await new Promise<string>((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(reader.result as string);
+                    reader.onerror = reject;
+                    reader.readAsDataURL(image);
+                });
+                if (editor.isDestroyed) return;
+                if (inlineImages) {
+                    const {selection} = editor.state;
+                    if (selection instanceof NodeSelection && selection.node.type.name === 'signatureImage') {
+                        editor.commands.command(({tr}) => {
+                            tr.setNodeMarkup(selection.from, undefined, {
+                                ...selection.node.attrs,
+                                src,
+                            });
+                            return true;
                         });
-                        return true;
-                    });
-                    return;
+                        continue;
+                    }
+                    editor.chain().focus().insertContent({
+                        type: 'signatureLayout',
+                        content: [
+                            {type: 'signatureImage', attrs: {src, width: 180}},
+                            {type: 'paragraph'},
+                        ],
+                    }).focus('end').run();
+                    continue;
                 }
-                editor.chain().focus().insertContent({
-                    type: 'signatureLayout',
-                    content: [
-                        {type: 'signatureImage', attrs: {src: reader.result as string, width: 180}},
-                        {type: 'paragraph'},
-                    ],
-                }).focus('end').run();
-                return;
+                editor.chain().focus().insertContent({type: 'memoImage', attrs: {src}}).run();
+            } catch {
+                toast.warning(t('fileUpload.failed', {name: file.name}));
+            } finally {
+                if (converting) setConversions(count => count - 1);
             }
-            editor.chain().focus().insertContent({type: 'memoImage', attrs: {src: reader.result as string}}).run();
-        };
-        reader.readAsDataURL(file);
+        }
+    }, [editor, inlineImages, t]);
+
+    const onImageSelected = (e: React.ChangeEvent<HTMLInputElement>) => {
+        void insertImages(Array.from(e.target.files ?? []));
         e.target.value = '';
-    }, [editor, inlineImages]);
+    };
+
+    const handleImages = (event: React.ClipboardEvent | React.DragEvent) => {
+        const data = 'clipboardData' in event ? event.clipboardData : event.dataTransfer;
+        const files = Array.from(data.files).filter(isAttachmentImage);
+        if (!files.length) return;
+        event.preventDefault();
+        event.stopPropagation();
+        void insertImages(files);
+    };
+
 
     const applyLink = useCallback(() => {
         if (!editor) return;
@@ -528,7 +565,7 @@ const EmailEditor = forwardRef<EmailEditorHandle, EmailEditorProps>(({content, o
             <button type="button" onClick={() => setTextAlign('right')} title={t('googleWorkspace.editorToolbar.alignRight')}><AlignRight size={15}/></button>
             <Separator/>
             <button type="button" onClick={handleImageUpload} title={t('googleWorkspace.editorToolbar.insertImage')}><ImagePlus size={15}/></button>
-            <input ref={imageInputRef} type="file" accept="image/*" hidden onChange={onImageSelected}/>
+            <input ref={imageInputRef} type="file" accept={IMAGE_ACCEPT} hidden onChange={onImageSelected}/>
             <div className="email-editor-link-picker">
                 <button type="button" onClick={openLinkPopover} className={editor.isActive('link') ? 'active' : ''} title={t('googleWorkspace.editorToolbar.insertLink')}><LinkIcon size={15}/></button>
             </div>
@@ -536,6 +573,7 @@ const EmailEditor = forwardRef<EmailEditorHandle, EmailEditorProps>(({content, o
             <button type="button" onClick={() => editor.chain().focus().undo().run()} disabled={!editor.can().undo()} title={t('googleWorkspace.editorToolbar.undo')}><Undo2 size={15}/></button>
             <button type="button" onClick={() => editor.chain().focus().redo().run()} disabled={!editor.can().redo()} title={t('googleWorkspace.editorToolbar.redo')}><Redo2 size={15}/></button>
         </div>
+        {conversions > 0 && <ImageConversionStatus/>}
         <div className="email-editor-body" ref={editorBodyRef} onClick={event => {
             if (event.target === event.currentTarget) focusBodyEnd();
         }}>
@@ -543,6 +581,8 @@ const EmailEditor = forwardRef<EmailEditorHandle, EmailEditorProps>(({content, o
                 if (event.target === event.currentTarget) focusBodyEnd();
             }}>
                 <EditorContent
+                    onPasteCapture={handleImages}
+                    onDropCapture={handleImages}
                     editor={editor}
                     onCompositionStart={() => { isComposingRef.current = true; }}
                     onCompositionEnd={() => {

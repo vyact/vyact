@@ -1,3 +1,6 @@
+import ImageConversionStatus from '../common/ImageConversionStatus';
+import {useImageAttachments} from '../common/useImageAttachments';
+import {clipboardImages, IMAGE_ACCEPT, isAttachmentImage} from '../../utils/attachmentImage';
 import React, {useEffect, useRef, useState} from 'react';
 import {Check, FileText, Heart, ImagePlus, Plus, Search, Upload, X, XCircle} from 'lucide-react';
 import {useTranslation} from 'react-i18next';
@@ -270,20 +273,17 @@ const PdfModal: React.FC<PdfModalProps> = ({onClose, onComplete, convId, message
         dragCountRef.current = 0;
         setIsDragging(false);
         const files = Array.from(e.dataTransfer.files);
-        addImages(files.filter(file => file.type.startsWith('image/')));
+        addImages(files.filter(isAttachmentImage));
         void addPresentationDocuments(files);
     };
-    const addImages = (files: File[]) => setImages(prev => [...prev, ...files].slice(0, maxImages));
+    const {addImages, ready, isConverting} = useImageAttachments(setImages, maxImages);
+
 
     // ── 클립보드 붙여넣기 (생성 중 아닐 때만) ──────────────────────────────
     useEffect(() => {
         const handlePaste = (e: ClipboardEvent) => {
             if (isGenerating) return;
-            const items = Array.from(e.clipboardData?.items || []);
-            const imageFiles = items
-                .filter(item => item.type.startsWith('image/'))
-                .map(item => item.getAsFile())
-                .filter((f): f is File => f !== null);
+            const imageFiles = e.clipboardData ? clipboardImages(e.clipboardData) : [];
             if (imageFiles.length > 0) {
                 e.preventDefault();
                 addImages(imageFiles);
@@ -408,6 +408,7 @@ const PdfModal: React.FC<PdfModalProps> = ({onClose, onComplete, convId, message
 
     // ── 생성 ─────────────────────────────────────────────────────────────────
     const handleGenerate = async () => {
+        if (!ready()) return;
         if (!prompt.trim()) return;
         const userTs = new Date().toISOString();
         const ctrl = new AbortController();
@@ -661,6 +662,7 @@ const PdfModal: React.FC<PdfModalProps> = ({onClose, onComplete, convId, message
                             <div className="pdf-label">{t('pdfModal.imageAttachment')}<span
                                 className="pdf-img-limit">{t('pdfModal.imageLimit', {count: images.length, max: maxImages})}</span>{!isGenerating &&
                                 <span className="pdf-paste-hint">{t('pdfModal.pasteHint')}</span>}</div>
+                            {isConverting && <ImageConversionStatus/>}
                             <div className="pdf-img-strip-wrap">
                                 <button className={`pdf-add-btn${images.length >= maxImages ? ' disabled' : ''}`}
                                         onClick={() => images.length < maxImages && fileInputRef.current?.click()}>
@@ -678,9 +680,9 @@ const PdfModal: React.FC<PdfModalProps> = ({onClose, onComplete, convId, message
                                     ))}
                                 </div>
                             </div>
-                            <input ref={fileInputRef} type="file" accept="image/*" multiple style={{display: 'none'}}
+                            <input ref={fileInputRef} type="file" accept={IMAGE_ACCEPT} multiple style={{display: 'none'}}
                                    onChange={e => {
-                                       addImages(Array.from(e.target.files || []).filter(f => f.type.startsWith('image/')));
+                                       addImages(Array.from(e.target.files || []).filter(isAttachmentImage));
                                        if (fileInputRef.current) fileInputRef.current.value = '';
                                    }}/>
                         </div>
@@ -896,7 +898,7 @@ const PdfModal: React.FC<PdfModalProps> = ({onClose, onComplete, convId, message
                             abortRef.current?.abort();
                             abortRef.current = null;
                         } : handleGenerate}
-                                disabled={!isGenerating && (!prompt.trim() || (totalSelected === 0 && images.length === 0))}>
+                                disabled={!isGenerating && (isConverting || !prompt.trim() || (totalSelected === 0 && images.length === 0))}>
                             {isGenerating
                                 ? <>
                                     <div className="pdf-spinner"/>

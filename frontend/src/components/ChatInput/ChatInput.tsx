@@ -1,3 +1,4 @@
+import ImageConversionStatus from '../common/ImageConversionStatus';
 import {CHAT_DRAFT_EVENT, type ChatDraft} from '../../utils/chatDraft';
 import {WEALTH_LAB_CHAT_DRAFT_EVENT} from '../CalcStudio/chatExport';
 import {getCustomMcpName} from '../../utils/mcpDisplayName';
@@ -540,6 +541,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
                     />
 
                     {/* 첨부 미리보기 */}
+                    {attach.isConverting && <ImageConversionStatus/>}
                     <AttachmentPreview
                         images={attach.images}
                         fileAttachments={attach.fileAttachments}
@@ -845,7 +847,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
                             <button
                                 className={`send-btn${isImageMode ? ' image-mode-send' : ''}${disabled && onStop ? ' stop-mode' : ''}`}
                                 onClick={disabled && onStop ? onStop : handleSend}
-                                disabled={!disabled && !onStop && (!value.trim() && !codeInput?.code.trim() && attach.images.length === 0 && attach.fileAttachments.length === 0 && attach.pastedTexts.length === 0)}
+                                disabled={(!disabled && attach.isConverting) || !disabled && !onStop && (!value.trim() && !codeInput?.code.trim() && attach.images.length === 0 && attach.fileAttachments.length === 0 && attach.pastedTexts.length === 0)}
                                 aria-label={disabled && onStop ? t('chatInput.stop') : disabled ? t('chatInput.waiting') : isImageMode ? t('chatInput.imageGen') : t('chatInput.send')}
                             >
                                 {disabled && onStop ? (

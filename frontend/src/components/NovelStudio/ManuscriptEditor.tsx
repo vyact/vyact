@@ -1,3 +1,4 @@
+import {isAttachmentImage, prepareImage} from '../../utils/attachmentImage';
 import CopyIconButton from '../common/CopyIconButton/CopyIconButton';
 import {queueManuscriptImageCleanup} from './manuscriptImageCleanup';
 import ManuscriptReadingContent from './ManuscriptReadingContent';
@@ -120,7 +121,7 @@ function ManuscriptEditingSession({chapter, onChange, onFinish, onDraftTextChang
                 return true;
             },
             handlePaste: (view, event) => {
-                const file = Array.from(event.clipboardData?.files ?? []).find(item => item.type.startsWith('image/'));
+                const file = Array.from(event.clipboardData?.files ?? []).find(isAttachmentImage);
                 if (!file) return false;
                 event.preventDefault(); void insertImage(file, view.state.selection.from); return true;
             },
@@ -141,7 +142,7 @@ function ManuscriptEditingSession({chapter, onChange, onFinish, onDraftTextChang
         setImageLoading(true);
         setUploading(true); setImageError('');
         try {
-            const body = new FormData(); body.append('file', file);
+            const body = new FormData(); body.append('file', await prepareImage(file));
             const response = await fetch('/api/novel-studio/images', {method: 'POST', body});
             if (!response.ok) throw new Error('Image upload failed');
             const result = await response.json();
@@ -157,7 +158,7 @@ function ManuscriptEditingSession({chapter, onChange, onFinish, onDraftTextChang
     };
     return <div className="novel-manuscript-page">
         <header className="novel-manuscript-heading">{editing ? <input className="novel-chapter-title" aria-label={t('novelStudio.chapterTitle')} maxLength={200} disabled={uploading} value={draft.title} onChange={event => setDraft(previous => ({...previous, title: event.target.value}))}/> : <h2>{chapter.title}</h2>}<div className="novel-manuscript-edit-actions">{editing && <button type="button" className="modal-action-cancel novel-editor-action" disabled={uploading} onMouseDown={event => event.preventDefault()} onClick={() => {if (!editor) return; imageInsertionPosition.current = editor.state.selection.from; imageInputRef.current?.click();}}>{imageLoading ? <LoaderCircle size={16} className="novel-spinner" aria-hidden="true"/> : <ImagePlus size={16}/>}<span>{t(imageLoading ? 'memoModal.uploading' : 'memoModal.toolbar.addImage')}</span></button>}{editing && <button type="button" className="modal-action-cancel novel-editor-action" disabled={uploading} onClick={() => void cancelEditing()}>{t('novelStudio.cancelEdit')}</button>}<button type="button" className={`novel-editor-action ${editing ? 'modal-action-submit' : 'modal-action-cancel'}`} aria-pressed={editing} data-tooltip-disabled="" disabled={uploading} onClick={() => {if (editing) void saveEditing(); else {setDraft({title: chapter.title, text: chapter.text}); setImageError(''); editor?.commands.setContent(manuscriptToDocument(chapter.text)); setEditing(true);}}}>{!editing && <Pencil size={15}/>}<span>{t(`novelStudio.${editing ? 'finishManuscriptEdit' : 'editManuscript'}`)}</span></button></div></header>
-        <input ref={imageInputRef} type="file" className="novel-image-input" accept="image/png,image/jpeg,image/gif,image/webp" disabled={uploading} onChange={event => {const file = event.target.files?.[0]; const position = imageInsertionPosition.current; imageInsertionPosition.current = null; event.target.value = ''; if (file) void insertImage(file, position ?? undefined);}}/>
+        <input ref={imageInputRef} type="file" className="novel-image-input" accept="image/png,image/jpeg,image/gif,image/webp,.heic,.heif" disabled={uploading} onChange={event => {const file = event.target.files?.[0]; const position = imageInsertionPosition.current; imageInsertionPosition.current = null; event.target.value = ''; if (file) void insertImage(file, position ?? undefined);}}/>
         {imageError && <p className="novel-error" role="alert">{imageError}</p>}
         {editing ? <div className="novel-manuscript-editor-container" aria-busy={imageLoading}><EditorContent editor={editor} className="novel-manuscript-rich-editor"/>{imageLoading && <div className="novel-image-loading" role="status" aria-live="polite"><LoaderCircle size={24} className="novel-spinner" aria-hidden="true"/><span>{t('memoModal.uploading')}</span></div>}</div> : <article ref={readingRef} className="novel-manuscript-reading" dangerouslySetInnerHTML={{__html: html}}/>}
     </div>;

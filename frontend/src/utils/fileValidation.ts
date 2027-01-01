@@ -1,3 +1,5 @@
+import {IMAGE_ACCEPT, isAttachmentImage} from './attachmentImage';
+
 const SUPPORTED_CHAT_FILE_EXTENSION_LIST = [
     '.pdf', '.docx', '.xlsx', '.pptx', '.txt', '.html', '.htm', '.md', '.zip',
     '.py', '.ts', '.tsx', '.js', '.jsx', '.java', '.kt',
@@ -13,9 +15,9 @@ const SUPPORTED_CHAT_FILE_EXTENSION_LIST = [
 
 const SUPPORTED_CHAT_FILE_EXTENSIONS = new Set(SUPPORTED_CHAT_FILE_EXTENSION_LIST);
 
-export const DOCUMENT_FILE_ACCEPT = ['image/*', ...SUPPORTED_CHAT_FILE_EXTENSION_LIST.filter(extension => !/\.(mp3|wav|flac|m4a)$/.test(extension))].join(',');
+export const DOCUMENT_FILE_ACCEPT = [IMAGE_ACCEPT, ...SUPPORTED_CHAT_FILE_EXTENSION_LIST.filter(extension => !/\.(mp3|wav|flac|m4a)$/.test(extension))].join(',');
 
-export const CHAT_FILE_ACCEPT = ['image/*', 'audio/mpeg', 'audio/wav', 'audio/flac', 'audio/mp4', 'audio/x-m4a', ...SUPPORTED_CHAT_FILE_EXTENSION_LIST].join(',');
+export const CHAT_FILE_ACCEPT = [IMAGE_ACCEPT, 'audio/mpeg', 'audio/wav', 'audio/flac', 'audio/mp4', 'audio/x-m4a', ...SUPPORTED_CHAT_FILE_EXTENSION_LIST].join(',');
 
 function getFileExtension(fileName: string): string {
     const extensionStart = fileName.lastIndexOf('.');
@@ -27,7 +29,7 @@ export function isSupportedChatFileName(fileName: string): boolean {
 }
 
 export function isSupportedChatFile(file: File): boolean {
-    return file.type.startsWith('image/')
+    return isAttachmentImage(file)
         || file.type.startsWith('audio/')
         || isSupportedChatFileName(file.name);
 }

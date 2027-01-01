@@ -1,0 +1,18 @@
+.image-conversion-status {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 10px;
+    font-size: 13px;
+    flex-shrink: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    .image-conversion-status svg {
+        animation: image-conversion-spin 1s linear infinite;
+    }
+}
+
+@keyframes image-conversion-spin {
+    to { transform: rotate(360deg); }
+}
