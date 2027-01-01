@@ -30,7 +30,7 @@ import {useAttachments} from '../ChatInput/useAttachments';
 import Message from '../Message/Message';
 import type {Message as ChatMessage, ToolActivity, MessageAttachment} from '../../types';
 import {readStockChatStream, StockChatStreamError} from '../../services/stockChatStream';
-import {getToolActivityLabel, getToolActivityDetail, isToolActivityResultFailed} from '../../utils/toolActivity';
+import {getAnalysisStatus, getToolActivityLabel, getToolActivityDetail, isToolActivityResultFailed} from '../../utils/toolActivity';
 import type {DailyPrice, StockMarket, StockSymbol} from '../../services/stockAnalysis';
 import {assertOk} from '../../utils/apiError';
 import {Tooltip} from '../common/Tooltip/Tooltip';
@@ -254,6 +254,10 @@ export default function StockDiscussionSidebar({prompts, stock, tradePrices, onR
                 if (event.type === 'reset') updateAssistant(message => ({...message, content: ''}));
                 if (event.type === 'token' && event.text) updateAssistant(message => ({...message, content: message.content + event.text}));
                 if (event.type === 'tool') {
+                    if (event.phase === 'judging') {
+                        updateAssistant(message => ({...message, toolStatus: getAnalysisStatus(event, t)}));
+                        return;
+                    }
                     const completed = event.phase === 'end';
                     updateAssistant(message => {
                         const log = [...(message.activityLog ?? [])];

@@ -389,3 +389,27 @@ export function getToolActivityDisplayLabel(
     }
     return label && label !== name ? label : getToolActivityLabel(name, t);
 }
+
+const providerActivityLabels: Record<string, string> = {
+    understanding: 'toolActivity.analyzing',
+    planning: 'toolActivity.planResponse',
+    analyzing: 'toolActivity.reviewSources',
+    outlining: 'toolActivity.outlineResponse',
+    writing: 'toolActivity.writeResponse',
+    finishing: 'toolActivity.thinking',
+    generating_followups: 'toolActivity.prepareFollowups',
+};
+
+export interface AnalysisProgress {
+    activity?: string;
+    count?: number | null;
+    round?: number;
+}
+
+export function getAnalysisStatus({activity, count, round}: AnalysisProgress, t: Translator) {
+    const fallback = (round ?? 0) > 0 ? 'toolActivity.additionalAnalysis' : 'toolActivity.analyzing';
+    const label = activity === 'analyzing' && count
+        ? t('toolActivity.reviewDocuments', {count})
+        : t(providerActivityLabels[activity ?? ''] ?? fallback);
+    return {phase: 'judging', group: 'analysis', label} as const;
+}

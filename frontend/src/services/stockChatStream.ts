@@ -1,8 +1,9 @@
+import type {AnalysisProgress} from '../utils/toolActivity';
 import type {ArticleAttachment, MessageStats} from '../types';
 
 export class StockChatStreamError extends Error {}
 
-export interface StockChatEvent extends MessageStats {
+export interface StockChatEvent extends MessageStats, AnalysisProgress {
     sources?: ArticleAttachment[];
     completed?: number;
     total?: number;

@@ -1,6 +1,7 @@
 import {createElement} from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {expect, it, vi} from 'vitest';
+import {getAnalysisStatus} from '../../utils/toolActivity';
 import ResponseProcess from './ResponseProcess';
 
 vi.mock('react-i18next', () => ({useTranslation: () => ({t: (key: string) => key})}));
@@ -41,4 +42,15 @@ it('keeps completed tools collapsed after the response arrives', () => {
     }));
     expect(html).toContain('aria-expanded="false"');
     expect(html).toContain('toolActivity.workedFor');
+});
+
+it('shows only the latest SKT preparation step and clears it when the response finishes', () => {
+    const steps = ['understanding', 'outlining'].map(activity => getAnalysisStatus({activity}, (...[key]) => key));
+    const render = (isStreaming: boolean) => renderToStaticMarkup(createElement(ResponseProcess, {
+        isStreaming, activities: steps, toolStatus: steps[1],
+    }));
+    const waiting = render(true);
+    expect(waiting).toContain('toolActivity.outlineResponse');
+    expect(waiting).not.toContain('toolActivity.analyzing');
+    expect(render(false)).toBe('');
 });
