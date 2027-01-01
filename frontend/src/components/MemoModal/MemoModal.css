@@ -403,7 +403,6 @@
 .memo-image-wrapper img {
     display: block;
     max-width: 100%;
-    max-height: 520px;
     width: 100%;
     height: auto;
 }
@@ -450,7 +449,7 @@
     display: block;
     position: relative;
     width: fit-content;
-    min-width: 160px;
+    min-width: 80px;
     max-width: min(100%, 720px);
     border: 1px solid var(--border);
     border-radius: 8px;
@@ -468,6 +467,7 @@
     border-radius: 3px;
     background: var(--accent);
     cursor: nwse-resize;
+    touch-action: none;
 }
 
 .memo-editor-content .memo-attachment-link.ProseMirror-selectednode {

@@ -1,9 +1,12 @@
+import {applyImageSizing, imageSize, resizedImageWidth, toggleImageSize} from './memoImageSizing';
 import {takeImagePreview} from './memoImagePreview';
 import i18n from '../../i18n';
 import { Node, mergeAttributes } from '@tiptap/core';
 import { NodeSelection, TextSelection } from '@tiptap/pm/state';
 
 export const MEMO_IMAGE_INITIAL_HEIGHT = 235;
+
+const isMemoAttachment = (src: string) => src.startsWith('/api/memo/');
 
 export const MemoImage = Node.create({
     name: 'memoImage',
@@ -50,7 +53,12 @@ export const MemoImage = Node.create({
         ];
     },
     renderHTML({ HTMLAttributes }) {
-        const { src, alt, width, height, initialWidth, initialHeight, isExpanded, textAlign, imageStyle } = HTMLAttributes;
+        const {width, height} = imageSize(HTMLAttributes);
+        const { src, alt, initialWidth, initialHeight, isExpanded, textAlign, imageStyle } = HTMLAttributes;
+        const style = document.createElement('span').style;
+        style.cssText = imageStyle || '';
+        style.display = 'block';
+        applyImageSizing(style, height);
         const alignmentStyle = textAlign === 'center'
             ? 'margin-left: auto; margin-right: auto;'
             : textAlign === 'right'
@@ -70,8 +78,8 @@ export const MemoImage = Node.create({
             alt,
             width: width || null,
             height: height || null,
-            loading: 'lazy',
-            style: `display: block; width: ${height ? 'auto' : '100%'}; max-width: 100%; height: ${height ? `${height}px` : 'auto'};${imageStyle || ''}`,
+            loading: isMemoAttachment(src || '') ? 'eager' : 'lazy',
+            style: style.cssText,
         }]];
     },
     addKeyboardShortcuts() {
@@ -99,8 +107,6 @@ export const MemoImage = Node.create({
             const preview = editor.isEditable && takeImagePreview(editor, node.attrs.src);
             const image = preview || document.createElement('img');
             const previewUrl = preview && preview.src;
-            const isMemo = (src: string) => src.startsWith('/api/memo/');
-            image.loading = preview || isMemo(node.attrs.src || '') ? 'eager' : 'lazy';
             image.onload = () => wrapper.removeAttribute('aria-busy');
             image.onerror = () => {
                 if (image.srcset) image.removeAttribute('srcset');
@@ -111,7 +117,8 @@ export const MemoImage = Node.create({
                 const src = previewUrl && currentNode.attrs.src === node.attrs.src
                     ? previewUrl : currentNode.attrs.src || '';
                 if (image.getAttribute('src') !== src) {
-                    if (isMemo(src) && /\.(jpe?g|png|webp)$/i.test(src)) {
+                    image.loading = previewUrl === src || isMemoAttachment(src) ? 'eager' : 'lazy';
+                    if (isMemoAttachment(src) && /\.(jpe?g|png|webp)$/i.test(src)) {
                         // Keep src pointing to the original for the full-screen viewer.
                         wrapper.setAttribute('aria-busy', 'true');
                         image.srcset = new URL(src, document.baseURI).href + '?preview=true 1x';
@@ -123,11 +130,10 @@ export const MemoImage = Node.create({
                 }
                 image.alt = currentNode.attrs.alt || '';
                 image.style.cssText = currentNode.attrs.imageStyle || '';
-                const width = currentNode.attrs.width ? `${currentNode.attrs.width}px` : '';
-                const height = currentNode.attrs.height ? `${currentNode.attrs.height}px` : '';
+                const size = imageSize(currentNode.attrs);
+                applyImageSizing(image.style, size.height);
+                const width = size.width ? `${size.width}px` : '';
                 const textAlign = currentNode.attrs.textAlign || 'left';
-                image.style.width = height ? 'auto' : '100%';
-                image.style.height = height || 'auto';
                 if (frame) frame.style.width = width;
                 else wrapper.style.width = width;
                 if (isInlineImage) {
@@ -164,10 +170,13 @@ export const MemoImage = Node.create({
             render(node);
 
             let initialX = 0;
+            let initialY = 0;
             let initialWidth = 0;
+            let aspectRatio = 1;
             const finishResize = () => {
                 window.removeEventListener('pointermove', resize);
                 window.removeEventListener('pointerup', finishResize);
+                window.removeEventListener('pointercancel', finishResize);
                 const width = Math.round(frame.getBoundingClientRect().width);
                 const position = typeof getPos === 'function' ? getPos() : undefined;
                 if (typeof position === 'number') {
@@ -183,7 +192,8 @@ export const MemoImage = Node.create({
                 }
             };
             const resize = (event: PointerEvent) => {
-                const width = Math.max(80, Math.round(initialWidth + event.clientX - initialX));
+                const width = resizedImageWidth(initialWidth, aspectRatio, event.clientX - initialX, event.clientY - initialY);
+                applyImageSizing(image.style, null);
                 frame.style.width = `${width}px`;
             };
             const restoreNaturalWidth = (event: MouseEvent) => {
@@ -192,19 +202,11 @@ export const MemoImage = Node.create({
                 const position = typeof getPos === 'function' ? getPos() : undefined;
                 if (typeof position !== 'number' || !image.naturalWidth) return;
 
-                const editorWidth = editor.view.dom.clientWidth;
-                const isExpanded = currentNode.attrs.isExpanded;
-                const width = isExpanded
-                    ? currentNode.attrs.initialWidth || currentNode.attrs.width || image.naturalWidth
-                    : Math.min(image.naturalWidth, 720, editorWidth);
+                const expandedWidth = Math.min(image.naturalWidth, 720, editor.view.dom.clientWidth);
                 editor.commands.command(({ tr }) => {
                     tr.setNodeMarkup(position, undefined, {
                         ...currentNode.attrs,
-                        width,
-                        height: isExpanded ? currentNode.attrs.initialHeight : null,
-                        initialWidth: currentNode.attrs.initialWidth || currentNode.attrs.width || Math.round(image.getBoundingClientRect().width),
-                        initialHeight: currentNode.attrs.initialHeight || currentNode.attrs.height || null,
-                        isExpanded: !isExpanded,
+                        ...toggleImageSize(currentNode.attrs, expandedWidth),
                     });
                     return true;
                 });
@@ -212,10 +214,14 @@ export const MemoImage = Node.create({
             handle.addEventListener('pointerdown', event => {
                 event.preventDefault();
                 event.stopPropagation();
+                if (!image.naturalHeight) return;
+                aspectRatio = image.naturalWidth / image.naturalHeight;
                 initialX = event.clientX;
+                initialY = event.clientY;
                 initialWidth = frame.getBoundingClientRect().width;
                 window.addEventListener('pointermove', resize);
                 window.addEventListener('pointerup', finishResize, { once: true });
+                window.addEventListener('pointercancel', finishResize, { once: true });
             });
             image.addEventListener('dblclick', restoreNaturalWidth);
 
@@ -232,6 +238,7 @@ export const MemoImage = Node.create({
                     i18n.off('languageChanged', updateResizeLabel);
                     window.removeEventListener('pointermove', resize);
                     window.removeEventListener('pointerup', finishResize);
+                    window.removeEventListener('pointercancel', finishResize);
                     image.removeEventListener('dblclick', restoreNaturalWidth);
                 },
             };
