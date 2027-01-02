@@ -2424,6 +2424,7 @@
     "sectorRankAsOf": "거래대금·RS·상승·하락·보합은 마지막 거래일 기준입니다.",
     "sectorRankMissing": "이 종목은 조회 결과에 없습니다. 업종별로 시총 상위 150개까지 표시합니다.",
     "sectorRankSearch": "섹터순위에서 종목 찾기",
+    "mapFind": {"title": "맵에서 종목·섹터 찾기", "placeholder": "종목명, 코드 또는 섹터명 검색", "sectors": "섹터", "stocks": "종목", "count": "{{count}}종목", "groupTitle": "맵에서 종목·그룹 찾기", "groupPlaceholder": "종목명, 코드 또는 그룹명 검색", "groups": "그룹"},
     "mapSearch": "맵에서 종목 찾기",
     "community": {"attachMarketSummary": "시장 요약 첨부", "playYouTubeVideo": "YouTube 동영상 재생", "stockRoom": "종목명 또는 티커 검색", "allMarkets": "전체 국가", "selectMarketFirst": "국가를 먼저 선택하세요", "chat": "채팅", "unavailable": "커뮤니티 연결이 아직 설정되지 않았습니다."},
     "globalIndicators": {

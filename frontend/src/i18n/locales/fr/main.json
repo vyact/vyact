@@ -2417,6 +2417,7 @@
     "sectorRankAsOf": "Montant échangé, RS et nombres de hausses, de baisses et de cours stables au dernier jour de cotation.",
     "sectorRankMissing": "Titre absent. Chaque secteur affiche au maximum 150 titres par capitalisation.",
     "sectorRankSearch": "Rechercher une action dans le classement sectoriel",
+    "mapFind": {"title": "Trouver des actions et secteurs sur la carte", "placeholder": "Nom, symbole ou secteur", "sectors": "Secteurs", "stocks": "Actions", "count": "Actions : {{count}}", "groupTitle": "Trouver des actions et groupes sur la carte", "groupPlaceholder": "Nom, symbole ou groupe", "groups": "Groupes"},
     "mapSearch": "Rechercher une action sur la carte",
     "community": {"attachMarketSummary": "Joindre le résumé du marché", "playYouTubeVideo": "Lire la vidéo YouTube", "stockRoom": "Rechercher un nom ou un symbole", "allMarkets": "Tous les marchés", "selectMarketFirst": "Choisir un marché d’abord", "chat": "Discussion", "unavailable": "La connexion à la communauté n’est pas encore configurée."},
     "globalIndicators": {

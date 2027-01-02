@@ -2414,6 +2414,7 @@
     "sectorRankAsOf": "売買代金・RS・上昇・下落・横ばいは最終取引日基準です。",
     "sectorRankMissing": "該当銘柄はありません。業種別に時価総額上位150銘柄まで表示します。",
     "sectorRankSearch": "セクター順位で銘柄を検索",
+    "mapFind": {"title": "マップで銘柄・セクターを検索", "placeholder": "銘柄名、コード、セクター名で検索", "sectors": "セクター", "stocks": "銘柄", "count": "{{count}}銘柄", "groupTitle": "マップで銘柄・グループを検索", "groupPlaceholder": "銘柄名、コード、グループ名で検索", "groups": "グループ"},
     "mapSearch": "マップ内の銘柄を検索",
     "community": {"attachMarketSummary": "市場サマリーを添付", "playYouTubeVideo": "YouTube 動画を再生", "stockRoom": "銘柄名・ティッカーで検索", "allMarkets": "すべての市場", "selectMarketFirst": "先に市場を選択", "chat": "チャット", "unavailable": "コミュニティ接続はまだ設定されていません。"},
     "globalIndicators": {

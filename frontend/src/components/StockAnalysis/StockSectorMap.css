@@ -15,7 +15,7 @@
     display: flex; align-items: center; gap: 8px; margin: 0; margin-inline-end: auto;
     font-size: 13px; font-weight: 650;
 }
-.stock-sector-map-selection {flex-shrink: 0; min-width: 0;}
+.stock-sector-map-selection {position: relative; flex-shrink: 0; min-width: 0;}
 .stock-sector-map-selection h2 {margin: 0; font: inherit;}
 .stock-sector-map-back {
     display: flex; align-items: center; gap: 10px; width: 100%;
@@ -24,9 +24,11 @@
 }
 .stock-sector-map-back svg {flex-shrink: 0; color: var(--text-secondary);}
 .stock-sector-map-back span {min-width: 0; overflow: hidden; text-overflow: ellipsis;}
-.stock-sector-map-back:hover {background: color-mix(in srgb, var(--text) 8%, transparent);}
+.stock-sector-map-back::after {content: ""; position: absolute; inset: 0;}
+.stock-sector-map-selection > .sector-chart-open {position: relative; z-index: 1;}
+.stock-sector-map-back:hover::after {background: color-mix(in srgb, var(--text) 8%, transparent);}
 .stock-sector-map-back:hover svg {color: var(--text);}
-.stock-sector-map-back:focus-visible {outline: 2px solid var(--accent); outline-offset: -2px;}
+.stock-sector-map-back:focus-visible::after {outline: 2px solid var(--accent); outline-offset: -2px;}
 .stock-sector-map-frame {
     margin-block-start: 4px;
     display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden;

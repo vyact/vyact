@@ -2,15 +2,22 @@ import {getTopmostModalOverlay} from '../common/ModalOverlay/modalStack';
 import {matchesStock} from './stockDirectory';
 import {useEffect, useId, useRef, useState, type RefObject} from 'react';
 import {useTranslation} from 'react-i18next';
-import type {StockSymbol} from '../../services/stockAnalysis';
+import {Folders, LayoutGrid} from 'lucide-react';
+import type {MarketSector, StockSymbol} from '../../services/stockAnalysis';
 import ModalOverlay from '../common/ModalOverlay/ModalOverlay';
 import ModalCloseButton from '../common/ModalOverlay/ModalCloseButton';
 import StockSearchResults from './StockSearchResults';
 
-export default function StockFindDialog({surface, stocks, title, onSelect, onOpen}: {
+export default function StockFindDialog({surface, stocks, title, sectorSearch, onSelect, onOpen}: {
     surface: RefObject<HTMLElement | null>;
     stocks: StockSymbol[];
     title: string;
+    sectorSearch?: {
+        groups: boolean;
+        sectors: MarketSector[];
+        displayName: (name: string) => string;
+        onSelect: (sector: MarketSector) => void;
+    };
     onSelect: (stock: StockSymbol) => void;
     onOpen?: () => void;
 }) {
@@ -46,13 +53,33 @@ export default function StockFindDialog({surface, stocks, title, onSelect, onOpe
         setQuery('');
         searchTrigger.current?.focus({preventScroll: true});
     };
-    const results = stocks.filter(stock => matchesStock(stock, query));
+    const ScopeIcon = sectorSearch?.groups ? Folders : LayoutGrid;
+    const term = query.trim().toLowerCase();
+    const sectors = sectorSearch && term ? sectorSearch.sectors
+        .filter(sector => sector.stocks.length)
+        .map(sector => ({symbol: 'sector:' + sector.name, name: sectorSearch.displayName(sector.name), sector}))
+        .filter(item => [item.name, item.sector.name].some(name => name.toLowerCase().includes(term))) : [];
+    const results: (StockSymbol & {sector?: MarketSector})[] = [...sectors, ...stocks.filter(stock => matchesStock(stock, query))];
 
     return <ModalOverlay onClose={onClose} closeOnBackdrop captureEscape aria-labelledby={id}>
         <div className="stock-search-dialog stock-find-dialog">
             <header><h2 id={id}>{title}</h2><ModalCloseButton onClick={onClose}/></header>
             <StockSearchResults results={results} query={query} onQueryChange={setQuery}
-                onSelect={stock => {onClose(); onSelect(stock);}} emptyMessage={t('stockAnalysis.groups.noResults')}/>
+                placeholder={sectorSearch && t(sectorSearch.groups ? 'stockAnalysis.mapFind.groupPlaceholder' : 'stockAnalysis.mapFind.placeholder')}
+                groupHeading={index => {
+                    if (!sectors.length) return;
+                    if (index === 0) return t(sectorSearch?.groups ? 'stockAnalysis.mapFind.groups' : 'stockAnalysis.mapFind.sectors');
+                    if (index === sectors.length) return t('stockAnalysis.mapFind.stocks');
+                }}
+                renderResult={item => item.sector ? <>
+                    <ScopeIcon size={14} aria-hidden="true"/><strong>{item.name}</strong>
+                    <span>{t('stockAnalysis.mapFind.count', {count: item.sector.stockCount ?? item.sector.stocks.length})}</span>
+                </> : <><strong>{item.name}</strong><span>{item.symbol}</span></>}
+                onSelect={item => {
+                    onClose();
+                    if (item.sector) sectorSearch?.onSelect(item.sector);
+                    else onSelect(item);
+                }} emptyMessage={t('stockAnalysis.groups.noResults')}/>
         </div>
     </ModalOverlay>;
 }

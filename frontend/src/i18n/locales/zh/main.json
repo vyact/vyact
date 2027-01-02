@@ -2414,6 +2414,7 @@
     "sectorRankAsOf": "成交额、RS、上涨、下跌和平盘均以最后一个交易日为准。",
     "sectorRankMissing": "未找到该股票。每个行业仅显示市值前150名。",
     "sectorRankSearch": "在板块排名中查找股票",
+    "mapFind": {"title": "在地图上查找股票和板块", "placeholder": "搜索股票名称、代码或板块名称", "sectors": "板块", "stocks": "股票", "count": "{{count}}只股票", "groupTitle": "在地图上查找股票和分组", "groupPlaceholder": "搜索股票名称、代码或分组名称", "groups": "分组"},
     "mapSearch": "在地图上查找股票",
     "community": {"attachMarketSummary": "附上市况摘要", "playYouTubeVideo": "播放 YouTube 视频", "stockRoom": "搜索名称或代码", "allMarkets": "全部市场", "selectMarketFirst": "请先选择市场", "chat": "聊天", "unavailable": "社区连接尚未配置。"},
     "globalIndicators": {

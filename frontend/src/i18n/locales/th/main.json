@@ -2414,6 +2414,7 @@
     "sectorRankAsOf": "มูลค่าซื้อขาย RS และจำนวนหุ้นขึ้น ลง และคงที่ อ้างอิงวันซื้อขายสุดท้าย",
     "sectorRankMissing": "ไม่พบหุ้นนี้ แสดงหุ้นสูงสุด 150 อันดับตามมูลค่าตลาดต่อกลุ่ม",
     "sectorRankSearch": "ค้นหาหุ้นในการจัดอันดับกลุ่มอุตสาหกรรม",
+    "mapFind": {"title": "ค้นหาหุ้นและหมวดธุรกิจบนแผนที่", "placeholder": "ชื่อหุ้น รหัส หรือหมวดธุรกิจ", "sectors": "หมวดธุรกิจ", "stocks": "หุ้น", "count": "{{count}} หุ้น", "groupTitle": "ค้นหาหุ้นและกลุ่มบนแผนที่", "groupPlaceholder": "ชื่อหุ้น รหัส หรือกลุ่ม", "groups": "กลุ่ม"},
     "mapSearch": "ค้นหาหุ้นในแผนที่",
     "community": {"attachMarketSummary": "แนบสรุปตลาด", "playYouTubeVideo": "เล่นวิดีโอ YouTube", "stockRoom": "ค้นหาชื่อหรือตัวย่อหุ้น", "allMarkets": "ทุกตลาด", "selectMarketFirst": "เลือกตลาดก่อน", "chat": "แชท", "unavailable": "ยังไม่ได้ตั้งค่าการเชื่อมต่อชุมชน"},
     "globalIndicators": {

@@ -2414,6 +2414,7 @@
     "sectorRankAsOf": "Giá trị giao dịch, RS và số mã tăng, giảm, đứng giá tính theo phiên cuối cùng.",
     "sectorRankMissing": "Không có mã này. Mỗi ngành hiển thị tối đa 150 mã theo vốn hóa.",
     "sectorRankSearch": "Tìm cổ phiếu trong bảng xếp hạng ngành",
+    "mapFind": {"title": "Tìm cổ phiếu và ngành trên bản đồ", "placeholder": "Tên cổ phiếu, mã hoặc tên ngành", "sectors": "Ngành", "stocks": "Cổ phiếu", "count": "{{count}} cổ phiếu", "groupTitle": "Tìm cổ phiếu và nhóm trên bản đồ", "groupPlaceholder": "Tên cổ phiếu, mã hoặc tên nhóm", "groups": "Nhóm"},
     "mapSearch": "Tìm cổ phiếu trên bản đồ",
     "community": {"attachMarketSummary": "Đính kèm tóm tắt thị trường", "playYouTubeVideo": "Phát video YouTube", "stockRoom": "Tìm tên hoặc mã chứng khoán", "allMarkets": "Tất cả thị trường", "selectMarketFirst": "Chọn thị trường trước", "chat": "Trò chuyện", "unavailable": "Kết nối cộng đồng chưa được cấu hình."},
     "globalIndicators": {

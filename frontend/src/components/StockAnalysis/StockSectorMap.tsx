@@ -336,7 +336,16 @@ export default function StockSectorMap({canViewVyvow, refreshSeconds, onRefreshC
     }, [canCapture, onCaptureChange]);
 
     return <section className="stock-sector-map stock-market-colors" data-market={market} aria-label={title}>
-        <StockFindDialog surface={surface} stocks={searchableStocks} title={t('stockAnalysis.mapSearch')} onOpen={() => {
+        <StockFindDialog surface={surface} stocks={searchableStocks} title={t(stockGroups ? 'stockAnalysis.mapFind.groupTitle' : 'stockAnalysis.mapFind.title')}
+            sectorSearch={{
+                groups: !!stockGroups,
+                sectors: localizedSectors ?? [], displayName: sectorName,
+                onSelect: sector => {
+                    setLocatedStock(undefined);
+                    zoomToSector(sector);
+                    surface.current?.focus({preventScroll: true});
+                },
+            }} onOpen={() => {
             clearTimeout(previewTimer.current);
             setPreview(undefined);
         }} onSelect={({symbol}) => {

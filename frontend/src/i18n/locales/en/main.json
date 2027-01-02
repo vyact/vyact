@@ -2416,6 +2416,7 @@
     "sectorRankAsOf": "Trading value, RS, advances, declines and unchanged counts reflect the last trading day.",
     "sectorRankMissing": "Stock unavailable. Each sector shows up to 150 stocks by market cap.",
     "sectorRankSearch": "Find a stock in sector rankings",
+    "mapFind": {"title": "Find stocks and sectors on the map", "placeholder": "Stock name, symbol or sector", "sectors": "Sectors", "stocks": "Stocks", "count": "Stocks: {{count}}", "groupTitle": "Find stocks and groups on the map", "groupPlaceholder": "Stock name, symbol or group", "groups": "Groups"},
     "mapSearch": "Find a stock on the map",
     "community": {"attachMarketSummary": "Attach market summary", "playYouTubeVideo": "Play YouTube video", "stockRoom": "Search name or ticker", "allMarkets": "All markets", "selectMarketFirst": "Choose a market first", "chat": "Chat", "unavailable": "The community connection is not configured yet."},
     "globalIndicators": {

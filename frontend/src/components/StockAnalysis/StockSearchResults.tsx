@@ -7,11 +7,14 @@ import './StockSearch.css';
 import './StockSearchDialog.css';
 
 export default function StockSearchResults<T extends StockSymbol>({results, query, onQueryChange, onSelect,
-    emptyMessage, disabled, inputId, selectedSymbols, limit, showAdd, hideSymbol}: {
+    placeholder, groupHeading, renderResult, emptyMessage, disabled, inputId, selectedSymbols, limit, showAdd, hideSymbol}: {
     results: T[];
     query: string;
     onQueryChange: (value: string) => void;
     onSelect: (stock: T) => void;
+    placeholder?: string;
+    groupHeading?: (index: number) => string | undefined;
+    renderResult?: (result: T) => React.ReactNode;
     emptyMessage?: string;
     disabled?: boolean;
     inputId?: string;
@@ -24,7 +27,7 @@ export default function StockSearchResults<T extends StockSymbol>({results, quer
     const listId = useId();
     const {activeIndex, activeOption, moveSelection, selectedResult, resetSelection} = useStockSearchNavigation(results);
     const atLimit = limit !== undefined && (selectedSymbols?.length ?? 0) >= limit;
-    const label = t('stockAnalysis.search');
+    const label = placeholder ?? t('stockAnalysis.search');
     return <>
         <input id={inputId} type="search" role="combobox" aria-label={label} placeholder={label}
             autoFocus={!selectedSymbols} disabled={disabled} value={query}
@@ -43,12 +46,14 @@ export default function StockSearchResults<T extends StockSymbol>({results, quer
                 {results.map((stock, index) => {
                     const selected = selectedSymbols?.includes(stock.symbol);
                     const active = index === activeIndex;
+                    const heading = groupHeading?.(index);
                     return <li key={stock.symbol} role="presentation">
+                        {heading && <div className="stock-search-heading">{heading}</div>}
                         <button type="button" role="option" tabIndex={-1} id={`${listId}-${index}`}
                             aria-selected={selected ?? active} data-active={active} ref={active ? activeOption : undefined}
                             disabled={disabled || (atLimit && !selected)} onMouseDown={event => event.preventDefault()}
                             onClick={() => onSelect(stock)}>
-                            <strong>{stock.name}</strong>{!hideSymbol && <span>{stock.symbol}</span>}
+                            {renderResult ? renderResult(stock) : <><strong>{stock.name}</strong>{!hideSymbol && <span>{stock.symbol}</span>}</>}
                             {selected ? <Check size={14} aria-hidden="true"/> : showAdd && <Plus size={14} aria-hidden="true"/>}
                         </button>
                     </li>;
