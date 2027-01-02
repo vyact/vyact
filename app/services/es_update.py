@@ -12,6 +12,7 @@ import time
 import urllib.parse
 import urllib.request
 import uuid
+from functools import partial
 from pathlib import Path
 
 from config.models import ES_ARTIFACTS, ES_DOWNLOAD_BASE, ES_VERSION
@@ -167,10 +168,40 @@ def native(service, source, target, state, work):
             lambda: target.start_native(home))
 
 
-def docker(service, source, target, state, work):
-    original = service.docker_container()
+def docker_identity(container):
+    return container['Id'], container['State']['StartedAt'], container['State']['Running']
+
+
+def matches_running_node(service, container, version):
+    config = container['Config']
+    env = dict(entry.split('=', 1) for entry in config.get('Env', []) if '=' in entry)
+    node = service.request()
+    return (node['name'] == env.get('node.name', config['Hostname'])
+            and node['cluster_name'] == 'rag-cluster'
+            and node['version']['build_type'] == 'docker'
+            and node['version']['number'] == version)
+
+
+def prepare_docker_cutover(service, original, state):
+    # The build can take minutes. Never stop a replacement or a restarted container.
+    current = service.docker_container()
+    if (not current or docker_identity(current) != docker_identity(original)
+            or read_json(service.selection_file) != state['selection']):
+        raise RuntimeError('Docker selection changed during update')
+    if current['State']['Running']:
+        if not matches_running_node(service, current, state['old']):
+            raise RuntimeError('Unexpected Elasticsearch endpoint')
+        run(['docker', 'stop', '--time', '90', current['Id']], timeout=105)
+        stopped = service.docker_container()
+        if not stopped or stopped['Id'] != current['Id'] or stopped['State']['Running']:
+            raise RuntimeError('Original container did not stop')
+    if service.ready():
+        raise RuntimeError('Elasticsearch endpoint is still in use')
+
+
+def docker(service, source, target, state, work, original):
     mounts = [m for m in original['Mounts'] if m['Destination'] == '/usr/share/elasticsearch/data']
-    if len(mounts) != 1 or mounts[0]['Type'] != 'volume' or original['State']['Running']:
+    if len(mounts) != 1 or mounts[0]['Type'] != 'volume' or original['HostConfig'].get('AutoRemove'):
         raise RuntimeError('Unknown Docker storage')
     volume = mounts[0]['Name']
     node = state['node']
@@ -194,6 +225,8 @@ def docker(service, source, target, state, work):
                    stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT, timeout=600,
                    **({'creationflags': subprocess.CREATE_NO_WINDOW} if os.name == 'nt' else {}))
     progress('install', 40)
+    prepare_docker_cutover(service, original, state)
+
     def launch(instance, image, store, suffix):
         name = node + suffix
         write_json(instance.selection_file, {'mode': 'docker', 'container': name})
@@ -238,10 +271,11 @@ def update_before_start(service):
             write_json(journal, state)
         except OSError:
             return
-    if service.ready():
-        return
+    ready = service.ready()
     if not selection:
-        # Reuse the same unambiguous discovery rules as a normal startup.
+        # Let normal startup identify an already-running server before managing it.
+        if ready:
+            return
         selection = service.discover(False, service.docker_container())
         if not selection:
             return
@@ -250,20 +284,24 @@ def update_before_start(service):
         return
     try:
         if selection['mode'] == 'native':
+            if ready:
+                return
             home = Path(selection['home'])
             if home not in service.native_homes() or not (home / '.vyact_install_complete').exists():
                 return
             old = home.name.split('-')[1]
+            if not eligible(old):
+                return
             update = native
         elif selection['mode'] == 'docker':
             container = service.docker_container()
-            if not container or container['State']['Running']:
+            if not container or (ready and not container['State']['Running']):
                 return
             old = container['Config']['Labels'].get('org.opencontainers.image.version', '')
-            update = docker
+            if not eligible(old) or (ready and not matches_running_node(service, container, old)):
+                return
+            update = partial(docker, original=container)
         else:
-            return
-        if not eligible(old):
             return
         with socket.socket() as sock:
             sock.bind(('127.0.0.1', 0))
