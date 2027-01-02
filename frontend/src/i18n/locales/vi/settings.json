@@ -157,6 +157,17 @@
     "elasticsearchStartupTitle": "Kết nối Elasticsearch thất bại",
     "elasticsearchStartupMessage": "Vyact không thể kết nối với Elasticsearch. Hãy khởi động Docker Desktop hoặc Elasticsearch rồi mở lại Vyact.",
     "elasticsearchChecking": "Đang kiểm tra kết nối Elasticsearch…",
+    "elasticsearchUpdate": {
+      "title": "Cập nhật công cụ tìm kiếm",
+      "check": "Đang kiểm tra dung lượng",
+      "download": "Đang tải bản cập nhật",
+      "install": "Đang cài bộ phân tích ngôn ngữ",
+      "backup": "Đang sao lưu dữ liệu tìm kiếm",
+      "restore": "Đang khôi phục dữ liệu sang phiên bản mới",
+      "verify": "Đang kiểm tra số tài liệu và tìm kiếm",
+      "done": "Đã cập nhật",
+      "fallback": "Hoãn cập nhật. Đang mở phiên bản hiện tại."
+    },
     "elasticsearchStarting": "Đang chuẩn bị Elasticsearch…",
     "elasticsearchWaiting": "Đang kiểm tra kết nối Elasticsearch… ({{seconds}} giây)",
     "preparingModels": "Đang chuẩn bị các mô hình AI…",

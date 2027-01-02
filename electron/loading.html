@@ -23,12 +23,30 @@
     body.first-run .log-tail{display:block;}
     @keyframes slide{0%{left:-44%;}100%{left:100%;}}
     @keyframes status-pulse{0%,100%{transform:scale(.82);opacity:.7;}50%{transform:scale(1);opacity:1;}}
+    .update{width:min(368px,calc(100vw - 64px));padding:19px 21px;border-radius:17px;background:linear-gradient(135deg,#1c1d31,#121625);border:1px solid #ffffff17;box-shadow:0 14px 48px #0003;}
+    .update:not([hidden]) ~ .progress-track,.update:not([hidden]) ~ .status-line{display:none;}
+    .update-row{display:flex;align-items:center;justify-content:space-between;gap:14px;font-variant-numeric:tabular-nums;}
+    .update-heading{font-size:14px;font-weight:600;letter-spacing:-.2px;}
+    #update-value{font-size:18px;font-weight:650;color:#c2b8ff;}
+    .update progress{appearance:none;display:block;width:100%;height:6px;margin:15px 0 12px;border:none;border-radius:6px;overflow:hidden;}
+    .update progress::-webkit-progress-bar{background:#32354a;}
+    .update progress::-webkit-progress-value{background:linear-gradient(90deg,#7c67ff,#a998ff 62%,#7fdaff);border-radius:6px;transition:width .45s ease;}
+    .update-detail{color:#c8cde2;font-size:13px;line-height:1.55;}
+    #update-meta{color:#a0a9c6;font-size:12px;white-space:nowrap;}
+    .update[data-stage="fallback"] progress,.update[data-stage="fallback"] #update-value{display:none;}
+    .update[data-stage="fallback"] .update-detail{margin-top:10px;color:#f3d7ae;}
+    @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;}}
   </style>
 </head>
 <body>
   <main class="splash" aria-label="Vyact">
     <div class="icon-shell"><div class="icon-viewport"><img class="icon" src="vyact-icon.png" alt=""/></div></div>
     <h1 class="wordmark">Vyact</h1>
+    <section class="update" id="update" hidden>
+      <div class="update-row update-heading"><span id="update-title"></span><span id="update-value"></span></div>
+      <progress max="100" aria-labelledby="update-title update-stage"></progress>
+      <div class="update-row update-detail"><span id="update-stage" role="status"></span><span id="update-meta"></span></div>
+    </section>
     <div class="progress-track" aria-hidden="true"><div class="progress-fill"></div></div>
     <p class="status-line" id="status-line" aria-live="polite"></p>
     <div class="log-tail" id="log-tail" aria-live="polite"></div>
@@ -53,9 +71,32 @@
         if (followLogTail) logTail.scrollTop = logTail.scrollHeight;
       });
     }
+    const panel = document.getElementById('update');
+    function showUpdate({update, title, message, startedAt}) {
+      panel.dataset.stage = update.stage;
+      document.getElementById('update-title').textContent = title + ' · ' + update.version;
+      document.getElementById('update-value').textContent = update.percent + '%';
+      panel.querySelector('progress').value = update.percent;
+      const stage = document.getElementById('update-stage');
+      if (stage.textContent !== message) stage.textContent = message;
+      const meta = document.getElementById('update-meta');
+      if (update.received) {
+        const mb = bytes => Math.round(bytes / 1048576);
+        meta.textContent = mb(update.received) + (update.total ? ' / ' + mb(update.total) : '') + ' MB';
+        return;
+      }
+      const tick = () => {
+        const seconds = Math.floor((Date.now() - startedAt) / 1000);
+        meta.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+      };
+      tick();
+      statusTimer = setInterval(tick, 1000);
+    }
     if (window.ragAPI?.onLoadingStatus) {
       window.ragAPI.onLoadingStatus((status) => {
         if (statusTimer) clearInterval(statusTimer);
+        panel.hidden = !status?.update;
+        if (status?.update) return showUpdate(status);
         if (!status || typeof status === 'string') {
           statusLine.textContent = status || '';
           return;

@@ -3,6 +3,7 @@
 Never recreate a container, switch stores, delete data, or adopt a running process.
 The session token is supplied by Electron and inherited by the setup backend.
 """
+from contextlib import contextmanager
 import ctypes
 import json
 import os
@@ -42,6 +43,20 @@ def write_json(path, value):
     temporary.replace(path)
 
 
+@contextmanager
+def startup_lock(root):
+    # A helper can outlive a crashed Electron parent. Never recover a live migration.
+    with (root / 'es-start.lock').open('a+b') as handle:
+        if os.name == 'nt':
+            import msvcrt
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        yield
+
+
 def stop_windows_console(pid):
     """Send Ctrl+C only to the private hidden console created for this ES."""
     kernel = ctypes.WinDLL('kernel32', use_last_error=True)
@@ -79,15 +94,16 @@ class ElasticsearchLifecycle:
             return False
 
     def docker_container(self):
+        name = (read_json(self.selection_file) or {}).get('container', CONTAINER)
         if shutil.which('docker') is None:
             return None
         try:
             # A stopped daemon is not proof that a Docker installation is absent.
             run(['docker', 'info', '--format', '{{.ServerVersion}}'])
-            ids = run(['docker', 'ps', '-aq', '--filter', f'name=^/{CONTAINER}$'])
+            ids = run(['docker', 'ps', '-aq', '--filter', f'name=^/{name}$'])
             if not ids:
                 return None
-            data = json.loads(run(['docker', 'inspect', CONTAINER]))[0]
+            data = json.loads(run(['docker', 'inspect', name]))[0]
             labels = data.get('Config', {}).get('Labels') or {}
             ports = data.get('HostConfig', {}).get('PortBindings') or {}
             owned = labels.get('com.docker.compose.service') == 'elasticsearch'
@@ -174,7 +190,7 @@ class ElasticsearchLifecycle:
         return (run(['ps', '-p', str(pid), '-o', 'lstart=']),
                 run(['ps', '-p', str(pid), '-o', 'command=']))
 
-    def start_native(self, home):
+    def start_native(self, home, extra_args=()):
         home = Path(home).resolve()
         self.select('native', home)
         try:
@@ -197,7 +213,7 @@ class ElasticsearchLifecycle:
         binary = home / 'bin' / ('elasticsearch.bat' if os.name == 'nt' else 'elasticsearch')
         if os.name != 'nt':
             binary.chmod(binary.stat().st_mode | 0o100)
-        args = [str(binary)]
+        args = [str(binary), *extra_args]
         options = {'start_new_session': True}
         if os.name == 'nt':
             startupinfo = subprocess.STARTUPINFO()
@@ -205,7 +221,9 @@ class ElasticsearchLifecycle:
             startupinfo.wShowWindow = subprocess.SW_HIDE
             options = {'creationflags': subprocess.CREATE_NEW_CONSOLE, 'startupinfo': startupinfo}
         if os.name == 'nt':
-            args = subprocess.list2cmdline([os.environ.get('COMSPEC', 'cmd.exe')]) + f' /d /s /c ""{binary}""'
+            command = subprocess.list2cmdline([os.environ.get('COMSPEC', 'cmd.exe')])
+            arguments = subprocess.list2cmdline(extra_args)
+            args = f'{command} /d /s /c ""{binary}" {arguments}"'
         logs = self.root / 'logs'
         logs.mkdir(parents=True, exist_ok=True)
         with (logs / 'elasticsearch-launcher.log').open('ab') as output:
@@ -287,7 +305,7 @@ class ElasticsearchLifecycle:
                 stop_windows_console(pid)
             else:
                 os.kill(pid, signal.SIGTERM)
-            deadline = time.monotonic() + 30
+            deadline = time.monotonic() + 60
             while time.monotonic() < deadline:
                 try:
                     current_created, _ = self.process_identity(pid)
@@ -304,7 +322,14 @@ class ElasticsearchLifecycle:
 if __name__ == '__main__':
     lifecycle = ElasticsearchLifecycle(os.environ['VYACT_INSTALL_DIR'], os.environ.get('ES_PORT', '9251'))
     try:
-        getattr(lifecycle, sys.argv[1])()
+        if sys.argv[1] == 'start' and lifecycle.session and (lifecycle.root / '.setup_done').exists():
+            sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+            from services.es_update import update_before_start
+            with startup_lock(lifecycle.root):
+                update_before_start(lifecycle)
+                lifecycle.start()
+        else:
+            getattr(lifecycle, sys.argv[1])()
     except Exception as error:
         print(f'Elasticsearch lifecycle: {error}', file=sys.stderr)
         sys.exit(2 if isinstance(error, DockerUnavailableError) else 1)

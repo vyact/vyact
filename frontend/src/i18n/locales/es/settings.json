@@ -157,6 +157,17 @@
     "elasticsearchStartupTitle": "Error de conexión con Elasticsearch",
     "elasticsearchStartupMessage": "Vyact no pudo conectarse a Elasticsearch. Inicia Docker Desktop o Elasticsearch y reinicia Vyact.",
     "elasticsearchChecking": "Comprobando la conexión con Elasticsearch…",
+    "elasticsearchUpdate": {
+      "title": "Actualización del motor de búsqueda",
+      "check": "Comprobando el espacio disponible",
+      "download": "Descargando actualización",
+      "install": "Instalando analizadores lingüísticos",
+      "backup": "Guardando una copia de los datos",
+      "restore": "Restaurando datos en la nueva versión",
+      "verify": "Verificando los documentos y la búsqueda",
+      "done": "Actualización completada",
+      "fallback": "Actualización aplazada. Iniciando la versión actual."
+    },
     "elasticsearchStarting": "Preparando Elasticsearch…",
     "elasticsearchWaiting": "Comprobando la conexión con Elasticsearch… ({{seconds}} s)",
     "preparingModels": "Preparando los modelos de IA…",

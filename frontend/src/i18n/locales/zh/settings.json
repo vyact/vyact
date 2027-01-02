@@ -157,6 +157,17 @@
     "elasticsearchStartupTitle": "Elasticsearch 连接失败",
     "elasticsearchStartupMessage": "Vyact 无法连接到 Elasticsearch。请启动 Docker Desktop 或 Elasticsearch，然后重新启动 Vyact。",
     "elasticsearchChecking": "正在检查 Elasticsearch 连接…",
+    "elasticsearchUpdate": {
+      "title": "搜索引擎更新",
+      "check": "正在检查存储空间",
+      "download": "正在下载更新",
+      "install": "正在安装多语言分析器",
+      "backup": "正在备份搜索数据",
+      "restore": "正在将数据恢复到新版本",
+      "verify": "正在检查文档数量和搜索功能",
+      "done": "更新完成",
+      "fallback": "更新已推迟，将启动当前版本"
+    },
     "elasticsearchStarting": "正在准备 Elasticsearch…",
     "elasticsearchWaiting": "正在检查 Elasticsearch 连接… ({{seconds}} 秒)",
     "preparingModels": "正在准备 AI 模型…",

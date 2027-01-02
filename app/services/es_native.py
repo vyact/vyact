@@ -21,8 +21,6 @@ import os
 import platform
 import shutil
 import sys
-import tarfile
-import zipfile
 from pathlib import Path
 from typing import AsyncGenerator
 
@@ -31,7 +29,8 @@ import httpx
 from config import INSTALL_DIR
 from config.models import ES_VERSION, ES_DOWNLOAD_BASE, ES_ARTIFACTS
 from services.db import ES_PORT, ES_TRANSPORT_PORT
-from services.es_lifecycle import ElasticsearchLifecycle
+from services.es_distribution import detect_platform, extract, PLUGINS
+from services.es_lifecycle import ElasticsearchLifecycle, read_json
 from services.shutdown_guard import protected
 from logger import get_logger
 
@@ -43,20 +42,6 @@ ES_LOGS = INSTALL_DIR / "logs"
 DOWNLOAD_DIR = INSTALL_DIR / "es_download"
 ES_INSTALL_COMPLETE = ES_HOME / ".vyact_install_complete"
 ES_HEAP_SIZE_MB = 512  # Match the bundled Docker configuration; leave RAM for models.
-
-
-def detect_platform() -> str | None:
-    """지원 플랫폼 키 반환. 미지원이면 None."""
-    system = platform.system()
-    machine = platform.machine().lower()
-    if system == "Windows":
-        return "windows"
-    if system == "Darwin" and machine in ("arm64", "aarch64"):
-        return "darwin-arm64"
-    if system == "Linux" and machine in ("x86_64", "amd64"):
-        return "linux-x86_64"
-    # Intel Mac / Linux ARM 등은 설치형 미지원 (Docker 권장)
-    return None
 
 
 def is_native_supported() -> bool:
@@ -147,12 +132,7 @@ def _extract(archive: Path, kind: str):
     """zip/tar.gz 를 INSTALL_DIR 에 풀면 elasticsearch-<ver>/ 폴더가 생긴다."""
     if ES_HOME.exists():
         shutil.rmtree(ES_HOME)
-    if kind == "zip":
-        with zipfile.ZipFile(archive) as z:
-            z.extractall(INSTALL_DIR)
-    else:
-        with tarfile.open(archive, "r:gz") as t:
-            t.extractall(INSTALL_DIR)
+    extract(archive, kind, INSTALL_DIR)
 
 
 @protected("installation")
@@ -173,6 +153,16 @@ async def install_native_es() -> AsyncGenerator[tuple, None]:
     if await _already_running():
         logger.info(f"Elasticsearch가 이미 실행 중입니다(포트 {ES_PORT}).")
         yield (100, f"Elasticsearch가 이미 실행 중입니다(포트 {ES_PORT}).", "ok")
+        return
+
+    # A migrated installation has its own validated data directory. Never rewrite it
+    # to point back to the original pre-upgrade store during setup retries.
+    lifecycle = ElasticsearchLifecycle(INSTALL_DIR, ES_PORT)
+    selection = read_json(lifecycle.selection_file) or {}
+    if selection.get("mode") == "native" and selection.get("home") != str(ES_HOME.resolve()):
+        await asyncio.to_thread(lifecycle.start)
+        async for event in _wait_for_native():
+            yield event
         return
 
     # 이미 설치돼 있으면 다운로드/해제 스킵하고 실행만
@@ -221,7 +211,7 @@ async def install_native_es() -> AsyncGenerator[tuple, None]:
         return
 
     # 다국어 RAG 분석 플러그인 설치. 영어·프랑스어·스페인어·태국어는 ES 내장 analyzer다.
-    analysis_plugins = ("analysis-nori", "analysis-kuromoji", "analysis-smartcn", "analysis-icu")
+    analysis_plugins = PLUGINS
     logger.info("다국어 분석기 설치 중: %s", ", ".join(analysis_plugins))
     yield (72, "다국어 검색 분석기 설치 중...", "info")
     try:
@@ -249,6 +239,11 @@ async def install_native_es() -> AsyncGenerator[tuple, None]:
         yield (0, f"시작 실패: {e}", "error")
         return
 
+    async for event in _wait_for_native():
+        yield event
+
+
+async def _wait_for_native() -> AsyncGenerator[tuple, None]:
     # 응답 대기 (최대 ~120초 — 첫 기동은 JVM 부팅에 시간 걸림)
     logger.info("기동 대기 중... (최초 실행은 1~2분 걸릴 수 있음)")
     yield (88, "기동 대기 중... (최초 실행은 1~2분 걸릴 수 있음)", "info")

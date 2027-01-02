@@ -36,3 +36,15 @@ class InstallationLifecycleTests(unittest.IsolatedAsyncioTestCase):
                 result = await installer.start_elasticsearch()
             self.assertFalse(result[0])
             factory.return_value.record_owner.assert_not_called()
+
+    async def test_migrated_docker_setup_reuses_selected_volume(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'es-runtime.json').write_text('{"mode":"docker","container":"vyact-test-live"}')
+            installer = Installer(root, root, root, root / 'install.log')
+            with patch('services.installer.ElasticsearchLifecycle') as factory, \
+                 patch.object(installer, '_run', AsyncMock()) as compose, \
+                 patch.object(installer, '_wait_for_elasticsearch', AsyncMock(return_value=(True, 'ready'))):
+                self.assertTrue((await installer.start_elasticsearch())[0])
+                factory.return_value.start.assert_called_once()
+                compose.assert_not_called()

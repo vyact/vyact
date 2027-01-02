@@ -1,0 +1,302 @@
+"""Pre-backend migration. Only the final atomic selection write publishes a store."""
+import hashlib
+import json
+import os
+import re
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.parse
+import urllib.request
+import uuid
+from pathlib import Path
+
+from config.models import ES_ARTIFACTS, ES_DOWNLOAD_BASE, ES_VERSION
+from services.es_distribution import PLUGINS, detect_platform, extract
+from services.es_lifecycle import ElasticsearchLifecycle, read_json, run, write_json
+
+IMAGE = f'vyact-es-update:{ES_VERSION}'
+GIB = 1024 ** 3
+
+
+def progress(stage, percent, **detail):
+    print('ES_UPDATE ' + json.dumps(dict(stage=stage, percent=percent, version=ES_VERSION, **detail)), flush=True)
+
+
+def eligible(version):
+    return bool(re.fullmatch(r'9\.\d+\.\d+', version)) and (
+        tuple(map(int, version.split('.'))) < tuple(map(int, ES_VERSION.split('.'))))
+
+
+def download_native(root, home):
+    name, kind = ES_ARTIFACTS[detect_platform()]
+    url = f'{ES_DOWNLOAD_BASE}/{name}'
+    with urllib.request.urlopen(url + '.sha512', timeout=12) as response:
+        checksum = response.read(512).decode().split()[0]
+    with tempfile.TemporaryDirectory(dir=root) as tmp:
+        archive = Path(tmp) / name
+        digest = hashlib.sha512()
+        with urllib.request.urlopen(url, timeout=25) as response, archive.open('wb') as output:
+            total = int(response.headers.get('Content-Length', 0))
+            written = 0
+            while chunk := response.read(1 << 20):
+                digest.update(chunk)
+                output.write(chunk)
+                written += len(chunk)
+                if written % (4 << 20) == 0:
+                    progress('download', 5 + min(34, int(34 * written / total)) if total else 5,
+                             received=written, total=total)
+        if digest.hexdigest() != checksum:
+            raise ValueError('Invalid Elasticsearch checksum')
+        progress('install', 40)
+        extract(archive, kind, tmp)
+        unpacked = Path(tmp) / f'elasticsearch-{ES_VERSION}'
+        plugin = unpacked / 'bin' / ('elasticsearch-plugin.bat' if os.name == 'nt' else 'elasticsearch-plugin')
+        run([str(plugin), 'install', '--batch', *PLUGINS], timeout=300)
+        unpacked.rename(home)
+
+
+def api(port, path='', method='GET', body=None, timeout=10):
+    request = urllib.request.Request(f'http://127.0.0.1:{port}/{path}', method=method,
+        data=json.dumps(body).encode() if body is not None else None,
+        headers={'Content-Type': 'application/json'})
+    with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(request, timeout=timeout) as response:
+        return json.load(response)
+
+
+def verify_node(service, version, node):
+    for _ in range(120):
+        if service.ready():
+            break
+        time.sleep(1)
+    info = service.request()
+    if info['version']['number'] != version or info['name'] != node:
+        raise RuntimeError('Unexpected Elasticsearch node')
+    health = api(service.port, '_cluster/health?wait_for_status=yellow&timeout=60s', timeout=65)
+    if health['timed_out'] or health['number_of_nodes'] != 1:
+        raise RuntimeError('Cluster unavailable')
+    nodes = api(service.port, '_nodes/plugins')['nodes']
+    plugins = {p['name'] for p in next(iter(nodes.values()))['plugins']}
+    if not set(PLUGINS) <= plugins:
+        raise RuntimeError('Missing analysis plugins')
+
+
+def inventory(port):
+    api(port, '_refresh', 'POST')
+    indices = api(port, '_cat/indices?format=json&expand_wildcards=all&h=index,status')
+    counts = {}
+    for item in indices:
+        name = item['index']
+        if name.startswith('.'):
+            continue
+        if item['status'] != 'open':
+            raise RuntimeError('Closed index')
+        result = api(port, f'{urllib.parse.quote(name, safe="")}/_search?size=0&track_total_hits=true')
+        if result['_shards']['failed'] or result['timed_out']:
+            raise RuntimeError('Index search failed')
+        counts[name] = result['hits']['total']['value']
+    return counts
+
+
+def repository(port, name, location, readonly):
+    api(port, '_snapshot/' + name, 'PUT', {'type': 'fs', 'settings': {
+        'location': location, 'readonly': readonly}})
+
+
+def migrate(source, target, state, location, start_source, start_target):
+    name = state['node']
+    repo = '_snapshot/' + name
+    progress('backup', 50)
+    start_source()
+    verify_node(source, state['old'], name)
+    expected = inventory(source.port)
+    repository(source.port, name, location, False)
+    try:
+        snapshot = api(source.port, repo + '/backup?wait_for_completion=true', 'PUT', {}, 1800)
+        if snapshot['snapshot']['state'] != 'SUCCESS':
+            raise RuntimeError('Incomplete snapshot')
+    finally:
+        api(source.port, repo, 'DELETE')
+    source.stop()
+    progress('restore', 70)
+    start_target()
+    verify_node(target, ES_VERSION, name)
+    repository(target.port, name, location, True)
+    result = api(target.port, repo + '/backup/_restore?wait_for_completion=true', 'POST',
+                 {'include_global_state': True}, 1800)
+    if result['snapshot']['shards']['failed']:
+        raise RuntimeError('Incomplete restore')
+    api(target.port, repo, 'DELETE')
+    progress('verify', 92)
+    verify_node(target, ES_VERSION, name)
+    if inventory(target.port) != expected:
+        raise RuntimeError('Index counts changed')
+
+
+def native(service, source, target, state, work):
+    root = service.root
+    old = Path(state['selection']['home'])
+    home = root / f"elasticsearch-{ES_VERSION}-{state['node']}"
+    data = work / 'data'
+    repo = work / 'snapshot'
+    config = (old / 'config/elasticsearch.yml').read_text(encoding='utf-8')
+    current = Path(re.search(r'^path.data: (.+)$', config, re.M)[1])
+    if not current.is_dir() or root not in current.resolve().parents:
+        raise RuntimeError('Unknown native data directory')
+    size = sum(p.stat().st_size for p in current.rglob('*') if p.is_file())
+    if shutil.disk_usage(root).free < 4 * GIB + 3 * size:
+        raise RuntimeError('Not enough space')
+    progress('download', 5)
+    download_native(root, home)
+    data.mkdir()
+    repo.mkdir()
+    config = re.sub(r'^path.data: .*$', lambda _: 'path.data: ' + data.as_posix(), config, flags=re.M)
+    config = re.sub(r'^node.name: .*$', 'node.name: ' + state['node'], config, flags=re.M)
+    config = re.sub(r'^path.repo: .*\n?', '', config, flags=re.M)
+    (home / 'config/elasticsearch.yml').write_text(config + '\npath.repo: ' + repo.as_posix() + '\n', encoding='utf-8')
+    options = old / 'config/jvm.options.d/vyact.options'
+    if options.exists():
+        shutil.copyfile(options, home / 'config/jvm.options.d/vyact.options')
+    (home / '.vyact_install_complete').touch()
+    args = [f'-Ehttp.port={source.port}', '-Etransport.port=0', f'-Epath.repo={repo.as_posix()}',
+            f"-Enode.name={state['node']}"]
+    migrate(source, target, state, repo.as_posix(), lambda: source.start_native(old, args),
+            lambda: target.start_native(home))
+
+
+def docker(service, source, target, state, work):
+    original = service.docker_container()
+    mounts = [m for m in original['Mounts'] if m['Destination'] == '/usr/share/elasticsearch/data']
+    if len(mounts) != 1 or mounts[0]['Type'] != 'volume' or original['State']['Running']:
+        raise RuntimeError('Unknown Docker storage')
+    volume = mounts[0]['Name']
+    node = state['node']
+    repo = work / 'snapshot'
+    repo.mkdir()
+    if sys.platform.startswith('linux'):
+        # The parent is private (0700). Docker's uid 1000 needs write access inside the bind mount.
+        if os.getuid() == 0:
+            os.chown(repo, 1000, -1)
+        elif os.getuid() != 1000:
+            repo.chmod(0o777)
+    location = '/mnt/vyact-snapshot'
+    usage = run(['docker', 'run', '--rm', '-v', volume + ':/data:ro', '--entrypoint', 'sh',
+                 original['Image'], '-c', 'du -sk /data && df -Pk /data'], timeout=60).splitlines()
+    size = int(usage[0].split()[0]) * 1024
+    if int(usage[-1].split()[3]) * 1024 < 4 * GIB + size * 3 or shutil.disk_usage(work).free < 2 * size + GIB:
+        raise RuntimeError('Not enough space')
+    progress('download', 5)
+    dockerfile = Path(__file__).resolve().parents[1] / 'Dockerfile'
+    subprocess.run(['docker', 'build', '-t', IMAGE, '-'], input=dockerfile.read_bytes(), check=True,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT, timeout=600,
+                   **({'creationflags': subprocess.CREATE_NO_WINDOW} if os.name == 'nt' else {}))
+    progress('install', 40)
+    def launch(instance, image, store, suffix):
+        name = node + suffix
+        write_json(instance.selection_file, {'mode': 'docker', 'container': name})
+        run(['docker', 'create', '--name', name, '--label', 'com.docker.compose.project=vyact',
+             '--label', 'com.docker.compose.service=elasticsearch', '--ulimit', 'memlock=-1:-1',
+             '-p', f'127.0.0.1:{instance.port}:9200', '-v', store + ':/usr/share/elasticsearch/data',
+             '-v', f'{repo}:{location}' + (':ro' if instance is target else ''),
+             '-e', 'ES_JAVA_OPTS=-Xms512m -Xmx512m', '-e', 'discovery.type=single-node',
+             '-e', 'xpack.security.enabled=false', '-e', 'xpack.security.http.ssl.enabled=false',
+             '-e', 'cluster.name=rag-cluster', '-e', 'node.name=' + node, '-e', 'path.repo=' + location, image])
+        instance.start()
+    migrate(source, target, state, location, lambda: launch(source, original['Image'], volume, '-backup'),
+            lambda: launch(target, IMAGE, node + '-data', '-live'))
+
+
+def staging(service, work, role, port, session):
+    instance = ElasticsearchLifecycle(service.root, port, session)
+    instance.selection_file = work / (role + '.json')
+    instance.owner_file = work / (role + '-owner.json')
+    return instance
+
+
+def recover(service, state):
+    work = service.root / state['node']
+    for role, port in [('source', state['port']), ('target', service.port)]:
+        instance = staging(service, work, role, port, state['session'])
+        if instance.owner_file.exists():
+            instance.stop()
+            if instance.owner_file.exists() and instance.ready():
+                raise RuntimeError('Cannot verify ownership of staged Elasticsearch')
+
+
+def update_before_start(service):
+    journal = service.root / 'es-update.json'
+    state = read_json(journal)
+    selection = read_json(service.selection_file)
+    if state and state.get('pending'):
+        if selection == state['selection']:
+            recover(service, state)
+        state['pending'] = False
+        try:
+            write_json(journal, state)
+        except OSError:
+            return
+    if service.ready():
+        return
+    if not selection:
+        # Reuse the same unambiguous discovery rules as a normal startup.
+        selection = service.discover(False, service.docker_container())
+        if not selection:
+            return
+    attempts = state['attempts'] if state and state['version'] == ES_VERSION and state['selection'] == selection else 0
+    if attempts and (attempts >= 3 or time.time() < state['time'] + 86400):
+        return
+    try:
+        if selection['mode'] == 'native':
+            home = Path(selection['home'])
+            if home not in service.native_homes() or not (home / '.vyact_install_complete').exists():
+                return
+            old = home.name.split('-')[1]
+            update = native
+        elif selection['mode'] == 'docker':
+            container = service.docker_container()
+            if not container or container['State']['Running']:
+                return
+            old = container['Config']['Labels'].get('org.opencontainers.image.version', '')
+            update = docker
+        else:
+            return
+        if not eligible(old):
+            return
+        with socket.socket() as sock:
+            sock.bind(('127.0.0.1', 0))
+            port = sock.getsockname()[1]
+        state = dict(version=ES_VERSION, old=old, selection=selection, session=service.session,
+                     node='vyact-' + uuid.uuid4().hex[:16], port=port, pending=True,
+                     attempts=attempts + 1, time=time.time())
+        work = service.root / state['node']
+        work.mkdir(mode=0o700)
+        write_json(journal, state)
+        progress('check', 2)
+        source = staging(service, work, 'source', port, service.session)
+        target = staging(service, work, 'target', service.port, service.session)
+        update(service, source, target, state, work)
+        owner = read_json(target.owner_file)
+        candidate = read_json(target.selection_file)
+        if not owner or owner.get('session') != service.session or not candidate:
+            raise RuntimeError('Missing staged runtime identity')
+        if read_json(service.selection_file) != selection:
+            raise RuntimeError('Elasticsearch selection changed during migration')
+        write_json(service.owner_file, owner)
+        write_json(service.selection_file, candidate)
+    except Exception as error:
+        print(f'Elasticsearch update deferred: {error}', file=sys.stderr)
+        if state and state.get('pending'):
+            recover(service, state)
+            progress('fallback', 0)
+    else:
+        progress('done', 100)
+    if state and state.get('pending'):
+        state['pending'] = False
+        try:
+            write_json(journal, state)
+        except OSError as error:
+            # Selection is authoritative. A pending journal is reconciled on next launch.
+            print(f'Could not finalize update journal: {error}', file=sys.stderr)

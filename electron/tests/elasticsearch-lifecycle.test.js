@@ -92,3 +92,19 @@ test('initial setup hides ES startup status while installed launches show it', a
         }
     }
 });
+
+test('localized update progress survives split subprocess output', async () => {
+    const statuses = [];
+    const context = createHarness(async (_, __, options) => {
+        options.onOutput('diagnostic\nES_UP');
+        options.onOutput('DATE {"stage":"backup","version":"9.6.0","percent":50}\r\n');
+        options.onOutput('ES_UPDATE invalid\n');
+        return '';
+    });
+    context.getStartupTranslation = () => ({elasticsearchUpdate: {title: 'Update', backup: 'Backing up'}});
+    context.sendLoadingStatus = status => statuses.push(status);
+    await context.runElasticsearchLifecycle('start');
+    assert.equal(statuses.length, 1);
+    assert.equal(statuses[0].message, 'Backing up');
+    assert.equal(statuses[0].update.percent, 50);
+});

@@ -506,9 +506,26 @@ function getChildProcessEnv() {
 
 async function runElasticsearchLifecycle(action) {
     const python = BUNDLED_PYTHON;
+    const labels = getStartupTranslation().elasticsearchUpdate;
+    const startedAt = Date.now();
+    let pending = "";
+    const onOutput = chunk => {
+        const lines = (pending + chunk).split("\n");
+        pending = lines.pop();
+        for (const line of lines) {
+            if (!line.startsWith("ES_UPDATE ")) continue;
+            try {
+                const update = JSON.parse(line.slice(10));
+                if (labels?.[update.stage]) sendLoadingStatus({
+                    update, startedAt, title: labels.title, message: labels[update.stage],
+                });
+            } catch (error) { log("Invalid update progress: " + error.message); }
+        }
+    };
     const output = await runCommand(python, [path.join(APP_RES, "services", "es_lifecycle.py"), action], {
         env: {...getDockerEnv(), VYACT_ES_SESSION: ES_SESSION, ES_PORT: String(ES_PORT)},
-        timeout: 65000,
+        onOutput,
+        timeout: action === "start" ? 0 : 90000,
     });
     if (output.trim()) log(output.trim());
 }

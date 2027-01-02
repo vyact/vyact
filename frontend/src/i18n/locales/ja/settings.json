@@ -157,6 +157,17 @@
     "elasticsearchStartupTitle": "Elasticsearch 接続エラー",
     "elasticsearchStartupMessage": "Elasticsearch に接続できません。Docker Desktop または Elasticsearch を起動してから、Vyact を再起動してください。",
     "elasticsearchChecking": "Elasticsearch 接続を確認しています…",
+    "elasticsearchUpdate": {
+      "title": "検索エンジンの更新",
+      "check": "空き容量を確認中",
+      "download": "更新をダウンロード中",
+      "install": "言語解析プラグインをインストール中",
+      "backup": "検索データをバックアップ中",
+      "restore": "新しいバージョンに復元中",
+      "verify": "文書数と検索機能を確認中",
+      "done": "更新完了",
+      "fallback": "更新を延期し、現在のバージョンで起動します"
+    },
     "elasticsearchStarting": "Elasticsearch を準備しています…",
     "elasticsearchWaiting": "Elasticsearch 接続を確認しています… ({{seconds}}秒)",
     "preparingModels": "AIモデルを準備しています…",
