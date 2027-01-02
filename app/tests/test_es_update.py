@@ -28,12 +28,98 @@ class UpdateTests(unittest.TestCase):
             self.assertFalse(update.eligible(version))
         self.assertIn('elasticsearch:' + update.ES_VERSION, (Path(__file__).parents[1] / 'Dockerfile').read_text())
 
-    def test_running_server_is_untouched(self):
+    def running_native(self):
         self.service.ready.return_value = True
+        home = self.original['home']
+        data = self.root / 'data'
+        data.mkdir()
+        config = 'path.data: ' + data.as_posix()
+        (Path(home) / 'config/elasticsearch.yml').write_text(config)
+        owner = dict(mode='native', session='previous', home=home, pid=123, created='original')
+        write_json(self.service.owner_file, owner)
+        self.service.process_identity = Mock(return_value=('original', home + '/bin/elasticsearch'))
+        self.service.request = Mock(return_value={
+            'cluster_name': 'vyact-es', 'nodes': {'local': {
+                'version': '9.5.4', 'settings': {'path': {'home': home, 'data': [str(data)]}},
+            }},
+        })
+        return dict(selection=self.original, old='9.5.4', native_owner=owner), config
+
+    def test_managed_running_native_is_updated_across_sessions(self):
+        state, _ = self.running_native()
+        with patch.object(update, 'native', side_effect=OSError('offline')) as migrate, \
+             patch.object(self.service, 'stop_native_process') as stop:
+            update.update_before_start(self.service)
+        migrate.assert_called_once()
+        self.assertEqual(migrate.call_args.args[3]['native_owner'], state['native_owner'])
+        stop.assert_not_called()
+
+    def test_native_without_selection_is_identified_by_home(self):
+        self.running_native()
+        self.service.selection_file.unlink()
+        with patch.object(update, 'native', side_effect=OSError('offline')) as migrate:
+            update.update_before_start(self.service)
+        migrate.assert_called_once()
+        self.assertEqual(read_json(self.service.selection_file), self.original)
+
+    def test_external_native_and_unowned_process_are_untouched(self):
+        self.running_native()
+        paths = self.service.request.return_value['nodes']['local']['settings']['path']
         with patch.object(update, 'native') as migrate:
+            paths['data'] = str(self.root / 'other')
+            update.update_before_start(self.service)
+            paths['data'] = str(self.root / 'data')
+            self.service.owner_file.unlink()
             update.update_before_start(self.service)
         migrate.assert_not_called()
         self.assertFalse(self.journal.exists())
+
+    def test_reused_native_pid_during_download_is_not_signaled(self):
+        state, config = self.running_native()
+        self.service.process_identity.return_value = ('different', self.original['home'])
+        with patch.object(self.service, 'stop_native_process') as stop, self.assertRaises(RuntimeError):
+            update.prepare_native_cutover(self.service, state, config)
+        stop.assert_not_called()
+
+    def test_native_cutover_rechecks_owner_before_signaling(self):
+        state, config = self.running_native()
+        self.service.ready.return_value = False
+        with patch.object(self.service, 'stop_native_process', return_value=True) as stop:
+            update.prepare_native_cutover(self.service, state, config)
+        stop.assert_called_once_with(state['native_owner'])
+
+    def test_warming_native_does_not_start_second_jvm(self):
+        self.running_native()
+        self.service.ready.return_value = False
+        with patch.object(update, 'native') as migrate, patch.object(update.time, 'sleep'):
+            update.update_before_start(self.service)
+        migrate.assert_not_called()
+        self.assertFalse(self.journal.exists())
+
+    def test_warming_native_is_checked_again_once_ready(self):
+        self.running_native()
+        self.service.ready.side_effect = [False, False, True]
+        with patch.object(update, 'native', side_effect=OSError('offline')) as migrate, \
+             patch.object(update.time, 'sleep'):
+            update.update_before_start(self.service)
+        migrate.assert_called_once()
+
+    def test_owner_record_replaced_before_signal(self):
+        state, _ = self.running_native()
+        owner = state['native_owner']
+        write_json(self.service.owner_file, dict(owner, session='other'))
+        with patch('services.es_lifecycle.os.kill') as kill, \
+             patch('services.es_lifecycle.stop_windows_console') as stop:
+            self.assertFalse(self.service.stop_native_process(owner))
+        kill.assert_not_called()
+        stop.assert_not_called()
+
+    def test_new_process_appearing_during_download_is_preserved(self):
+        state, config = self.running_native()
+        del state['native_owner']
+        with patch.object(self.service, 'stop_native_process') as stop, self.assertRaises(RuntimeError):
+            update.prepare_native_cutover(self.service, state, config)
+        stop.assert_not_called()
 
     def test_failure_retains_original_and_limits_retries(self):
         with patch.object(update, 'native', side_effect=OSError('offline')) as migrate:
@@ -70,11 +156,12 @@ class UpdateTests(unittest.TestCase):
 
     def test_changed_document_counts_reject_restore(self):
         source, target = Mock(), Mock()
-        with patch.object(update, 'verify_node'), patch.object(update, 'repository'), \
+        with patch.object(update, 'verify_node'), patch.object(update, 'repository'), patch.object(update, 'check_restore_space'), \
+             patch.object(update, 'ensure_disk_watermarks'), \
              patch.object(update, 'api', return_value={'snapshot': {'state': 'SUCCESS', 'shards': {'failed': 0}}}), \
              patch.object(update, 'inventory', side_effect=[{'docs': 2}, {'docs': 1}]):
             with self.assertRaisesRegex(RuntimeError, 'counts'):
-                update.migrate(source, target, dict(node='test', old='9.5.4'), '/snapshot', Mock(), Mock())
+                update.migrate(source, target, dict(node='test', old='9.5.4', store_bytes=100), '/snapshot', Mock(), Mock())
         source.stop.assert_called_once()
 
     def test_unowned_candidate_never_committed(self):
@@ -143,13 +230,13 @@ class RunningDockerUpdateTests(unittest.TestCase):
 
         def command(args, **kwargs):
             if args[1] == 'run':
-                return '10 /data\nfs 10000000 10 9999990 1% /data'
+                return '10 /data\nfs 30000000 10 29999990 1% /data'
             self.assertEqual(args[1], 'stop')
             self.assertEqual(args[-1], 'managed')
             self.container['State']['Running'] = False
 
         with patch.object(update, 'run', side_effect=command), patch.object(update.subprocess, 'run'), \
-             patch.object(update.shutil, 'disk_usage', return_value=Mock(free=10 * update.GIB)), \
+             patch.object(update.shutil, 'disk_usage', return_value=Mock(free=30 * update.GIB)), \
              patch.object(update, 'migrate', side_effect=RuntimeError('snapshot failed')) as migrate:
             update.update_before_start(self.service)
             migrate.assert_called_once()
@@ -157,3 +244,42 @@ class RunningDockerUpdateTests(unittest.TestCase):
             self.service.start()
         self.assertEqual(run.call_args_list[0].args[0], ['docker', 'start', 'managed'])
         self.assertEqual(read_json(self.service.selection_file), self.selection)
+
+
+    def test_external_server_does_not_receive_disk_settings(self):
+        self.service.request.return_value['name'] = 'other'
+        with patch.object(update, 'ensure_disk_watermarks') as configure:
+            self.assertFalse(update.configure_managed_disk(self.service))
+            configure.assert_not_called()
+
+
+class DiskPolicyTests(unittest.TestCase):
+    def test_restore_reserves_ten_gib_regardless_of_capacity(self):
+        for capacity in (100, 2000):
+            with self.subTest(capacity=capacity):
+                disk = {'total_in_bytes': capacity * update.GIB, 'available_in_bytes': 14 * update.GIB}
+                stats = {'nodes': {'target': {'fs': {'total': disk}}}}
+                with patch.object(update, 'api', return_value=stats):
+                    update.check_restore_space(19262, 4 * update.GIB)
+                    with self.assertRaisesRegex(RuntimeError, 'headroom'):
+                        update.check_restore_space(19262, 4 * update.GIB + 1)
+
+    def test_existing_watermarks_do_not_trigger_writes(self):
+        for scope in ('defaults', 'persistent'):
+            with patch.object(update, 'api', return_value={scope: update.DISK_WATERMARKS}) as api:
+                update.ensure_disk_watermarks(19262)
+                self.assertEqual(api.call_count, 1)
+
+    def test_three_watermarks_are_changed_together_without_touching_other_keys(self):
+        key = 'cluster.routing.allocation.disk.watermark.low'
+        settings = {'transient': {key: '89%', 'unrelated': True}}
+        with patch.object(update, 'api', side_effect=[settings, {'acknowledged': True}]) as api:
+            update.ensure_disk_watermarks(19262)
+        api.assert_called_with(19262, '_cluster/settings', 'PUT', {
+            'persistent': update.DISK_WATERMARKS, 'transient': {key: None},
+        })
+
+    def test_unacknowledged_settings_abort_restore(self):
+        with patch.object(update, 'api', side_effect=[{}, {'acknowledged': False}]):
+            with self.assertRaisesRegex(RuntimeError, 'acknowledge'):
+                update.ensure_disk_watermarks(19262)

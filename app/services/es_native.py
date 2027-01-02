@@ -29,7 +29,7 @@ import httpx
 from config import INSTALL_DIR
 from config.models import ES_VERSION, ES_DOWNLOAD_BASE, ES_ARTIFACTS
 from services.db import ES_PORT, ES_TRANSPORT_PORT
-from services.es_distribution import detect_platform, extract, PLUGINS
+from services.es_distribution import detect_platform, extract, PLUGINS, DISK_WATERMARKS
 from services.es_lifecycle import ElasticsearchLifecycle, read_json
 from services.shutdown_guard import protected
 from logger import get_logger
@@ -74,6 +74,7 @@ def _write_es_config():
         "# ── vyact auto-config ──",
         "cluster.name: vyact-es",
         "node.name: vyact-node",
+        *(f"{key}: {value}" for key, value in DISK_WATERMARKS.items()),
         f"path.data: {data_path}",
         f"path.logs: {logs_path}",
         "network.host: 127.0.0.1",

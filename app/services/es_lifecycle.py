@@ -293,36 +293,54 @@ class ElasticsearchLifecycle:
             if not current or current['Id'] != owner['id'] or current['State']['StartedAt'] != owner['started_at']:
                 return
             run(['docker', 'stop', '--time', '30', owner['id']], timeout=40)
-        else:
-            pid = int(owner['pid'])
-            try:
-                created, command = self.process_identity(pid)
-            except (OSError, subprocess.SubprocessError, TypeError):
-                return
-            if created != owner['created'] or owner['home'] not in command:
-                return
-            if os.name == 'nt':
-                stop_windows_console(pid)
-            else:
-                os.kill(pid, signal.SIGTERM)
-            deadline = time.monotonic() + 60
-            while time.monotonic() < deadline:
-                try:
-                    current_created, _ = self.process_identity(pid)
-                except (OSError, subprocess.SubprocessError, TypeError, json.JSONDecodeError):
-                    break
-                if current_created != created:
-                    break
-                time.sleep(0.2)
-            else:
-                raise RuntimeError('Elasticsearch is still shutting down; it was not force-killed.')
+        elif not self.stop_native_process(owner):
+            return
         self.owner_file.unlink(missing_ok=True)
+
+    def matches_native_process(self, owner):
+        if not owner or owner.get('mode') != 'native' or not owner.get('created'):
+            return False
+        try:
+            pid = int(owner['pid'])
+            if pid <= 1:
+                return False
+            created, command = self.process_identity(pid)
+            return created == owner['created'] and bool(owner['home']) and owner['home'] in command
+        except (OSError, subprocess.SubprocessError, KeyError, TypeError, ValueError):
+            return False
+
+    def stop_native_process(self, owner):
+        """Recheck the launch record and PID immediately before signaling."""
+        if read_json(self.owner_file) != owner or not self.matches_native_process(owner):
+            return False
+        pid = int(owner['pid'])
+        created = owner['created']
+        if os.name == 'nt':
+            stop_windows_console(pid)
+        else:
+            os.kill(pid, signal.SIGTERM)
+        deadline = time.monotonic() + 60
+        while time.monotonic() < deadline:
+            try:
+                current_created, _ = self.process_identity(pid)
+            except (OSError, subprocess.SubprocessError, TypeError, json.JSONDecodeError):
+                break
+            if current_created != created:
+                break
+            time.sleep(0.2)
+        else:
+            raise RuntimeError('Elasticsearch is still shutting down; it was not force-killed.')
+        return True
 
 
 if __name__ == '__main__':
     lifecycle = ElasticsearchLifecycle(os.environ['VYACT_INSTALL_DIR'], os.environ.get('ES_PORT', '9251'))
     try:
-        if sys.argv[1] == 'start' and lifecycle.session and (lifecycle.root / '.setup_done').exists():
+        if sys.argv[1] == 'configure-disk' and lifecycle.session:
+            sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+            from services.es_update import configure_managed_disk
+            configure_managed_disk(lifecycle)
+        elif sys.argv[1] == 'start' and lifecycle.session and (lifecycle.root / '.setup_done').exists():
             sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
             from services.es_update import update_before_start
             with startup_lock(lifecycle.root):

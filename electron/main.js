@@ -411,6 +411,9 @@ async function waitForElasticsearch(retries = 30, retryDelayMs = 3000) {
     for (let attempt = 1; attempt <= retries; attempt += 1) {
         if (await isElasticsearchReady()) {
             log("Elasticsearch ready");
+            await runElasticsearchLifecycle("configure-disk").catch(error => {
+                log("Elasticsearch disk settings deferred: " + error.message);
+            });
             // ES 연결 뒤에도 Python 서버의 모델 초기화가 이어진다. 이전 ES 대기 문구의
             // 타이머를 해제하지 않으면 실제로는 연결됐는데도 경과 초가 계속 표시된다.
             sendLoadingStatus("");

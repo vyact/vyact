@@ -18,6 +18,11 @@ class NativeElasticsearchPlatformTests(unittest.TestCase):
                 es_native._write_es_config()
             options = (root / "config/jvm.options.d/vyact.options").read_text()
             compose = (Path(__file__).parents[1] / "docker-compose.yml").read_text()
+            config = (root / "config/elasticsearch.yml").read_text()
+            for name, value in [("low", "10gb"), ("high", "5gb"), ("flood_stage", "2gb")]:
+                key = f"cluster.routing.allocation.disk.watermark.{name}"
+                self.assertIn(f"{key}: {value}", config)
+                self.assertIn(f"{key}={value}", compose)
             for option in options.splitlines():
                 self.assertIn(option, compose)
 
