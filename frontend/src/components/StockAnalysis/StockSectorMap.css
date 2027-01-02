@@ -233,7 +233,8 @@ button.stock-market-index:focus-visible {outline: 2px solid var(--accent); outli
 .stock-sector-preview-heading .stock-sector-preview-title {flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;}
 
 .stock-sector-map-industry {position: absolute; z-index: 1; box-sizing: border-box; overflow: hidden; padding: 0 4px; border: 0; border-inline-start: 2px solid color-mix(in srgb, var(--text-muted) 40%, transparent); background: color-mix(in srgb, var(--text) 6%, var(--bg-secondary)); color: var(--text-secondary); font-family: inherit; font-size: 11px; font-weight: 600; line-height: 24px; text-align: start; white-space: nowrap; text-overflow: ellipsis; cursor: pointer;}
-.stock-sector-map-industry:hover {background: var(--surface2); color: var(--text);}
+.stock-sector-map-industry:disabled, .sector-zoom:disabled {cursor: default; opacity: 1;}
+.stock-sector-map-industry:enabled:hover {background: var(--surface2); color: var(--text);}
 .stock-sector-map-industry:focus-visible {outline: 2px solid var(--accent); outline-offset: -2px;}
 
 .stock-sector-preview-selected-quote[data-premarket] {grid-template-columns: minmax(0, 1fr) var(--stock-preview-chart-width) auto;}

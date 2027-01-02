@@ -40,6 +40,30 @@ function sectorNode(sector: MarketSector, stocks: SectorStock[], stockLimit: num
     remainder, children: stockNodes(entries)};
 }
 
+export interface MapSearchEntry {
+    symbol: string;
+    name: string;
+    sector: MarketSector;
+    industryName?: string;
+    count: number;
+}
+
+export function mapSearchEntries(tree: MapNode, sectorName: (name: string) => string, industryName: (name: string) => string,
+    expandedParent?: string) {
+    const entries: MapSearchEntry[] = [];
+    for (const node of tree.children ?? []) {
+        const {industry} = node;
+        const sector = industry?.sector ?? node.sector;
+        if (!sector || (industry && sector.name === expandedParent)) continue;
+        entries.push({
+            symbol: JSON.stringify([sector.name, industry?.name]),
+            name: industry ? industryName(industry.name) : sectorName(sector.name),
+            sector, industryName: industry?.name, count: (industry ?? sector).stocks.length,
+        });
+    }
+    return entries;
+}
+
 function displayGroups(sector: MarketSector, withIndustries: boolean, totalWeight: number, area: number, stockLimit: number): MapNode[] {
     if (!withIndustries) return [sectorNode(sector, sector.stocks, stockLimit)];
     if (!totalWeight || !sector.stocks.some(stock => stock.industry?.trim())) return [sectorNode(sector, sector.stocks, stockLimit)];

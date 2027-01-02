@@ -3,7 +3,7 @@ import {describe, expect, it} from 'vitest';
 import {hierarchy, treemap} from 'd3-hierarchy';
 import type {MarketSector, SectorStock} from '../../services/stockAnalysis';
 import {buildGroupSectors} from './groupMapData';
-import {buildSectorMapTree, type MapNode, mapHeaderHeight, weightSectorMapTree} from './sectorMapLayout';
+import {mapSearchEntries, buildSectorMapTree, type MapNode, mapHeaderHeight, weightSectorMapTree} from './sectorMapLayout';
 import {SECTOR_MAP_STOCK_LIMIT, previewSortModifier, sortPreviewStocks} from './sectorPreviewSort';
 import {sectorPreviewLeft, sectorPreviewTop} from './useSectorPreviewPosition';
 
@@ -13,6 +13,30 @@ const sector: MarketSector = {name: 'Technology', weight: 100, change: 1, stocks
     {symbol: 'SNDK', name: 'Sandisk', industry: 'Storage', weight: 25, price: 100, change: 1},
     {symbol: 'UNKNOWN', name: 'Unknown', weight: 5, price: null, change: null},
 ]};
+
+it('uses US map headers and keeps the parent and industry for zoom', () => {
+    const tree = buildSectorMapTree([sector], undefined, true);
+    const entries = mapSearchEntries(tree, name => name, name => name);
+    expect(entries.map(entry => entry.name)).toEqual(['Semiconductors', 'Storage', 'Technology']);
+    expect(entries.find(entry => entry.name.toLowerCase().includes('conduc')))
+        .toMatchObject({sector, industryName: 'Semiconductors', count: 2});
+    const split = buildSectorMapTree([{...sector, stocks: sector.stocks.slice(0, 3)}], undefined, true);
+    expect(mapSearchEntries(split, name => name, name => name).map(entry => entry.name))
+        .toEqual(['Semiconductors', 'Storage']);
+});
+
+it('blocks only child industries of the expanded sector in search', () => {
+    const other = {...sector, name: 'Communication', stocks: [{...sector.stocks[0], industry: 'Interactive Media'}]};
+    const tree = buildSectorMapTree([sector, other], undefined, true);
+    const entries = mapSearchEntries(tree, name => name, name => name, sector.name);
+    expect(entries.map(entry => entry.name)).toEqual(['Technology', 'Interactive Media']);
+});
+
+it.each(['반도체', '半導体', '半導體', '資訊科技', '半导体', 'AI·반도체'])('uses the displayed map name %s', label => {
+    const tree = buildSectorMapTree([sector], undefined, false);
+    const entries = mapSearchEntries(tree, () => label, name => name);
+    expect(entries.map(entry => entry.name)).toEqual([label]);
+});
 
 it('lays out every saved group symbol in both overview and drill-down, including symbols without quotes', () => {
     const symbols = Array.from({length: 25}, (_, index) => `S${index}`);

@@ -1,3 +1,4 @@
+import type {MapSearchEntry} from './sectorMapLayout';
 import {getTopmostModalOverlay} from '../common/ModalOverlay/modalStack';
 import {matchesStock} from './stockDirectory';
 import {useEffect, useId, useRef, useState, type RefObject} from 'react';
@@ -14,9 +15,8 @@ export default function StockFindDialog({surface, stocks, title, sectorSearch, o
     title: string;
     sectorSearch?: {
         groups: boolean;
-        sectors: MarketSector[];
-        displayName: (name: string) => string;
-        onSelect: (sector: MarketSector) => void;
+        entries: MapSearchEntry[];
+        onSelect: (sector: MarketSector, industry?: string) => void;
     };
     onSelect: (stock: StockSymbol) => void;
     onOpen?: () => void;
@@ -55,11 +55,8 @@ export default function StockFindDialog({surface, stocks, title, sectorSearch, o
     };
     const ScopeIcon = sectorSearch?.groups ? Folders : LayoutGrid;
     const term = query.trim().toLowerCase();
-    const sectors = sectorSearch && term ? sectorSearch.sectors
-        .filter(sector => sector.stocks.length)
-        .map(sector => ({symbol: 'sector:' + sector.name, name: sectorSearch.displayName(sector.name), sector}))
-        .filter(item => [item.name, item.sector.name].some(name => name.toLowerCase().includes(term))) : [];
-    const results: (StockSymbol & {sector?: MarketSector})[] = [...sectors, ...stocks.filter(stock => matchesStock(stock, query))];
+    const sectors = term && sectorSearch ? sectorSearch.entries.filter(entry => entry.name.toLowerCase().includes(term)) : [];
+    const results: (StockSymbol | MapSearchEntry)[] = [...sectors, ...stocks.filter(stock => matchesStock(stock, query))];
 
     return <ModalOverlay onClose={onClose} closeOnBackdrop captureEscape aria-labelledby={id}>
         <div className="stock-search-dialog stock-find-dialog">
@@ -71,13 +68,13 @@ export default function StockFindDialog({surface, stocks, title, sectorSearch, o
                     if (index === 0) return t(sectorSearch?.groups ? 'stockAnalysis.mapFind.groups' : 'stockAnalysis.mapFind.sectors');
                     if (index === sectors.length) return t('stockAnalysis.mapFind.stocks');
                 }}
-                renderResult={item => item.sector ? <>
+                renderResult={item => 'sector' in item ? <>
                     <ScopeIcon size={14} aria-hidden="true"/><strong>{item.name}</strong>
-                    <span>{t('stockAnalysis.mapFind.count', {count: item.sector.stockCount ?? item.sector.stocks.length})}</span>
+                    <span>{t('stockAnalysis.mapFind.count', {count: item.count})}</span>
                 </> : <><strong>{item.name}</strong><span>{item.symbol}</span></>}
                 onSelect={item => {
                     onClose();
-                    if (item.sector) sectorSearch?.onSelect(item.sector);
+                    if ('sector' in item) sectorSearch?.onSelect(item.sector, item.industryName);
                     else onSelect(item);
                 }} emptyMessage={t('stockAnalysis.groups.noResults')}/>
         </div>
